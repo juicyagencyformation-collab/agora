@@ -10,6 +10,7 @@ import mur, { MAX_MESSAGES_MUR_JOUR } from '../src/routes/mur';
 type Ligne = Record<string, any>;
 let db: Record<string, Ligne[]>;
 let pushs: number;
+let reponses: string[];
 const JWT_SECRET = 'secret-de-test-suffisamment-long';
 const ENV: any = { SUPABASE_URL: 'https://fake.supabase.test', SUPABASE_SERVICE_ROLE_KEY: 'fake-key', JWT_SECRET };
 let attentes: Promise<any>[];
@@ -21,6 +22,7 @@ function correspond(valeur: any, filtre: string): boolean {
   if (filtre.startsWith('in.(')) return filtre.slice(4, -1).split(',').includes(String(valeur));
   if (filtre === 'is.null') return valeur == null;
   if (filtre.startsWith('lt.')) return String(valeur) < filtre.slice(3);
+  if (filtre.startsWith('gte.')) return String(valeur) >= filtre.slice(4);
   return true;
 }
 const filtrer = (table: Ligne[], p: URLSearchParams) => table.filter((l) => [...p.entries()].every(([k, v]) =>
@@ -72,18 +74,23 @@ const publier = (user = 'u-lea', role = 'citoyen') => appel('/', 'POST', user, r
 beforeEach(() => {
   attentes = [];
   pushs = 0;
+  reponses = [];
   db = {
     posts: [], comments: [], reactions: [], mur_signalements: [], mur_commentaires_signalements: [], mur_activite_jour: [],
     users: [
-      { id: 'u-lea', commune_id: 'c1', prenom: 'Léa', nom: 'Martin', xp: 0, signalements_confirmes: 0 },
-      { id: 'u-paul', commune_id: 'c1', prenom: 'Paul', nom: 'Durand', xp: 0, signalements_confirmes: 0 },
+      { id: 'u-lea', commune_id: 'c1', prenom: 'Léa', nom: 'Martin', xp: 0, signalements_confirmes: 0, notif_mur: true },
+      { id: 'u-paul', commune_id: 'c1', prenom: 'Paul', nom: 'Durand', xp: 0, signalements_confirmes: 0, notif_mur: true, affichage_nom: 'initiale' },
       { id: 'u-maire', commune_id: 'c1', prenom: 'Marie', nom: 'Maire', xp: 0 },
     ],
     push_subscriptions: [], preferences_notifications: [], badges_obtenus: [], badges: [],
+    communes: [{ id: 'c1', mur_duree: '24h', acces_libre: false }],
   };
   vi.stubGlobal('fetch', (input: any, init?: any) => {
     // Recherche des abonnés aux notifications du mur = une notification envoyée.
     if (String(input).includes('notif_mur=') && (init?.method || 'GET') === 'GET') pushs += 1;
+    // Envoi effectif à un habitant précis (envoyerNotificationAUtilisateurs lit ses abonnements push).
+    const u = new URL(String(input));
+    if (u.pathname.endsWith('/push_subscriptions')) reponses.push(u.searchParams.get('user_id') ?? '');
     return fetchFake(input, init);
   });
 });
@@ -156,5 +163,37 @@ describe('Commentaires : signaler, supprimer, rétablir', () => {
     expect((await appel('/p1/commentaires/cm1/signaler', 'POST', 'u-x', 'citoyen', undefined, 'c2')).status).toBe(404);
     expect((await appel('/p1/commentaires/cm1', 'DELETE', 'u-x', 'maire', undefined, 'c2')).status).toBe(404);
     expect(db.comments[0].statut).toBe('visible');
+  });
+});
+
+describe('Réponses et durée de vie', () => {
+  beforeEach(() => {
+    db.posts.push({ id: 'p1', commune_id: 'c1', user_id: 'u-lea', contenu: 'Qui a vu mon chat ?', statut: 'visible', created_at: new Date().toISOString() });
+  });
+  const commenter = (user: string) => appel('/p1/commentaires', 'POST', user, 'citoyen', { contenu: "Je l'ai vu rue des Lilas" });
+
+  it("l'auteur est prévenu d'une réponse, une seule fois par heure, jamais pour lui-même", async () => {
+    await commenter('u-lea');
+    expect(reponses).toHaveLength(0); // il répond à son propre message
+    await commenter('u-paul');
+    expect(reponses).toEqual(['in.(u-lea)']);
+    await commenter('u-maire');
+    expect(reponses).toHaveLength(1); // déjà prévenu dans l'heure
+    db.comments.forEach((cm) => { cm.created_at = new Date(Date.now() - 2 * 3600 * 1000).toISOString(); });
+    await commenter('u-paul');
+    expect(reponses).toHaveLength(2);
+  });
+  it("respecte le choix de l'auteur de couper les notifications du mur", async () => {
+    db.users[0].notif_mur = false;
+    await commenter('u-paul');
+    expect(reponses).toHaveLength(0);
+  });
+  it('chaque message indique quand il disparaîtra (24 h ici) ; rien pour une démo', async () => {
+    const lu: any = await (await appel('/', 'GET', 'u-paul')).json();
+    const ecart = new Date(lu.posts[0].expire_le).getTime() - new Date(db.posts[0].created_at).getTime();
+    expect(ecart).toBe(24 * 3600 * 1000);
+    db.communes[0].acces_libre = true;
+    const demo: any = await (await appel('/', 'GET', 'u-paul')).json();
+    expect(demo.posts[0].expire_le).toBeNull();
   });
 });

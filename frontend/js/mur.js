@@ -70,7 +70,7 @@ function renderPost(post) {
   el.innerHTML = `
     <div class="entete-post">
       <strong>${escapeAttr(post.auteur_prenom)} ${escapeAttr(post.auteur_nom)}</strong>
-      <span class="date-post">${dateAffichee}</span>
+      <span class="date-post">${dateAffichee}${texteExpiration(post.expire_le)}</span>
     </div>
     <p class="contenu-post">${texteAvecLiensCliquables(post.contenu)}</p>
     <div class="barre-reactions"></div>
@@ -140,6 +140,15 @@ function renderPost(post) {
   });
 
   return el;
+}
+
+// « · disparaît dans 18 h » (le mur est éphémère : 24 ou 48 h selon la commune ; rien pour la démo,
+// expire_le absent). Arrondi à l'heure supérieure, la purge passant toutes les heures.
+function texteExpiration(expireLe) {
+  if (!expireLe) return '';
+  const heures = Math.ceil((new Date(expireLe).getTime() - Date.now()) / 3600000);
+  if (heures <= 1) return ' · disparaît dans moins d\'une heure';
+  return ` · disparaît dans ${heures} h`;
 }
 
 // Un commentaire et ses actions (migration 124, règle n°4) : son auteur et la mairie le suppriment,

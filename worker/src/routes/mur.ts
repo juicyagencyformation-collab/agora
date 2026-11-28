@@ -27,6 +27,8 @@ const reactionSchema = z.object({
 // abonnés au plus une fois par heure et par habitant. La mairie n'est pas limitée.
 export const MAX_MESSAGES_MUR_JOUR = 5;
 const DELAI_NOTIFICATION_MUR_MS = 3600 * 1000;
+// Réponse à un message : l'auteur est prévenu au plus une fois par heure et par message (2026-11-28).
+const DELAI_NOTIFICATION_REPONSE_MS = 3600 * 1000;
 const jourParis = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 
 app.get('/', async (c) => {
@@ -48,6 +50,11 @@ app.get('/', async (c) => {
 
   const user_id = c.get('user_id');
   const gestionnaire = estGestionnaire(c.get('role'));
+  // « Disparaît dans 18 h » : même règle que purgerMur (worker/src/cron.ts), réglage mur_duree de la
+  // commune, 48 h par défaut ; rien pour une démo (acces_libre), dont le contenu est permanent.
+  const [commune] = await supabaseSelect(c.env, 'communes', { select: 'mur_duree,acces_libre', id: `eq.${commune_id}` });
+  const dureeMs = (commune?.mur_duree === '24h' ? 24 : 48) * 3600 * 1000;
+  const expireLe = (creeLe: string) => (commune?.acces_libre ? null : new Date(new Date(creeLe).getTime() + dureeMs).toISOString());
   const [tousCommentaires, reactions, mesSignalements] = await Promise.all([
     supabaseSelect(c.env, 'comments', {
       select: 'id,post_id,user_id,contenu,created_at,statut',
@@ -102,6 +109,7 @@ app.get('/', async (c) => {
         total: reactions.filter((r: any) => r.post_id === p.id && r.type === type).length,
       })),
       ma_reaction: reactions.find((r: any) => r.post_id === p.id && r.user_id === user_id)?.type ?? null,
+      expire_le: expireLe(p.created_at),
       deja_signale: mesPostsSignales.has(p.id),
     };
   });
@@ -268,12 +276,38 @@ app.post('/:id/commentaires', async (c) => {
   const body = creationCommentaireSchema.safeParse(await c.req.json());
   if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
 
-  const [post] = await supabaseSelect(c.env, 'posts', { select: 'id', id: `eq.${post_id}`, commune_id: `eq.${commune_id}` });
+  const [post] = await supabaseSelect(c.env, 'posts', { select: 'id,user_id', id: `eq.${post_id}`, commune_id: `eq.${commune_id}` });
   if (!post) return c.json({ erreur: 'Message introuvable' }, 404);
+
+  // Réponses déjà faites par d'autres dans l'heure : l'auteur a déjà été prévenu, on ne le relance pas.
+  const depuis = new Date(Date.now() - DELAI_NOTIFICATION_REPONSE_MS).toISOString();
+  const reponsesRecentes = post.user_id !== user_id ? await supabaseSelect(c.env, 'comments', {
+    select: 'id', commune_id: `eq.${commune_id}`, post_id: `eq.${post_id}`,
+    user_id: `neq.${post.user_id}`, created_at: `gte.${depuis}`, limit: '1',
+  }) : [];
 
   const [commentaire] = await supabaseInsert(c.env, 'comments', {
     commune_id, post_id, user_id, contenu: body.data.contenu,
   });
+
+  // « 💬 Paul D. a répondu à votre message » : jamais pour soi-même, au plus une fois par heure et
+  // par message, seulement si l'auteur a gardé les notifications du mur ; nom affiché selon le
+  // réglage de confidentialité de celui qui répond (prénom + initiale, ou « Anonyme »).
+  if (post.user_id !== user_id && !reponsesRecentes.length) {
+    c.executionCtx.waitUntil((async () => {
+      const [auteur] = await supabaseSelect(c.env, 'users', {
+        select: 'id', commune_id: `eq.${commune_id}`, id: `eq.${post.user_id}`, notif_mur: 'eq.true', compte_supprime_le: 'is.null',
+      });
+      if (!auteur) return;
+      const [moi] = await supabaseSelect(c.env, 'users', { select: COLONNES_NOM_PUBLIC, commune_id: `eq.${commune_id}`, id: `eq.${user_id}` });
+      const nom = nomPublic(moi, post.user_id);
+      await envoyerNotificationAUtilisateurs(
+        c.env, commune_id, [post.user_id],
+        `💬 ${`${nom.prenom} ${nom.nom}`.trim()} a répondu à votre message`, body.data.contenu.slice(0, 100),
+        `/index.html?onglet=mur&type=post&id=${post_id}`,
+      );
+    })().catch(() => {}));
+  }
 
   return c.json({ commentaire_id: commentaire.id }, 201);
 });
