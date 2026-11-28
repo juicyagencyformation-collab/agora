@@ -95,6 +95,8 @@ export async function purgerEnigmes(env: any) {
 // Purge quotidienne du Mur des voisins — messages éphémères (24h ou 48h selon la commune).
 // Les messages n'ont pas de photo (module simplifié), pas de nettoyage R2 nécessaire.
 export async function purgerMur(env: any) {
+  // Activité du jour (limite, points, notifications ; migration 124) : inutile au-delà de la journée.
+  await supabaseDelete(env, 'mur_activite_jour', { jour: `lt.${new Date(ilYa(7 * 24)).toISOString().slice(0, 10)}` });
   const posts = await supabaseSelectTout(env, 'posts', {
     select: 'id,commune_id,created_at', created_at: `lt.${new Date(ilYa(24)).toISOString()}`, order: 'id.asc',
   });

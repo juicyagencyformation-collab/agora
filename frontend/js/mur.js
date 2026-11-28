@@ -102,12 +102,7 @@ function renderPost(post) {
   });
 
   const zoneCommentaires = el.querySelector('.liste-commentaires');
-  post.commentaires.forEach((cm) => {
-    const p = document.createElement('p');
-    p.className = 'commentaire';
-    p.innerHTML = `<strong>${escapeAttr(cm.auteur_prenom)} ${escapeAttr(cm.auteur_nom)}</strong> ${texteAvecLiensCliquables(cm.contenu)}`;
-    zoneCommentaires.appendChild(p);
-  });
+  post.commentaires.forEach((cm) => zoneCommentaires.appendChild(renderCommentaire(post, cm, estGestionnairePost)));
 
   const zoneRepliable = el.querySelector('.zone-commentaires-repliable');
   const btnCommentaires = el.querySelector('.btn-toggle-commentaires');
@@ -147,6 +142,38 @@ function renderPost(post) {
   return el;
 }
 
+// Un commentaire et ses actions (migration 124, règle n°4) : son auteur et la mairie le suppriment,
+// les autres habitants le signalent (masqué aussitôt) ; la mairie voit les masqués et tranche.
+function renderCommentaire(post, cm, estGestionnaire) {
+  const p = document.createElement('div');
+  p.className = 'commentaire';
+  const masque = cm.statut === 'masquee';
+  p.innerHTML = `<strong>${escapeAttr(cm.auteur_prenom)} ${escapeAttr(cm.auteur_nom)}</strong> ${texteAvecLiensCliquables(cm.contenu)}
+    ${masque ? '<span class="badge-categorie-article badge-masque">⚠️ Masqué (signalé)</span>' : ''}
+    <span class="actions-commentaire">
+      ${masque && estGestionnaire ? '<button type="button" class="lien-discret" data-action="retablir">Rétablir</button>' : ''}
+      ${cm.est_moi || estGestionnaire ? '<button type="button" class="lien-discret" data-action="supprimer">Supprimer</button>' : ''}
+      ${!cm.est_moi && !estGestionnaire && !cm.deja_signale ? '<button type="button" class="lien-discret" data-action="signaler">Signaler</button>' : ''}
+    </span>`;
+  const base = `/${window.COMMUNE_SLUG}/mur/${post.id}/commentaires/${cm.id}`;
+  p.querySelector('[data-action="signaler"]')?.addEventListener('click', async () => {
+    if (!confirm('Signaler ce commentaire comme inapproprié ? Il sera masqué en attendant la revue de la mairie.')) return;
+    const res = await appelApi(`${base}/signaler`, { method: 'POST' });
+    if (res.ok) afficherToastMessage('Merci, la mairie va vérifier ce commentaire.');
+    chargerMur();
+  });
+  p.querySelector('[data-action="supprimer"]')?.addEventListener('click', async () => {
+    if (!confirm('Supprimer ce commentaire ?')) return;
+    await appelApi(base, { method: 'DELETE' });
+    chargerMur();
+  });
+  p.querySelector('[data-action="retablir"]')?.addEventListener('click', async () => {
+    await appelApi(`${base}/restaurer`, { method: 'PATCH' });
+    chargerMur();
+  });
+  return p;
+}
+
 // Fait défiler jusqu'à un message précis (venant d'un lien de notification).
 function ouvrirPostParId(id) {
   const carte = document.querySelector(`[data-post-id="${id}"]`);
@@ -180,8 +207,9 @@ function ouvrirModaleCreationMur() {
       traiterRecompense(await res.clone().json());
       fermerModaleFormulaire(overlay);
     } else {
-      const data = await res.json();
-      alert(data.erreur ? JSON.stringify(data.erreur) : 'Erreur de publication');
+      const data = await res.json().catch(() => ({}));
+      // Message du serveur en clair (ex. « Limite atteinte : 5 messages par jour… »).
+      alert(typeof data.erreur === 'string' ? data.erreur : 'Erreur de publication');
     }
   });
 }

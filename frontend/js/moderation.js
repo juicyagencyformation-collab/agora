@@ -738,14 +738,39 @@ async function chargerMurEnAttente() {
   if (!zone) return;
   const res = await appelApi(`/${window.COMMUNE_SLUG}/mur/moderation/en-attente`);
   if (!res.ok) { zone.innerHTML = ''; return; }
-  const { posts } = await res.json();
+  const { posts, commentaires = [] } = await res.json();
 
-  if (!posts.length) {
+  if (!posts.length && !commentaires.length) {
     zone.innerHTML = `<p class="dechets-vide">Aucun message en attente de revue.</p>`;
     return;
   }
 
   zone.innerHTML = '';
+  // Commentaires masqués après signalement (migration 124), avec le message qu'ils commentent.
+  commentaires.forEach((cm) => {
+    const carte = document.createElement('div');
+    carte.className = 'carte-dashboard';
+    carte.innerHTML = `
+      <p style="font-size:12.5px;color:var(--roseau);margin-bottom:4px;">💬 Commentaire sous « ${escapeAttr(cm.message)}${cm.message.length >= 120 ? '…' : ''} »</p>
+      <p style="margin-bottom:8px;">${texteAvecLiensCliquables(cm.contenu)}</p>
+      <p style="font-size:12.5px;color:var(--roseau);">${cm.total_signalements} signalement(s)</p>
+      <div class="actions-admin">
+        <button data-action="restaurer">Restaurer</button>
+        <button data-action="supprimer">Supprimer définitivement</button>
+      </div>
+    `;
+    const base = `/${window.COMMUNE_SLUG}/mur/${cm.post_id}/commentaires/${cm.id}`;
+    carte.querySelector('[data-action="restaurer"]').addEventListener('click', async () => {
+      await appelApi(`${base}/restaurer`, { method: 'PATCH' });
+      chargerMurEnAttente();
+    });
+    carte.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
+      if (!confirm('Supprimer définitivement ce commentaire ?')) return;
+      await appelApi(base, { method: 'DELETE' });
+      chargerMurEnAttente();
+    });
+    zone.appendChild(carte);
+  });
   posts.forEach((p) => {
     const carte = document.createElement('div');
     carte.className = 'carte-dashboard';

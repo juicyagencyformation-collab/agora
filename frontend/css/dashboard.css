@@ -2071,3 +2071,8 @@ button.lien-qr-civique:disabled, .lien-qr-texte:disabled { opacity: .6; }
 .contenu-charte h2 { font-size: 15px; color: var(--eau); margin: 18px 0 6px; }
 .contenu-charte p, .contenu-charte li { font-size: 13.5px; line-height: 1.55; color: var(--boue); }
 .bouton-charte-lue { width: 100%; margin-top: 16px; }
+
+/* ─── Mur des voisins : actions d'un commentaire (migration 124) ─── */
+.actions-commentaire { display: inline-flex; gap: 10px; margin-left: 6px; }
+.actions-commentaire .lien-discret { font-size: 11.5px; }
+.commentaire .badge-masque { margin-left: 6px; }

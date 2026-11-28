@@ -4,7 +4,7 @@ import { estGestionnaire } from '../lib/permissions';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { jwtMiddleware } from '../middleware/jwt';
-import { supabaseInsert, supabaseUpdate, supabaseDelete, supabaseSelect } from '../db';
+import { supabaseInsert, supabaseUpdate, supabaseDelete, supabaseSelect, supabaseUpsert } from '../db';
 import { attribuerXp, XP_ACTIONS, incrementerCompteurUtilisateur } from '../lib/gamification';
 import { envoyerNotificationAUtilisateurs, utilisateursAbonnesA } from '../lib/push';
 
@@ -20,6 +20,14 @@ const creationCommentaireSchema = z.object({
 const reactionSchema = z.object({
   type: z.enum(['jaime', 'jadore', 'utile']),
 });
+
+// Garde-fous du 2026-11-28 (migration 124), suivis dans mur_activite_jour, qui survit à la
+// suppression d'un message : 5 messages par jour et par habitant ; points du mur une seule fois
+// par jour (règle n°6, publier/supprimer en boucle ne rapporte plus rien) ; notification aux
+// abonnés au plus une fois par heure et par habitant. La mairie n'est pas limitée.
+export const MAX_MESSAGES_MUR_JOUR = 5;
+const DELAI_NOTIFICATION_MUR_MS = 3600 * 1000;
+const jourParis = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 
 app.get('/', async (c) => {
   const commune_id = c.get('commune_id');
@@ -39,9 +47,10 @@ app.get('/', async (c) => {
   if (!ids.length) return c.json({ posts: [] });
 
   const user_id = c.get('user_id');
-  const [commentaires, reactions, mesSignalements] = await Promise.all([
+  const gestionnaire = estGestionnaire(c.get('role'));
+  const [tousCommentaires, reactions, mesSignalements] = await Promise.all([
     supabaseSelect(c.env, 'comments', {
-      select: 'id,post_id,user_id,contenu,created_at',
+      select: 'id,post_id,user_id,contenu,created_at,statut',
       commune_id: `eq.${commune_id}`,
       post_id: `in.(${ids.join(',')})`,
       order: 'created_at.asc',
@@ -58,6 +67,12 @@ app.get('/', async (c) => {
       user_id: `eq.${user_id}`,
     }),
   ]);
+  // Commentaire masqué après signalement : visible de la seule mairie, qui tranche.
+  const commentaires = gestionnaire ? tousCommentaires : tousCommentaires.filter((cm: any) => cm.statut !== 'masquee');
+  const idsCommentaires = commentaires.map((cm: any) => cm.id);
+  const mesCommentairesSignales = new Set(idsCommentaires.length ? (await supabaseSelect(c.env, 'mur_commentaires_signalements', {
+    select: 'comment_id', commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`, comment_id: `in.(${idsCommentaires.join(',')})`,
+  })).map((x: any) => x.comment_id) : []);
   // Auteurs des posts ET des commentaires (les commentaires ne sont connus qu'une fois
   // commentaires résolu ci-dessus, d'où cette requête séparée plutôt qu'en parallèle).
   const idsAuteurs = [...new Set([...posts.map((p: any) => p.user_id), ...commentaires.map((cm: any) => cm.user_id)])];
@@ -78,6 +93,8 @@ app.get('/', async (c) => {
         return {
           ...cm,
           ...(({ prenom: auteur_prenom, nom: auteur_nom }) => ({ auteur_prenom, auteur_nom }))(nomPublic(auteurCommentaire, c.get('user_id'))),
+          est_moi: cm.user_id === user_id,
+          deja_signale: mesCommentairesSignales.has(cm.id),
         };
       }),
       reactions: ['jaime', 'jadore', 'utile'].map((type) => ({
@@ -95,17 +112,38 @@ app.get('/', async (c) => {
 app.post('/', async (c) => {
   const commune_id = c.get('commune_id');
   const user_id = c.get('user_id');
+  const gestionnaire = estGestionnaire(c.get('role'));
 
   const body = creationPostSchema.safeParse(await c.req.json());
   if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
+
+  const jour = jourParis();
+  const [activite] = await supabaseSelect(c.env, 'mur_activite_jour', {
+    select: 'nb_messages,xp_attribue,derniere_notification_le',
+    commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`, jour: `eq.${jour}`,
+  });
+  if (!gestionnaire && (activite?.nb_messages ?? 0) >= MAX_MESSAGES_MUR_JOUR) {
+    return c.json({ erreur: `Limite atteinte : ${MAX_MESSAGES_MUR_JOUR} messages par jour sur le mur. Revenez demain !` }, 429);
+  }
 
   const [post] = await supabaseInsert(c.env, 'posts', {
     commune_id, user_id, contenu: body.data.contenu, photo_url: null,
   });
 
-  await attribuerXp(c.env, commune_id, user_id, XP_ACTIONS.publier_post);
+  const maintenant = Date.now();
+  const derniereNotif = activite?.derniere_notification_le ? new Date(activite.derniere_notification_le).getTime() : 0;
+  const notifier = gestionnaire || maintenant - derniereNotif >= DELAI_NOTIFICATION_MUR_MS;
+  const gagneXp = !activite?.xp_attribue;
+  await supabaseUpsert(c.env, 'mur_activite_jour', [{
+    commune_id, user_id, jour,
+    nb_messages: (activite?.nb_messages ?? 0) + 1,
+    xp_attribue: true,
+    derniere_notification_le: notifier ? new Date(maintenant).toISOString() : (activite?.derniere_notification_le ?? null),
+  }], 'commune_id,user_id,jour');
 
-  c.executionCtx.waitUntil((async () => {
+  const recompense = gagneXp ? await attribuerXp(c.env, commune_id, user_id, XP_ACTIONS.publier_post) : null;
+
+  if (notifier) c.executionCtx.waitUntil((async () => {
     const abonnes = await utilisateursAbonnesA(c.env, commune_id, 'notif_mur');
     await envoyerNotificationAUtilisateurs(
       c.env, commune_id, abonnes.filter((id: string) => id !== user_id),
@@ -114,7 +152,7 @@ app.post('/', async (c) => {
     );
   })());
 
-  return c.json({ post_id: post.id }, 201);
+  return c.json({ post_id: post.id, ...(recompense ?? {}) }, 201);
 });
 
 app.delete('/:id', async (c) => {
@@ -193,7 +231,23 @@ app.get('/moderation/en-attente', async (c) => {
     total_signalements: signalements.filter((s: any) => s.post_id === p.id).length,
   }));
 
-  return c.json({ posts: result });
+  // Commentaires masqués (migration 124), avec le début du message qu'ils commentent.
+  const commentaires = await supabaseSelect(c.env, 'comments', {
+    select: 'id,post_id,contenu,created_at', commune_id: `eq.${commune_id}`, statut: 'eq.masquee', order: 'created_at.desc',
+  });
+  const idsCm = commentaires.map((cm: any) => cm.id);
+  const idsPostsCm = [...new Set(commentaires.map((cm: any) => cm.post_id))];
+  const [signalementsCm, postsCm] = idsCm.length ? await Promise.all([
+    supabaseSelect(c.env, 'mur_commentaires_signalements', { select: 'comment_id', commune_id: `eq.${commune_id}`, comment_id: `in.(${idsCm.join(',')})` }),
+    supabaseSelect(c.env, 'posts', { select: 'id,contenu', commune_id: `eq.${commune_id}`, id: `in.(${idsPostsCm.join(',')})` }),
+  ]) : [[], []];
+  const commentairesResultat = commentaires.map((cm: any) => ({
+    ...cm,
+    message: String(postsCm.find((p: any) => p.id === cm.post_id)?.contenu ?? '').slice(0, 120),
+    total_signalements: signalementsCm.filter((x: any) => x.comment_id === cm.id).length,
+  }));
+
+  return c.json({ posts: result, commentaires: commentairesResultat });
 });
 
 app.patch('/:id/restaurer', async (c) => {
@@ -222,6 +276,59 @@ app.post('/:id/commentaires', async (c) => {
   });
 
   return c.json({ commentaire_id: commentaire.id }, 201);
+});
+
+// ── Commentaires : signaler, supprimer, rétablir (règle n°4, migration 124) ──
+async function chargerCommentaire(c: any) {
+  const [commentaire] = await supabaseSelect(c.env, 'comments', {
+    select: 'id,user_id,statut', commune_id: `eq.${c.get('commune_id')}`,
+    post_id: `eq.${c.req.param('id')}`, id: `eq.${c.req.param('cid')}`,
+  });
+  return commentaire ?? null;
+}
+
+// Un seul signalement masque le commentaire, le temps que la mairie tranche.
+app.post('/:id/commentaires/:cid/signaler', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const commentaire = await chargerCommentaire(c);
+  if (!commentaire) return c.json({ erreur: 'Commentaire introuvable' }, 404);
+  if (commentaire.user_id === user_id) return c.json({ erreur: 'Vous pouvez supprimer votre propre commentaire' }, 400);
+  const [existant] = await supabaseSelect(c.env, 'mur_commentaires_signalements', {
+    select: 'id', commune_id: `eq.${commune_id}`, comment_id: `eq.${commentaire.id}`, user_id: `eq.${user_id}`,
+  });
+  if (!existant) await supabaseInsert(c.env, 'mur_commentaires_signalements', { commune_id, comment_id: commentaire.id, user_id });
+  await supabaseUpdate(c.env, 'comments', { statut: 'masquee' }, { id: `eq.${commentaire.id}`, commune_id: `eq.${commune_id}` });
+  return c.json({ ok: true });
+});
+
+// Son auteur ou la mairie. Supprimé après signalement : signalement fondé, signaleurs récompensés
+// (une fois chacun : UNIQUE comment_id + user_id).
+app.delete('/:id/commentaires/:cid', async (c) => {
+  const commune_id = c.get('commune_id');
+  const commentaire = await chargerCommentaire(c);
+  if (!commentaire) return c.json({ erreur: 'Commentaire introuvable' }, 404);
+  const gestionnaire = estGestionnaire(c.get('role'));
+  if (commentaire.user_id !== c.get('user_id') && !gestionnaire) return c.json({ erreur: 'Non autorisé' }, 403);
+  if (gestionnaire && commentaire.statut === 'masquee') {
+    const signalements = await supabaseSelect(c.env, 'mur_commentaires_signalements', {
+      select: 'user_id', commune_id: `eq.${commune_id}`, comment_id: `eq.${commentaire.id}`,
+    });
+    for (const s of signalements) {
+      await incrementerCompteurUtilisateur(c.env, commune_id, s.user_id, 'signalements_confirmes');
+      await attribuerXp(c.env, commune_id, s.user_id, XP_ACTIONS.signalement_confirme);
+    }
+  }
+  await supabaseDelete(c.env, 'comments', { id: `eq.${commentaire.id}`, commune_id: `eq.${commune_id}` });
+  return c.json({ ok: true });
+});
+
+app.patch('/:id/commentaires/:cid/restaurer', async (c) => {
+  if (!estGestionnaire(c.get('role'))) return c.json({ erreur: 'Réservé aux administrateurs' }, 403);
+  const commentaire = await chargerCommentaire(c);
+  if (!commentaire) return c.json({ erreur: 'Commentaire introuvable' }, 404);
+  await supabaseUpdate(c.env, 'comments', { statut: 'visible' }, { id: `eq.${commentaire.id}`, commune_id: `eq.${c.get('commune_id')}` });
+  return c.json({ ok: true });
 });
 
 app.post('/:id/reactions', async (c) => {
