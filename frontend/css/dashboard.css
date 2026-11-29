@@ -2090,3 +2090,5 @@ button.lien-qr-civique:disabled, .lien-qr-texte:disabled { opacity: .6; }
   display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box;
 }
 .banniere-logo-annuaire img { max-width: 100%; max-height: 100%; object-fit: contain; }
+/* Fiche ouverte : l'extrait de l'en-tête disparaît, la description complète est juste en dessous. */
+.carte-article-compacte.fiche-ouverte .entete-fiche-annuaire .extrait-article-compact { display: none; }

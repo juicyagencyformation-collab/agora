@@ -98,6 +98,8 @@ function renderFicheAnnuaire(fiche) {
   el.querySelector('.entete-article-compact').addEventListener('click', () => {
     deploye = !deploye;
     zoneDepliee.hidden = !deploye;
+    // Fiche ouverte : la description complète est en dessous, l'extrait de l'en-tête ferait doublon.
+    el.classList.toggle('fiche-ouverte', deploye);
     if (deploye && zoneDepliee.dataset.rempli !== 'true') {
       remplirContenuFicheAnnuaire(zoneDepliee, fiche);
       zoneDepliee.dataset.rempli = 'true';
