@@ -229,7 +229,7 @@
     <div class="offres">
       <div class="offre">
         <span class="nom">Gratuit</span><h3>Informer</h3>
-        <div class="montant">0 € <small>sans limite de temps</small></div><div class="detail">sans carte bancaire</div>
+        <div class="montant">0 € <small>sans limite de temps</small></div><div class="detail">sans engagement</div>
         <ul>${libres.map((k) => `<li>✓ ${MODULES[k][0]}</li>`).join('')}<li>✓ Vos couleurs et votre nom</li></ul>
       </div>
       <div class="offre vedette">

@@ -250,7 +250,7 @@ export const MODELE_PRESENTATION_DEFAUT = {
     </p>
 
     <div style="background:#f4f8f4;border:1px solid #dfe7df;border-radius:10px;padding:16px 18px;margin:22px 0">
-      <div style="font-weight:700;font-size:14px;color:#2c5f2d;margin-bottom:8px">Pour découvrir, c'est gratuit — sans limite de temps, sans carte bancaire</div>
+      <div style="font-weight:700;font-size:14px;color:#2c5f2d;margin-bottom:8px">Pour découvrir, c'est gratuit — sans limite de temps</div>
       <div style="font-size:14px;color:#3a4a3b;line-height:1.8">
         <span style="color:#4a8c4a;font-weight:700">✓</span> <strong>Agenda</strong> — tous les événements de la commune, à portée de clic pour vos habitants<br />
         <span style="color:#4a8c4a;font-weight:700">✓</span> <strong>Alertes</strong> — une info importante envoyée en notification, directement dans la poche de chacun
