@@ -212,7 +212,13 @@
        dans le nuancier). L'en-tête de la capture occupe 7 % de sa hauteur, 8,2 % avec la pastille du profil qui déborde (mesuré). — */
     .marque { --c: #2d6a4f; }
     .marque .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
-    .marque h2 em { font-style: italic; color: var(--c); transition: color .3s; }
+    /* « VOTRE » : élément marketing qui pulse (2026-11-29) ; coupé par prefers-reduced-motion (règle globale). */
+    .marque h2 em { display: inline-block; font-style: italic; text-transform: uppercase; letter-spacing: .02em; color: var(--c); transition: color .3s;
+      animation: pulse-votre 2.6s ease-in-out infinite; transform-origin: 50% 60%; }
+    @keyframes pulse-votre {
+      0%, 100% { transform: scale(1); text-shadow: 0 0 0 transparent; }
+      50% { transform: scale(1.09); text-shadow: 0 0 22px color-mix(in srgb, var(--c) 45%, transparent); }
+    }
     .atouts { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; }
     .atouts li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; font-size: 16px; }
     .atouts li > span { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 20px; background: var(--white); border: 1px solid var(--border); }
