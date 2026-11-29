@@ -133,21 +133,6 @@
     .chiffres span { font-size: 13px; color: rgba(255,255,255,.7); }
     @media (max-width: 860px) { .preuve .wrap { grid-template-columns: 1fr; } .chiffres { grid-template-columns: repeat(2, 1fr); } }
 
-    /* — Une semaine à la mairie — */
-    .semaine { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; margin-top: 44px; }
-    .jour { background: var(--white); border: 1px solid var(--border); border-radius: 16px; padding: 16px 14px; display: grid; gap: 8px; align-content: start; position: relative; transition: transform .2s, box-shadow .2s; }
-    .jour:hover { transform: translateY(-4px); box-shadow: var(--ombre); }
-    .jour .quand { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-    .jour .icone { font-size: 26px; }
-    .jour h3 { font-size: 16px; line-height: 1.25; font-weight: 800; }
-    .jour p { margin: 0; font-size: 13px; color: var(--muted); }
-    .jour .avant, .jour .avec { margin: 0; font-size: 13px; display: grid; grid-template-columns: 16px 1fr; gap: 6px; }
-    .jour .avant { color: var(--muted); }
-    .jour .avant::before { content: "✕"; color: #b9b3a8; font-weight: 700; }
-    .jour .avec { color: var(--navy); font-weight: 500; }
-    .jour .avec::before { content: "✓"; color: var(--green); font-weight: 700; }
-    .jour .module { justify-self: start; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 100px; }
-    @media (max-width: 1080px) { .semaine { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 230px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; } .jour { scroll-snap-align: start; } }
 
     /* — Calculateur de temps — */
     .temps { background: var(--white); }
@@ -296,12 +281,6 @@
     .chiffres div { border-left-color: var(--border); }
     .chiffres b { color: var(--green-dark); }
     .chiffres span { color: var(--muted); }
-    .jour .avant, .jour .avec { display: block; padding: 9px 11px; border-radius: 10px; font-size: 13px; line-height: 1.45; }
-    .jour .avant { background: #f1efea; color: var(--muted); }
-    .jour .avec { background: var(--green-light); color: var(--navy); font-weight: 600; }
-    .jour .avant::before, .jour .avec::before { display: block; font-size: 10px; font-weight: 700; letter-spacing: .1em; margin-bottom: 3px; }
-    .jour .avant::before { content: "AVANT"; color: #9a9387; }
-    .jour .avec::before { content: "AVEC AGORA"; color: var(--green-dark); }
     .logo img { width: 36px; height: 36px; display: block; }
     .piege { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     .statut-envoi { font-size: 13.5px; color: var(--coral); margin: 0; min-height: 1em; }
@@ -316,7 +295,7 @@
   <div class="wrap">
     <a class="logo" href="#haut"><img src="/icons/agora-icone-1024-fond-transparent.png" alt="">Plateforme-Agora</a>
     <nav class="liens" aria-label="Sections">
-      <a href="#demo">Démo live</a><a href="#semaine">Au quotidien</a><a href="#temps">Temps gagné</a><a href="#tarifs">Tarifs</a><a href="#faq">Questions</a>
+      <a href="#demo">Démo live</a><a href="#modules">Modules</a><a href="#temps">Temps gagné</a><a href="#tarifs">Tarifs</a><a href="#faq">Questions</a>
     </nav>
     <div class="actions-barre">
       <a class="btn btn--clair" href="#recherche-commune" data-habitant>Espace habitants</a>
@@ -372,24 +351,6 @@
         <div><b>0 €</b><span>pour commencer, sans limite de temps</span></div>
         <div><b>48 h</b><span>pour vous rappeler et préparer votre espace</span></div>
         <div><b>16</b><span>modules, à ouvrir quand vous le souhaitez</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 3. Une semaine à la mairie : la promesse racontée -->
-  <section id="semaine">
-    <div class="wrap">
-      <div class="surtitre">Au quotidien</div>
-      <h2>Une semaine à la mairie avec Agora</h2>
-      <p class="sous">Avant, et avec Agora : ce qui change concrètement, du lundi au dimanche.</p>
-      <div class="semaine">
-        <article class="jour"><span class="quand">Lundi, 9 h</span><span class="icone">🏛️</span><h3>Le compte rendu du conseil</h3><p class="avant">Affiché sur le panneau, lu par quelques passants.</p><p class="avec">Publié une fois, lu par tout le village.</p><span class="module" style="background:var(--green-light);color:var(--green-dark)">Conseil municipal</span></article>
-        <article class="jour"><span class="quand">Mardi, 14 h</span><span class="icone">🚨</span><h3>Coupure d'eau rue de l'Église</h3><p class="avant">Un avis à photocopier et à distribuer dans l'urgence.</p><p class="avec">Une notification sur les téléphones, en une minute.</p><span class="module" style="background:var(--coral-light);color:#a53a17">Alertes</span></article>
-        <article class="jour"><span class="quand">Mercredi</span><span class="icone">🌡️</span><h3>Faut-il illuminer l'église à Noël ?</h3><p class="avant">Un questionnaire papier à ramasser et dépouiller.</p><p class="avec">Les réponses se comptent toutes seules.</p><span class="module" style="background:var(--orange-light);color:#8a5a0a">Thermomètre du village</span></article>
-        <article class="jour"><span class="quand">Jeudi</span><span class="icone">📅</span><h3>La réunion publique de mars</h3><p class="avant">Des affiches à poser partout, et la salle à moitié vide.</p><p class="avec">Une notification à l'annonce, chacun l'ajoute à son calendrier et s'inscrit en un clic.</p><span class="module" style="background:var(--green-light);color:var(--green-dark)">Agenda</span></article>
-        <article class="jour"><span class="quand">Vendredi</span><span class="icone">🤝</span><h3>Mme Martin cherche quelqu'un pour ses courses</h3><p class="avant">Elle appelle la mairie, qui cherche un bénévole.</p><p class="avec">Un voisin lui répond directement.</p><span class="module" style="background:#eef0fb;color:#3730a3">Coups de main</span></article>
-        <article class="jour"><span class="quand">Samedi</span><span class="icone">🗺️</span><h3>Le lavoir du village</h3><p class="avant">On passe devant sans le voir.</p><p class="avec">Les familles le redécouvrent en jouant.</p><span class="module" style="background:#eef0fb;color:#3730a3">Chasse au trésor</span></article>
-        <article class="jour"><span class="quand">Dimanche, 14 h</span><span class="icone">🎉</span><h3>Le loto du comité des fêtes</h3><p class="avant">L'affiche arrive en mairie, qui la scanne et la publie à sa place.</p><p class="avec">Le comité publie lui-même son affiche, vue jusque dans les villages voisins. La boulangerie annonce sa galette, sans inonder le fil.</p><span class="module" style="background:var(--orange-light);color:#8a5a0a">Associations et commerces</span></article>
       </div>
     </div>
   </section>
