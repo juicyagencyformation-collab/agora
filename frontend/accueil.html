@@ -232,7 +232,7 @@
     .marque { --c: #2d6a4f; }
     .marque .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
     /* « votre » : élément marketing qui pulse (2026-11-29) ; coupé par prefers-reduced-motion (règle globale). */
-    .marque h2 em { display: inline-block; font-style: italic; color: var(--c); transition: color .3s;
+    .marque h2 em { display: inline-block; margin-inline: .14em; font-style: italic; color: var(--c); transition: color .3s;
       animation: battement-votre 1.5s ease-in-out infinite; transform-origin: 50% 60%; }
     /* Battement de cœur : « boum-boum » (le second plus faible), puis repos ; halo à chaque battement. */
     @keyframes battement-votre {
@@ -247,6 +247,10 @@
     .atouts li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; font-size: 16px; }
     .atouts li > span { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 20px; background: var(--white); border: 1px solid var(--border); }
     .atouts small { display: block; color: var(--muted); font-size: 13.5px; }
+    .atouts-courts { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .atouts-courts li { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border-radius: 100px; background: var(--white); border: 1px solid var(--border); font-weight: 700; font-size: 15px; }
+    .atouts-courts span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--cream); font-size: 16px; }
+    @media (max-width: 520px) { .atouts-courts { gap: 6px; } .atouts-courts li { font-size: 13.5px; padding: 6px 11px 6px 6px; gap: 6px; } .atouts-courts span { width: 24px; height: 24px; font-size: 13px; } }
     /* Argument vedette : le logo devient l'icône de l'appli installée (lib/marque-commune.ts). */
     .atouts li.atout-fort { padding: 16px 18px; border-radius: 18px; background: #fff; border: 1.5px solid var(--border); background: color-mix(in srgb, var(--c) 9%, #fff); border: 1.5px solid color-mix(in srgb, var(--c) 35%, #fff); transition: background .3s, border-color .3s; }
     .atouts li.atout-fort > span { background: var(--c); border-color: transparent; transition: background .3s; }
@@ -557,12 +561,12 @@
       <div>
         <div class="surtitre">À votre image</div>
         <h2>L'application de <em>votre</em> village</h2>
-        <p class="sous">Vos habitants n'installent pas une application de plus : ils installent celle de leur commune, à son nom et à ses couleurs.</p>
+        <p class="sous">Vos habitants installent l'application de leur commune, pas une application de plus.</p>
         <ul class="atouts">
-          <li class="atout-fort"><span><svg viewBox="0 0 100 104" aria-hidden="true"><path d="M50 3 L93 17 V50 C93 77 74 92 50 101 C26 92 7 77 7 50 V17 Z" fill="#fff"/><text x="50" y="66" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="50" style="fill:var(--c)" data-initiale>V</text></svg></span><div><b>Votre logo devient l'icône de l'application</b><small>Quand un habitant installe l'application, c'est le logo de votre commune qui apparaît sur son téléphone, sous le nom de la commune. Pas celui d'Agora.</small></div></li>
-          <li><span>🏷️</span><div><b>Votre nom, en haut de chaque écran</b><small>Dans toutes les versions, même gratuite.</small></div></li>
-          <li><span>🛡️</span><div><b>Votre logo ou votre blason</b><small>En tête de l'application, à la place du nôtre.</small></div></li>
-          <li><span>🎨</span><div><b>Vos couleurs</b><small>Celles de votre commune, choisies en deux clics.</small></div></li>
+          <li class="atout-fort"><span><svg viewBox="0 0 100 104" aria-hidden="true"><path d="M50 3 L93 17 V50 C93 77 74 92 50 101 C26 92 7 77 7 50 V17 Z" fill="#fff"/><text x="50" y="66" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="50" style="fill:var(--c)" data-initiale>V</text></svg></span><div><b>Votre logo devient l'icône de l'application</b><small>Sur le téléphone de chaque habitant, à la place de celle d'Agora.</small></div></li>
+        </ul>
+        <ul class="atouts-courts">
+          <li><span>🏷️</span>Votre nom</li><li><span>🛡️</span>Votre logo ou blason</li><li><span>🎨</span>Vos couleurs</li>
         </ul>
         <div class="nuancier" role="group" aria-label="Essayer une couleur">
           <span>Essayez une couleur :</span>
