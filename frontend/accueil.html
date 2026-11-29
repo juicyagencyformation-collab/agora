@@ -253,9 +253,28 @@
     /* — Offre « Commune fondatrice » mise en avant (2026-11-29) : pastille dans le haut de page et
        bandeau au-dessus des offres. Fin de l'offre : FIN_FONDATRICE (JS), alignée sur
        FIN_OFFRE_FONDATRICE (worker/src/backoffice/plaquette.ts) ; tout disparaît le lendemain. */
-    .pastille-fondatrice { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; padding: 8px 15px; border-radius: 100px; text-decoration: none;
-      background: rgba(244,165,41,.14); border: 1px solid rgba(244,165,41,.55); color: #ffd28c; font-size: 13.5px; font-weight: 600; transition: background .15s; }
-    .pastille-fondatrice:hover { background: rgba(244,165,41,.24); }
+    .promo-fondatrice { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0; margin-top: 22px; max-width: 560px;
+      border-radius: 20px; text-decoration: none; color: #fff; background: linear-gradient(115deg, #d9512b 0%, var(--coral) 40%, var(--orange) 100%);
+      box-shadow: 0 16px 40px rgba(232,98,58,.45), 0 0 0 1px rgba(255,255,255,.12) inset; transition: transform .2s, box-shadow .2s; }
+    .promo-fondatrice:hover { transform: translateY(-2px); box-shadow: 0 22px 50px rgba(232,98,58,.55), 0 0 0 1px rgba(255,255,255,.18) inset; }
+    .promo-fondatrice::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent);
+      transform: skewX(-18deg); animation: reflet-promo 4.5s ease-in-out 1.2s infinite; pointer-events: none; }
+    @keyframes reflet-promo { 0%, 55% { left: -40%; } 85%, 100% { left: 130%; } }
+    .promo-fondatrice .remise { padding: 16px 20px 16px 22px; font-family: var(--titre); font-weight: 800; font-size: 46px; line-height: .95; letter-spacing: -.02em; text-align: center; }
+    .promo-fondatrice .remise small { display: block; font-family: var(--texte); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-top: 6px; opacity: .9; }
+    .promo-fondatrice .detail { padding: 14px 16px; border-left: 2px dashed rgba(255,255,255,.45); display: grid; gap: 3px; }
+    .promo-fondatrice .detail em { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+    .promo-fondatrice .detail b { font-family: var(--titre); font-size: 19px; line-height: 1.2; }
+    .promo-fondatrice .detail span { font-size: 13px; opacity: .95; }
+    .promo-fondatrice .aller { margin-right: 16px; display: grid; justify-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; text-align: center; }
+    .promo-fondatrice .aller i { font-style: normal; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #c2471f; display: grid; place-items: center; font-size: 18px; font-weight: 700; }
+    @media (max-width: 520px) {
+      .promo-fondatrice { grid-template-columns: auto 1fr; }
+      .promo-fondatrice .remise { font-size: 38px; padding: 14px 14px 14px 16px; }
+      .promo-fondatrice .detail b { font-size: 16.5px; }
+      .promo-fondatrice .aller { grid-column: 1 / -1; margin: 0; padding: 10px; display: flex; justify-content: center; background: rgba(0,0,0,.12); font-size: 13px; }
+      .promo-fondatrice .aller i { width: 26px; height: 26px; font-size: 14px; }
+    }
     .bandeau-fondatrice { position: relative; overflow: hidden; display: grid; grid-template-columns: 1.5fr auto auto; gap: 28px; align-items: center; margin-top: 30px; padding: 28px 32px;
       border-radius: 26px; text-align: left; color: #fff; background: linear-gradient(120deg, #d9512b 0%, var(--coral) 38%, var(--orange) 100%); box-shadow: 0 22px 50px rgba(232,98,58,.32); }
     .bf-etiquette { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; background: rgba(255,255,255,.2); padding: 5px 11px; border-radius: 100px; }
@@ -384,7 +403,11 @@
         </div>
         <a class="lien-habitant" id="lien-connexion-habitant" href="/rejoindre.html">Déjà inscrit ? Me connecter à ma commune →</a>
         <div class="preuves-mini"><span>Gratuit pour commencer</span><span>Conçue en France</span><span>Données hébergées en Europe</span></div>
-        <a class="pastille-fondatrice" href="#offre-fondatrice" data-fondatrice>🏅 Commune fondatrice : −35 % à vie, jusqu'au 31 mars 2027 →</a>
+        <a class="promo-fondatrice" href="#offre-fondatrice" data-fondatrice>
+          <span class="remise">−35 %<small>à vie</small></span>
+          <span class="detail"><em>🏅 Offre de lancement</em><b>Devenez commune fondatrice</b><span>10 places seulement · jusqu'au 31&nbsp;mars&nbsp;2027</span></span>
+          <span class="aller"><i>→</i><span id="promo-jours">J-123</span></span>
+        </a>
       </div>
 
       <div class="scene">
@@ -903,6 +926,7 @@
     var opt = document.querySelector('#f-demande option[value="fondatrice"]'); if (opt) opt.remove();
   } else {
     document.getElementById('bf-jours').innerHTML = joursRestants === 1 ? '<b>Dernier jour</b>' : 'Plus que <b>' + joursRestants + '</b> jours';
+    document.getElementById('promo-jours').textContent = joursRestants === 1 ? 'Dernier jour' : 'Plus que ' + joursRestants + ' jours';
   }
 
   // ── Visite guidée de la démo
