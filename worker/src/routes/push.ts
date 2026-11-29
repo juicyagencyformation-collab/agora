@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { jwtMiddleware } from '../middleware/jwt';
 import { supabaseInsert, supabaseUpdate, supabaseDelete, supabaseSelect } from '../db';
+import { envoyerNotificationAUtilisateurs } from '../lib/push';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -28,6 +29,17 @@ app.post('/subscribe', async (c) => {
   });
 
   return c.json({ ok: true });
+});
+
+// POST /test — « Envoyer une notification de test » (Mon profil) : envoie une notification à tous
+// les appareils abonnés de l'utilisateur et renvoie le bilan, pour qu'il diagnostique lui-même
+// (aucun appareil abonné, refus du service, ou envoi réussi). Aucune donnée d'un autre compte.
+app.post('/test', async (c) => {
+  const bilan = await envoyerNotificationAUtilisateurs(
+    c.env, c.get('commune_id'), [c.get('user_id')],
+    '🔔 Notification de test', 'Les notifications fonctionnent sur cet appareil.', '/index.html?onglet=profil',
+  );
+  return c.json(bilan);
 });
 
 app.post('/unsubscribe', async (c) => {

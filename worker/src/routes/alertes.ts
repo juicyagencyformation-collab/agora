@@ -9,7 +9,7 @@ import { uploaderFichier, deleteObject } from '../storage';
 import { attribuerXp, XP_ACTIONS } from '../lib/gamification';
 import { photoSuspecte } from '../lib/moderation-image';
 import { crediterSignalementResolu } from '../lib/points-citoyens';
-import { envoyerNotificationAUtilisateurs } from '../lib/push';
+import { envoyerNotificationAUtilisateurs, utilisateursAbonnesA } from '../lib/push';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -25,6 +25,9 @@ const creationSchema = z.object({
   lng: z.number().min(-180).max(180).optional(),
   image_r2_keys: z.array(z.string()).max(6).optional(),
   urgent: z.boolean().default(false),
+  // Case « Prévenir tous les habitants » (2026-11-29) : n'a d'effet que pour la mairie
+  // (gestionnaires) ; ignorée pour un habitant, dont le signalement va seulement à la mairie.
+  notifier_habitants: z.boolean().default(false),
 });
 
 app.get('/', async (c) => {
@@ -168,9 +171,24 @@ app.post('/', async (c) => {
 
   const resultatXp = await attribuerXp(c.env, commune_id, user_id, XP_ACTIONS.signaler_alerte);
 
+  // Alerte publiée par la mairie avec « Prévenir tous les habitants » : notification aux habitants
+  // abonnés aux alertes (préférence notif_vigilance, « Alertes de la mairie et vigilance météo »),
+  // jamais à l'auteur. Les gestionnaires sont prévenus par l'envoi ci-dessous, pas deux fois.
+  const notifierHabitants = data.notifier_habitants && estGestionnaire(c.get('role'));
+  if (notifierHabitants) {
+    c.executionCtx.waitUntil((async () => {
+      const abonnes = await utilisateursAbonnesA(c.env, commune_id, 'notif_vigilance');
+      await envoyerNotificationAUtilisateurs(
+        c.env, commune_id, abonnes.filter((id: string) => id !== user_id),
+        data.urgent ? '🚨 Alerte de la mairie' : '⚠️ Alerte de la mairie',
+        data.titre, '/index.html?onglet=alertes',
+      );
+    })());
+  }
+
   // Notifie les gestionnaires (jamais l'auteur, même si lui-même gestionnaire) — en arrière-
   // plan, un envoi raté ne doit jamais faire échouer la création du signalement.
-  c.executionCtx.waitUntil((async () => {
+  if (!notifierHabitants) c.executionCtx.waitUntil((async () => {
     const gestionnaires = await supabaseSelect(c.env, 'users', {
       select: 'id', commune_id: `eq.${commune_id}`,
       role: 'in.(admin,elu,maire,superadmin)', notif_signalements: 'eq.true',

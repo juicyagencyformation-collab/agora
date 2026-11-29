@@ -36,9 +36,27 @@ async function initServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   try {
     enregistrementSW = await navigator.serviceWorker.register('/sw.js');
+    resynchroniserAbonnementPush();
   } catch (err) {
     console.warn('Échec d\'enregistrement du Service Worker :', err);
   }
+}
+
+// À chaque ouverture de l'appli, si les notifications sont autorisées et que le téléphone a un
+// abonnement, on le renvoie au serveur (remplacement idempotent côté Worker). Un abonnement effacé
+// côté serveur (déclaré expiré, changement de compte…) se répare ainsi tout seul : avant le
+// 2026-11-29, l'appli affichait « activées » alors que plus rien n'arrivait.
+let abonnementResynchronise = false;
+async function resynchroniserAbonnementPush() {
+  if (abonnementResynchronise || !window.COMMUNE_SLUG || !('Notification' in window) || Notification.permission !== 'granted') return;
+  abonnementResynchronise = true;
+  try {
+    const abonnement = await enregistrementSW?.pushManager.getSubscription();
+    if (!abonnement) return;
+    await appelApi(`/${window.COMMUNE_SLUG}/push/subscribe`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(abonnement.toJSON()),
+    });
+  } catch { /* nouvelle tentative à la prochaine ouverture */ }
 }
 
 // ── Lien direct depuis une notification vers l'élément précis concerné ──
@@ -315,11 +333,12 @@ async function activerNotifications() {
       userVisibleOnly: true,
       applicationServerKey: urlBase64VersUint8Array(window.VAPID_PUBLIC_KEY),
     });
-    await appelApi(`/${window.COMMUNE_SLUG}/push/subscribe`, {
+    const res = await appelApi(`/${window.COMMUNE_SLUG}/push/subscribe`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(abonnement.toJSON()),
     });
+    if (!res.ok) throw new Error(`enregistrement refusé (${res.status})`);
     return true;
   } catch (err) {
     console.warn('Échec de l\'abonnement push :', err);
@@ -368,7 +387,8 @@ async function initReglagesNotificationsProfil() {
 
   zone.innerHTML = `
     ${abonnementReel
-      ? '<p style="font-size:12.5px;color:var(--prairie);">Notifications activées sur cet appareil.</p>'
+      ? `<p style="font-size:12.5px;color:var(--prairie);">Notifications activées sur cet appareil.</p>
+         <button type="button" id="btn-tester-notifs-profil" class="bouton-ouvrir-modale" style="margin-bottom:8px;">🔔 Envoyer une notification de test</button>`
       : `<button type="button" id="btn-activer-notifs-profil" class="bouton-ouvrir-modale">Activer les notifications sur cet appareil</button>`}
     <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;">
       <input type="checkbox" id="pref-notif-articles" style="width:auto;margin:0;" ${preferences.notif_articles ? 'checked' : ''}> 📰 Nouveaux articles
@@ -395,13 +415,34 @@ async function initReglagesNotificationsProfil() {
       <input type="checkbox" id="pref-notif-meteo" style="width:auto;margin:0;" ${preferences.notif_meteo ? 'checked' : ''}> 🌦️ Résumé météo chaque matin
     </label>
     <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;">
-      <input type="checkbox" id="pref-notif-vigilance" style="width:auto;margin:0;" ${preferences.notif_vigilance ? 'checked' : ''}> ⚠️ Vigilance météo (dès qu'une alerte se déclenche)
+      <input type="checkbox" id="pref-notif-vigilance" style="width:auto;margin:0;" ${preferences.notif_vigilance ? 'checked' : ''}> ⚠️ Alertes de la mairie et vigilance météo
     </label>
     ${estGestionnaireProfil ? `
     <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;">
       <input type="checkbox" id="pref-notif-signalements" style="width:auto;margin:0;" ${preferences.notif_signalements ? 'checked' : ''}> 🔔 Nouveaux signalements citoyens
     </label>` : ''}
   `;
+
+  // Diagnostic à la portée de chacun : le serveur envoie une notification à ses appareils et
+  // dit ce qui s'est passé (aucun appareil abonné, refus du service, ou envoi réussi).
+  zone.querySelector('#btn-tester-notifs-profil')?.addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    try {
+      await resynchroniserAbonnementPush();
+      const abonnement = await enregistrementSW?.pushManager.getSubscription();
+      if (abonnement) {
+        await appelApi(`/${window.COMMUNE_SLUG}/push/subscribe`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(abonnement.toJSON()),
+        });
+      }
+      const res = await appelApi(`/${window.COMMUNE_SLUG}/push/test`, { method: 'POST' });
+      const bilan = res.ok ? await res.json() : null;
+      if (!bilan) afficherToastMessage('Le serveur ne répond pas, réessaie dans un instant.', 'erreur');
+      else if (!bilan.appareils) afficherToastMessage('Aucun appareil abonné à ton compte : désactive puis réactive les notifications.', 'erreur');
+      else if (bilan.reussis) afficherToastMessage(`Notification envoyée (${bilan.reussis} appareil${bilan.reussis > 1 ? 's' : ''}). Si elle n'apparaît pas, vérifie les réglages de notification du téléphone pour ce site.`, 'succes');
+      else afficherToastMessage(`Le service de notification a refusé l'envoi (code ${bilan.statuts.join(', ')}). Désactive puis réactive les notifications.`, 'erreur');
+    } finally { e.target.disabled = false; }
+  });
 
   zone.querySelector('#btn-activer-notifs-profil')?.addEventListener('click', async () => {
     const ok = await activerNotifications();

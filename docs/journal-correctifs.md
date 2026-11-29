@@ -5,6 +5,45 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-11-29 — Notifications : rien n'arrive sur le téléphone, et aucune alerte aux habitants
+
+**Gravité :** haute (une alerte de la mairie, ex. coupure d'eau, n'atteignait personne)
+**Fichiers :** `worker/src/lib/push.ts`, `worker/src/routes/push.ts`, `worker/src/routes/alertes.ts`,
+`frontend/js/notifications.js`, `frontend/js/alertes.js`
+
+### Symptôme
+Léandre ne recevait plus de notifications sur son téléphone, et aucune alerte n'arrivait en
+notification aux habitants.
+
+### Cause
+1. Une alerte créée (même par la mairie) ne prévenait que les gestionnaires abonnés aux
+   signalements : les habitants n'en recevaient jamais, contrairement à ce que promet le site.
+2. Trois échecs silencieux : un abonnement effacé côté serveur (déclaré expiré, changement de
+   compte) n'était jamais renvoyé alors que l'appli affichait « activées » ; l'enregistrement
+   à l'activation n'était pas vérifié ; un refus du service de notification autre que 404/410
+   (ex. 403 clé VAPID) ne laissait aucune trace.
+
+### Correction
+- Case « 📢 Prévenir tous les habitants » (gestionnaires seulement) dans le formulaire d'alerte ;
+  envoi aux habitants ayant la préférence `notif_vigilance`, renommée « Alertes de la mairie et
+  vigilance météo » (pas de migration).
+- Abonnement renvoyé au serveur à chaque ouverture de l'appli si la permission est accordée.
+- Activation : erreur affichée si le serveur refuse l'abonnement.
+- Refus du service de notification tracés dans les journaux du Worker (code + domaine, jamais
+  l'adresse d'abonnement) ; `envoyerNotificationAUtilisateurs` renvoie un bilan.
+- Bouton « 🔔 Envoyer une notification de test » (Mon profil) : `POST /push/test` dit si
+  l'appareil est abonné, si l'envoi a été refusé (code) ou s'il est parti.
+
+### Vérification
+`worker/test/alertes-notifications.test.ts` (5 tests) : destinataires de l'alerte de la mairie,
+habitant qui ne peut pas prévenir tout le village, bilan de `/push/test`. Diagnostic réel du
+téléphone de Léandre à faire avec le bouton de test (aucun accès aux abonnements en production).
+
+### À retenir
+Un envoi de notification ne doit jamais échouer en silence : toujours tracer le code de refus.
+
+---
+
 ## 2026-11-27 — Mur des voisins : la réponse en cours se ferme toute seule
 
 **Gravité :** moyenne (texte perdu en écrivant un commentaire)

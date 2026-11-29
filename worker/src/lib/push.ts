@@ -2,20 +2,27 @@
 import { buildPushHTTPRequest } from '@pushforge/builder';
 import { supabaseSelect, supabaseDelete } from '../db';
 
+export interface BilanPush { appareils: number; reussis: number; statuts: number[] }
+
 // Envoie une notification push à une liste d'utilisateurs (tous appareils confondus).
 // Échoue silencieusement par abonné — un envoi raté ne doit jamais faire échouer la
 // création de contenu qui l'a déclenché. Les abonnements expirés (404/410) sont nettoyés.
+// Renvoie un bilan (utilisé par le bouton « notification de test » du profil) ; tout refus du
+// service de notification est tracé dans les journaux du Worker (code + domaine du service,
+// jamais l'adresse d'abonnement ni l'utilisateur) — avant le 2026-11-29 ils passaient inaperçus.
 export async function envoyerNotificationAUtilisateurs(
   env: any, commune_id: string, userIds: string[], titre: string, corps: string, url: string,
-) {
-  if (!userIds.length) return;
+): Promise<BilanPush> {
+  const bilan: BilanPush = { appareils: 0, reussis: 0, statuts: [] };
+  if (!userIds.length) return bilan;
 
   const subs = await supabaseSelect(env, 'push_subscriptions', {
     select: 'id,endpoint,p256dh,auth',
     commune_id: `eq.${commune_id}`,
     user_id: `in.(${userIds.join(',')})`,
   });
-  if (!subs.length) return;
+  bilan.appareils = subs.length;
+  if (!subs.length) return bilan;
 
   await Promise.all(subs.map(async (s: any) => {
     try {
@@ -29,15 +36,21 @@ export async function envoyerNotificationAUtilisateurs(
         },
       });
       const res = await fetch(endpoint, { method: 'POST', headers, body });
+      bilan.statuts.push(res.status);
+      if (res.ok) bilan.reussis++;
+      else console.error('[push] refus du service de notification', res.status, new URL(s.endpoint).host);
       if (res.status === 404 || res.status === 410) {
         // Abonnement mort (désinstallation, permission révoquée...) : on le retire.
         await supabaseDelete(env, 'push_subscriptions', { id: `eq.${s.id}` });
       }
-    } catch {
+    } catch (e) {
       // Échec réseau isolé pour cet abonné : on continue avec les autres, sans jamais
       // faire remonter d'erreur vers la route appelante (création d'article/chasse/énigme).
+      bilan.statuts.push(0);
+      console.error('[push] envoi impossible', (e as Error)?.message);
     }
   }));
+  return bilan;
 }
 
 // Récupère les user_id des citoyens de la commune ayant activé une catégorie de notification.

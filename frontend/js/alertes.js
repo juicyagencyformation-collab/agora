@@ -364,6 +364,11 @@ function ouvrirModaleCreationAlerte() {
         <input type="checkbox" id="urgent-alerte-modale" style="width:auto;margin:0;">
         🚨 Signalement urgent (danger immédiat)
       </label>
+      ${['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE) ? `
+      <label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13.5px;">
+        <input type="checkbox" id="notifier-habitants-alerte-modale" style="width:auto;margin:0;">
+        📢 Prévenir tous les habitants par notification (coupure d'eau, route fermée…)
+      </label>` : ''}
 
       <label class="label-champ-edition">Photo (optionnel)</label>
       <input type="file" id="image-alerte-modale" accept="image/jpeg,image/png,image/webp">
@@ -387,6 +392,7 @@ function ouvrirModaleCreationAlerte() {
     const titre = corps.querySelector('#titre-alerte-modale').value.trim();
     const description = corps.querySelector('#description-alerte-modale').value.trim();
     const urgent = corps.querySelector('#urgent-alerte-modale').checked;
+    const notifier_habitants = !!corps.querySelector('#notifier-habitants-alerte-modale')?.checked;
     if (!titre || !description) return;
 
     let image_r2_keys;
@@ -411,7 +417,7 @@ function ouvrirModaleCreationAlerte() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        titre, description, urgent,
+        titre, description, urgent, notifier_habitants,
         ...(positionSelectionneeAlerte ? { lat: positionSelectionneeAlerte.lat, lng: positionSelectionneeAlerte.lng } : {}),
         image_r2_keys,
       }),
