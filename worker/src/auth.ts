@@ -295,9 +295,9 @@ app.post('/mot-de-passe-oublie', async (c) => {
     const slug = c.req.param('slug');
     const lien = `${c.env.FRONTEND_URL}/reinitialiser.html?token=${token}&slug=${slug}`;
 
-    await envoyerEmail(c.env, body.data.email, 'Réinitialisation de votre mot de passe — Agora', `
+    await envoyerEmail(c.env, body.data.email, 'Réinitialisation de votre mot de passe — Plateforme-Agora', `
       <p>Bonjour ${user.prenom},</p>
-      <p>Vous avez demandé la réinitialisation de votre mot de passe sur Agora.</p>
+      <p>Vous avez demandé la réinitialisation de votre mot de passe sur Plateforme-Agora.</p>
       <p><a href="${lien}">Cliquez ici pour choisir un nouveau mot de passe</a> (lien valable 1 heure).</p>
       <p>Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email.</p>
     `);
@@ -310,7 +310,7 @@ app.post('/mot-de-passe-oublie', async (c) => {
 // de connexion directe — inline, dans le même esprit que les templates d'email de ce projet.
 function pageLienConnexion(corps: string, titre: string): string {
   return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>${titre} — Agora</title></head>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>${titre} — Plateforme-Agora</title></head>
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f4f8f4;margin:0;padding:48px 20px;text-align:center;color:#1b2a1c">
   <div style="max-width:400px;margin:0 auto;background:#fff;border-radius:12px;padding:32px 24px;box-shadow:0 2px 12px rgba(0,0,0,.06)">
     <div style="font-size:24px;font-weight:800;color:#2c5f2d;margin-bottom:18px">Plateforme<span style="color:#4a8c4a">-</span>Agora</div>

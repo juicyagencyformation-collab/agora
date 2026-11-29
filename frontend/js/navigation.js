@@ -11,7 +11,7 @@ function afficherGateCguSousTraitance() {
   overlay.innerHTML = `
     <div class="carte-cgu-soustraitance">
       <h2>Avant de continuer</h2>
-      <p>Votre compte permet d'administrer cette commune sur Agora. Avant de poursuivre, nous avons
+      <p>Votre compte permet d'administrer cette commune sur Plateforme-Agora. Avant de poursuivre, nous avons
       besoin de l'accord de la commune sur la manière dont les données des habitants sont traitées.</p>
       <p>Les conditions générales d'utilisation (version du 20 novembre 2026) contiennent, à leur
       article 10, l'accord de sous-traitance de données personnelles prévu par l'article 28 du RGPD :

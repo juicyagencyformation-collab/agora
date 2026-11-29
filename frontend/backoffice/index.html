@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Backoffice Agora</title>
+  <title>Backoffice Plateforme-Agora</title>
   <link rel="icon" href="/backoffice/logo.png?v=20260818-1" />
   <link rel="stylesheet" href="/backoffice/vendor/leaflet.css?v=20260818-1" />
   <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261122-1" />
@@ -18,7 +18,7 @@
          le reste se déplie au clic et se replie dès qu'on choisit une destination. -->
     <nav class="bo-nav" :class="{ 'bo-nav--ouvert': menuMobile }"
          @click="if ($event.target.closest('.bo-nav__lien, .bo-nav__favori')) menuMobile = false">
-      <div class="bo-nav__marque"><img src="/backoffice/logo.png?v=20260818-1" class="bo-nav__logo" alt="" onerror="this.remove()" />Agora <span>Backoffice</span></div>
+      <div class="bo-nav__marque"><img src="/backoffice/logo.png?v=20260818-1" class="bo-nav__logo" alt="" onerror="this.remove()" />Plateforme-Agora <span>Backoffice</span></div>
       <div class="bo-nav__lien bo-nav__lien--fixe" :class="{ actif: vue === 'aujourdhui' }" @click="allerAujourdhui()">🎯 Aujourd'hui<span class="bo-tiroir__compte" x-show="totalAujourdhui()" x-text="' ' + totalAujourdhui()"></span></div>
       <button type="button" class="bo-nav__burger" @click.stop="menuMobile = !menuMobile" :aria-expanded="menuMobile"
               x-text="menuMobile ? '✕ Fermer' : '☰ Menu'"></button>
@@ -2382,7 +2382,7 @@
           <div class="bo-entete">
             <div>
               <div class="bo-titre">🧾 Facturation libre</div>
-              <div class="bo-sous">Devis et factures hors commune — prestations sans rapport avec Agora, sous la même entité (voir Réglages → Informations légales de l'entreprise).</div>
+              <div class="bo-sous">Devis et factures hors commune — prestations sans rapport avec Plateforme-Agora, sous la même entité (voir Réglages → Informations légales de l'entreprise).</div>
             </div>
           </div>
 

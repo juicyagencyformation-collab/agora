@@ -145,9 +145,9 @@ const cibleMairie = (env: any, commune_id: string): Cible => ({
   filtre: { commune_id: `eq.${commune_id}` }, ligne: { commune_id },
   destinataire: async (id) => (await supabaseSelect(env, 'users', { select: 'email,prenom', id: `eq.${id}` }))[0] ?? null,
   email: (code, prenom) => ({
-    sujet: `Votre code de connexion Agora : ${code}`,
+    sujet: `Votre code de connexion Plateforme-Agora : ${code}`,
     html: `<p>Bonjour${nettoyerPrenom(prenom)},</p>
-      <p>Voici votre code pour vous connecter à l'administration de votre commune sur Agora :</p>${blocCode(code)}
+      <p>Voici votre code pour vous connecter à l'administration de votre commune sur Plateforme-Agora :</p>${blocCode(code)}
       <p>Il est valable 10 minutes. Ce code n'est demandé que sur un nouvel appareil : celui-ci sera ensuite reconnu pendant 6 mois.</p>
       ${AVERTISSEMENT.replace('au plus vite', 'depuis « Mot de passe oublié ? » sur la page de connexion')}`,
   }),

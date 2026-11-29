@@ -125,7 +125,7 @@ export function genererContratDpaHtml(commune: Commune, infos: InfosDpa, textes?
         <div class="ref">Accord de sous-traitance RGPD — article 28<br>Commune de ${nomCommune}</div>
       </div>
       <h1>Accord de sous-traitance de données à caractère personnel</h1>
-      <div class="sous-titre">Plateforme Agora — Annexe RGPD au contrat d'abonnement (article 28 du RGPD)</div>
+      <div class="sous-titre">Plateforme-Agora — Annexe RGPD au contrat d'abonnement (article 28 du RGPD)</div>
       <div class="version">Version 2.2 — généré le ${dateDuJour} pour la commune de ${nomCommune}</div>
 
       <h2>Entre les soussignés</h2>
@@ -135,13 +135,13 @@ export function genererContratDpaHtml(commune: Commune, infos: InfosDpa, textes?
       <div class="et">ET</div>
       <div class="partie"><p><strong>Monsieur Léandre SALLE, ${formeJuridique}</strong>,
       immatriculé au RCS d'Amiens sous le numéro SIREN ${siren}, dont le siège est situé
-      ${val('entreprise_adresse')}, ${val('entreprise_cp_ville')}, éditeur et exploitant de la plateforme Agora
+      ${val('entreprise_adresse')}, ${val('entreprise_cp_ville')}, éditeur et exploitant de Plateforme-Agora
       (plateforme-agora.fr), joignable pour toute question relative aux données personnelles à l'adresse
       ${emailEntreprise}, ci-après dénommé « <strong>le Sous-traitant</strong> »,</p></div>
       <p>ci-après ensemble « <strong>les Parties</strong> » et individuellement « <strong>une Partie</strong> ».</p>
 
       <h2>Préambule</h2>
-      <p>La Commune a souscrit à la plateforme Agora, solution numérique éditée et exploitée par le Sous-traitant,
+      <p>La Commune a souscrit à Plateforme-Agora, solution numérique éditée et exploitée par le Sous-traitant,
       afin d'informer, d'alerter et de faire participer ses habitants (ci-après « <strong>le Contrat principal</strong> »,
       qu'il s'agisse d'une offre gratuite ou payante). Pour l'exécution du Contrat principal, le Sous-traitant
       traite des données à caractère personnel pour le compte de la Commune, qui en détermine les finalités et
@@ -153,7 +153,7 @@ export function genererContratDpaHtml(commune: Commune, infos: InfosDpa, textes?
       « sous-traitant », « personne concernée », « violation de données à caractère personnel » et
       « analyse d'impact » ont le sens que leur donne l'article 4 du RGPD. En outre :</p>
       <ul>
-        <li><strong>Plateforme</strong> : l'application web Agora (application citoyenne et espace de gestion de la mairie) ;</li>
+        <li><strong>Plateforme</strong> : l'application web Plateforme-Agora (application citoyenne et espace de gestion de la mairie) ;</li>
         <li><strong>Utilisateurs</strong> : les habitants et usagers inscrits sur la Plateforme, ainsi que les élus
         et agents de la Commune disposant d'un accès à l'espace de gestion de la mairie ;</li>
         <li><strong>Sous-traitant ultérieur</strong> : tout prestataire auquel le Sous-traitant recourt pour mener

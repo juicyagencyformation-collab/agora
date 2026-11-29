@@ -62,7 +62,7 @@ export const MODELE_AFFICHE_CITOYENS_DEFAUT = `
     </div>
 
     <footer>
-      <span>{{commune}} sur Agora</span>
+      <span>{{commune}} sur Plateforme-Agora</span>
       <span>plateforme-agora.fr</span>
     </footer>`;
 

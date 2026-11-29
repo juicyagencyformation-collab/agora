@@ -299,7 +299,7 @@ export async function onRequest(context) {
               manifestJson.icons = [{ src: commune.marque.icone_url, sizes: '512x512', type: 'image/png', purpose: 'any' }];
             }
           }
-        } catch { /* manifest Agora par défaut */ }
+        } catch { /* manifest Plateforme-Agora par défaut */ }
         return new Response(JSON.stringify(manifestJson), {
           status: 200,
           headers: { 'Content-Type': 'application/manifest+json' },

@@ -5,7 +5,7 @@
 // iOS/PWA) peut alors rester bloquée sur une version cassée (page d'accueil vide, etc.). Le
 // changement de nom force la ré-installation du SW puis la suppression des anciens caches
 // dans l'événement 'activate' ci-dessous. Voir CLAUDE.md (pièges de cache).
-const CACHE_NAME = 'agora-shell-20261129-35';
+const CACHE_NAME = 'agora-shell-20261129-36';
 const FICHIERS_A_METTRE_EN_CACHE = [
   '/index.html',
   '/connexion.html',
@@ -60,7 +60,7 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data.json();
   } catch {
-    data = { title: 'Agora', body: event.data.text() };
+    data = { title: 'Plateforme-Agora', body: event.data.text() };
   }
   event.waitUntil(
     self.registration.showNotification(data.title, {

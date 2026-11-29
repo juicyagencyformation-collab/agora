@@ -53,7 +53,7 @@
 
   function rendre(communeNom, departement) {
     const nom = communeNom || params.get('nom') || 'votre commune';
-    document.title = `Agora — Dossier pour le conseil municipal · ${nom}`;
+    document.title = `Plateforme-Agora — Dossier pour le conseil municipal · ${nom}`;
 
     remplirTexte('[data-commune]', nom);
     remplirTexte('[data-commune-maj]', nom.toLocaleUpperCase('fr-FR'));

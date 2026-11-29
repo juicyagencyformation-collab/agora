@@ -33,7 +33,7 @@ function pctRejet(v: StatVariante): number {
 async function alerterLeandre(env: any, sujet: string, texteHtml: string): Promise<void> {
   const html = `
   <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1b2a1c;max-width:560px;margin:0 auto">
-    <div style="font-size:22px;font-weight:800;color:#2c5f2d">Agora — Prospection</div>
+    <div style="font-size:22px;font-weight:800;color:#2c5f2d">Plateforme-Agora — Prospection</div>
     <div style="color:#5b6b5c;font-size:13px;margin-bottom:18px">Vérification automatique quotidienne des variantes A/B</div>
     ${texteHtml}
     <p style="font-size:12.5px;color:#8a8a8a;margin-top:24px">

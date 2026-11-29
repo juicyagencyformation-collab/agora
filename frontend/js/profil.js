@@ -1,7 +1,7 @@
 // frontend/js/profil.js
 
 const LABELS_BADGES = {
-  premier_pas: { nom: 'Premier pas', icone: '👣', description: 'Bienvenue sur Agora !' },
+  premier_pas: { nom: 'Premier pas', icone: '👣', description: 'Bienvenue sur Plateforme-Agora !' },
   assidu: { nom: 'Assidu', icone: '🔥', description: '7 jours de connexion d\'affilée' },
   super_assidu: { nom: 'Super assidu', icone: '⚡', description: '30 jours de connexion d\'affilée' },
   connexion_10: { nom: 'Habitué', icone: '🔥', description: '10 jours de connexion d\'affilée' },
@@ -145,7 +145,7 @@ async function chargerProfil() {
     <div class="carte-categorie-profil">
       <button type="button" class="entete-categorie-profil"><span>📣 Inviter mes voisins</span><span class="chevron">▾</span></button>
       <div class="corps-categorie-profil" hidden>
-        <p style="font-size:12.5px;color:var(--roseau);margin:0 0 10px;">Aidez d'autres habitants à rejoindre Agora : montrez-leur le QR code, ou partagez le lien.</p>
+        <p style="font-size:12.5px;color:var(--roseau);margin:0 0 10px;">Aidez d'autres habitants à rejoindre Plateforme-Agora : montrez-leur le QR code, ou partagez le lien.</p>
         <button type="button" id="btn-qr-commune" class="bouton-pilule-profil" style="color:var(--eau);border-color:var(--eauL);">📱 Afficher le QR code de la commune</button>
         <button type="button" id="btn-partager-commune" class="bouton-pilule-profil" style="margin-top:8px;color:var(--eau);border-color:var(--eauL);">📤 Partager le lien</button>
       </div>
@@ -198,14 +198,14 @@ function initInviterVoisins() {
     const { svg, url } = await res.json();
     zone.innerHTML = `
       <div class="cadre-qr-commune">${svg}</div>
-      <p style="font-size:12.5px;color:var(--roseau);margin-top:10px;">Faites scanner ce code à un voisin pour qu'il rejoigne Agora.</p>
+      <p style="font-size:12.5px;color:var(--roseau);margin-top:10px;">Faites scanner ce code à un voisin pour qu'il rejoigne Plateforme-Agora.</p>
       <p style="font-size:12px;font-family:'DM Mono',monospace;word-break:break-all;">${escapeAttr(url)}</p>
     `;
   });
 
   btnPartage?.addEventListener('click', async () => {
     if (navigator.share) {
-      try { await navigator.share({ title: 'Agora', text: 'Rejoins l\'application de notre commune sur Agora :', url: urlCommune }); }
+      try { await navigator.share({ title: 'Plateforme-Agora', text: 'Rejoins l\'application de notre commune sur Plateforme-Agora :', url: urlCommune }); }
       catch { /* partage annulé par l'utilisateur */ }
       return;
     }

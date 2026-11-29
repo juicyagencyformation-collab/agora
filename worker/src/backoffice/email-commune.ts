@@ -221,7 +221,7 @@ export async function envoyerEmailBienvenue(env: any, d: DonneesBienvenue): Prom
   await envoyerEmail(
     env,
     d.maireEmail,
-    `Votre application Agora pour ${d.nomCommune} est prête`,
+    `Votre application Plateforme-Agora pour ${d.nomCommune} est prête`,
     emailBienvenueHtml({ ...d, lienConnexion }),
   );
 }
@@ -235,7 +235,7 @@ export async function envoyerEmailBienvenue(env: any, d: DonneesBienvenue): Prom
 //   decouverte-gratuite (migration 035) n'est plus utilisée par ce flux mais reste en base. —
 
 export const MODELE_PRESENTATION_DEFAUT = {
-  objet: 'Agora pour {{commune}} — gratuit pour commencer, conçu par un élu comme vous',
+  objet: 'Plateforme-Agora pour {{commune}} — gratuit pour commencer, conçu par un élu comme vous',
   corps_html: `
   <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1b2a1c;max-width:560px;margin:0 auto">
     {{logo}}
@@ -244,7 +244,7 @@ export const MODELE_PRESENTATION_DEFAUT = {
     <h1 style="font-size:22px;line-height:1.3">Et si <span style="color:#2c5f2d">{{commune}}</span> avait sa propre application citoyenne&nbsp;? 👇</h1>
     <p style="font-size:15px;color:#3a4a3b;line-height:1.6">
       Actualités, alertes, agenda, conseil municipal, entraide entre voisins, mémoire du village
-      et bien plus encore&nbsp;: Agora réunit tout ce dont votre commune peut avoir besoin pour
+      et bien plus encore&nbsp;: Plateforme-Agora réunit tout ce dont votre commune peut avoir besoin pour
       informer et faire participer ses habitants, dans une application mobile simple, souveraine
       et 100&nbsp;% française — que la mairie pilote seule, sans compétence technique.
     </p>
@@ -262,7 +262,7 @@ export const MODELE_PRESENTATION_DEFAUT = {
     </div>
 
     <p style="margin:24px 0">
-      <a href="{{url}}" style="background:#2c5f2d;color:#fff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:600;font-size:15px;display:inline-block">Essayer Agora gratuitement</a>
+      <a href="{{url}}" style="background:#2c5f2d;color:#fff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:600;font-size:15px;display:inline-block">Essayer Plateforme-Agora gratuitement</a>
     </p>
 
     <p style="font-size:14px;color:#3a4a3b">
@@ -272,7 +272,7 @@ export const MODELE_PRESENTATION_DEFAUT = {
     </p>
 
     <div style="font-size:13px;color:#3a4a3b;font-style:italic;background:#f4f8f4;border-left:3px solid #4a8c4a;padding:14px 16px;border-radius:0 8px 8px 0;margin:24px 0;line-height:1.6">
-      <div style="font-weight:700;font-style:normal;color:#2c5f2d;margin-bottom:6px">Pourquoi Agora&nbsp;?</div>
+      <div style="font-weight:700;font-style:normal;color:#2c5f2d;margin-bottom:6px">Pourquoi Plateforme-Agora&nbsp;?</div>
       En tant que citoyen, j'ai réalisé qu'énormément de lois se votent, en France comme en
       Europe, sans que personne ne le sache vraiment. Je trouve ça anormal&nbsp;: suivre les
       textes qui nous concernent, c'est un devoir civique.<br /><br />
@@ -280,13 +280,13 @@ export const MODELE_PRESENTATION_DEFAUT = {
       habitants prêts à s'investir (entretien, petits projets comme des boîtes à livres) mais
       qu'on ne sait pas mobiliser, et des aînés qui ne connaissent pas leurs droits — téléalarme,
       aide aux courses, ménage, compagnie.<br /><br />
-      Tout le monde a un portable. Agora est né de cette évidence&nbsp;: connecter tout ça, au
+      Tout le monde a un portable. Plateforme-Agora est né de cette évidence&nbsp;: connecter tout ça, au
       service d'une commune qui vit vraiment.
     </div>
 
     <p style="font-size:15px;color:#3a4a3b;line-height:1.6">
       D'autres solutions existent, souvent proposées «&nbsp;clé en main&nbsp;» par
-      l'intercommunalité. Agora fait un autre choix&nbsp;: celui de la commune et de ses
+      l'intercommunalité. Plateforme-Agora fait un autre choix&nbsp;: celui de la commune et de ses
       habitants. Ici, on ne se contente pas d'informer — on fait vivre la participation citoyenne,
       on valorise l'engagement de chacun, et on honore la mémoire des anciens avec «&nbsp;La
       mémoire du village&nbsp;». Une application pensée pour créer du lien, pas seulement pour
@@ -298,7 +298,7 @@ export const MODELE_PRESENTATION_DEFAUT = {
       {{signature_photo}}
       <div style="font-size:12px;color:#5b6b5c;line-height:1.6">
         <div style="font-weight:700;font-size:13px;color:#2c5f2d;margin-bottom:4px">Qui je suis&nbsp;?</div>
-        Conseiller municipal à Eaucourt-sur-Somme, j'ai créé Agora
+        Conseiller municipal à Eaucourt-sur-Somme, j'ai créé Plateforme-Agora
         avec une conviction simple&nbsp;: les petites communes méritent des outils à la hauteur de
         leur engagement, pas des solutions clé en main pensées ailleurs. Je porte aussi «&nbsp;Le
         P'tit Journal Eaucourtois&nbsp;», le journal local — l'information de proximité, c'est un
@@ -308,7 +308,7 @@ export const MODELE_PRESENTATION_DEFAUT = {
 
     <div style="font-size:12px;color:#5b6b5c;line-height:1.7">
       Léandre Sallé, entrepreneur individuel · SIRET 882 992 472 00010 · plateforme-agora.fr<br />
-      Élu à Eaucourt-sur-Somme, je développe Agora pour les petites communes. Répondez à cet
+      Élu à Eaucourt-sur-Somme, je développe Plateforme-Agora pour les petites communes. Répondez à cet
       email, je vous rappelle avec plaisir — sinon appelez-moi directement au
       06&nbsp;48&nbsp;06&nbsp;10&nbsp;97, ou laissez-moi un SMS.
     </div>
@@ -425,7 +425,7 @@ export async function chargerVarianteGeneriqueParId(
 //   crée VOLONTAIREMENT un compte citoyen dans une commune issue de la prospection — le signal
 //   d'engagement le plus fort après l'email de présentation (voir déclenchement dans auth.ts). —
 export const MODELE_BIENVENUE_INSCRIPTION_DEFAUT = {
-  objet: 'Merci de tester Agora à {{commune}} !',
+  objet: 'Merci de tester Plateforme-Agora à {{commune}} !',
   corps_html: `
   <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1b2a1c;max-width:560px;margin:0 auto">
     <div style="font-size:26px;font-weight:800;color:#2c5f2d">Plateforme<span style="color:#4a8c4a">-</span>Agora</div>
@@ -433,11 +433,11 @@ export const MODELE_BIENVENUE_INSCRIPTION_DEFAUT = {
 
     <p style="font-size:15px;color:#3a4a3b;line-height:1.6">
       Bonjour,<br /><br />
-      Je vois que vous venez de créer un compte sur Agora pour <strong>{{commune}}</strong> —
+      Je vois que vous venez de créer un compte sur Plateforme-Agora pour <strong>{{commune}}</strong> —
       merci d'avoir pris le temps d'essayer !
     </p>
     <p style="font-size:15px;color:#3a4a3b;line-height:1.6">
-      Je suis moi-même élu (Eaucourt-sur-Somme) et j'ai conçu Agora avec cette double casquette :
+      Je suis moi-même élu (Eaucourt-sur-Somme) et j'ai conçu Plateforme-Agora avec cette double casquette :
       je sais ce qui sert vraiment au quotidien dans une petite mairie, et ce qui n'est que du
       superflu.
     </p>
@@ -454,7 +454,7 @@ export const MODELE_BIENVENUE_INSCRIPTION_DEFAUT = {
       </div>
     </div>
     <p style="margin:24px 0">
-      <a href="{{url}}" style="background:#2c5f2d;color:#fff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:600;font-size:15px;display:inline-block">Retourner sur Agora</a>
+      <a href="{{url}}" style="background:#2c5f2d;color:#fff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:600;font-size:15px;display:inline-block">Retourner sur Plateforme-Agora</a>
     </p>
     <p style="font-size:15px;color:#3a4a3b;line-height:1.6">
       Je reste disponible pour la moindre question — et si vous préférez qu'on en discute par
@@ -472,7 +472,7 @@ export const MODELE_BIENVENUE_INSCRIPTION_DEFAUT = {
 // — Relance douce si le compte s'est connecté une fois puis n'est jamais revenu (voir
 //   verifierRelanceInactivite dans cron.ts) : signal inverse au précédent, tout aussi utile. —
 export const MODELE_RELANCE_INACTIVITE_DEFAUT = {
-  objet: 'Toujours partant pour Agora à {{commune}} ?',
+  objet: 'Toujours partant pour Plateforme-Agora à {{commune}} ?',
   corps_html: `
   <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1b2a1c;max-width:560px;margin:0 auto">
     <div style="font-size:26px;font-weight:800;color:#2c5f2d">Plateforme<span style="color:#4a8c4a">-</span>Agora</div>
@@ -480,7 +480,7 @@ export const MODELE_RELANCE_INACTIVITE_DEFAUT = {
 
     <p style="font-size:15px;color:#3a4a3b;line-height:1.6">
       Bonjour,<br /><br />
-      Vous aviez jeté un œil à Agora pour <strong>{{commune}}</strong> il y a quelques jours —
+      Vous aviez jeté un œil à Plateforme-Agora pour <strong>{{commune}}</strong> il y a quelques jours —
       je me permets un petit signe, sans insister : si le moment n'est pas le bon, aucun souci,
       votre espace reste disponible quand vous voudrez.
     </p>
@@ -490,7 +490,7 @@ export const MODELE_RELANCE_INACTIVITE_DEFAUT = {
       une démonstration rapide en visio si ça vous aide à vous décider.
     </p>
     <p style="margin:24px 0">
-      <a href="{{url}}" style="background:#2c5f2d;color:#fff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:600;font-size:15px;display:inline-block">Retourner sur Agora</a>
+      <a href="{{url}}" style="background:#2c5f2d;color:#fff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:600;font-size:15px;display:inline-block">Retourner sur Plateforme-Agora</a>
     </p>
 
     <hr style="border:none;border-top:1px solid #dfe7df;margin:24px 0" />
@@ -529,7 +529,7 @@ export const MODELE_ONBOARDING_RELANCE_J3_DEFAUT = {
       </div>
     </div>
     <p style="margin:24px 0">
-      <a href="{{url}}" style="background:#2c5f2d;color:#fff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:600;font-size:15px;display:inline-block">Retourner sur Agora</a>
+      <a href="{{url}}" style="background:#2c5f2d;color:#fff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:600;font-size:15px;display:inline-block">Retourner sur Plateforme-Agora</a>
     </p>
     <p style="font-size:15px;color:#3a4a3b;line-height:1.6">
       Une question, un blocage technique ? Répondez à cet email ou appelez-moi directement.
@@ -554,7 +554,7 @@ export const MODELE_ONBOARDING_CHECKIN_J7_DEFAUT = {
 
     <p style="font-size:15px;color:#3a4a3b;line-height:1.6">
       Bonjour,<br /><br />
-      Je vois que vous n'avez pas encore eu l'occasion de démarrer sur Agora — ce n'est pas une
+      Je vois que vous n'avez pas encore eu l'occasion de démarrer sur Plateforme-Agora — ce n'est pas une
       relance automatique de plus, je me pose juste la question : y a-t-il un frein en
       particulier ? Manque de temps, une question technique, besoin de valider en interne avant
       d'aller plus loin ?
@@ -587,7 +587,7 @@ export const MODELE_ONBOARDING_ENCOURAGEMENT_J7_DEFAUT = {
       peuvent déjà le consulter. Bien joué.
     </p>
     <p style="margin:24px 0">
-      <a href="{{url}}" style="background:#2c5f2d;color:#fff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:600;font-size:15px;display:inline-block">Voir mon espace Agora</a>
+      <a href="{{url}}" style="background:#2c5f2d;color:#fff;text-decoration:none;padding:13px 26px;border-radius:8px;font-weight:600;font-size:15px;display:inline-block">Voir mon espace Plateforme-Agora</a>
     </p>
     <p style="font-size:15px;color:#3a4a3b;line-height:1.6">
       Pour la suite, à votre rythme, l'accès découverte reste gratuit sans limite de temps. Si un
@@ -622,7 +622,7 @@ export const MODELE_ONBOARDING_UPSELL_DEFAUT = {
       Bonjour,<br /><br />
       <strong>{{commune}}</strong> utilise déjà bien l'espace gratuit — c'est exactement pour ça
       que je vous écris maintenant plutôt qu'au premier jour, quand vous n'aviez pas encore vu ce
-      qu'Agora pouvait apporter concrètement.
+      que Plateforme-Agora pouvait apporter concrètement.
     </p>
     <p style="font-size:15px;color:#3a4a3b;line-height:1.6">
       Voici ce qui s'activerait avec une formule payante, très concrètement pour votre commune :
@@ -786,7 +786,7 @@ export async function envoyerEmailEcheance(env: any, d: {
     <div style="font-size:26px;font-weight:800;color:#2c5f2d">Plateforme<span style="color:#4a8c4a">-</span>Agora</div>
     <div style="color:#5b6b5c;font-size:14px;margin-bottom:20px">La plateforme citoyenne de votre commune</div>
 
-    <h1 style="font-size:20px;line-height:1.3">Renouvellement de votre abonnement Agora</h1>
+    <h1 style="font-size:20px;line-height:1.3">Renouvellement de votre abonnement Plateforme-Agora</h1>
     <p style="font-size:15px;color:#3a4a3b;line-height:1.6">
       L'abonnement de <strong>${echapper(d.nomCommune)}</strong> arrive à échéance le
       <strong>${dateAffichee}</strong> (${montantAffiche} pour la période suivante).
@@ -802,5 +802,5 @@ export async function envoyerEmailEcheance(env: any, d: {
       Une question&nbsp;? Répondez simplement à cet email.
     </div>
   </div>`;
-  await envoyerEmail(env, d.destinataire, `Agora — Renouvellement de l'abonnement de ${d.nomCommune}`, html);
+  await envoyerEmail(env, d.destinataire, `Plateforme-Agora — Renouvellement de l'abonnement de ${d.nomCommune}`, html);
 }

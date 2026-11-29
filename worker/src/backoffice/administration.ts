@@ -417,8 +417,8 @@ app.post('/email-test', async (c) => {
     body: JSON.stringify({
       from: c.env.EMAIL_FROM || 'Plateforme-Agora <onboarding@resend.dev>',
       to: destinataire,
-      subject: 'Test d\'envoi — Backoffice Agora',
-      html: '<p>Cet email confirme que l\'envoi d\'emails via Resend fonctionne. 🎉</p><p>— Backoffice Agora</p>',
+      subject: 'Test d\'envoi — Backoffice Plateforme-Agora',
+      html: '<p>Cet email confirme que l\'envoi d\'emails via Resend fonctionne. 🎉</p><p>— Backoffice Plateforme-Agora</p>',
     }),
   });
   const data: any = await res.json().catch(() => ({}));
