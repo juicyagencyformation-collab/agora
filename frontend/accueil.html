@@ -110,8 +110,8 @@
     .telephone { width: 300px; height: 610px; border-radius: 46px; background: #0f1626; padding: 12px; box-shadow: 0 40px 80px rgba(27,42,74,.35), inset 0 0 0 2px #2b3650; position: relative; }
     .telephone::before { content: ""; position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 92px; height: 24px; background: #0f1626; border-radius: 20px; z-index: 2; }
     .telephone iframe { width: 100%; height: 100%; border: 0; border-radius: 36px; background: #fff; }
-    .etiquette-live { position: absolute; left: -26px; top: 70px; background: var(--coral); color: #fff; font-weight: 700; font-size: 12px; padding: 7px 12px; border-radius: 10px; transform: rotate(-6deg); box-shadow: 0 8px 20px rgba(232,98,58,.4); }
-    @media (max-width: 920px) { .hero .wrap { grid-template-columns: 1fr; } .scene { order: 2; } }
+    .etiquette-live { position: absolute; z-index: 3; left: -30px; top: -12px; background: var(--coral); color: #fff; font-weight: 700; font-size: 12px; padding: 7px 12px; border-radius: 10px; transform: rotate(-6deg); box-shadow: 0 8px 20px rgba(232,98,58,.4); }
+    @media (max-width: 920px) { .hero .wrap { grid-template-columns: 1fr; } .scene { order: 2; } .etiquette-live { left: -6px; } }
 
     /* — Bandeau preuve — */
     .preuve { background: var(--navy); color: #fff; padding-block: 44px; }

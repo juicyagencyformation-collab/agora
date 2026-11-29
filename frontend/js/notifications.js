@@ -198,13 +198,19 @@ function initOnboardingPwa() {
 function afficherBanniereDemo() {
   const zone = document.getElementById('bandeau-demo');
   if (!zone) return;
-  zone.innerHTML = `
-    🔍 Vous visitez une commune de démonstration — naviguez librement, rien n'est enregistré.
-    <a href="/rejoindre.html" target="_top" style="color:inherit;font-weight:700;">Trouver ma commune →</a>
-    <button type="button" id="btn-fermer-bandeau-demo">✕</button>
-  `;
-  zone.hidden = false;
-  zone.querySelector('#btn-fermer-bandeau-demo').addEventListener('click', () => { zone.hidden = true; });
+  // Démo intégrée dans une autre page (le téléphone de la page d'accueil) : cette page présente
+  // déjà la démo, le bandeau mangerait l'écran (2026-11-29). Affiché si on ouvre Bonvivre en direct.
+  let integree = true;
+  try { integree = window.self !== window.top; } catch { /* accès refusé = bien intégrée */ }
+  if (!integree) {
+    zone.innerHTML = `
+      🔍 Vous visitez une commune de démonstration — naviguez librement, rien n'est enregistré.
+      <a href="/rejoindre.html" target="_top" style="color:inherit;font-weight:700;">Trouver ma commune →</a>
+      <button type="button" id="btn-fermer-bandeau-demo">✕</button>
+    `;
+    zone.hidden = false;
+    zone.querySelector('#btn-fermer-bandeau-demo').addEventListener('click', () => { zone.hidden = true; });
+  }
   // Démo : pas d'invitation à installer l'appli. « Se déconnecter » reste (le staff s'en sert pour
   // quitter le compte visiteur) : l'inscription, elle, est refusée par le serveur (auth.ts).
   document.getElementById('section-installation-profil')?.closest('.carte-categorie-profil')?.remove();
