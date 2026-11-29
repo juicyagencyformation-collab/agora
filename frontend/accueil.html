@@ -4,10 +4,10 @@
      (coquille de l'appli citoyenne, servie sous /<slug>/) : ne jamais fusionner les deux.
      Refonte du 2026-11-02 (maquette validée par Léandre) : la recherche de commune personnalise toute
      la page (titre, prix, boutons, formulaire) ; démo live Bonvivre + visite guidée en haut ; bandeau
-     de chiffres réels de toute la plateforme, jamais d'une commune nommée (/api/decouverte/chiffres,
-     mis à jour chaque jour) ; une seule action : la demande, traitée à la main (aucune activation ni
+     de quatre faits fixes (2026-11-29 : les totaux d'usage, trop faibles, ne rassuraient pas une
+     mairie ; jamais de chiffre d'une commune nommée) ; une seule action : la demande, traitée à la main (aucune activation ni
      aucun email envoyé à une mairie depuis le site, décision du 2026-10-27).
-     APIs publiques : /api/decouverte/communes/rechercher, /api/decouverte/chiffres,
+     APIs publiques : /api/decouverte/communes/rechercher,
      /api/backoffice/tarifs-contenu (barème + textes des offres édités dans le backoffice),
      /api/backoffice/demande-contact (email à Léandre seul). -->
 <html lang="fr">
@@ -298,7 +298,7 @@
   <section class="hero" id="demo">
     <div class="wrap">
       <div>
-        <span class="badge-live">Déjà en service dans des communes de la Somme</span>
+        <span class="badge-live">Conçue par un élu de la Somme</span>
         <h1 id="titre-hero">La place du <em>village</em>, dans chaque poche.</h1>
         <p class="sous">L'application de votre commune : la mairie informe, les habitants participent, le secrétariat respire. Pilotée seule par la mairie, sans compétence technique.</p>
 
@@ -331,15 +331,15 @@
     </div>
   </section>
 
-  <!-- 2. Preuve : totaux réels de la plateforme, aucune commune nommée (démo et test exclus) -->
-  <section class="preuve" aria-label="La plateforme en chiffres">
+  <!-- 2. Preuve : quatre faits vérifiables, aucune commune nommée -->
+  <section class="preuve" aria-label="Plateforme-Agora en bref">
     <div class="wrap">
-      <div class="lieu">Sur Plateforme-Agora<small class="maj">chiffres réels, mis à jour chaque jour · <span id="maj-date">2 novembre 2026</span></small></div>
+      <div class="lieu">Plateforme-Agora<small class="maj">en bref</small></div>
       <div class="chiffres">
-        <div><b data-chiffre="visites">673</b><span>visites d'habitants</span></div>
-        <div><b data-chiffre="lectures">243</b><span>lectures d'actualités</span></div>
-        <div><b data-chiffre="votes">159</b><span>votes aux sondages</span></div>
-        <div><b data-chiffre="actualites">66</b><span>actualités publiées</span></div>
+        <div><b>34 875</b><span>communes de France ont déjà leur espace</span></div>
+        <div><b>0 €</b><span>pour commencer, sans limite de temps</span></div>
+        <div><b>48 h</b><span>pour vous rappeler et préparer votre espace</span></div>
+        <div><b>16</b><span>modules, à ouvrir quand vous le souhaitez</span></div>
       </div>
     </div>
   </section>
@@ -679,14 +679,6 @@
     });
   });
 
-  // ── Bandeau de preuve : totaux de toute la plateforme recalculés une fois par jour par le
-  // serveur (GET /api/decouverte/chiffres, cache 24 h). En cas d'échec, les valeurs écrites restent.
-  fetch('/api/decouverte/chiffres').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-    if (!d) return;
-    document.querySelectorAll('[data-chiffre]').forEach(function (b) { var v = d[b.dataset.chiffre]; if (typeof v === 'number') b.textContent = v.toLocaleString('fr-FR'); });
-    if (d.calcule_le) document.getElementById('maj-date').textContent = new Date(d.calcule_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-  }).catch(function () {});
-
   // ── Visite guidée de la démo
   var cases = [].slice.call(document.querySelectorAll('#missions input'));
   cases.forEach(function (cb) {
@@ -714,7 +706,7 @@
     mairie: [
       ['📰', 'Actualités', 'Publier une fois, être lu partout, avec une aide à la rédaction', 1, 'var(--green-light)'], ['📅', 'Agenda', 'Le calendrier vivant de la commune', 1, 'var(--orange-light)'],
       ['🚨', 'Alertes et signalements', 'Mairie et habitants, dans les deux sens', 1, 'var(--coral-light)'], ['🏛️', 'Conseil municipal', 'PV, délibérations, trombinoscope', 0, 'var(--green-light)'],
-      ['⚖️', 'Lois', 'Les textes votés en France et en Europe', 0, '#eef0fb'],
+      ['⚖️', 'Lois', 'Les textes votés en France et en Europe', 0, '#eef0fb'], ['📋', 'Bulletin municipal', 'Rédigé à plusieurs par l’équipe, avant l’impression', 0, 'var(--orange-light)'],
       ['🌡️', 'Thermomètre du village', 'Sondage rapide avant une décision', 0, 'var(--coral-light)'], ['🗑️', 'Calendrier des déchets', 'Le bon jour, au bon moment', 0, 'var(--green-light)'],
       ['🏪', 'Associations, commerces et annuaire', 'Associations et commerces publient eux-mêmes leurs actus et leurs affiches, la mairie garde la main', 0, '#eef0fb'],
     ],
