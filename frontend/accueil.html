@@ -196,7 +196,8 @@
     .progression-modules span { display: block; height: 100%; width: 0; background: var(--orange); border-radius: 4px; transition: width .15s; }
     @media (max-width: 720px) {
       .fleches-modules { display: none; }
-      .diapo { width: min(78vw, 272px); }
+      .diapo { width: min(66vw, 240px); padding: 12px 12px 18px; gap: 10px; border-radius: 26px; }
+      .diapo h3 { font-size: 18px; } .diapo p { font-size: 13px; }
       .piste-modules { gap: 14px; margin-top: 26px; }
       .legende-modules span { font-size: 13px; padding: 7px 12px; }
     }
@@ -451,6 +452,13 @@
     .barre-mobile .btn { width: 100%; justify-content: center; padding: 13px 10px; font-size: 14.5px; }
     .barre-mobile .doubles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     @media (max-width: 760px) { .barre-mobile { display: block; } body { padding-bottom: 76px; } header.barre .btn { display: none; } }
+    /* Téléphone (2026-11-29) : l'en-tête (logo seul) défile avec la page, et la barre du bas se
+       cache quand on descend, revient dès qu'on remonte — sinon les deux mangeaient l'écran. */
+    @media (max-width: 760px) {
+      header.barre { position: relative; }
+      .barre-mobile { transition: transform .25s ease; }
+      .barre-mobile.cachee { transform: translateY(110%); }
+    }
 
     /* — Version 3 : haut de page sur fond marine (comme le bas), preuve sur fond clair, avant / avec bien séparés — */
     header.barre { background: rgba(27,42,74,.95); border-bottom-color: rgba(255,255,255,.08); }
@@ -1178,6 +1186,22 @@
       : 'Réglez les curseurs avec vos chiffres';
   }
   ids.forEach(function (id) { document.getElementById('c-' + id).addEventListener('input', majTemps); }); majTemps();
+
+  // ── Barre du bas (téléphone) : cachée en descendant, visible en remontant ou en haut de page
+  (function () {
+    var barre = document.querySelector('.barre-mobile'); if (!barre) return;
+    var dernier = window.scrollY, attente = false;
+    window.addEventListener('scroll', function () {
+      if (attente) return; attente = true;
+      requestAnimationFrame(function () {
+        var y = window.scrollY, ecart = y - dernier;
+        if (y < 200 || ecart < -6) barre.classList.remove('cachee');
+        else if (ecart > 6) barre.classList.add('cachee');
+        if (Math.abs(ecart) > 6) dernier = y;
+        attente = false;
+      });
+    }, { passive: true });
+  })();
 
   // ── Modules : flèches du carrousel et barre de progression
   var piste = document.getElementById('piste-modules');
