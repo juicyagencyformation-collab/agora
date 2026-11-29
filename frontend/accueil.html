@@ -3,7 +3,7 @@
      (voir frontend/functions/[[path]].js, branche segments.length === 0). Distincte de index.html
      (coquille de l'appli citoyenne, servie sous /<slug>/) : ne jamais fusionner les deux.
      Refonte du 2026-11-02 (maquette validée par Léandre) : la recherche de commune personnalise toute
-     la page (titre, prix, boutons, formulaire) ; démo live Bonvivre + visite guidée en haut ; bandeau
+     la page (titre, prix, boutons, formulaire) ; démo live Bonvivre en haut (visite guidée retirée le 2026-11-29) ; bandeau
      de quatre faits fixes (2026-11-29 : les totaux d'usage, trop faibles, ne rassuraient pas une
      mairie ; jamais de chiffre d'une commune nommée) ; une seule action : la demande, traitée à la main (aucune activation ni
      aucun email envoyé à une mairie depuis le site, décision du 2026-10-27).
@@ -105,21 +105,12 @@
     .preuves-mini { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font-size: 13px; color: var(--muted); }
     .preuves-mini span::before { content: "✓ "; color: var(--green); font-weight: 700; }
 
-    /* Téléphone live + missions */
+    /* Téléphone live */
     .scene { display: grid; justify-items: center; gap: 18px; }
     .telephone { width: 300px; height: 610px; border-radius: 46px; background: #0f1626; padding: 12px; box-shadow: 0 40px 80px rgba(27,42,74,.35), inset 0 0 0 2px #2b3650; position: relative; }
     .telephone::before { content: ""; position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 92px; height: 24px; background: #0f1626; border-radius: 20px; z-index: 2; }
     .telephone iframe { width: 100%; height: 100%; border: 0; border-radius: 36px; background: #fff; }
     .etiquette-live { position: absolute; left: -26px; top: 70px; background: var(--coral); color: #fff; font-weight: 700; font-size: 12px; padding: 7px 12px; border-radius: 10px; transform: rotate(-6deg); box-shadow: 0 8px 20px rgba(232,98,58,.4); }
-    .missions { width: min(100%, 360px); background: var(--white); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; box-shadow: var(--ombre); }
-    .missions .entete { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 14px; }
-    .missions .entete small { color: var(--muted); font-weight: 500; }
-    .jauge { height: 6px; background: var(--green-light); border-radius: 6px; margin: 10px 0 8px; overflow: hidden; }
-    .jauge span { display: block; height: 100%; width: 0; background: var(--green); border-radius: 6px; transition: width .4s; }
-    .missions label { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; padding: 6px 0; cursor: pointer; }
-    .missions input { accent-color: var(--green); width: 17px; height: 17px; margin-top: 2px; }
-    .missions label:has(input:checked) span { color: var(--muted); text-decoration: line-through; }
-    .bravo { margin-top: 8px; background: var(--green-light); color: var(--green-dark); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; font-weight: 600; }
     @media (max-width: 920px) { .hero .wrap { grid-template-columns: 1fr; } .scene { order: 2; } }
 
     /* — Bandeau preuve — */
@@ -366,7 +357,6 @@
     .lien-habitant { color: rgba(255,255,255,.72); }
     .preuves-mini { color: rgba(255,255,255,.68); }
     .telephone { box-shadow: 0 40px 90px rgba(0,0,0,.5), inset 0 0 0 2px #3a4868; }
-    .missions { color: var(--navy); border-color: transparent; }
     .preuve { background: var(--white); color: var(--navy); border-bottom: 1px solid var(--border); }
     .preuve .lieu small { color: var(--muted); }
     .maj::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 6px; vertical-align: 1px; animation: pulse 1.8s infinite; }
@@ -426,14 +416,6 @@
         <div class="telephone">
           <span class="etiquette-live">En direct : touchez !</span>
           <iframe src="/bonvivre/" title="Démonstration Plateforme-Agora, commune de Bonvivre" loading="eager"></iframe>
-        </div>
-        <div class="missions" id="missions">
-          <div class="entete">Visite guidée <small id="compteur-missions">0 / 3</small></div>
-          <div class="jauge" aria-hidden="true"><span id="jauge-missions"></span></div>
-          <label><input type="checkbox"> <span>Lisez la dernière actualité de Bonvivre</span></label>
-          <label><input type="checkbox"> <span>Ouvrez « Plus » et répondez au Thermomètre du village</span></label>
-          <label><input type="checkbox"> <span>Lancez la chasse au trésor du village</span></label>
-          <div class="bravo" id="bravo" hidden>Vous avez fait le tour. Imaginez-la aux couleurs de votre commune : <a href="#demande">demandez l'activation →</a></div>
         </div>
       </div>
     </div>
@@ -936,17 +918,6 @@
     document.getElementById('bf-jours').innerHTML = joursRestants === 1 ? '<b>Dernier jour</b>' : 'Plus que <b>' + joursRestants + '</b> jours';
     document.getElementById('promo-jours').textContent = joursRestants === 1 ? 'Dernier jour' : 'Plus que ' + joursRestants + ' jours';
   }
-
-  // ── Visite guidée de la démo
-  var cases = [].slice.call(document.querySelectorAll('#missions input'));
-  cases.forEach(function (cb) {
-    cb.addEventListener('change', function () {
-      var n = cases.filter(function (x) { return x.checked; }).length;
-      document.getElementById('compteur-missions').textContent = n + ' / 3';
-      document.getElementById('jauge-missions').style.width = (n / 3 * 100) + '%';
-      document.getElementById('bravo').hidden = n < 3;
-    });
-  });
 
   // ── Calculateur de temps rendu
   var ids = ['avis', 'appels', 'signalements', 'sondages'];
