@@ -280,6 +280,36 @@
       .nuancier > span { flex-basis: 100%; }
     }
 
+    /* — Parcours patrimoine, option sur devis (2026-11-29). Visuel : carte façon parchemin dessinée
+       en SVG (aucune donnée réelle), fiche d'étape et badge de fin de parcours. — */
+    .patrimoine { background: linear-gradient(180deg, #fbf6ec, #f5ecdb); }
+    .patrimoine .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+    .patrimoine .surtitre { color: #a0621d; }
+    .etiquette-devis { display: inline-block; margin-left: 8px; padding: 3px 10px; border-radius: 100px; background: #a0621d; color: #fff; font-size: 11px; letter-spacing: .08em; vertical-align: 1px; }
+    .patrimoine h2 em { font-style: italic; color: #a0621d; }
+    .points-patrimoine { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 14px; }
+    .points-patrimoine li { display: grid; grid-template-columns: 42px 1fr; gap: 14px; align-items: start; }
+    .points-patrimoine li > span { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; font-size: 20px; background: #fff; border: 1px solid #ead9bb; }
+    .points-patrimoine b { display: block; font-size: 16px; }
+    .points-patrimoine small { display: block; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .patrimoine .btn { margin-top: 28px; background: #a0621d; color: #fff; box-shadow: 0 10px 24px rgba(160,98,29,.3); }
+    .patrimoine .btn:hover { background: #8a5318; transform: translateY(-1px); }
+    .scene-patrimoine { position: relative; padding: 10px 0 40px; }
+    .carte-parchemin { position: relative; border-radius: 26px; overflow: hidden; aspect-ratio: 5 / 4; box-shadow: 0 30px 60px rgba(120,80,30,.22);
+      background: radial-gradient(130% 90% at 30% 20%, #fbf3e2 0%, #f1e2c4 60%, #e6d0a6 100%); border: 1px solid #e2cda5; }
+    .carte-parchemin svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .fiche-etape { position: absolute; right: -10px; bottom: 0; width: 230px; background: #fff; border-radius: 18px; padding: 12px; box-shadow: 0 20px 44px rgba(27,42,74,.22); display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; }
+    .fiche-etape .vignette { width: 64px; height: 64px; border-radius: 12px; background: linear-gradient(135deg, #c9b089, #8c6a3f); display: grid; place-items: center; font-size: 28px; filter: sepia(.3); }
+    .fiche-etape small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #a0621d; }
+    .fiche-etape b { display: block; font-family: var(--titre); font-size: 17px; line-height: 1.2; }
+    .fiche-etape span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .badge-fin { position: absolute; left: -12px; top: 18px; display: flex; align-items: center; gap: 8px; background: var(--navy); color: #fff; border-radius: 100px; padding: 8px 14px 8px 8px; font-size: 12.5px; font-weight: 700; box-shadow: 0 14px 30px rgba(27,42,74,.3); }
+    .badge-fin i { font-style: normal; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--orange); font-size: 16px; }
+    @media (max-width: 920px) {
+      .patrimoine .wrap { grid-template-columns: 1fr; gap: 34px; }
+      .fiche-etape { right: 0; width: 210px; } .badge-fin { left: 0; }
+    }
+
     /* — Offre « Commune fondatrice » mise en avant (2026-11-29) : pastille dans le haut de page et
        bandeau au-dessus des offres. Fin de l'offre : FIN_FONDATRICE (JS), alignée sur
        FIN_OFFRE_FONDATRICE (worker/src/backoffice/plaquette.ts) ; tout disparaît le lendemain. */
@@ -613,7 +643,46 @@
     <div class="wrap"><div class="progression-modules" aria-hidden="true"><span id="progression-modules"></span></div></div>
   </section>
 
-  <!-- 5. Le temps gagné, calculé avec les chiffres du visiteur -->
+  <!-- 5. Parcours patrimoine : option sur devis -->
+  <section class="patrimoine" id="patrimoine">
+    <div class="wrap">
+      <div>
+        <div class="surtitre">Patrimoine <span class="etiquette-devis">Option sur devis</span></div>
+        <h2>Les <em>merveilles</em> de votre commune, en balade</h2>
+        <p class="sous">L'église, le lavoir, le moulin, le monument, les anciennes échoppes… Nous créons avec vous un parcours qui raconte l'histoire de votre village, étape par étape, sur le téléphone des promeneurs.</p>
+        <ul class="points-patrimoine">
+          <li><span>📜</span><div><b>Une histoire recherchée et sourcée</b><small>Archives, inventaire du patrimoine, souvenirs des anciens : chaque étape est documentée, puis relue par la mairie avant publication.</small></div></li>
+          <li><span>📍</span><div><b>Sur place, au bon endroit</b><small>Chaque étape se valide une fois devant le lieu, grâce à la position du téléphone ou à un QR code.</small></div></li>
+          <li><span>🧭</span><div><b>En balade ou en chasse au trésor</b><small>Une promenade commentée, ou un jeu avec indices et énigmes pour les familles et les écoles. Un badge récompense ceux qui vont au bout.</small></div></li>
+          <li><span>🧳</span><div><b>Ouvert aux visiteurs</b><small>Touristes et camping-caristes jouent sans compte d'habitant, grâce à une affiche QR posée dans le village.</small></div></li>
+        </ul>
+        <a class="btn" href="#demande" data-demande="devis" data-message="Je souhaite un devis pour un parcours patrimoine dans notre commune.">Demander un devis pour un parcours →</a>
+      </div>
+      <div class="scene-patrimoine" aria-hidden="true">
+        <div class="carte-parchemin">
+          <svg viewBox="0 0 500 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g stroke="#d7c194" stroke-width="1" opacity=".55" fill="none">
+              <path d="M0 90 C120 70 180 120 300 95 S460 60 500 80"/><path d="M0 210 C90 190 200 240 330 205 S450 190 500 215"/>
+              <path d="M140 0 C150 120 120 220 160 400"/><path d="M360 0 C340 140 380 260 350 400"/>
+            </g>
+            <path d="M-10 330 C80 300 120 350 210 320 S330 290 400 330 S470 360 510 340" fill="none" stroke="#9cc3d6" stroke-width="10" opacity=".55" stroke-linecap="round"/>
+            <path d="M90 300 C120 220 160 170 200 150 S300 120 330 190 S380 280 420 230 S440 120 410 80" fill="none" stroke="#a0621d" stroke-width="3.5" stroke-dasharray="2 10" stroke-linecap="round"/>
+            <g font-family="Inter, system-ui, sans-serif" font-weight="700">
+              <g transform="translate(90 300)"><circle r="16" fill="#a0621d"/><text y="5" text-anchor="middle" fill="#fff" font-size="14">1</text><text x="22" y="5" fill="#5c3a12" font-size="14">L'église</text></g>
+              <g transform="translate(200 150)"><circle r="19" fill="#F4A529" stroke="#fff" stroke-width="4"/><text y="5" text-anchor="middle" fill="#1B2A4A" font-size="15">2</text><text y="-30" text-anchor="middle" fill="#5c3a12" font-size="14">Le lavoir</text></g>
+              <g transform="translate(330 190)"><circle r="16" fill="#a0621d"/><text y="5" text-anchor="middle" fill="#fff" font-size="14">3</text><text x="22" y="5" fill="#5c3a12" font-size="14">Le moulin</text></g>
+              <g transform="translate(410 80)"><circle r="16" fill="none" stroke="#a0621d" stroke-width="3" stroke-dasharray="4 4"/><text y="5" text-anchor="middle" fill="#a0621d" font-size="14">4</text><text x="-22" y="-24" text-anchor="end" fill="#5c3a12" font-size="14">Le monument</text></g>
+            </g>
+            <g transform="translate(450 345)" fill="#a0621d" font-family="Georgia, serif" font-size="13" text-anchor="middle"><path d="M0 -26 L6 -6 L0 -10 L-6 -6 Z"/><text y="8">N</text></g>
+          </svg>
+        </div>
+        <div class="badge-fin"><i>🏅</i>Badge du parcours</div>
+        <div class="fiche-etape"><div class="vignette">🧺</div><div><small>Étape 2 sur 4</small><b>Le lavoir</b><span>Photo d'autrefois, son histoire, une énigme</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Le temps gagné, calculé avec les chiffres du visiteur -->
   <section class="temps" id="temps">
     <div class="wrap">
       <div>
@@ -635,7 +704,7 @@
     </div>
   </section>
 
-  <!-- 6. Tarifs personnalisés -->
+  <!-- 7. Tarifs personnalisés -->
   <section class="tarifs" id="tarifs">
     <div class="wrap centre">
       <div class="surtitre">Tarifs</div>
@@ -681,11 +750,11 @@
           <a class="btn btn--marine" href="#demande" data-demande="devis">Recevoir un devis</a>
         </div>
       </div>
-      <p class="options"><span id="o-gratuite"><b>Version complète gratuite à vie pour les communes de moins de <span id="o-seuil-gratuite">100</span> habitants</b> · </span>Facturé annuellement, déposé sur Chorus Pro · Options : chasse au trésor patrimoine créée avec vous (sur devis), packs de sondages pour le Thermomètre du village (à l'unité) · <a href="#demande" data-demande="fondatrice"><b>Communes fondatrices : −35 % à vie, 10 places jusqu'au 31 mars 2027</b></a></p>
+      <p class="options"><span id="o-gratuite"><b>Version complète gratuite à vie pour les communes de moins de <span id="o-seuil-gratuite">100</span> habitants</b> · </span>Facturé annuellement, déposé sur Chorus Pro · Options : <a href="#patrimoine">parcours patrimoine créé avec vous (sur devis)</a>, packs de sondages pour le Thermomètre du village (à l'unité) · <a href="#demande" data-demande="fondatrice"><b>Communes fondatrices : −35 % à vie, 10 places jusqu'au 31 mars 2027</b></a></p>
     </div>
   </section>
 
-  <!-- 7. Le fondateur -->
+  <!-- 8. Le fondateur -->
   <section>
     <div class="wrap">
       <div class="fondateur-bloc">
@@ -698,7 +767,7 @@
     </div>
   </section>
 
-  <!-- 8. Questions -->
+  <!-- 9. Questions -->
   <section id="faq" style="padding-top:0">
     <div class="wrap centre">
       <div class="surtitre">Questions</div>
@@ -715,7 +784,7 @@
     </div>
   </section>
 
-  <!-- 9. Demande : la seule action, rappelée partout -->
+  <!-- 10. Demande : la seule action, rappelée partout -->
   <section class="final" id="demande">
     <div class="wrap">
       <div>
@@ -988,6 +1057,9 @@
   majPiste();
 
   // ── Formulaire : présélection, puis envoi réel (un seul email, à Léandre ; champ piège anti-robot)
+  document.querySelectorAll('[data-message]').forEach(function (l) {
+    l.addEventListener('click', function () { var m = document.getElementById('f-message'); if (!m.value.trim()) m.value = l.getAttribute('data-message'); });
+  });
   document.querySelectorAll('[data-demande]').forEach(function (l) {
     l.addEventListener('click', function () { document.getElementById('f-demande').value = l.getAttribute('data-demande'); });
   });
