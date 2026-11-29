@@ -4,7 +4,7 @@
 // le domaine personnalisé). On suit nous-mêmes toute redirection interne que Cloudflare
 // pourrait renvoyer, pour être certain qu'aucune redirection ne remonte au navigateur.
 
-const DOSSIERS_STATIQUES = ['css', 'js', 'icons', 'functions'];
+const DOSSIERS_STATIQUES = ['css', 'js', 'icons', 'img', 'functions'];
 
 // Pages HTML servies à la racine (pas dans un dossier de commune). Cloudflare leur retire
 // automatiquement l'extension (/connexion.html -> /connexion) : le navigateur arrive donc sur

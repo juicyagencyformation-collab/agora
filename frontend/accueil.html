@@ -163,94 +163,48 @@
     .total .equivalent { margin-top: 18px; display: inline-block; background: var(--orange-light); color: #8a5a0a; font-weight: 600; font-size: 14px; padding: 8px 14px; border-radius: 100px; }
     @media (max-width: 860px) { .temps .wrap { grid-template-columns: 1fr; } }
 
-    /* — Modules par onglets — */
-    .onglets-modules { display: inline-flex; gap: 6px; background: var(--white); border: 1px solid var(--border); border-radius: 100px; padding: 5px; margin-top: 28px; }
-    .onglets-modules button { border: 0; background: transparent; padding: 10px 18px; border-radius: 100px; font: 600 14.5px var(--texte); color: var(--muted); cursor: pointer; }
-    .onglets-modules button[aria-selected="true"] { background: var(--navy); color: #fff; }
-    /* Mosaïque (2026-11-29) : vignettes de tailles différentes, les modules phares avec un aperçu
-       de l'application dessiné en CSS (décoratif, aria-hidden). Mairie sur fond clair, village sur
-       panneau marine : le contraste marque le changement d'onglet. */
-    .panneau-modules { margin-top: 28px; text-align: left; border-radius: 30px; }
-    .panneau-modules[hidden] { display: none; }
-    .panneau-modules--village { background: var(--navy); padding: 14px; box-shadow: var(--ombre); }
-    .bento { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(176px, auto); grid-auto-flow: dense; gap: 14px; }
-    .tuile { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px; background: var(--white); border: 1px solid var(--border); border-radius: 22px; padding: 20px; transition: transform .2s, box-shadow .2s; }
-    .tuile:hover { transform: translateY(-3px); box-shadow: var(--ombre); }
-    .tuile--grande { grid-column: span 2; grid-row: span 2; padding: 26px; }
-    .tuile--large { grid-column: span 2; }
-    .tuile .tete { display: flex; align-items: center; gap: 10px; }
-    .tuile .ico { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; background: var(--fond, var(--green-light)); }
-    .tuile h3 { font-size: 18px; line-height: 1.2; }
-    .tuile--grande h3 { font-size: 26px; }
-    .tuile p { margin: 0; font-size: 14px; color: var(--muted); }
-    .tuile--grande p { font-size: 15.5px; max-width: 34ch; }
-    .tuile .mk { margin-top: auto; padding-top: 12px; }
-    .panneau-modules--village .tuile { background: var(--navy-2); border-color: rgba(255,255,255,.08); color: #fff; }
-    .panneau-modules--village .tuile p { color: rgba(255,255,255,.68); }
-    .panneau-modules--village .tuile .ico { background: rgba(255,255,255,.09); }
-    .panneau-modules--village .gratuit-tag { background: rgba(46,171,123,.2); color: #7ee0b6; }
-    @media (max-width: 860px) {
-      .bento { grid-template-columns: repeat(2, 1fr); gap: 10px; grid-auto-rows: minmax(150px, auto); }
-      .tuile { padding: 16px; border-radius: 18px; } .tuile--grande { padding: 20px; }
-      .tuile h3 { font-size: 16px; } .tuile--grande h3 { font-size: 22px; }
-      .tuile p { font-size: 13px; }
-      .tuile .ico { width: 34px; height: 34px; font-size: 17px; }
-      .panneau-modules--village { padding: 10px; border-radius: 24px; }
+    /* — Modules : carrousel de vrais écrans de la démo Bonvivre (2026-11-29) —
+       Gratuit = carte vert plein, version complète = carte sombre. Défilement natif (scroll-snap),
+       flèches sur ordinateur, glisser au doigt sur téléphone. Captures : frontend/img/modules/. */
+    #modules { background: radial-gradient(120% 80% at 15% 0%, #24365e 0%, var(--navy) 55%, #111c33 100%); color: #fff; overflow: hidden; }
+    #modules .surtitre { color: var(--orange); }
+    #modules .sous { color: rgba(255,255,255,.72); }
+    .modules-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+    .legende-modules { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .legende-modules span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 100px; font-size: 14px; font-weight: 600; }
+    .legende-modules .l-gratuit { background: var(--green); color: #fff; box-shadow: 0 8px 22px rgba(46,171,123,.35); }
+    .legende-modules .l-complete { border: 1.5px solid rgba(255,255,255,.25); color: rgba(255,255,255,.85); }
+    .legende-modules i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .fleches-modules { display: flex; gap: 10px; }
+    .fleches-modules button { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.25); background: transparent; color: #fff; font-size: 20px; cursor: pointer; transition: background .15s, border-color .15s, opacity .15s; }
+    .fleches-modules button:hover:not(:disabled) { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.5); }
+    .fleches-modules button:disabled { opacity: .3; cursor: default; }
+    .piste-modules { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-top: 34px;
+      padding: 10px max(20px, calc((100vw - 1180px) / 2 + 20px)) 26px; scroll-padding-inline: max(20px, calc((100vw - 1180px) / 2 + 20px)); }
+    .piste-modules::-webkit-scrollbar { display: none; }
+    .piste-modules:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
+    .diapo { flex: none; width: 272px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 14px; padding: 16px 16px 22px; border-radius: 30px;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); transition: transform .25s; }
+    .diapo:hover { transform: translateY(-4px); }
+    .diapo--gratuit { background: linear-gradient(165deg, #34b985, var(--green) 45%, var(--green-dark)); border-color: transparent; box-shadow: 0 20px 44px rgba(46,171,123,.32); }
+    .diapo .pastille-offre { align-self: flex-start; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 5px 11px; border-radius: 100px; background: rgba(255,255,255,.1); color: rgba(255,255,255,.8); }
+    .diapo--gratuit .pastille-offre { background: #fff; color: var(--green-dark); }
+    .ecran-tel { border-radius: 30px; padding: 7px; background: #0b1324; box-shadow: 0 18px 40px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08); }
+    .ecran-tel img { display: block; width: 100%; height: auto; aspect-ratio: 390 / 844; object-fit: cover; border-radius: 24px; background: #e9eee9; }
+    .diapo h3 { font-size: 21px; line-height: 1.2; color: #fff; }
+    .diapo p { margin: -6px 0 0; font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.75); }
+    .diapo--gratuit p { color: rgba(255,255,255,.92); }
+    .diapo--fin { justify-content: center; text-align: center; background: transparent; border: 1.5px dashed rgba(255,255,255,.25); gap: 16px; }
+    .diapo--fin .grand { font-family: var(--titre); font-size: 26px; line-height: 1.2; }
+    .diapo--fin .btn { align-self: center; }
+    .progression-modules { height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+    .progression-modules span { display: block; height: 100%; width: 0; background: var(--orange); border-radius: 4px; transition: width .15s; }
+    @media (max-width: 720px) {
+      .fleches-modules { display: none; }
+      .diapo { width: min(78vw, 272px); }
+      .piste-modules { gap: 14px; margin-top: 26px; }
+      .legende-modules span { font-size: 13px; padding: 7px 12px; }
     }
-
-    /* Aperçus (mk = maquette) */
-    .mk-article { background: var(--cream); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; transform: rotate(-1.2deg); box-shadow: 0 10px 26px rgba(27,42,74,.10); }
-    .mk-article .photo { height: 96px; background: linear-gradient(135deg, #2EAB7B, #1f8a62 55%, #1B2A4A); display: grid; place-items: center; font-size: 40px; }
-    .mk-article .corps { padding: 12px 14px; display: grid; gap: 7px; }
-    .mk-article b { font-family: var(--titre); font-size: 16px; line-height: 1.25; }
-    .mk-ligne { height: 7px; border-radius: 4px; background: #e3e0d8; } .mk-ligne.c { width: 62%; }
-    .mk-article .pied { font-size: 12px; font-weight: 600; color: var(--green-dark); }
-    .mk-notif { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; background: rgba(255,255,255,.92); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; box-shadow: 0 12px 28px rgba(232,98,58,.18); }
-    .mk-notif .app { width: 34px; height: 34px; border-radius: 9px; background: var(--coral); display: grid; place-items: center; color: #fff; font-size: 16px; }
-    .mk-notif small { display: block; font-size: 11px; color: var(--muted); }
-    .mk-notif span { font-size: 13px; font-weight: 600; line-height: 1.3; }
-    .mk-sondage { display: grid; gap: 6px; font-size: 12px; font-weight: 600; }
-    .mk-barre { position: relative; height: 22px; border-radius: 8px; background: var(--cream); overflow: hidden; }
-    .mk-barre i { position: absolute; inset: 0 auto 0 0; background: var(--coral-light); border-right: 3px solid var(--coral); }
-    .mk-barre span { position: relative; display: flex; justify-content: space-between; padding: 3px 8px; }
-    .mk-date { display: inline-grid; text-align: center; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); width: 58px; }
-    .mk-date small { background: var(--orange); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .08em; padding: 2px 0; }
-    .mk-date b { font-family: var(--titre); font-size: 24px; padding: 2px 0 4px; }
-    .mk-posts { display: grid; gap: 8px; }
-    .mk-post { display: flex; align-items: center; gap: 10px; background: var(--cream); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
-    .mk-post i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--white); flex: none; }
-    .mk-post small { color: var(--muted); display: block; font-size: 11px; }
-    .mk-semaine { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); }
-    .mk-semaine span { border-radius: 10px; padding: 6px 0 4px; background: var(--cream); display: grid; gap: 2px; }
-    .mk-semaine .j { background: var(--green); color: #fff; } .mk-semaine .v { background: var(--orange-light); color: #8a5a0a; }
-    .mk-feuilles { position: relative; height: 70px; }
-    .mk-feuilles > div { position: absolute; width: 120px; height: 70px; background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: grid; gap: 5px; align-content: start; box-shadow: 0 6px 16px rgba(27,42,74,.08); }
-    .mk-feuilles > div:nth-child(1) { left: 0; transform: rotate(-5deg); } .mk-feuilles > div:nth-child(2) { left: 46px; top: 4px; transform: rotate(3deg); }
-    .mk-feuilles .mk-ligne { height: 5px; }
-    .mk-carte { position: relative; height: 210px; border-radius: 18px; overflow: hidden; background-color: #2b4170; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 26px 26px; }
-    .mk-carte svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .mk-carte .etape { position: absolute; right: 14px; bottom: 14px; background: var(--orange); color: var(--navy); font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 100px; }
-    .mk-bulles { display: grid; gap: 8px; font-size: 13px; }
-    .mk-bulles span { max-width: 85%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: rgba(255,255,255,.1); }
-    .mk-bulles span.moi { justify-self: end; border-radius: 16px 16px 4px 16px; background: var(--green); }
-    .mk-badges { display: flex; align-items: center; gap: 10px; }
-    .mk-badges > i { font-style: normal; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: rgba(244,165,41,.16); border: 2px solid var(--orange); }
-    .mk-niveau { flex: 1; display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.75); }
-    .mk-niveau div { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
-    .mk-niveau div i { display: block; height: 100%; width: 68%; background: var(--orange); }
-    .tuile[data-deco]::after { content: attr(data-deco); position: absolute; right: -10px; bottom: -18px; font-size: 92px; line-height: 1; opacity: .13; transform: rotate(-12deg); pointer-events: none; }
-    .panneau-modules--village .tuile[data-deco]::after { opacity: .18; }
-    .onglets-modules { max-width: 100%; }
-    .onglets-modules button { white-space: nowrap; }
-    @media (max-width: 520px) {
-      .onglets-modules button { padding: 9px 12px; font-size: 13px; } .onglets-modules .nb { display: none; }
-      .tuile:not(.tuile--large):not(.tuile--grande) .tete { flex-direction: column; align-items: flex-start; gap: 8px; }
-      .tuile:not(.tuile--large):not(.tuile--grande) h3 { font-size: 15.5px; }
-      .tuile .tete { flex-wrap: wrap; }
-      .tuile[data-deco]::after { font-size: 62px; right: -6px; bottom: -10px; opacity: .09; }
-      .panneau-modules--village .tuile[data-deco]::after { opacity: .12; }
-    }
-    .gratuit-tag { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 700; color: var(--green-dark); background: var(--green-light); padding: 1px 7px; border-radius: 100px; vertical-align: 2px; }
 
     /* — Tarifs — */
     .tarifs { background: var(--white); }
@@ -462,115 +416,120 @@
     </div>
   </section>
 
-  <!-- 5. Les modules, rangés par usage -->
-  <section id="modules">
-    <div class="wrap centre">
-      <div class="surtitre">16 modules</div>
-      <h2>Une application, toute la vie du village</h2>
-      <div class="onglets-modules" role="tablist" aria-label="Familles de modules">
-        <button role="tab" id="onglet-mairie" aria-selected="true" aria-controls="panneau-mairie" data-famille="mairie">Pour la mairie<span class="nb"> · 9</span></button>
-        <button role="tab" id="onglet-village" aria-selected="false" aria-controls="panneau-village" data-famille="village">Pour faire vivre le village<span class="nb"> · 7</span></button>
-      </div>
-
-      <div class="panneau-modules" id="panneau-mairie" role="tabpanel" aria-labelledby="onglet-mairie">
-        <div class="bento">
-          <article class="tuile tuile--grande">
-            <div class="tete"><span class="ico">📰</span><span class="gratuit-tag">Gratuit</span></div>
-            <h3>Actualités</h3>
-            <p>Publier une fois, être lu partout. Une aide à la rédaction transforme trois mots en article.</p>
-            <div class="mk" aria-hidden="true"><div class="mk-article">
-              <div class="photo">🏛️</div>
-              <div class="corps"><b>Compte rendu du conseil municipal</b><div class="mk-ligne"></div><div class="mk-ligne c"></div><span class="pied">🔔 Notification envoyée au village</span></div>
-            </div></div>
-          </article>
-          <article class="tuile tuile--large" style="--fond:var(--coral-light)">
-            <div class="tete"><span class="ico">🚨</span><h3>Alertes et signalements</h3><span class="gratuit-tag">Gratuit</span></div>
-            <p>La mairie prévient, les habitants signalent : dans les deux sens.</p>
-            <div class="mk" aria-hidden="true"><div class="mk-notif"><span class="app">!</span><div><small>Mairie · à l'instant</small><span>Coupure d'eau rue de l'Église demain, de 8 h à 12 h</span></div></div></div>
-          </article>
-          <article class="tuile" style="--fond:var(--coral-light)">
-            <div class="tete"><span class="ico">🌡️</span><h3>Thermomètre</h3></div>
-            <p>Un sondage rapide avant de décider.</p>
-            <div class="mk mk-sondage" aria-hidden="true">
-              <div class="mk-barre"><i style="width:72%"></i><span><span>Oui</span><span>72 %</span></span></div>
-              <div class="mk-barre"><i style="width:28%"></i><span><span>Non</span><span>28 %</span></span></div>
-            </div>
-          </article>
-          <article class="tuile" style="--fond:var(--orange-light)">
-            <div class="tete"><span class="ico">📅</span><h3>Agenda</h3><span class="gratuit-tag">Gratuit</span></div>
-            <p>Le calendrier vivant de la commune.</p>
-            <div class="mk" aria-hidden="true"><span class="mk-date"><small>MARS</small><b>14</b></span></div>
-          </article>
-          <article class="tuile tuile--large" style="--fond:#eef0fb">
-            <div class="tete"><span class="ico">🏪</span><h3>Associations et commerces</h3></div>
-            <p>Ils publient eux-mêmes leurs actus et leurs affiches. La mairie garde la main.</p>
-            <div class="mk mk-posts" aria-hidden="true">
-              <div class="mk-post"><i>🎉</i><div><b>Loto du comité des fêtes</b><small>Dimanche, 14 h · salle des fêtes</small></div></div>
-              <div class="mk-post"><i>🥖</i><div><b>La galette est arrivée</b><small>Boulangerie du village</small></div></div>
-            </div>
-          </article>
-          <article class="tuile" data-deco="🏛️">
-            <div class="tete"><span class="ico">🏛️</span><h3>Conseil municipal</h3></div>
-            <p>Procès-verbaux, délibérations, trombinoscope des élus.</p>
-          </article>
-          <article class="tuile" data-deco="⚖️" style="--fond:#eef0fb">
-            <div class="tete"><span class="ico">⚖️</span><h3>Lois</h3></div>
-            <p>Les textes votés en France et en Europe, expliqués simplement.</p>
-          </article>
-          <article class="tuile tuile--large" style="--fond:var(--orange-light)">
-            <div class="tete"><span class="ico">📋</span><h3>Bulletin municipal</h3></div>
-            <p>Rédigé à plusieurs par l'équipe municipale, avant l'impression.</p>
-            <div class="mk mk-feuilles" aria-hidden="true"><div><div class="mk-ligne"></div><div class="mk-ligne c"></div><div class="mk-ligne"></div></div><div><div class="mk-ligne c"></div><div class="mk-ligne"></div><div class="mk-ligne c"></div></div></div>
-          </article>
-          <article class="tuile tuile--large">
-            <div class="tete"><span class="ico">🗑️</span><h3>Calendrier des déchets</h3></div>
-            <p>Le bon jour, rappelé au bon moment.</p>
-            <div class="mk mk-semaine" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span class="j">J<br>🗑️</span><span class="v">V<br>♻️</span><span>S</span><span>D</span></div>
-          </article>
+  <!-- 5. Les modules : carrousel de vrais écrans de la démo Bonvivre -->
+  <section id="modules" aria-labelledby="titre-modules">
+    <div class="wrap">
+      <div class="modules-tete">
+        <div>
+          <div class="surtitre">16 modules</div>
+          <h2 id="titre-modules">Une application, toute la vie du village</h2>
+          <p class="sous">De vrais écrans, ceux de Bonvivre, notre commune de démonstration. En vert, ce qui est gratuit pour toutes les communes.</p>
+          <div class="legende-modules"><span class="l-gratuit"><i></i>Gratuit pour toutes les communes</span><span class="l-complete"><i></i>Version complète</span></div>
         </div>
-      </div>
-
-      <div class="panneau-modules panneau-modules--village" id="panneau-village" role="tabpanel" aria-labelledby="onglet-village" hidden>
-        <div class="bento">
-          <article class="tuile tuile--grande">
-            <div class="tete"><span class="ico">🗺️</span><span class="gratuit-tag">Gratuit</span></div>
-            <h3>Chasse au trésor</h3>
-            <p>Un parcours géolocalisé pour redécouvrir le patrimoine, en famille.</p>
-            <div class="mk" aria-hidden="true"><div class="mk-carte">
-              <svg viewBox="0 0 400 210" preserveAspectRatio="xMidYMid slice"><path d="M40 170 C 110 150, 90 70, 170 80 S 260 160, 300 110 S 340 40, 370 36" fill="none" stroke="#F4A529" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
-                <circle cx="40" cy="170" r="8" fill="#2EAB7B"/><circle cx="170" cy="80" r="8" fill="#2EAB7B"/><circle cx="300" cy="110" r="10" fill="#F4A529" stroke="#fff" stroke-width="3"/><circle cx="370" cy="36" r="8" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/></svg>
-              <span class="etape">📍 Étape 3 sur 5 · Le lavoir</span>
-            </div></div>
-          </article>
-          <article class="tuile tuile--large">
-            <div class="tete"><span class="ico">💬</span><h3>Mur des voisins</h3></div>
-            <p>Le fil de discussion du village.</p>
-            <div class="mk mk-bulles" aria-hidden="true"><span>Quelqu'un a vu un chat roux rue des Écoles ?</span><span class="moi">Oui, devant la boulangerie !</span></div>
-          </article>
-          <article class="tuile" data-deco="🤝">
-            <div class="tete"><span class="ico">🤝</span><h3>Coups de main</h3></div>
-            <p>L'entraide entre voisins, sans passer par la mairie.</p>
-          </article>
-          <article class="tuile" data-deco="📸">
-            <div class="tete"><span class="ico">📸</span><h3>Photo du jour</h3></div>
-            <p>Un cliché de la commune, chaque jour.</p>
-          </article>
-          <article class="tuile" data-deco="🕯️">
-            <div class="tete"><span class="ico">🕯️</span><h3>Mémoire du village</h3></div>
-            <p>Témoignages et photos des anciens.</p>
-          </article>
-          <article class="tuile" data-deco="🧩">
-            <div class="tete"><span class="ico">🧩</span><h3>Énigme photo</h3><span class="gratuit-tag">Gratuit</span></div>
-            <p>Un jeu à résoudre ici ou dans les villages voisins.</p>
-          </article>
-          <article class="tuile tuile--large">
-            <div class="tete"><span class="ico">🏅</span><h3>Badges et niveaux</h3></div>
-            <p>La participation de chacun devient visible.</p>
-            <div class="mk mk-badges" aria-hidden="true"><i>🌳</i><i>🔍</i><i>🤝</i><div class="mk-niveau"><span>Niveau 4 · Habitant engagé</span><div><i></i></div></div></div>
-          </article>
+        <div class="fleches-modules">
+          <button type="button" id="module-prec" aria-label="Modules précédents">←</button>
+          <button type="button" id="module-suiv" aria-label="Modules suivants">→</button>
         </div>
       </div>
     </div>
+    <div class="piste-modules" id="piste-modules" tabindex="0" role="region" aria-label="Les modules, à faire défiler">
+      <article class="diapo diapo--gratuit">
+        <span class="pastille-offre">Gratuit</span>
+        <div class="ecran-tel"><img src="/img/modules/actualites.webp" width="390" height="844" loading="eager" alt="Écran « Actualités » de l'application de Bonvivre"></div>
+        <h3>Actualités</h3>
+        <p>Publier une fois, être lu partout. L'aide à la rédaction transforme trois mots en article.</p>
+      </article>
+      <article class="diapo diapo--gratuit">
+        <span class="pastille-offre">Gratuit</span>
+        <div class="ecran-tel"><img src="/img/modules/agenda.webp" width="390" height="844" loading="eager" alt="Écran « Agenda » de l'application de Bonvivre"></div>
+        <h3>Agenda</h3>
+        <p>Les événements de la commune : chacun les ajoute à son calendrier et s'inscrit en un clic.</p>
+      </article>
+      <article class="diapo diapo--gratuit">
+        <span class="pastille-offre">Gratuit</span>
+        <div class="ecran-tel"><img src="/img/modules/alertes.webp" width="390" height="844" loading="eager" alt="Écran « Alertes et signalements » de l'application de Bonvivre"></div>
+        <h3>Alertes et signalements</h3>
+        <p>La mairie prévient en une minute ; les habitants signalent un problème, photo à l'appui.</p>
+      </article>
+      <article class="diapo diapo--gratuit">
+        <span class="pastille-offre">Gratuit</span>
+        <div class="ecran-tel"><img src="/img/modules/chasse-tresor.webp" width="390" height="844" loading="lazy" alt="Écran « Chasse au trésor et énigme photo » de l'application de Bonvivre"></div>
+        <h3>Chasse au trésor et énigme photo</h3>
+        <p>Des parcours pour redécouvrir le patrimoine, des énigmes à résoudre ici ou chez les voisins.</p>
+      </article>
+      <article class="diapo">
+        <span class="pastille-offre">Version complète</span>
+        <div class="ecran-tel"><img src="/img/modules/thermometre.webp" width="390" height="844" loading="lazy" alt="Écran « Thermomètre du village » de l'application de Bonvivre"></div>
+        <h3>Thermomètre du village</h3>
+        <p>Un sondage rapide avant de décider : les réponses se comptent toutes seules.</p>
+      </article>
+      <article class="diapo">
+        <span class="pastille-offre">Version complète</span>
+        <div class="ecran-tel"><img src="/img/modules/conseil.webp" width="390" height="844" loading="lazy" alt="Écran « Conseil municipal » de l'application de Bonvivre"></div>
+        <h3>Conseil municipal</h3>
+        <p>Les élus, les procès-verbaux et les délibérations, à portée de main.</p>
+      </article>
+      <article class="diapo">
+        <span class="pastille-offre">Version complète</span>
+        <div class="ecran-tel"><img src="/img/modules/annuaire.webp" width="390" height="844" loading="lazy" alt="Écran « Associations et commerces » de l'application de Bonvivre"></div>
+        <h3>Associations et commerces</h3>
+        <p>Ils publient eux-mêmes leurs actus et leurs affiches. La mairie garde la main.</p>
+      </article>
+      <article class="diapo">
+        <span class="pastille-offre">Version complète</span>
+        <div class="ecran-tel"><img src="/img/modules/mur.webp" width="390" height="844" loading="lazy" alt="Écran « Mur des voisins » de l'application de Bonvivre"></div>
+        <h3>Mur des voisins</h3>
+        <p>Le fil de discussion du village, modéré par la mairie.</p>
+      </article>
+      <article class="diapo">
+        <span class="pastille-offre">Version complète</span>
+        <div class="ecran-tel"><img src="/img/modules/coups-de-main.webp" width="390" height="844" loading="lazy" alt="Écran « Coups de main » de l'application de Bonvivre"></div>
+        <h3>Coups de main</h3>
+        <p>L'entraide entre voisins, sans passer par la mairie.</p>
+      </article>
+      <article class="diapo">
+        <span class="pastille-offre">Version complète</span>
+        <div class="ecran-tel"><img src="/img/modules/dechets.webp" width="390" height="844" loading="lazy" alt="Écran « Calendrier des déchets » de l'application de Bonvivre"></div>
+        <h3>Calendrier des déchets</h3>
+        <p>Le bon jour rappelé la veille, avec la météo et les vigilances.</p>
+      </article>
+      <article class="diapo">
+        <span class="pastille-offre">Version complète</span>
+        <div class="ecran-tel"><img src="/img/modules/lois.webp" width="390" height="844" loading="lazy" alt="Écran « Lois » de l'application de Bonvivre"></div>
+        <h3>Lois</h3>
+        <p>Les textes votés en France et en Europe, et l'avis des habitants.</p>
+      </article>
+      <article class="diapo">
+        <span class="pastille-offre">Version complète</span>
+        <div class="ecran-tel"><img src="/img/modules/photo-du-jour.webp" width="390" height="844" loading="lazy" alt="Écran « Photo du jour » de l'application de Bonvivre"></div>
+        <h3>Photo du jour</h3>
+        <p>Un cliché de la commune chaque jour, par ses habitants.</p>
+      </article>
+      <article class="diapo">
+        <span class="pastille-offre">Version complète</span>
+        <div class="ecran-tel"><img src="/img/modules/memoire.webp" width="390" height="844" loading="lazy" alt="Écran « Mémoire du village » de l'application de Bonvivre"></div>
+        <h3>Mémoire du village</h3>
+        <p>Les souvenirs des anciens, racontés et transmis.</p>
+      </article>
+      <article class="diapo">
+        <span class="pastille-offre">Version complète</span>
+        <div class="ecran-tel"><img src="/img/modules/badges.webp" width="390" height="844" loading="lazy" alt="Écran « Badges et niveaux » de l'application de Bonvivre"></div>
+        <h3>Badges et niveaux</h3>
+        <p>La participation de chacun devient visible.</p>
+      </article>
+      <article class="diapo">
+        <span class="pastille-offre">Version complète</span>
+        <div class="ecran-tel"><img src="/img/modules/bulletin.webp" width="390" height="844" loading="lazy" alt="Écran « Bulletin municipal » de l'application de Bonvivre"></div>
+        <h3>Bulletin municipal</h3>
+        <p>Rédigé à plusieurs par l'équipe municipale, avant l'impression.</p>
+      </article>
+      <article class="diapo diapo--fin">
+        <div class="grand">Et si vous essayiez ?</div>
+        <p>Toute l'application de Bonvivre est en démonstration en haut de cette page.</p>
+        <a class="btn btn--vert" href="#demo">Essayer la démo ↑</a>
+      </article>
+    </div>
+    <div class="wrap"><div class="progression-modules" aria-hidden="true"><span id="progression-modules"></span></div></div>
   </section>
 
   <!-- 6. Tarifs personnalisés -->
@@ -877,16 +836,22 @@
   }
   ids.forEach(function (id) { document.getElementById('c-' + id).addEventListener('input', majTemps); }); majTemps();
 
-  // ── Modules : deux panneaux statiques (mosaïque), l'onglet choisit lequel est visible
-  document.querySelectorAll('.onglets-modules button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      document.querySelectorAll('.onglets-modules button').forEach(function (x) {
-        var choisi = x === b;
-        x.setAttribute('aria-selected', choisi ? 'true' : 'false');
-        document.getElementById(x.getAttribute('aria-controls')).hidden = !choisi;
-      });
-    });
-  });
+  // ── Modules : flèches du carrousel et barre de progression
+  var piste = document.getElementById('piste-modules');
+  var prec = document.getElementById('module-prec'), suiv = document.getElementById('module-suiv');
+  var barre = document.getElementById('progression-modules');
+  function pas() { var d = piste.querySelector('.diapo'); return d ? d.getBoundingClientRect().width + 18 : 290; }
+  function majPiste() {
+    var max = piste.scrollWidth - piste.clientWidth;
+    var r = max > 0 ? piste.scrollLeft / max : 1;
+    barre.style.width = Math.max(8, r * 100) + '%';
+    prec.disabled = piste.scrollLeft < 4; suiv.disabled = piste.scrollLeft > max - 4;
+  }
+  prec.addEventListener('click', function () { piste.scrollBy({ left: -pas() * 2, behavior: 'smooth' }); });
+  suiv.addEventListener('click', function () { piste.scrollBy({ left: pas() * 2, behavior: 'smooth' }); });
+  piste.addEventListener('scroll', majPiste, { passive: true });
+  window.addEventListener('resize', majPiste);
+  majPiste();
 
   // ── Formulaire : présélection, puis envoi réel (un seul email, à Léandre ; champ piège anti-robot)
   document.querySelectorAll('[data-demande]').forEach(function (l) {
