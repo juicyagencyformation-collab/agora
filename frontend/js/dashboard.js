@@ -235,7 +235,16 @@ function initActionsRapidesAccueil() {
       <button type="button" class="bouton-action-rapide-accueil prairie">🤲 Demander de l'aide</button>
     </div>
   `;
-  zone.querySelector('.rouge').addEventListener('click', () => ouvrirModaleCreationAlerte());
+  // « Alerter » ouvre l'onglet Alertes (numéros d'urgence, signalements en cours, bouton
+  // « Signaler un problème ») — demandé par Léandre le 2026-11-29. On passe par le bouton de la
+  // barre du bas pour garder sa logique (module verrouillé…) ; onglet absent : le formulaire direct.
+  zone.querySelector('.rouge').addEventListener('click', () => {
+    // Barre du bas sur téléphone, menu latéral sur ordinateur : on prend celui qui est visible.
+    const bouton = [...document.querySelectorAll('.barre-onglets button[data-onglet="alertes"], .sidebar-nav button[data-onglet="alertes"]')]
+      .find((btn) => !btn.hidden && btn.offsetParent !== null);
+    if (bouton) { bouton.click(); window.scrollTo(0, 0); }
+    else ouvrirModaleCreationAlerte();
+  });
   zone.querySelector('.prairie').addEventListener('click', () => ouvrirModaleDemandeAideRapide());
 }
 
