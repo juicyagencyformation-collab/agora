@@ -130,18 +130,36 @@
 
 
     /* — Calculateur de temps — */
+    /* — Temps gagné (refonte 2026-11-29) : toutes les questions par mois, cartes à curseur coloré,
+       résultat en carte marine avec barre de répartition par poste. Hypothèses : HYPOTHESES_TEMPS (JS). — */
     .temps { background: var(--white); }
-    .temps .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
-    .curseurs { display: grid; gap: 22px; }
-    .curseur label { display: flex; justify-content: space-between; font-weight: 600; font-size: 14.5px; margin-bottom: 8px; }
-    .curseur output { font-family: var(--titre); font-weight: 800; color: var(--green-dark); font-variant-numeric: tabular-nums; }
-    .curseur input { width: 100%; accent-color: var(--green); }
-    .total { background: var(--cream); border-radius: 22px; padding: 34px; text-align: center; border: 1px solid var(--border); }
-    .total b { display: block; font-family: var(--titre); font-size: clamp(64px, 9vw, 104px); line-height: 1; color: var(--navy); font-variant-numeric: tabular-nums; }
-    .total .unite { font-size: 18px; font-weight: 600; }
-    .total p { color: var(--muted); font-size: 14.5px; margin: 14px auto 0; max-width: 36ch; }
-    .total .equivalent { margin-top: 18px; display: inline-block; background: var(--orange-light); color: #8a5a0a; font-weight: 600; font-size: 14px; padding: 8px 14px; border-radius: 100px; }
-    @media (max-width: 860px) { .temps .wrap { grid-template-columns: 1fr; } }
+    .temps .wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+    .curseurs { display: grid; gap: 12px; margin-top: 26px; }
+    .curseur { background: var(--cream); border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px 16px; }
+    .tete-curseur { display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .tete-curseur .ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; background: var(--fond); }
+    .tete-curseur label { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+    .tete-curseur label small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; }
+    .tete-curseur output { font-family: var(--titre); font-weight: 800; font-size: 18px; color: var(--col); background: var(--white); border: 1px solid var(--border); border-radius: 100px; padding: 4px 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .tete-curseur output small { font-family: var(--texte); font-weight: 600; font-size: 11.5px; color: var(--muted); }
+    .curseur input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 8px; margin: 0; cursor: pointer;
+      background: linear-gradient(90deg, var(--col) var(--p, 0%), #e6e2d8 var(--p, 0%)); }
+    .curseur input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 4px solid var(--col); box-shadow: 0 3px 10px rgba(27,42,74,.2); }
+    .curseur input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 4px solid var(--col); box-shadow: 0 3px 10px rgba(27,42,74,.2); }
+    .total { background: radial-gradient(120% 90% at 15% 0%, #2b4170 0%, var(--navy) 60%); color: #fff; border-radius: 26px; padding: 34px 30px; box-shadow: var(--ombre); }
+    .total .etiquette-total { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--orange); }
+    .total .grand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .total b { font-family: var(--titre); font-size: clamp(56px, 8vw, 88px); line-height: 1; font-variant-numeric: tabular-nums; }
+    .total .unite { font-size: 18px; font-weight: 600; color: rgba(255,255,255,.8); }
+    .repartition { display: flex; height: 14px; border-radius: 10px; overflow: hidden; margin-top: 22px; background: rgba(255,255,255,.1); }
+    .repartition span { height: 100%; transition: width .3s; }
+    .legende-repartition { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; font-size: 13px; color: rgba(255,255,255,.85); }
+    .legende-repartition li { display: flex; align-items: center; gap: 8px; }
+    .legende-repartition i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+    .legende-repartition b { font-family: var(--texte); font-size: 13px; margin-left: auto; color: #fff; }
+    .total .equivalent { margin-top: 22px; display: inline-block; background: var(--orange); color: var(--navy); font-weight: 700; font-size: 14px; padding: 9px 15px; border-radius: 100px; }
+    .total p { color: rgba(255,255,255,.6); font-size: 12.5px; line-height: 1.5; margin: 16px 0 0; }
+    @media (max-width: 860px) { .temps .wrap { grid-template-columns: 1fr; gap: 30px; } .legende-repartition { grid-template-columns: 1fr; } }
 
     /* — Modules : carrousel de vrais écrans de la démo Bonvivre (2026-11-29) —
        Gratuit = carte vert plein, version complète = carte sombre. Défilement natif (scroll-snap),
@@ -722,18 +740,33 @@
       <div>
         <div class="surtitre">Pour la mairie</div>
         <h2>Combien de temps votre mairie peut-elle gagner ?</h2>
-        <p class="sous">Réglez avec vos propres chiffres.</p>
-        <div class="curseurs" style="margin-top:28px">
-          <div class="curseur"><label for="c-avis">Avis distribués dans les boîtes aux lettres, par an <output id="o-avis"></output></label><input id="c-avis" type="range" min="0" max="24" value="6"></div>
-          <div class="curseur"><label for="c-appels">Appels pour une question courante, par semaine <output id="o-appels"></output></label><input id="c-appels" type="range" min="0" max="20" value="5"></div>
-          <div class="curseur"><label for="c-signalements">Signalements d'habitants (voirie, éclairage…), par mois <output id="o-signalements"></output></label><input id="c-signalements" type="range" min="0" max="20" value="4"></div>
-          <div class="curseur"><label for="c-sondages">Consultations papier des habitants, par an <output id="o-sondages"></output></label><input id="c-sondages" type="range" min="0" max="4" value="1"></div>
+        <p class="sous">Réglez avec vos propres chiffres, <b>par mois</b>.</p>
+        <div class="curseurs">
+          <div class="curseur" style="--col:#e08a1e;--fond:var(--orange-light)">
+            <div class="tete-curseur"><span class="ico">📮</span><label for="c-avis">Avis distribués dans les boîtes aux lettres<small>Impression et tournée : 3 h chacun</small></label><output id="o-avis" for="c-avis"></output></div>
+            <input id="c-avis" type="range" min="0" max="6" step="1" value="1">
+          </div>
+          <div class="curseur" style="--col:#2EAB7B;--fond:var(--green-light)">
+            <div class="tete-curseur"><span class="ico">📞</span><label for="c-appels">Appels pour une question courante<small>Jour des poubelles, horaires, date d’une fête… : 5 min chacun</small></label><output id="o-appels" for="c-appels"></output></div>
+            <input id="c-appels" type="range" min="0" max="80" step="1" value="20">
+          </div>
+          <div class="curseur" style="--col:#E8623A;--fond:var(--coral-light)">
+            <div class="tete-curseur"><span class="ico">🚧</span><label for="c-signalements">Signalements d’habitants<small>Voirie, éclairage… rappeler, situer, aller voir : 15 min chacun</small></label><output id="o-signalements" for="c-signalements"></output></div>
+            <input id="c-signalements" type="range" min="0" max="20" step="1" value="4">
+          </div>
+          <div class="curseur" style="--col:#6c7fd1;--fond:#eef0fb">
+            <div class="tete-curseur"><span class="ico">📝</span><label for="c-sondages">Questionnaires ou inscriptions sur papier<small>Sondage, repas des aînés… imprimer, ramasser, dépouiller : 2 h chacun</small></label><output id="o-sondages" for="c-sondages"></output></div>
+            <input id="c-sondages" type="range" min="0" max="6" step="1" value="1">
+          </div>
         </div>
       </div>
       <div class="total" aria-live="polite">
-        <b id="total-heures">0</b><span class="unite">heures rendues par an</span>
-        <p>Calculé avec vos chiffres : 3 h par avis (impression et tournée), 5 min par appel (jour des poubelles, horaires, date d'une fête…), 15 min par signalement (rappeler l'habitant, situer le problème, aller voir), 5 h par consultation papier.</p>
+        <div class="etiquette-total">Temps rendu au secrétariat</div>
+        <div class="grand"><b id="total-heures">0 h</b><span class="unite">par mois</span></div>
+        <div class="repartition" aria-hidden="true"><span id="r-avis" style="background:#e08a1e"></span><span id="r-appels" style="background:#2EAB7B"></span><span id="r-signalements" style="background:#E8623A"></span><span id="r-sondages" style="background:#6c7fd1"></span></div>
+        <ul class="legende-repartition"><li><i style="background:#e08a1e"></i>Avis<b id="l-avis"></b></li><li><i style="background:#2EAB7B"></i>Appels<b id="l-appels"></b></li><li><i style="background:#E8623A"></i>Signalements<b id="l-signalements"></b></li><li><i style="background:#6c7fd1"></i>Questionnaires<b id="l-sondages"></b></li></ul>
         <span class="equivalent" id="equivalent"></span>
+        <p>Estimation avec vos chiffres et nos hypothèses (indiquées sous chaque question) : une notification remplace l'avis papier, l'application répond aux questions courantes, un signalement arrive localisé avec sa photo, un sondage se dépouille tout seul.</p>
       </div>
     </div>
   </section>
@@ -1122,14 +1155,27 @@
     document.getElementById('promo-jours').textContent = joursRestants === 1 ? 'Dernier jour' : 'Plus que ' + joursRestants + ' jours';
   }
 
-  // ── Calculateur de temps rendu
-  var ids = ['avis', 'appels', 'signalements', 'sondages'];
+  // ── Calculateur de temps rendu : tout par mois. Minutes par unité de chaque poste.
+  var HYPOTHESES_TEMPS = { avis: 180, appels: 5, signalements: 15, sondages: 120 };
+  var ids = Object.keys(HYPOTHESES_TEMPS);
+  function duree(min) { var h = Math.floor(min / 60), m = Math.round(min % 60 / 5) * 5; if (m === 60) { h++; m = 0; } return h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : ''); }
   function majTemps() {
-    var v = {}; ids.forEach(function (id) { v[id] = parseInt(document.getElementById('c-' + id).value, 10); document.getElementById('o-' + id).textContent = v[id]; });
-    var heures = Math.round(v.avis * 3 + v.appels * 47 * 5 / 60 + v.signalements * 12 * 15 / 60 + v.sondages * 5);
-    document.getElementById('total-heures').textContent = heures;
-    var jours = Math.round(heures / 7);
-    document.getElementById('equivalent').textContent = jours >= 1 ? 'soit environ ' + jours + ' journée' + (jours > 1 ? 's' : '') + ' de travail' : 'à ajuster avec vos chiffres';
+    var minutes = {}, total = 0;
+    ids.forEach(function (id) {
+      var c = document.getElementById('c-' + id), v = parseInt(c.value, 10);
+      c.style.setProperty('--p', ((v - c.min) / (c.max - c.min) * 100) + '%');
+      document.getElementById('o-' + id).innerHTML = v + ' <small>/ mois</small>';
+      minutes[id] = v * HYPOTHESES_TEMPS[id]; total += minutes[id];
+    });
+    document.getElementById('total-heures').textContent = duree(total);
+    ids.forEach(function (id) {
+      document.getElementById('r-' + id).style.width = (total ? minutes[id] / total * 100 : 0) + '%';
+      document.getElementById('l-' + id).textContent = duree(minutes[id]);
+    });
+    var heuresAn = Math.round(total * 12 / 60), jours = Math.round(heuresAn / 7);
+    document.getElementById('equivalent').textContent = heuresAn >= 1
+      ? 'soit ' + heuresAn + ' h par an' + (jours >= 1 ? ', environ ' + jours + ' journée' + (jours > 1 ? 's' : '') + ' de travail' : '')
+      : 'Réglez les curseurs avec vos chiffres';
   }
   ids.forEach(function (id) { document.getElementById('c-' + id).addEventListener('input', majTemps); }); majTemps();
 
