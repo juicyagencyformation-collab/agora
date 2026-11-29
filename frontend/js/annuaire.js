@@ -70,7 +70,7 @@ async function chargerAnnuaire(filtreCategorie = null) {
 
   maFicheAnnuaireActuelle = fiches.find((f) => f.user_id === window.USER_ID) ?? null;
   const btn = document.getElementById('btn-ouvrir-creation-annuaire');
-  if (btn) btn.textContent = maFicheAnnuaireActuelle ? '✏️ Modifier ma fiche' : '+ Créer ma fiche';
+  if (btn) btn.textContent = maFicheAnnuaireActuelle ? '✏️ Modifier ma fiche' : '+ Ajouter mon association ou commerce';
 }
 
 function renderFicheAnnuaire(fiche) {
@@ -78,9 +78,11 @@ function renderFicheAnnuaire(fiche) {
   el.className = 'carte-article-compacte';
   const extrait = fiche.description ? fiche.description.slice(0, 90) : '';
 
+  // Logo en bannière sur toute la largeur (comme les photos des actualités), affiché en entier :
+  // un logo rogné devient illisible. Sans logo : pas de case vide, le texte seul.
   el.innerHTML = `
-    <button type="button" class="entete-article-compact">
-      ${fiche.logo_url ? `<img src="${fiche.logo_url}" class="miniature-liste-article">` : '<div class="miniature-liste-article miniature-vide">📇</div>'}
+    <button type="button" class="entete-article-compact entete-fiche-annuaire ${fiche.logo_url ? 'avec-logo' : ''}">
+      ${fiche.logo_url ? `<div class="banniere-logo-annuaire"><img src="${escapeAttr(fiche.logo_url)}" alt="" loading="lazy"></div>` : ''}
       <div class="texte-entete-article">
         <span class="badge-categorie-article">${LABELS_CATEGORIE_ANNUAIRE[fiche.categorie] ?? fiche.categorie}</span>
         ${fiche.tenue_par_association ? `<span class="badge-categorie-article badge-tenue-association">${textesFiche(fiche).tenue}</span>` : ''}
@@ -355,13 +357,17 @@ function ouvrirModaleAnnuaire(fiche = maFicheAnnuaireActuelle) {
   const documents = fiche?.documents ?? [];
   // Un responsable d'association (ni créateur, ni mairie) ne change pas la catégorie : le Worker
   // l'ignorerait de toute façon, autant ne pas laisser croire le contraire.
-  const categorieVerrouillee = !!fiche && fiche.user_id !== window.USER_ID
-    && !['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
+  const estGestionnaire = ['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
+  const categorieVerrouillee = !!fiche && fiche.user_id !== window.USER_ID && !estGestionnaire;
+  // Un habitant ne crée que la fiche d'une association, d'un commerce ou d'un artisan (2026-11-29) ;
+  // une fiche plus ancienne d'un autre type garde son type affiché tant qu'on ne le change pas.
+  const typesProposes = Object.entries(LABELS_CATEGORIE_ANNUAIRE).filter(([cle]) =>
+    estGestionnaire || categorieVerrouillee || ['association', 'commerce', 'artisan'].includes(cle) || fiche?.categorie === cle);
   const html = `
     <form id="form-modale-annuaire">
-      <input type="text" id="nom-annuaire-modale" placeholder="Nom (personne, commerce, association...)" maxlength="150" required value="${fiche ? escapeAttr(fiche.nom) : ''}">
+      <input type="text" id="nom-annuaire-modale" placeholder="Nom de l'association, du commerce ou de l'artisan" maxlength="150" required value="${fiche ? escapeAttr(fiche.nom) : ''}">
       <select id="categorie-annuaire-modale" ${categorieVerrouillee ? 'disabled' : ''}>
-        ${Object.entries(LABELS_CATEGORIE_ANNUAIRE).map(([cle, label]) =>
+        ${typesProposes.map(([cle, label]) =>
           `<option value="${cle}" ${fiche?.categorie === cle ? 'selected' : ''}>${label}</option>`
         ).join('')}
       </select>

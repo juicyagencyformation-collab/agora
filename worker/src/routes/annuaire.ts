@@ -38,6 +38,10 @@ function notifierDemandeResponsable(c: any, commune_id: string, nomFiche: string
 app.use('*', jwtMiddleware);
 
 const CATEGORIES_VALIDES = ['commerce', 'artisan', 'association', 'service_public', 'professionnel', 'autre'] as const;
+// Un habitant ne crée que la fiche d'une association, d'un commerce ou d'un artisan (décision de
+// Léandre, 2026-11-29) : plus de fiche « personne ». Les autres types restent à la mairie.
+const CATEGORIES_HABITANT: readonly string[] = ['association', 'commerce', 'artisan'];
+const ERREUR_CATEGORIE_HABITANT = "Vous pouvez créer la fiche d'une association, d'un commerce ou d'un artisan. Pour un autre type de fiche, adressez-vous à la mairie.";
 
 // .optional() seul n'exempte pas la chaîne vide ('') du format .email()/.url() — un champ
 // laissé vide par le formulaire (mais bien envoyé comme '') serait alors rejeté à tort.
@@ -179,6 +183,7 @@ app.post('/', async (c) => {
   const data = body.data;
 
   if (!estGestionnaire(role)) {
+    if (!CATEGORIES_HABITANT.includes(data.categorie)) return c.json({ erreur: ERREUR_CATEGORIE_HABITANT }, 400);
     // Citoyen simple : uniquement sa propre fiche, une seule
     const [existante] = await supabaseSelect(c.env, 'annuaire', {
       select: 'id', commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`,
@@ -231,6 +236,10 @@ app.patch('/:id', async (c) => {
   // La catégorie reste à la mairie (et au créateur) : un responsable d'association ne peut pas
   // reclasser sa fiche (en « service public », par exemple).
   if (!estGestionnaire(role) && fiche.user_id !== user_id) delete body.data.categorie;
+  // Le créateur peut changer de type, mais seulement entre association, commerce et artisan.
+  if (!estGestionnaire(role) && body.data.categorie && !CATEGORIES_HABITANT.includes(body.data.categorie)) {
+    return c.json({ erreur: ERREUR_CATEGORIE_HABITANT }, 400);
+  }
 
   const { documents, ...champsModifiables } = body.data;
   const patch: Record<string, unknown> = { ...champsModifiables };

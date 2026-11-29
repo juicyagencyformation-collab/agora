@@ -86,6 +86,20 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+describe('Création réservée aux associations, commerces et artisans', () => {
+  it('un habitant ne crée ni ne reclasse sa fiche hors de ces trois types ; la mairie crée tout type', async () => {
+    const refus = await appel('/', 'POST', 'u-pres', 'citoyen', { nom: 'Paul Martin', categorie: 'autre' });
+    expect(refus.status).toBe(400);
+    expect(((await refus.json()) as any).erreur).toContain('association, d\'un commerce ou d\'un artisan');
+    expect((await appel('/', 'POST', 'u-pres', 'citoyen', { nom: 'Kiné', categorie: 'professionnel' })).status).toBe(400);
+    expect((await appel('/', 'POST', 'u-pres', 'citoyen', { nom: 'Épicerie', categorie: 'commerce' })).status).toBe(201);
+    const fiche = db.annuaire.find((f) => f.nom === 'Épicerie')!;
+    expect((await appel(`/${fiche.id}`, 'PATCH', 'u-pres', 'citoyen', { categorie: 'autre' })).status).toBe(400);
+    expect((await appel(`/${fiche.id}`, 'PATCH', 'u-pres', 'citoyen', { categorie: 'artisan' })).status).toBe(200);
+    expect((await appel('/', 'POST', 'u-maire', 'maire', { nom: 'La Poste', categorie: 'service_public' })).status).toBe(201);
+  });
+});
+
 describe('Une fiche dans un seul village (même email)', () => {
   const FICHE = { nom: 'Plomberie Martin', categorie: 'artisan' };
   it('refuse une 2e fiche dans un autre village, l\'accepte une fois l\'ancienne supprimée', async () => {
