@@ -225,6 +225,7 @@
     /* Argument vedette : le logo devient l'icône de l'appli installée (lib/marque-commune.ts). */
     .atouts li.atout-fort { padding: 16px 18px; border-radius: 18px; background: #fff; border: 1.5px solid var(--border); background: color-mix(in srgb, var(--c) 9%, #fff); border: 1.5px solid color-mix(in srgb, var(--c) 35%, #fff); transition: background .3s, border-color .3s; }
     .atouts li.atout-fort > span { background: var(--c); border-color: transparent; transition: background .3s; }
+    .atouts li.atout-fort > span svg { width: 26px; height: 27px; }
     .atouts li.atout-fort b { font-size: 17.5px; }
     .atouts li.atout-fort small { color: var(--navy); opacity: .8; font-size: 14px; }
     .etiquette-icone { position: absolute; left: calc(50% - 250px); bottom: 174px; width: 176px; background: #fff; color: var(--navy); font-size: 12.5px; font-weight: 700; line-height: 1.3;
@@ -459,7 +460,7 @@
         <h2>L'application de <em>votre</em> village</h2>
         <p class="sous">Vos habitants n'installent pas une application de plus : ils installent celle de leur commune, à son nom et à ses couleurs.</p>
         <ul class="atouts">
-          <li class="atout-fort"><span>📱</span><div><b>Votre logo devient l'icône de l'application</b><small>Quand un habitant installe l'application, c'est le logo de votre commune qui apparaît sur son téléphone, sous le nom de la commune. Pas celui d'Agora.</small></div></li>
+          <li class="atout-fort"><span><svg viewBox="0 0 100 104" aria-hidden="true"><path d="M50 3 L93 17 V50 C93 77 74 92 50 101 C26 92 7 77 7 50 V17 Z" fill="#fff"/><text x="50" y="66" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="50" style="fill:var(--c)" data-initiale>V</text></svg></span><div><b>Votre logo devient l'icône de l'application</b><small>Quand un habitant installe l'application, c'est le logo de votre commune qui apparaît sur son téléphone, sous le nom de la commune. Pas celui d'Agora.</small></div></li>
           <li><span>🏷️</span><div><b>Votre nom, en haut de chaque écran</b><small>Dans toutes les versions, même gratuite.</small></div></li>
           <li><span>🛡️</span><div><b>Votre logo ou votre blason</b><small>En tête de l'application, à la place du nôtre.</small></div></li>
           <li><span>🎨</span><div><b>Vos couleurs</b><small>Celles de votre commune, choisies en deux clics.</small></div></li>
