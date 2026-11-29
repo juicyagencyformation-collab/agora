@@ -69,8 +69,7 @@ async function ouvrirModaleRetrait(type, publication, onFait) {
     bouton.disabled = false;
     if (!res.ok) { afficherToastMessage(messageErreurApi(data, 'Retrait impossible.'), 'erreur'); return; }
     fermerModaleFormulaire(overlay);
-    afficherToastMessage(data.auteur_prevenu ? 'Publication retirée, l\'auteur a été prévenu par email.' : 'Publication retirée (aucun email n\'a pu être envoyé à l\'auteur).', 'succes');
-    onFait?.();
+    ouvrirPreparationEmail(data, 'Publication retirée.', onFait);
   });
 }
 
@@ -97,8 +96,7 @@ async function ouvrirModaleSuspension(fiche, onFait) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { afficherToastMessage(messageErreurApi(data, 'Suspension impossible.'), 'erreur'); return; }
     fermerModaleFormulaire(overlay);
-    afficherToastMessage('Publications suspendues, les responsables ont été prévenus.', 'succes');
-    onFait?.();
+    ouvrirPreparationEmail(data, 'Publications suspendues.', onFait);
   });
 }
 
@@ -126,9 +124,49 @@ async function ouvrirModaleSuspensionHabitant(habitant, onFait) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { afficherToastMessage(messageErreurApi(data, 'Suspension impossible.'), 'erreur'); return; }
     fermerModaleFormulaire(overlay);
-    afficherToastMessage(data.auteur_prevenu ? 'Habitant suspendu du mur, il a été prévenu par email.' : 'Habitant suspendu du mur (aucun email n\'a pu lui être envoyé).', 'succes');
-    onFait?.();
+    ouvrirPreparationEmail(data, 'Habitant suspendu du mur.', onFait);
   });
+}
+
+// Après une décision : l'email part de la MESSAGERIE de la personne qui modère (Outlook, Gmail,
+// Mail…), jamais de plateforme-agora.fr (décision de Léandre, 2026-11-29). Le serveur rédige le
+// brouillon ; « Ouvrir ma messagerie » est un lien mailto prérempli, noté « email préparé ».
+function ouvrirPreparationEmail(data, fait, onFait) {
+  const brouillon = data?.email;
+  if (!brouillon) {
+    afficherToastMessage(`${fait} Aucune adresse email connue : prévenez la personne autrement (courrier, téléphone).`.trim(), 'info');
+    onFait?.();
+    return;
+  }
+  const overlay = ouvrirModaleFormulaire('Prévenir par email', `
+    <div class="preparation-email">
+      <p style="margin-top:0;">${escapeAttr(fait)} Prévenez maintenant <strong>${escapeAttr(brouillon.a.split(',').join(', '))}</strong> :
+        votre messagerie s'ouvre avec l'email prêt (motif, charte, façon de contester). Relisez-le, puis envoyez-le depuis votre adresse.</p>
+      <a class="bouton-ouvrir-modale lien-messagerie">✉️ Ouvrir ma messagerie</a>
+      <details>
+        <summary>La messagerie ne s'ouvre pas ? Voir et copier le texte</summary>
+        <p class="aide-moderation">À : ${escapeAttr(brouillon.a)}<br>Objet : ${escapeAttr(brouillon.sujet)}</p>
+        <pre class="texte-email"></pre>
+        <button type="button" class="lien-discret copier-email">📋 Copier le texte</button>
+      </details>
+    </div>`);
+  const corps = overlay.querySelector('.corps-modale-formulaire');
+  corps.querySelector('.texte-email').textContent = brouillon.corps;
+  const lien = corps.querySelector('.lien-messagerie');
+  // Sauts de ligne en \r\n (norme des liens mailto, lue correctement par Outlook).
+  lien.href = `mailto:${brouillon.a}?subject=${encodeURIComponent(brouillon.sujet)}&body=${encodeURIComponent(brouillon.corps.replace(/\n/g, '\r\n'))}`;
+  const noter = () => appelApi(`/${window.COMMUNE_SLUG}/moderation/publications/decisions/${data.decision_id}/email-prepare`, { method: 'POST' }).catch(() => {});
+  lien.addEventListener('click', () => {
+    noter();
+    setTimeout(() => { fermerModaleFormulaire(overlay); onFait?.(); }, 400);
+  });
+  corps.querySelector('.copier-email').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(brouillon.corps); afficherToastMessage('Texte copié.', 'succes'); noter(); }
+    catch { afficherToastMessage('Sélectionnez le texte pour le copier.', 'info'); }
+  });
+  // Fermée sans ouvrir la messagerie : la liste se met quand même à jour (l'historique proposera
+  // « Préparer l'email »).
+  overlay.querySelector('.btn-fermer-modale').addEventListener('click', () => onFait?.());
 }
 
 async function leverSuspensionFiche(fiche, onFait) {
@@ -185,13 +223,18 @@ async function ouvrirHistoriqueModeration() {
           ${d.habitant_nom && d.titre ? `<br><small>Auteur : ${escapeAttr(d.habitant_nom)}</small>` : ''}
           ${d.motif_libelle ? `<br><small>Motif : ${escapeAttr(d.motif_libelle)}${d.precision ? ` — ${escapeAttr(d.precision)}` : ''}</small>` : ''}
           ${d.jusqu_au ? `<br><small>Jusqu'au ${new Date(`${d.jusqu_au}T12:00:00`).toLocaleDateString('fr-FR')}</small>` : ''}
-          ${['retrait', 'suspension', 'suspension_mur'].includes(d.type) ? `<br><small>${d.auteur_prevenu ? '✉️ Auteur prévenu' : '⚠️ Email non envoyé'}</small>` : ''}
+          ${['retrait', 'suspension', 'suspension_mur'].includes(d.type) ? `<br><small>${d.auteur_prevenu ? '✉️ Email préparé dans la messagerie' : '⚠️ Personne n\'a encore été prévenu'}</small>
+            ${d.auteur_prevenu ? '' : `<button type="button" class="lien-discret" data-email="${escapeAttr(d.id)}">✉️ Préparer l'email</button>`}` : ''}
           ${reafficher}
           ${d.suspension_mur_active ? `<button type="button" class="lien-discret" data-lever-mur="${escapeAttr(d.habitant_id)}">Lever la suspension</button>` : ''}
         </li>`;
       }).join('')}</ul>`;
     corps.querySelectorAll('[data-reafficher]').forEach((btn) => btn.addEventListener('click', () =>
       basculerPartageMasque(JSON.parse(btn.dataset.reafficher), false, rendre)));
+    corps.querySelectorAll('[data-email]').forEach((btn) => btn.addEventListener('click', async () => {
+      const r = await appelApi(`/${window.COMMUNE_SLUG}/moderation/publications/decisions/${btn.dataset.email}/email`);
+      if (r.ok) ouvrirPreparationEmail(await r.json(), '', rendre);
+    }));
     corps.querySelectorAll('[data-lever-mur]').forEach((btn) => btn.addEventListener('click', async () => {
       if (!confirm('Lever la suspension du mur pour cet habitant ?')) return;
       const r = await appelApi(`/${window.COMMUNE_SLUG}/mur/habitants/${btn.dataset.leverMur}/suspendre`, { method: 'DELETE' });

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { jwtMiddleware } from '../middleware/jwt';
 import { supabaseSelect, supabaseUpdate, supabaseInsert, supabaseDelete, enregistrerEvenementActivation } from '../db';
 import { uploaderFichier } from '../storage';
-import { MOTIFS_MODERATION, DUREES_SUSPENSION, historiqueDecisions, masquerPartage, demasquerPartage } from '../lib/moderation-publications';
+import { MOTIFS_MODERATION, DUREES_SUSPENSION, historiqueDecisions, masquerPartage, demasquerPartage, chargerDecision, brouillonDecision, noterEmailPrepare } from '../lib/moderation-publications';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -403,6 +403,24 @@ app.get('/publications/motifs', async (c) => {
 app.get('/publications/decisions', async (c) => {
   if (!estGestionnaire(c.get('role'))) return c.json({ erreur: 'Réservé à la mairie' }, 403);
   return c.json({ decisions: await historiqueDecisions(c.env, c.get('commune_id')) });
+});
+
+// Email d'une décision, rédigé pour la messagerie de la mairie (lien mailto) — depuis l'historique,
+// si la fenêtre « Prévenir par email » a été fermée trop vite (2026-11-29).
+app.get('/publications/decisions/:id/email', async (c) => {
+  if (!estGestionnaire(c.get('role'))) return c.json({ erreur: 'Réservé à la mairie' }, 403);
+  const decision = await chargerDecision(c.env, c.get('commune_id'), c.req.param('id'));
+  if (!decision) return c.json({ erreur: 'Décision introuvable' }, 404);
+  return c.json({ decision_id: decision.id, email: await brouillonDecision(c.env, c.get('commune_id'), decision) });
+});
+
+// La mairie a ouvert sa messagerie avec l'email prêt (« ✉️ Email préparé » dans l'historique).
+app.post('/publications/decisions/:id/email-prepare', async (c) => {
+  if (!estGestionnaire(c.get('role'))) return c.json({ erreur: 'Réservé à la mairie' }, 403);
+  const decision = await chargerDecision(c.env, c.get('commune_id'), c.req.param('id'));
+  if (!decision) return c.json({ erreur: 'Décision introuvable' }, 404);
+  await noterEmailPrepare(c.env, c.get('commune_id'), decision.id);
+  return c.json({ ok: true });
 });
 
 // « Masquer chez nous » : publication d'une AUTRE commune retirée de « Autour de moi » ici.

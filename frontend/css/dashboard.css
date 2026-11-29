@@ -2076,3 +2076,8 @@ button.lien-qr-civique:disabled, .lien-qr-texte:disabled { opacity: .6; }
 .actions-commentaire { display: inline-flex; gap: 10px; margin-left: 6px; }
 .actions-commentaire .lien-discret { font-size: 11.5px; }
 .commentaire .badge-masque { margin-left: 6px; }
+
+/* ─── Prévenir par email depuis la messagerie de la mairie (2026-11-29) ─── */
+.preparation-email .lien-messagerie { display: block; text-align: center; text-decoration: none; margin: 14px 0 10px; }
+.preparation-email details summary { cursor: pointer; font-size: 13px; color: var(--roseau); }
+.texte-email { white-space: pre-wrap; font-family: inherit; font-size: 13px; line-height: 1.5; background: var(--calc); border-radius: 10px; padding: 10px 12px; max-height: 260px; overflow-y: auto; }

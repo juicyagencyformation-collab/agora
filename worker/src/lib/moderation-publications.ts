@@ -4,9 +4,11 @@
 // Règlement européen sur les services numériques (DSA), art. 17 : toute restriction est MOTIVÉE et
 // l'auteur en est informé (motif, règle de la charte, voie de recours). D'où un motif obligatoire
 // choisi dans une liste fermée, renvoyant chacun à un article de frontend/charte-publication.html,
-// un email automatique à l'auteur, et une trace dans moderation_decisions (preuve en cas de contestation).
+// un email à l'auteur, et une trace dans moderation_decisions (preuve en cas de contestation).
+// Depuis le 2026-11-29 (demande de Léandre) : l'email part de la MESSAGERIE de la personne qui modère
+// (lien mailto prérempli), jamais de plateforme-agora.fr. Le serveur ne fait que rédiger le brouillon
+// (brouillonDecision) ; auteur_prevenu passe à vrai quand la mairie ouvre sa messagerie.
 import { supabaseSelect, supabaseUpdate, supabaseInsert, supabaseDelete } from '../db';
-import { envoyerEmail } from './email';
 
 export const MOTIFS_MODERATION = {
   publicite: { libelle: 'Publicité excessive ou répétée', article: 3 },
@@ -52,7 +54,6 @@ export async function noterCharteLue(env: any, commune_id: string, user_id: stri
 type Cible = { article_id?: string; event_id?: string; post_id?: string; comment_id?: string };
 const extraitDe = (texte: string, n: number) => { const t = String(texte ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 
-const echapper = (s: string) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[ch] as string));
 const dateFr = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
 
 async function infosCommune(env: any, commune_id: string) {
@@ -76,31 +77,71 @@ async function destinataires(env: any, commune_id: string, auteur_id: string | n
   });
 }
 
-function emailDecision(env: any, commune: { nom: string; slug: string }, prenom: string, intro: string, motif: MotifModeration, precision: string | null) {
-  const m = MOTIFS_MODERATION[motif];
-  const charte = `${env.FRONTEND_URL}/charte-publication.html#article-${m.article}`;
-  return `
-    <p>Bonjour ${echapper(prenom || '')},</p>
-    <p>${intro}</p>
-    <p><strong>Motif :</strong> ${echapper(m.libelle)} — article ${m.article} de la
-      <a href="${charte}">charte de publication</a>.</p>
-    ${precision ? `<p><strong>Précision de la mairie :</strong> ${echapper(precision)}</p>` : ''}
-    <p><strong>Si vous n'êtes pas d'accord</strong>, répondez simplement à cet email ou contactez la mairie de
-      ${echapper(commune.nom)} : elle réexaminera sa décision. Vous pouvez aussi saisir le médiateur ou le juge
-      compétent.</p>
-    <p>Cette décision a été prise par la mairie de ${echapper(commune.nom)}, pas automatiquement.</p>
-    <p style="color:#667">— Plateforme-Agora, pour la mairie de ${echapper(commune.nom)}</p>`;
+// Brouillon d'email (texte brut, pour un lien mailto) : destinataires, objet, corps.
+export type BrouillonEmail = { a: string; sujet: string; corps: string } | null;
+
+function texteEmail(env: any, communeNom: string, bonjour: string, intro: string, motif: MotifModeration | null, precision: string | null) {
+  const m = motif ? MOTIFS_MODERATION[motif] : null;
+  return [
+    bonjour,
+    '',
+    intro,
+    '',
+    ...(m ? [`Motif : ${m.libelle} (article ${m.article} de la charte de publication : ${env.FRONTEND_URL}/charte-publication.html#article-${m.article}).`] : []),
+    ...(precision ? [`Précision : ${precision}`] : []),
+    '',
+    "Si vous n'êtes pas d'accord, répondez simplement à cet email : nous réexaminerons notre décision. Vous pouvez aussi saisir le médiateur ou le juge compétent.",
+    '',
+    `La mairie de ${communeNom}`,
+  ].join('\n');
 }
 
-async function prevenir(env: any, commune_id: string, auteur_id: string | null, fiche_id: string | null, sujet: string, intro: string, motif: MotifModeration, precision: string | null) {
-  const [commune, personnes] = await Promise.all([infosCommune(env, commune_id), destinataires(env, commune_id, auteur_id, fiche_id)]);
-  let envoyes = 0;
-  for (const p of personnes) {
-    if (!p.email) continue;
-    const id = await envoyerEmail(env, p.email, sujet, emailDecision(env, commune, p.prenom, intro, motif, precision), undefined, commune.email ?? undefined);
-    if (id) envoyes += 1;
+// Rédige l'email d'une décision (retrait, suspension d'une fiche, suspension du mur), à partir de la
+// décision enregistrée : sert juste après la décision ET plus tard depuis l'historique.
+export async function brouillonDecision(env: any, commune_id: string, d: any): Promise<BrouillonEmail> {
+  const commune = await infosCommune(env, commune_id);
+  let auteur_id: string | null = null;
+  let fiche_id: string | null = d.fiche_id ?? null;
+  let sujet = '';
+  let intro = '';
+  if (d.type === 'retrait') {
+    const cible: Cible = d.article_id ? { article_id: d.article_id } : d.event_id ? { event_id: d.event_id } : d.post_id ? { post_id: d.post_id } : { comment_id: d.comment_id };
+    const pub = (d.article_id || d.event_id || d.post_id || d.comment_id) ? await chargerPublication(env, commune_id, cible) : null;
+    auteur_id = pub?.auteur_id ?? d.habitant_id ?? null;
+    fiche_id = pub?.fiche_id ?? fiche_id;
+    const genre = pub?.genre ?? (d.post_id ? 'message du mur' : d.comment_id ? 'commentaire du mur' : 'publication');
+    const titre = pub?.titre ?? d.extrait ?? '';
+    sujet = `Votre ${genre} a été retiré(e) par la mairie`;
+    intro = `La mairie de ${commune.nom} a retiré votre ${genre}${titre ? ` « ${titre} »` : ''}. Ce contenu n'est plus visible des habitants.`;
+  } else if (d.type === 'suspension') {
+    const [fiche] = await supabaseSelect(env, 'annuaire', { select: 'nom', commune_id: `eq.${commune_id}`, id: `eq.${d.fiche_id}` });
+    sujet = `Publications de « ${fiche?.nom ?? 'votre fiche'} » suspendues`;
+    intro = `La mairie de ${commune.nom} a suspendu les publications au nom de « ${fiche?.nom ?? 'votre fiche'} » jusqu'au ${dateFr(d.jusqu_au)} inclus. La fiche de l'annuaire reste visible.`;
+  } else if (d.type === 'suspension_mur') {
+    auteur_id = d.habitant_id;
+    fiche_id = null;
+    sujet = 'Votre accès au Mur des voisins est suspendu';
+    intro = `La mairie de ${commune.nom} a suspendu votre possibilité de publier et de commenter sur le Mur des voisins jusqu'au ${dateFr(d.jusqu_au)} inclus. Le reste de l'application reste accessible.`;
+  } else {
+    return null;
   }
-  return envoyes > 0;
+  const personnes = (await destinataires(env, commune_id, auteur_id, fiche_id)).filter((p: any) => p.email);
+  if (!personnes.length) return null;
+  const bonjour = personnes.length === 1 ? `Bonjour ${personnes[0].prenom ?? ''},`.replace(' ,', ',') : 'Bonjour,';
+  return { a: personnes.map((p: any) => p.email).join(','), sujet, corps: texteEmail(env, commune.nom, bonjour, intro, d.motif ?? null, d.precision ?? null) };
+}
+
+// La mairie a ouvert sa messagerie avec l'email prêt : c'est la seule chose que l'appli peut savoir.
+export async function noterEmailPrepare(env: any, commune_id: string, decision_id: string) {
+  await supabaseUpdate(env, 'moderation_decisions', { auteur_prevenu: true }, { id: `eq.${decision_id}`, commune_id: `eq.${commune_id}` });
+}
+
+export async function chargerDecision(env: any, commune_id: string, decision_id: string) {
+  const [d] = await supabaseSelect(env, 'moderation_decisions', {
+    select: 'id,type,article_id,event_id,fiche_id,post_id,comment_id,habitant_id,extrait,motif,precision,jusqu_au',
+    commune_id: `eq.${commune_id}`, id: `eq.${decision_id}`,
+  });
+  return d ?? null;
 }
 
 async function chargerPublication(env: any, commune_id: string, cible: Cible) {
@@ -133,13 +174,11 @@ export async function retirerPublication(env: any, commune_id: string, decide_pa
   if (!pub) return { erreur: 'Publication introuvable', statut: 404 as const };
   if (pub.mairie) return { erreur: 'Une publication de la mairie se modifie ou se supprime directement', statut: 400 as const };
   await supabaseUpdate(env, pub.table, { statut: 'masquee' }, { id: `eq.${pub.id}`, commune_id: `eq.${commune_id}` });
-  const prevenu = await prevenir(env, commune_id, pub.auteur_id, pub.fiche_id, `Votre ${pub.genre} a été retiré(e) par la mairie`,
-    `La mairie a retiré votre ${pub.genre} « ${echapper(pub.titre)} » : elle n'est plus visible des habitants.`, motif, precision);
-  await supabaseInsert(env, 'moderation_decisions', {
-    commune_id, type: 'retrait', ...cible, fiche_id: pub.fiche_id, motif, precision, decide_par, auteur_prevenu: prevenu,
+  const [decision] = await supabaseInsert(env, 'moderation_decisions', {
+    commune_id, type: 'retrait', ...cible, fiche_id: pub.fiche_id, motif, precision, decide_par, auteur_prevenu: false,
     ...('extrait' in pub ? { extrait: pub.extrait, habitant_id: pub.auteur_id } : {}),
   });
-  return { ok: true, auteur_prevenu: prevenu };
+  return { ok: true, decision_id: decision.id, email: await brouillonDecision(env, commune_id, decision) };
 }
 
 // « Rétablir » : la trace de la décision inverse, pour que l'historique reste lisible.
@@ -169,12 +208,10 @@ export async function suspendreFiche(env: any, commune_id: string, decide_par: s
   await supabaseUpdate(env, 'annuaire', { publications_suspendues_jusqu: jusqu, publications_suspension_motif: motif }, {
     id: `eq.${fiche_id}`, commune_id: `eq.${commune_id}`,
   });
-  const prevenu = await prevenir(env, commune_id, null, fiche_id, `Publications de « ${fiche.nom} » suspendues`,
-    `La mairie a suspendu les publications au nom de « ${echapper(fiche.nom)} » jusqu'au ${dateFr(jusqu)} inclus. La fiche de l'annuaire reste visible.`, motif, precision);
-  await supabaseInsert(env, 'moderation_decisions', {
-    commune_id, type: 'suspension', fiche_id, motif, precision, jusqu_au: jusqu, decide_par, auteur_prevenu: prevenu,
+  const [decision] = await supabaseInsert(env, 'moderation_decisions', {
+    commune_id, type: 'suspension', fiche_id, motif, precision, jusqu_au: jusqu, decide_par, auteur_prevenu: false,
   });
-  return { ok: true, jusqu_au: jusqu, auteur_prevenu: prevenu };
+  return { ok: true, jusqu_au: jusqu, decision_id: decision.id, email: await brouillonDecision(env, commune_id, decision) };
 }
 
 export async function leverSuspension(env: any, commune_id: string, decide_par: string, fiche_id: string) {
@@ -197,12 +234,10 @@ export async function suspendreHabitantMur(env: any, commune_id: string, decide_
   if (habitant.role !== 'citoyen') return { erreur: 'Un membre de la mairie ne se suspend pas ici', statut: 400 as const };
   const jusqu = new Date(Date.now() + jours * 86400000).toISOString().slice(0, 10);
   await supabaseUpdate(env, 'users', { mur_suspendu_jusqu: jusqu, mur_suspension_motif: motif }, { id: `eq.${habitant_id}`, commune_id: `eq.${commune_id}` });
-  const prevenu = await prevenir(env, commune_id, habitant_id, null, 'Votre accès au Mur des voisins est suspendu',
-    `La mairie a suspendu votre possibilité de publier et de commenter sur le Mur des voisins jusqu'au ${dateFr(jusqu)} inclus. Le reste de l'application reste accessible.`, motif, precision);
-  await supabaseInsert(env, 'moderation_decisions', {
-    commune_id, type: 'suspension_mur', habitant_id, motif, precision, jusqu_au: jusqu, decide_par, auteur_prevenu: prevenu,
+  const [decision] = await supabaseInsert(env, 'moderation_decisions', {
+    commune_id, type: 'suspension_mur', habitant_id, motif, precision, jusqu_au: jusqu, decide_par, auteur_prevenu: false,
   });
-  return { ok: true, jusqu_au: jusqu, auteur_prevenu: prevenu };
+  return { ok: true, jusqu_au: jusqu, decision_id: decision.id, email: await brouillonDecision(env, commune_id, decision) };
 }
 
 export async function leverSuspensionMur(env: any, commune_id: string, decide_par: string, habitant_id: string) {

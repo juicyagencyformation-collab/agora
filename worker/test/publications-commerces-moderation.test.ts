@@ -137,14 +137,16 @@ describe('Suspension par la mairie', () => {
   it('suspend 7 jours avec motif : email au responsable, trace, publication refusée ; levée ensuite', async () => {
     expect((await appel(annuaire, `/${COMMERCE}/suspendre`, 'POST', 'u-habitant', 'citoyen', { jours: 7, motif: 'publicite' })).status).toBe(403);
     expect((await appel(annuaire, `/${COMMERCE}/suspendre`, 'POST', 'u-maire', 'maire', { jours: 10, motif: 'publicite' })).status).toBe(400);
-    expect((await appel(annuaire, `/${COMMERCE}/suspendre`, 'POST', 'u-maire', 'maire', { jours: 7, motif: 'publicite' })).status).toBe(200);
+    const suspension: any = await (await appel(annuaire, `/${COMMERCE}/suspendre`, 'POST', 'u-maire', 'maire', { jours: 7, motif: 'publicite' })).json();
 
     expect(db.annuaire[0].publications_suspendues_jusqu).toBe(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
-    expect(emails).toHaveLength(1);
-    expect(emails[0].to).toBe('jean@boulangerie.test');
-    expect(emails[0].reply_to).toBe('mairie@eaucourt.test');
-    expect(emails[0].html).toContain('Publicité excessive');
-    expect(db.moderation_decisions[0]).toMatchObject({ type: 'suspension', fiche_id: COMMERCE, motif: 'publicite', auteur_prevenu: true });
+    // Email rédigé pour la messagerie de la mairie (mailto), jamais envoyé par Plateforme-Agora.
+    expect(emails).toHaveLength(0);
+    expect(suspension.email.a).toBe('jean@boulangerie.test');
+    expect(suspension.email.sujet).toContain('Boulangerie Martin');
+    expect(suspension.email.corps).toContain('Publicité excessive');
+    expect(suspension.email.corps).toContain('La mairie de Eaucourt');
+    expect(db.moderation_decisions[0]).toMatchObject({ type: 'suspension', fiche_id: COMMERCE, motif: 'publicite', auteur_prevenu: false });
 
     expect((await appel(actus, '/', 'POST', 'u-boulanger', 'citoyen', ARTICLE)).status).toBe(403);
     const menu: any = await (await appel(annuaire, '/publier-pour', 'GET', 'u-boulanger', 'citoyen')).json();
@@ -171,13 +173,23 @@ describe('Retrait motivé', () => {
     expect((await appel(actus, '/a-com/retirer', 'POST', 'u-maire', 'maire', { motif: 'autre' })).status).toBe(400);
     const res = await appel(actus, '/a-com/retirer', 'POST', 'u-maire', 'maire', { motif: 'publicite', precision: 'Troisième promo cette semaine' });
     expect(res.status).toBe(200);
-    expect(((await res.json()) as any).auteur_prevenu).toBe(true);
+    const retrait: any = await res.json();
 
     expect(db.articles[0].statut).toBe('masquee');
-    expect(emails).toHaveLength(1); // auteur = responsable : un seul email
-    expect(emails[0].html).toContain('charte-publication.html#article-3');
-    expect(emails[0].html).toContain('Troisième promo cette semaine');
-    expect(db.moderation_decisions[0]).toMatchObject({ type: 'retrait', article_id: 'a-com', motif: 'publicite', auteur_prevenu: true });
+    expect(emails).toHaveLength(0);
+    expect(retrait.email.a).toBe('jean@boulangerie.test'); // auteur = responsable : une seule adresse
+    expect(retrait.email.corps).toContain('charte-publication.html#article-3');
+    expect(retrait.email.corps).toContain('Troisième promo cette semaine');
+    expect(retrait.email.corps).toMatch(/^Bonjour Jean,/);
+    expect(db.moderation_decisions[0]).toMatchObject({ type: 'retrait', article_id: 'a-com', motif: 'publicite', auteur_prevenu: false });
+
+    // La mairie ouvre sa messagerie : « email préparé » ; le brouillon se retrouve depuis l'historique.
+    expect((await appel(moderation, `/publications/decisions/${retrait.decision_id}/email-prepare`, 'POST', 'u-habitant', 'citoyen')).status).toBe(403);
+    expect((await appel(moderation, `/publications/decisions/${retrait.decision_id}/email-prepare`, 'POST', 'u-maire', 'maire')).status).toBe(200);
+    expect(db.moderation_decisions[0].auteur_prevenu).toBe(true);
+    const encore: any = await (await appel(moderation, `/publications/decisions/${retrait.decision_id}/email`, 'GET', 'u-maire', 'maire')).json();
+    expect(encore.email.sujet).toBe(retrait.email.sujet);
+    expect((await appel(moderation, `/publications/decisions/${retrait.decision_id}/email`, 'GET', 'u-maire2', 'maire', undefined, 'c2')).status).toBe(404);
 
     const vuMairie: any = await (await appel(actus, '/', 'GET', 'u-maire', 'maire')).json();
     expect(vuMairie.articles.find((a: any) => a.id === 'a-com').motif_retrait).toBe('Publicité excessive ou répétée');
@@ -200,7 +212,9 @@ describe('Retrait motivé', () => {
     db.events.push({ id: 'e-hab', commune_id: 'c1', titre: 'Vide-grenier', officiel: false, user_id: 'u-habitant', fiche_id: null, statut: 'visible' });
     expect((await appel(agenda, '/e-hab/retirer', 'POST', 'u-maire', 'maire', { motif: 'hors_sujet' })).status).toBe(200);
     expect(db.events[0].statut).toBe('masquee');
-    expect(emails[0].to).toBe('lucie@test.fr');
+    expect(db.moderation_decisions[0].type).toBe('retrait');
+    const brouillon: any = await (await appel(moderation, `/publications/decisions/${db.moderation_decisions[0].id}/email`, 'GET', 'u-maire', 'maire')).json();
+    expect(brouillon.email.a).toBe('lucie@test.fr');
   });
 });
 

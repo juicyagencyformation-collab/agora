@@ -259,28 +259,32 @@ describe('Retrait motivé et suspension (mur)', () => {
     expect((await appel('/p1/retirer', 'POST', 'u-lea', 'citoyen', { motif: 'injurieux' })).status).toBe(403);
     const res = await appel('/p1/retirer', 'POST', 'u-maire', 'maire', { motif: 'injurieux', precision: 'Propos visant un voisin' });
     expect(res.status).toBe(200);
+    const retrait: any = await res.json();
     expect(db.posts[0].statut).toBe('masquee');
-    expect(emails).toHaveLength(1);
-    expect(emails[0].to).toBe('paul@test.fr');
-    expect(emails[0].html).toContain('charte-publication.html#article-5');
-    expect(db.moderation_decisions[0]).toMatchObject({ type: 'retrait', post_id: 'p1', habitant_id: 'u-paul', extrait: 'Message déplacé contre un voisin', auteur_prevenu: true });
+    expect(emails).toHaveLength(0); // rédigé pour la messagerie de la mairie, jamais envoyé par la plateforme
+    expect(retrait.email.a).toBe('paul@test.fr');
+    expect(retrait.email.corps).toContain('charte-publication.html#article-5');
+    expect(retrait.email.corps).toContain('« Message déplacé contre un voisin »');
+    expect(db.moderation_decisions[0]).toMatchObject({ type: 'retrait', post_id: 'p1', habitant_id: 'u-paul', extrait: 'Message déplacé contre un voisin', auteur_prevenu: false });
     const file: any = await (await appel('/moderation/en-attente', 'GET', 'u-maire', 'maire')).json();
     expect(file.posts[0].motif_retrait).toBe('Propos injurieux, haineux ou diffamatoires');
     expect((await appel('/p1/restaurer', 'PATCH', 'u-maire', 'maire')).status).toBe(200);
     expect(db.moderation_decisions.map((d) => d.type)).toEqual(['retrait', 'restauration']);
   });
   it('retrait d\'un commentaire : même chose', async () => {
-    expect((await appel('/p1/commentaires/cm1/retirer', 'POST', 'u-maire', 'maire', { motif: 'hors_sujet' })).status).toBe(200);
+    const retrait: any = await (await appel('/p1/commentaires/cm1/retirer', 'POST', 'u-maire', 'maire', { motif: 'hors_sujet' })).json();
     expect(db.comments[0].statut).toBe('masquee');
-    expect(emails[0].to).toBe('lea@test.fr');
+    expect(retrait.email.a).toBe('lea@test.fr');
     expect(db.moderation_decisions[0]).toMatchObject({ type: 'retrait', comment_id: 'cm1', habitant_id: 'u-lea' });
   });
   it('suspension : l\'habitant ne publie ni ne commente plus, prévenu par email ; levée ensuite', async () => {
     expect((await appel('/habitants/u-paul/suspendre', 'POST', 'u-lea', 'citoyen', { jours: 7, motif: 'injurieux' })).status).toBe(403);
     expect((await appel('/habitants/u-maire/suspendre', 'POST', 'u-maire', 'maire', { jours: 7, motif: 'injurieux' })).status).toBe(400);
-    expect((await appel('/habitants/u-paul/suspendre', 'POST', 'u-maire', 'maire', { jours: 7, motif: 'injurieux' })).status).toBe(200);
+    const suspension: any = await (await appel('/habitants/u-paul/suspendre', 'POST', 'u-maire', 'maire', { jours: 7, motif: 'injurieux' })).json();
     expect(db.users[1].mur_suspendu_jusqu).toBe(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
-    expect(emails[0].to).toBe('paul@test.fr');
+    expect(emails).toHaveLength(0);
+    expect(suspension.email).toMatchObject({ a: 'paul@test.fr', sujet: 'Votre accès au Mur des voisins est suspendu' });
+    expect(suspension.email.corps).toContain('Bonjour Paul,');
 
     const refus = await publier('u-paul');
     expect(refus.status).toBe(403);
