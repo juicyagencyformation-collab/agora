@@ -295,15 +295,18 @@
     .scene-marque { position: relative; display: flex; justify-content: center; padding: 10px 0 30px; }
     .scene-marque::before { content: ""; position: absolute; inset: 8% 6% 4%; border-radius: 40px; background: var(--c); opacity: .12; filter: blur(30px); transition: background .3s; }
     .tel-marque { position: relative; margin-left: 90px; width: 290px; border-radius: 40px; padding: 9px; background: #0b1324; box-shadow: 0 30px 60px rgba(27,42,74,.28); }
-    .tel-marque .vue { position: relative; border-radius: 32px; overflow: hidden; }
-    .tel-marque img { display: block; width: 100%; height: auto; aspect-ratio: 390 / 844; }
+    /* Vraie appli de Bonvivre (iframe) : largeur d'un téléphone (375 px) réduite au cadre ; le
+       nuancier pose sa couleur sur --eau dans l'appli, comme le réglage « Couleurs » de la mairie
+       (appliquerTheme, js/navigation.js). Illustration : pas cliquable. 272/375 = 0,7253. */
+    .tel-marque .vue { position: relative; border-radius: 32px; overflow: hidden; aspect-ratio: 390 / 844; background: #fff; --k: .7253; }
+    .tel-marque iframe { display: block; width: 375px; height: calc(100% / var(--k)); border: 0; transform: scale(var(--k)); transform-origin: 0 0; pointer-events: none; }
     .entete-marque { position: absolute; left: 0; right: 0; top: 0; height: 8.2%; display: flex; align-items: center; gap: 8px; padding: 0 14px;
       background: var(--c); background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 72%, #000)); color: #fff; transition: background .3s; }
     .entete-marque svg { width: 22px; height: 23px; flex: none; }
     .entete-marque b { font-family: var(--titre); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (max-width: 920px) {
       .marque .wrap { grid-template-columns: 1fr; gap: 36px; }
-      .tel-marque { width: 230px; margin-left: 118px; }
+      .tel-marque { width: 230px; margin-left: 118px; } .tel-marque .vue { --k: .5653; }
       .tel-accueil { left: 0; width: 168px; bottom: 20px; border-radius: 32px; padding: 6px; }
       .tel-accueil .ecran { border-radius: 27px; padding: 8px 8px; } .tel-accueil .ilot { width: 40px; height: 13px; } .barre-etat { font-size: 8px; padding: 0 3px; } .barre-etat svg { height: 6.5px; margin-left: 2px; }
       .widget-heure { margin: 12px 0 10px; } .widget-heure b { font-size: 32px; }
@@ -580,7 +583,7 @@
       </div>
       <div class="scene-marque" aria-hidden="true">
         <div class="tel-marque"><div class="vue">
-          <img src="/img/modules/actualites.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="">
+          <iframe id="appli-marque" src="/bonvivre/" loading="lazy" tabindex="-1" aria-hidden="true" title="Application de démonstration aux couleurs choisies"></iframe>
           <div class="entete-marque"><svg viewBox="0 0 100 104" aria-hidden="true"><path d="M50 3 L93 17 V50 C93 77 74 92 50 101 C26 92 7 77 7 50 V17 Z" fill="#fff"/><text x="50" y="66" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="50" style="fill:var(--c)" data-initiale>V</text></svg><b data-nom-commune>Votre village</b></div>
         </div></div>
         <div class="etiquette-icone">Votre logo, sur le téléphone de chaque habitant ↓</div>
@@ -1139,6 +1142,7 @@
   document.querySelectorAll('.nuancier button').forEach(function (b) {
     b.addEventListener('click', function () {
       sectionMarque.style.setProperty('--c', b.dataset.couleur);
+      colorerAppliMarque();
       document.querySelectorAll('.nuancier button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
     });
   });
@@ -1151,6 +1155,19 @@
     var j = document.querySelector('[data-cal-jour]'); if (j) j.textContent = m.toLocaleDateString('fr-FR', { weekday: 'short' });
     var n = document.querySelector('[data-cal-num]'); if (n) n.textContent = m.getDate();
   })();
+  // La couleur choisie est posée dans la vraie appli (même origine) : tout change, comme chez une commune.
+  var appliMarque = document.getElementById('appli-marque');
+  function colorerAppliMarque() {
+    try {
+      // Règle prioritaire (!important) : elle l'emporte sur la couleur que l'appli pose elle-même
+      // au démarrage (appliquerTheme), quel que soit l'ordre d'arrivée.
+      var couleur = getComputedStyle(sectionMarque).getPropertyValue('--c').trim();
+      var doc = appliMarque.contentDocument, regle = doc.getElementById('couleur-demo-accueil');
+      if (!regle) { regle = doc.createElement('style'); regle.id = 'couleur-demo-accueil'; doc.head.appendChild(regle); }
+      regle.textContent = ':root { --eau: ' + couleur + ' !important; }';
+    } catch (e) { /* appli pas encore chargée : appliqué au chargement */ }
+  }
+  appliMarque.addEventListener('load', colorerAppliMarque);
   function majNomMarque(nom) {
     document.querySelectorAll('[data-nom-commune]').forEach(function (el) { el.textContent = nom; });
     document.querySelectorAll('[data-initiale]').forEach(function (el) { el.textContent = nom.charAt(0).toUpperCase(); });
