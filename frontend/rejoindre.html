@@ -318,6 +318,22 @@
     // du compte, sans repasser par la recherche.
     let slugCree = null;
     const tokenActivation = new URLSearchParams(window.location.search).get('token');
+    // Venue de la fenêtre « J'habite ici » de la page d'accueil (?q=<nom>&cp=<code postal>) : la
+    // commune est retrouvée et l'étape « Rejoindre <commune> » s'ouvre directement (2026-11-29).
+    const communeDemandee = new URLSearchParams(window.location.search).get('q');
+    if (communeDemandee && !tokenActivation) {
+      const cpDemande = new URLSearchParams(window.location.search).get('cp') || '';
+      champRecherche.value = communeDemandee;
+      (async () => {
+        try {
+          const res = await fetch(`${window.API_BASE}/decouverte/communes/rechercher?q=${encodeURIComponent(communeDemandee)}`);
+          const data = await res.json();
+          const resultats = data.resultats || [];
+          const trouvee = resultats.find((r) => r.nom === communeDemandee && (!cpDemande || r.code_postal === cpDemande));
+          if (trouvee) ouvrirDemande(trouvee); else afficherResultats(resultats, communeDemandee);
+        } catch { /* la recherche manuelle reste possible */ }
+      })();
+    }
     if (tokenActivation) {
       etapeRecherche.hidden = true;
       versConnexionLigne.hidden = true;

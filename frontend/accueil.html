@@ -310,6 +310,29 @@
       .fiche-etape { right: 0; width: 210px; } .badge-fin { left: 0; }
     }
 
+    /* — « J'habite ici » : fenêtre de recherche sur place, puis droit au formulaire d'inscription de la
+       commune choisie (3 gestes au lieu de 5, 2026-11-29). La page derrière ne défile pas. — */
+    .feuille-habitant { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
+    .feuille-habitant[hidden] { display: none; }
+    .feuille-habitant .fond { position: absolute; inset: 0; background: rgba(15,22,38,.55); }
+    .feuille-habitant .panneau { position: relative; width: min(100%, 520px); max-height: 86vh; overflow: auto; background: var(--white); color: var(--navy);
+      border-radius: 24px 24px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 -20px 50px rgba(15,22,38,.3); }
+    @media (min-width: 761px) { .feuille-habitant { align-items: center; } .feuille-habitant .panneau { border-radius: 24px; } }
+    .feuille-habitant .fermer { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--cream); font-size: 16px; cursor: pointer; }
+    .feuille-habitant h3 { font-size: 24px; padding-right: 40px; }
+    .feuille-habitant p { margin: 6px 0 16px; color: var(--muted); font-size: 14.5px; }
+    .feuille-habitant input { width: 100%; font: 500 17px var(--texte); padding: 14px 16px; border: 1.5px solid var(--border); border-radius: 14px; }
+    .feuille-habitant input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px var(--green-light); }
+    .feuille-habitant ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+    .feuille-habitant li button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 13px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); font: 600 15.5px var(--texte); color: var(--navy); cursor: pointer; }
+    .feuille-habitant li button:hover, .feuille-habitant li button:focus-visible { border-color: var(--green); background: var(--green-light); }
+    .feuille-habitant li button span { flex: 1; }
+    .feuille-habitant li small { color: var(--muted); font-weight: 500; font-size: 13px; white-space: nowrap; }
+    .feuille-habitant li button::after { content: "→"; color: var(--green); font-weight: 700; }
+    .feuille-habitant .vide { color: var(--muted); font-size: 14px; padding: 8px 2px; }
+    .feuille-habitant .deja { display: block; margin-top: 16px; font-size: 14px; color: var(--muted); }
+    html.feuille-ouverte, html.feuille-ouverte body { overflow: hidden; }
+
     /* — Offre « Commune fondatrice » mise en avant (2026-11-29) : pastille dans le haut de page et
        bandeau au-dessus des offres. Fin de l'offre : FIN_FONDATRICE (JS), alignée sur
        FIN_OFFRE_FONDATRICE (worker/src/backoffice/plaquette.ts) ; tout disparaît le lendemain. */
@@ -820,6 +843,18 @@
   <div class="wrap"><span>Léandre Sallé, entrepreneur individuel · élu municipal à Eaucourt-sur-Somme · SIRET 882 992 472 00010</span><span><a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a> · <a href="/conditions-utilisation">CGU</a></span></div>
 </footer>
 
+<div class="feuille-habitant" id="feuille-habitant" role="dialog" aria-modal="true" aria-labelledby="titre-feuille-habitant" hidden>
+  <div class="fond" data-fermer-feuille></div>
+  <div class="panneau">
+    <button type="button" class="fermer" data-fermer-feuille aria-label="Fermer">✕</button>
+    <h3 id="titre-feuille-habitant">Rejoindre ma commune</h3>
+    <p>Gratuit, en une minute. Tapez le nom de votre commune ou son code postal.</p>
+    <input id="recherche-habitant" type="text" autocomplete="off" placeholder="Ex. : Abbeville ou 80100" aria-controls="liste-habitant">
+    <ul id="liste-habitant" aria-live="polite"></ul>
+    <a class="deja" href="/rejoindre.html" id="lien-deja-inscrit">Déjà inscrit ? Me connecter →</a>
+  </div>
+</div>
+
 <div class="barre-mobile"><div class="doubles"><a class="btn btn--contour" href="#recherche-commune" data-habitant>J'habite ici</a><a class="btn btn--vert" href="#demande">Je suis la mairie</a></div></div>
 
 <script>
@@ -983,15 +1018,63 @@
     document.querySelectorAll('[data-cta]').forEach(function (b) { b.textContent = 'Activer ' + r.nom; });
   }
 
-  // ── Boutons « Espace habitants » / « J'habite ici » tant qu'aucune commune n'est choisie : ils
-  // amènent au champ de recherche (après le choix, choisir() les fait pointer vers l'inscription).
+  // ── « J'habite ici » / « Espace habitants » tant qu'aucune commune n'est choisie : fenêtre de
+  // recherche sur place ; un toucher sur une commune mène droit à son formulaire d'inscription
+  // (après un choix en haut de page, choisir() les fait déjà pointer vers l'inscription).
+  var feuille = document.getElementById('feuille-habitant');
+  var champHab = document.getElementById('recherche-habitant');
+  var listeHab = document.getElementById('liste-habitant');
+  var minuterieHab = null, derniereHab = '';
+  function lienInscription(r) {
+    return r.slug ? '/' + r.slug + '/connexion.html?inscription'
+      : '/rejoindre.html?q=' + encodeURIComponent(r.nom) + '&cp=' + encodeURIComponent(r.code_postal || '');
+  }
+  function ouvrirFeuilleHabitant() {
+    feuille.hidden = false;
+    document.documentElement.classList.add('feuille-ouverte');
+    setTimeout(function () { champHab.focus(); }, 30);
+  }
+  function fermerFeuilleHabitant() {
+    feuille.hidden = true;
+    document.documentElement.classList.remove('feuille-ouverte');
+  }
+  feuille.querySelectorAll('[data-fermer-feuille]').forEach(function (el) { el.addEventListener('click', fermerFeuilleHabitant); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !feuille.hidden) fermerFeuilleHabitant(); });
+  champHab.addEventListener('input', function () {
+    clearTimeout(minuterieHab);
+    var q = champHab.value.trim();
+    if (q.length < 2) { listeHab.innerHTML = ''; return; }
+    minuterieHab = setTimeout(function () {
+      derniereHab = q;
+      fetch('/api/decouverte/communes/rechercher?q=' + encodeURIComponent(q))
+        .then(function (r) { return r.ok ? r.json() : { resultats: [] }; })
+        .then(function (d) {
+          if (q !== derniereHab) return;
+          listeHab.innerHTML = '';
+          var res = d.resultats || [];
+          if (!res.length) {
+            var v = document.createElement('li'); v.className = 'vide';
+            v.innerHTML = 'Aucune commune trouvée. Essayez le code postal, ou <a href="/rejoindre.html">faites une demande</a>.';
+            listeHab.appendChild(v); return;
+          }
+          res.forEach(function (r) {
+            var li = document.createElement('li'), b = document.createElement('button');
+            b.type = 'button';
+            var nom = document.createElement('span'); nom.textContent = r.nom;
+            var cp = document.createElement('small'); cp.textContent = r.code_postal || '';
+            b.append(nom, cp);
+            b.addEventListener('click', function () { window.location.href = lienInscription(r); });
+            li.appendChild(b); listeHab.appendChild(li);
+          });
+        })
+        .catch(function () { listeHab.innerHTML = '<li class="vide">Connexion impossible, réessayez.</li>'; });
+    }, 250);
+  });
   document.querySelectorAll('[data-habitant]').forEach(function (a) {
     a.addEventListener('click', function (e) {
       if (a.getAttribute('href').charAt(0) !== '#') return;
       e.preventDefault();
-      var doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      champ.scrollIntoView({ behavior: doux ? 'smooth' : 'auto', block: 'center' });
-      champ.focus({ preventScroll: true });
+      ouvrirFeuilleHabitant();
     });
   });
 
