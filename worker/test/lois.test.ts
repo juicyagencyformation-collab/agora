@@ -97,3 +97,13 @@ describe('POST /commentaires/:id/signaler', () => {
     expect(db.lois_signalements).toHaveLength(1);
   });
 });
+
+describe('Synchro des lois : codes de caractères décodés', () => {
+  it('« n&#xB0; » et « l&#x2019; » deviennent « n° » et « l’ », sans double décodage', async () => {
+    const { decoderEntites } = await import('../src/lib/sync-lois');
+    expect(decoderEntites('LOI n&#xB0; 2026-1097 visant &#xE0; lutter contre la vie ch&#xE8;re, l&#x2019;outre-mer'))
+      .toBe('LOI n° 2026-1097 visant à lutter contre la vie chère, l’outre-mer');
+    expect(decoderEntites('Rapport n&#176; 3496 &amp; annexes')).toBe('Rapport n° 3496 & annexes');
+    expect(decoderEntites('&amp;lt;b&amp;gt;')).toBe('&lt;b&gt;');
+  });
+});

@@ -42,7 +42,7 @@ function renderLoi(l) {
           <span class="badge-categorie-article">${LABELS_SOURCE[l.source]}</span>
           <span class="badge-categorie-article">${LABELS_STATUT[l.statut]}</span>
         </div>
-        <h3 class="titre-article-compact">${escapeAttr(l.titre)}</h3>
+        <h3 class="titre-article-compact">${escapeAttr(decoderEntitesLoi(l.titre))}</h3>
         <span class="date-article-compact">${dateAffichee}</span>
       </div>
     </button>
@@ -69,7 +69,7 @@ function renderLoi(l) {
 
 function remplirDetailLoi(zoneDepliee, l, total, pct) {
   zoneDepliee.innerHTML = `
-    <p>${texteAvecLiensCliquables(l.description)}</p>
+    <p>${texteAvecLiensCliquables(decoderEntitesLoi(l.description))}</p>
     <a href="${l.url_source}" target="_blank" rel="noopener" style="font-size:12.5px;">📄 Lire le texte officiel</a>
 
     <p style="font-size:11.5px;color:var(--roseau);margin-top:12px;">⚠️ Vote symbolique d'opinion, pas un vote officiel.</p>
@@ -197,4 +197,13 @@ function initFormulaireLoi() {
       else { const d = await res.json(); afficherToastMessage(d.erreur ? JSON.stringify(d.erreur) : 'Erreur', 'erreur'); }
     });
   });
+}
+
+// Lois synchronisées avant le 2026-11-29 : titres stockés avec des codes (« n&#xB0; », « &#x2019; »).
+// Décodés à l'affichage puis ré-échappés : un <textarea> hors page n'interprète aucune balise.
+function decoderEntitesLoi(texte) {
+  if (!texte || !texte.includes('&')) return texte;
+  const t = document.createElement('textarea');
+  t.innerHTML = texte;
+  return t.value;
 }

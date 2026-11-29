@@ -40,6 +40,19 @@ function nettoyerDescriptionHtml(texte: string): string {
     .trim();
 }
 
+// Les flux AN et JORF encodent certains caractères deux fois (« n&amp;#xB0; ») : après le
+// décodage XML, il reste « n&#xB0; », affiché tel quel dans l'appli (vu le 2026-11-29). On décode
+// donc les entités restantes ; &amp; en dernier pour ne jamais décoder deux fois.
+export function decoderEntites(texte: string): string {
+  // Un code hors de l'Unicode ferait planter fromCodePoint : il est simplement retiré.
+  const car = (n: number) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '');
+  return texte
+    .replace(/&#x([0-9a-f]{1,6});/gi, (_, h) => car(parseInt(h, 16)))
+    .replace(/&#(\d{1,7});/g, (_, d) => car(parseInt(d, 10)))
+    .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
+
 async function synchroniserFlux(
   env: any,
   url: string,
@@ -108,9 +121,9 @@ async function synchroniserFlux(
     // On normalise tout en mémoire d'abord, puis un seul SELECT groupé + un seul INSERT groupé.
     const candidats = filtres
       .map((item: any) => ({
-        titre: String(item.title ?? '').trim(),
+        titre: decoderEntites(String(item.title ?? '')).trim(),
         lien: String(item.link ?? '').trim(),
-        description: nettoyerDescriptionHtml(String(item.description ?? item.title ?? '').trim()),
+        description: nettoyerDescriptionHtml(decoderEntites(String(item.description ?? item.title ?? '')).trim()),
         externalId: String(item.guid?.['#text'] ?? item.guid ?? item.link ?? '').trim(),
       }))
       .filter((c: any) => c.titre && c.lien && c.externalId);
