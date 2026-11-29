@@ -109,7 +109,11 @@
     .scene { display: grid; justify-items: center; gap: 18px; }
     .telephone { width: 300px; height: 610px; border-radius: 46px; background: #0f1626; padding: 12px; box-shadow: 0 40px 80px rgba(27,42,74,.35), inset 0 0 0 2px #2b3650; position: relative; }
     .telephone::before { content: ""; position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 92px; height: 24px; background: #0f1626; border-radius: 20px; z-index: 2; }
-    .telephone iframe { width: 100%; height: 100%; border: 0; border-radius: 36px; background: #fff; }
+    /* L'appli est affichée à la largeur d'un vrai téléphone (375 px) puis réduite au cadre (276 px),
+       sinon tout y paraît 35 % plus gros que sur un téléphone (2026-11-29). 276/375 = 0,736 ; (586 − 30)/0,736 = 755. */
+    .telephone .ecran-live { width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #fff; padding-top: 30px; box-sizing: border-box;
+      background: linear-gradient(90deg, #2d6132, #367053) top / 100% 30px no-repeat, #fff; } /* barre d'état, sous l'encoche, à la couleur de l'en-tête de Bonvivre */
+    .telephone iframe { display: block; width: 375px; height: 755px; border: 0; transform: scale(.736); transform-origin: 0 0; background: #fff; }
     .etiquette-live { position: absolute; z-index: 3; left: -30px; top: -12px; background: var(--coral); color: #fff; font-weight: 700; font-size: 12px; padding: 7px 12px; border-radius: 10px; transform: rotate(-6deg); box-shadow: 0 8px 20px rgba(232,98,58,.4); }
     @media (max-width: 920px) { .hero .wrap { grid-template-columns: 1fr; } .scene { order: 2; } .etiquette-live { left: -6px; } }
 
@@ -438,7 +442,7 @@
       <div class="scene">
         <div class="telephone">
           <span class="etiquette-live">En direct : touchez !</span>
-          <iframe src="/bonvivre/" title="Démonstration Plateforme-Agora, commune de Bonvivre" loading="eager"></iframe>
+          <div class="ecran-live"><iframe src="/bonvivre/" title="Démonstration Plateforme-Agora, commune de Bonvivre" loading="eager"></iframe></div>
         </div>
       </div>
     </div>
