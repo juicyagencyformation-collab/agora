@@ -214,10 +214,15 @@
     .marque .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
     /* « votre » : élément marketing qui pulse (2026-11-29) ; coupé par prefers-reduced-motion (règle globale). */
     .marque h2 em { display: inline-block; font-style: italic; color: var(--c); transition: color .3s;
-      animation: pulse-votre 2.6s ease-in-out infinite; transform-origin: 50% 60%; }
-    @keyframes pulse-votre {
-      0%, 100% { transform: scale(1); text-shadow: 0 0 0 transparent; }
-      50% { transform: scale(1.09); text-shadow: 0 0 22px color-mix(in srgb, var(--c) 45%, transparent); }
+      animation: battement-votre 1.5s ease-in-out infinite; transform-origin: 50% 60%; }
+    /* Battement de cœur : « boum-boum » (le second plus faible), puis repos ; halo à chaque battement. */
+    @keyframes battement-votre {
+      0%   { transform: scale(1);    text-shadow: 0 0 0 transparent; }
+      12%  { transform: scale(1.16); text-shadow: 0 0 24px color-mix(in srgb, var(--c) 55%, transparent); }
+      24%  { transform: scale(1);    text-shadow: 0 0 6px color-mix(in srgb, var(--c) 20%, transparent); }
+      36%  { transform: scale(1.11); text-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
+      52%  { transform: scale(1);    text-shadow: 0 0 0 transparent; }
+      100% { transform: scale(1);    text-shadow: 0 0 0 transparent; }
     }
     .atouts { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; }
     .atouts li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; font-size: 16px; }
