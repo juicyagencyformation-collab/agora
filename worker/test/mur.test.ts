@@ -6,13 +6,15 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { sign } from '@tsndr/cloudflare-worker-jwt';
 import mur, { MAX_MESSAGES_MUR_JOUR } from '../src/routes/mur';
+import { verdictLlamaGuard } from '../src/lib/moderation-texte';
 
 type Ligne = Record<string, any>;
 let db: Record<string, Ligne[]>;
 let pushs: number;
 let reponses: string[];
+let emails: any[];
 const JWT_SECRET = 'secret-de-test-suffisamment-long';
-const ENV: any = { SUPABASE_URL: 'https://fake.supabase.test', SUPABASE_SERVICE_ROLE_KEY: 'fake-key', JWT_SECRET };
+const ENV: any = { SUPABASE_URL: 'https://fake.supabase.test', SUPABASE_SERVICE_ROLE_KEY: 'fake-key', JWT_SECRET, RESEND_API_KEY: 'cle-test', FRONTEND_URL: 'https://plateforme-agora.fr' };
 let attentes: Promise<any>[];
 const CTX = { waitUntil: (p: Promise<any>) => { attentes.push(p.catch(() => {})); }, passThroughOnException: () => {} };
 
@@ -75,21 +77,28 @@ beforeEach(() => {
   attentes = [];
   pushs = 0;
   reponses = [];
+  emails = [];
+  delete ENV.AI;
   db = {
     posts: [], comments: [], reactions: [], mur_signalements: [], mur_commentaires_signalements: [], mur_activite_jour: [],
     users: [
-      { id: 'u-lea', commune_id: 'c1', prenom: 'Léa', nom: 'Martin', xp: 0, signalements_confirmes: 0, notif_mur: true },
-      { id: 'u-paul', commune_id: 'c1', prenom: 'Paul', nom: 'Durand', xp: 0, signalements_confirmes: 0, notif_mur: true, affichage_nom: 'initiale' },
-      { id: 'u-maire', commune_id: 'c1', prenom: 'Marie', nom: 'Maire', xp: 0 },
+      { id: 'u-lea', commune_id: 'c1', role: 'citoyen', prenom: 'Léa', nom: 'Martin', email: 'lea@test.fr', xp: 0, signalements_confirmes: 0, notif_mur: true },
+      { id: 'u-paul', commune_id: 'c1', role: 'citoyen', prenom: 'Paul', nom: 'Durand', email: 'paul@test.fr', xp: 0, signalements_confirmes: 0, notif_mur: true, affichage_nom: 'initiale' },
+      { id: 'u-maire', commune_id: 'c1', role: 'maire', prenom: 'Marie', nom: 'Maire', xp: 0 },
     ],
     push_subscriptions: [], preferences_notifications: [], badges_obtenus: [], badges: [],
-    communes: [{ id: 'c1', mur_duree: '24h', acces_libre: false }],
+    communes: [{ id: 'c1', nom: 'Eaucourt', mur_duree: '24h', acces_libre: false, email_mairie: 'mairie@eaucourt.test' }],
+    moderation_decisions: [],
   };
   vi.stubGlobal('fetch', (input: any, init?: any) => {
     // Recherche des abonnés aux notifications du mur = une notification envoyée.
     if (String(input).includes('notif_mur=') && (init?.method || 'GET') === 'GET') pushs += 1;
     // Envoi effectif à un habitant précis (envoyerNotificationAUtilisateurs lit ses abonnements push).
     const u = new URL(String(input));
+    if (u.host === 'api.resend.com') {
+      emails.push(JSON.parse(String(init.body)));
+      return Promise.resolve(new Response(JSON.stringify({ id: `email-${emails.length}` }), { status: 200 }));
+    }
     if (u.pathname.endsWith('/push_subscriptions')) reponses.push(u.searchParams.get('user_id') ?? '');
     return fetchFake(input, init);
   });
@@ -195,5 +204,93 @@ describe('Réponses et durée de vie', () => {
     db.communes[0].acces_libre = true;
     const demo: any = await (await appel('/', 'GET', 'u-paul')).json();
     expect(demo.posts[0].expire_le).toBeNull();
+  });
+});
+
+// ── Modération du mur (migration 125) ──
+const iaQuiDit = (verdict: any) => ({ run: async () => ({ response: verdict }) });
+
+describe('Filtre automatique (IA)', () => {
+  it('lit les deux formes de réponse de Llama Guard ; seules les catégories graves masquent', () => {
+    expect(verdictLlamaGuard({ response: 'safe' })).toBe(false);
+    expect(verdictLlamaGuard({ response: 'unsafe\nS10' })).toBe(true);
+    expect(verdictLlamaGuard({ response: 'unsafe\nS13' })).toBe(false); // élections : laissé à la mairie
+    expect(verdictLlamaGuard({ response: { safe: false, categories: ['S1'] } })).toBe(true);
+    expect(verdictLlamaGuard({ response: { safe: true, categories: [] } })).toBe(false);
+  });
+  it('un message jugé haineux est publié masqué : ni points, ni notification, l\'auteur est informé', async () => {
+    ENV.AI = iaQuiDit({ safe: false, categories: ['S10'] });
+    const res = await publier();
+    expect(res.status).toBe(201);
+    const corps: any = await res.json();
+    expect(corps).toMatchObject({ masque: true });
+    expect(corps.message).toContain('filtre automatique');
+    expect(db.posts[0]).toMatchObject({ statut: 'masquee', masque_auto: true });
+    expect(db.users[0].xp).toBe(0);
+    expect(pushs).toBe(0);
+    const file: any = await (await appel('/moderation/en-attente', 'GET', 'u-maire', 'maire')).json();
+    expect(file.posts[0]).toMatchObject({ masque_auto: true });
+  });
+  it('un commentaire jugé dangereux est masqué, sans notifier l\'auteur du message', async () => {
+    db.posts.push({ id: 'p1', commune_id: 'c1', user_id: 'u-lea', contenu: 'Qui a vu mon chat ?', statut: 'visible', created_at: new Date().toISOString() });
+    ENV.AI = iaQuiDit('unsafe\nS1');
+    const corps: any = await (await appel('/p1/commentaires', 'POST', 'u-paul', 'citoyen', { contenu: 'menace' })).json();
+    expect(corps.masque).toBe(true);
+    expect(db.comments[0]).toMatchObject({ statut: 'masquee', masque_auto: true });
+    expect(reponses).toHaveLength(0);
+  });
+  it('texte sain, IA en panne ou mairie : publié normalement', async () => {
+    ENV.AI = iaQuiDit('safe');
+    await publier();
+    ENV.AI = { run: async () => { throw new Error('panne'); } };
+    await publier('u-paul');
+    ENV.AI = iaQuiDit('unsafe\nS10');
+    await publier('u-maire', 'maire');
+    expect(db.posts.map((p) => p.statut)).toEqual(['visible', 'visible', 'visible']);
+  });
+});
+
+describe('Retrait motivé et suspension (mur)', () => {
+  beforeEach(() => {
+    db.posts.push({ id: 'p1', commune_id: 'c1', user_id: 'u-paul', contenu: 'Message déplacé contre un voisin', statut: 'visible', created_at: new Date().toISOString() });
+    db.comments.push({ id: 'cm1', commune_id: 'c1', post_id: 'p1', user_id: 'u-lea', contenu: 'Commentaire hors sujet', statut: 'visible', created_at: new Date().toISOString() });
+  });
+  it('retrait d\'un message : masqué, motif par email à l\'auteur, décision tracée avec un extrait', async () => {
+    expect((await appel('/p1/retirer', 'POST', 'u-lea', 'citoyen', { motif: 'injurieux' })).status).toBe(403);
+    const res = await appel('/p1/retirer', 'POST', 'u-maire', 'maire', { motif: 'injurieux', precision: 'Propos visant un voisin' });
+    expect(res.status).toBe(200);
+    expect(db.posts[0].statut).toBe('masquee');
+    expect(emails).toHaveLength(1);
+    expect(emails[0].to).toBe('paul@test.fr');
+    expect(emails[0].html).toContain('charte-publication.html#article-5');
+    expect(db.moderation_decisions[0]).toMatchObject({ type: 'retrait', post_id: 'p1', habitant_id: 'u-paul', extrait: 'Message déplacé contre un voisin', auteur_prevenu: true });
+    const file: any = await (await appel('/moderation/en-attente', 'GET', 'u-maire', 'maire')).json();
+    expect(file.posts[0].motif_retrait).toBe('Propos injurieux, haineux ou diffamatoires');
+    expect((await appel('/p1/restaurer', 'PATCH', 'u-maire', 'maire')).status).toBe(200);
+    expect(db.moderation_decisions.map((d) => d.type)).toEqual(['retrait', 'restauration']);
+  });
+  it('retrait d\'un commentaire : même chose', async () => {
+    expect((await appel('/p1/commentaires/cm1/retirer', 'POST', 'u-maire', 'maire', { motif: 'hors_sujet' })).status).toBe(200);
+    expect(db.comments[0].statut).toBe('masquee');
+    expect(emails[0].to).toBe('lea@test.fr');
+    expect(db.moderation_decisions[0]).toMatchObject({ type: 'retrait', comment_id: 'cm1', habitant_id: 'u-lea' });
+  });
+  it('suspension : l\'habitant ne publie ni ne commente plus, prévenu par email ; levée ensuite', async () => {
+    expect((await appel('/habitants/u-paul/suspendre', 'POST', 'u-lea', 'citoyen', { jours: 7, motif: 'injurieux' })).status).toBe(403);
+    expect((await appel('/habitants/u-maire/suspendre', 'POST', 'u-maire', 'maire', { jours: 7, motif: 'injurieux' })).status).toBe(400);
+    expect((await appel('/habitants/u-paul/suspendre', 'POST', 'u-maire', 'maire', { jours: 7, motif: 'injurieux' })).status).toBe(200);
+    expect(db.users[1].mur_suspendu_jusqu).toBe(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
+    expect(emails[0].to).toBe('paul@test.fr');
+
+    const refus = await publier('u-paul');
+    expect(refus.status).toBe(403);
+    expect(((await refus.json()) as any).erreur).toContain('suspendu');
+    expect((await appel('/p1/commentaires', 'POST', 'u-paul', 'citoyen', { contenu: 'Encore moi' })).status).toBe(403);
+
+    const histo = db.moderation_decisions.find((d) => d.type === 'suspension_mur');
+    expect(histo).toMatchObject({ habitant_id: 'u-paul', motif: 'injurieux' });
+
+    expect((await appel('/habitants/u-paul/suspendre', 'DELETE', 'u-maire', 'maire')).status).toBe(200);
+    expect((await publier('u-paul')).status).toBe(201);
   });
 });

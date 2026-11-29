@@ -14,7 +14,7 @@ import { hasherSha256Hex } from './hash';
 import { ipClient } from './securite';
 import { envoyerEmail } from './email';
 
-export const VERSION_CGU = '2026-11-20';
+export const VERSION_CGU = '2026-11-29';
 
 // Seuls ces rôles engagent juridiquement la commune ; un citoyen n'a rien à accepter ici.
 export const ROLES_DECIDEURS = ['admin', 'elu', 'maire', 'superadmin'];

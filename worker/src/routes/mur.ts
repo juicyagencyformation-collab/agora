@@ -7,6 +7,11 @@ import { jwtMiddleware } from '../middleware/jwt';
 import { supabaseInsert, supabaseUpdate, supabaseDelete, supabaseSelect, supabaseUpsert } from '../db';
 import { attribuerXp, XP_ACTIONS, incrementerCompteurUtilisateur } from '../lib/gamification';
 import { envoyerNotificationAUtilisateurs, utilisateursAbonnesA } from '../lib/push';
+import {
+  retirerPublication, noterRestauration, motifsRetrait, CLES_MOTIFS, DUREES_SUSPENSION,
+  suspendreHabitantMur, leverSuspensionMur, suspensionMurEnCours,
+} from '../lib/moderation-publications';
+import { texteSuspect } from '../lib/moderation-texte';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -30,6 +35,28 @@ const DELAI_NOTIFICATION_MUR_MS = 3600 * 1000;
 // Réponse à un message : l'auteur est prévenu au plus une fois par heure et par message (2026-11-28).
 const DELAI_NOTIFICATION_REPONSE_MS = 3600 * 1000;
 const jourParis = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+
+// Modération du mur (migration 125) : un habitant suspendu par la mairie ne publie ni ne commente
+// plus jusqu'à la date incluse. Message d'erreur (motif compris) si suspendu, sinon null.
+async function messageSuspension(c: any): Promise<string | null> {
+  if (estGestionnaire(c.get('role'))) return null;
+  const [moi] = await supabaseSelect(c.env, 'users', {
+    select: 'mur_suspendu_jusqu,mur_suspension_motif', commune_id: `eq.${c.get('commune_id')}`, id: `eq.${c.get('user_id')}`,
+  });
+  if (!suspensionMurEnCours(moi ?? {})) return null;
+  const date = new Date(`${moi.mur_suspendu_jusqu}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+  return `La mairie a suspendu votre accès au Mur des voisins jusqu'au ${date} inclus (vous avez reçu le motif par email).`;
+}
+
+// Filtre automatique (lib/moderation-texte.ts) : jamais pour la mairie.
+const MESSAGE_MASQUE_AUTO = 'Votre texte a été mis en attente : notre filtre automatique y a détecté un contenu possiblement contraire à la charte de publication. La mairie va le vérifier.';
+const retraitSchema = z.object({ motif: z.enum(CLES_MOTIFS), precision: z.string().trim().max(500).optional() })
+  .refine((d) => d.motif !== 'autre' || !!d.precision, { message: 'Précisez le motif', path: ['precision'] });
+const suspensionSchema = z.object({
+  jours: z.number().int().refine((j) => (DUREES_SUSPENSION as readonly number[]).includes(j), 'Durée : 7, 30 ou 90 jours'),
+  motif: z.enum(CLES_MOTIFS),
+  precision: z.string().trim().max(500).optional(),
+}).refine((d) => d.motif !== 'autre' || !!d.precision, { message: 'Précisez le motif', path: ['precision'] });
 
 app.get('/', async (c) => {
   const commune_id = c.get('commune_id');
@@ -57,7 +84,7 @@ app.get('/', async (c) => {
   const expireLe = (creeLe: string) => (commune?.acces_libre ? null : new Date(new Date(creeLe).getTime() + dureeMs).toISOString());
   const [tousCommentaires, reactions, mesSignalements] = await Promise.all([
     supabaseSelect(c.env, 'comments', {
-      select: 'id,post_id,user_id,contenu,created_at,statut',
+      select: 'id,post_id,user_id,contenu,created_at,statut,masque_auto',
       commune_id: `eq.${commune_id}`,
       post_id: `in.(${ids.join(',')})`,
       order: 'created_at.asc',
@@ -77,6 +104,9 @@ app.get('/', async (c) => {
   // Commentaire masqué après signalement : visible de la seule mairie, qui tranche.
   const commentaires = gestionnaire ? tousCommentaires : tousCommentaires.filter((cm: any) => cm.statut !== 'masquee');
   const idsCommentaires = commentaires.map((cm: any) => cm.id);
+  const motifsCommentaires = gestionnaire
+    ? await motifsRetrait(c.env, commune_id, 'comment_id', commentaires.filter((cm: any) => cm.statut === 'masquee').map((cm: any) => cm.id))
+    : new Map();
   const mesCommentairesSignales = new Set(idsCommentaires.length ? (await supabaseSelect(c.env, 'mur_commentaires_signalements', {
     select: 'comment_id', commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`, comment_id: `in.(${idsCommentaires.join(',')})`,
   })).map((x: any) => x.comment_id) : []);
@@ -101,6 +131,7 @@ app.get('/', async (c) => {
           ...cm,
           ...(({ prenom: auteur_prenom, nom: auteur_nom }) => ({ auteur_prenom, auteur_nom }))(nomPublic(auteurCommentaire, c.get('user_id'))),
           est_moi: cm.user_id === user_id,
+          motif_retrait: motifsCommentaires.get(cm.id) ?? null,
           deja_signale: mesCommentairesSignales.has(cm.id),
         };
       }),
@@ -125,6 +156,9 @@ app.post('/', async (c) => {
   const body = creationPostSchema.safeParse(await c.req.json());
   if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
 
+  const suspendu = await messageSuspension(c);
+  if (suspendu) return c.json({ erreur: suspendu }, 403);
+
   const jour = jourParis();
   const [activite] = await supabaseSelect(c.env, 'mur_activite_jour', {
     select: 'nb_messages,xp_attribue,derniere_notification_le',
@@ -134,18 +168,21 @@ app.post('/', async (c) => {
     return c.json({ erreur: `Limite atteinte : ${MAX_MESSAGES_MUR_JOUR} messages par jour sur le mur. Revenez demain !` }, 429);
   }
 
+  // Texte jugé dangereux : publié masqué (jamais supprimé), sans points ni notification.
+  const masque = !gestionnaire && await texteSuspect(c.env, body.data.contenu);
   const [post] = await supabaseInsert(c.env, 'posts', {
     commune_id, user_id, contenu: body.data.contenu, photo_url: null,
+    ...(masque ? { statut: 'masquee', masque_auto: true } : {}),
   });
 
   const maintenant = Date.now();
   const derniereNotif = activite?.derniere_notification_le ? new Date(activite.derniere_notification_le).getTime() : 0;
-  const notifier = gestionnaire || maintenant - derniereNotif >= DELAI_NOTIFICATION_MUR_MS;
-  const gagneXp = !activite?.xp_attribue;
+  const notifier = !masque && (gestionnaire || maintenant - derniereNotif >= DELAI_NOTIFICATION_MUR_MS);
+  const gagneXp = !masque && !activite?.xp_attribue;
   await supabaseUpsert(c.env, 'mur_activite_jour', [{
     commune_id, user_id, jour,
     nb_messages: (activite?.nb_messages ?? 0) + 1,
-    xp_attribue: true,
+    xp_attribue: !!activite?.xp_attribue || gagneXp,
     derniere_notification_le: notifier ? new Date(maintenant).toISOString() : (activite?.derniere_notification_le ?? null),
   }], 'commune_id,user_id,jour');
 
@@ -160,6 +197,7 @@ app.post('/', async (c) => {
     );
   })());
 
+  if (masque) return c.json({ post_id: post.id, masque: true, message: MESSAGE_MASQUE_AUTO }, 201);
   return c.json({ post_id: post.id, ...(recompense ?? {}) }, 201);
 });
 
@@ -225,7 +263,7 @@ app.get('/moderation/en-attente', async (c) => {
   const commune_id = c.get('commune_id');
 
   const posts = await supabaseSelect(c.env, 'posts', {
-    select: 'id,user_id,contenu,created_at',
+    select: 'id,user_id,contenu,created_at,masque_auto',
     commune_id: `eq.${commune_id}`, statut: 'eq.masquee',
     order: 'created_at.desc',
   });
@@ -234,15 +272,18 @@ app.get('/moderation/en-attente', async (c) => {
     select: 'post_id', commune_id: `eq.${commune_id}`, post_id: `in.(${ids.join(',')})`,
   }) : [];
 
+  const motifsPosts = await motifsRetrait(c.env, commune_id, 'post_id', ids);
   const result = posts.map((p: any) => ({
     ...p,
     total_signalements: signalements.filter((s: any) => s.post_id === p.id).length,
+    motif_retrait: motifsPosts.get(p.id) ?? null,
   }));
 
   // Commentaires masqués (migration 124), avec le début du message qu'ils commentent.
   const commentaires = await supabaseSelect(c.env, 'comments', {
-    select: 'id,post_id,contenu,created_at', commune_id: `eq.${commune_id}`, statut: 'eq.masquee', order: 'created_at.desc',
+    select: 'id,post_id,user_id,contenu,created_at,masque_auto', commune_id: `eq.${commune_id}`, statut: 'eq.masquee', order: 'created_at.desc',
   });
+  const motifsCm = await motifsRetrait(c.env, commune_id, 'comment_id', commentaires.map((cm: any) => cm.id));
   const idsCm = commentaires.map((cm: any) => cm.id);
   const idsPostsCm = [...new Set(commentaires.map((cm: any) => cm.post_id))];
   const [signalementsCm, postsCm] = idsCm.length ? await Promise.all([
@@ -253,6 +294,7 @@ app.get('/moderation/en-attente', async (c) => {
     ...cm,
     message: String(postsCm.find((p: any) => p.id === cm.post_id)?.contenu ?? '').slice(0, 120),
     total_signalements: signalementsCm.filter((x: any) => x.comment_id === cm.id).length,
+    motif_retrait: motifsCm.get(cm.id) ?? null,
   }));
 
   return c.json({ posts: result, commentaires: commentairesResultat });
@@ -262,9 +304,47 @@ app.patch('/:id/restaurer', async (c) => {
   const role = c.get('role');
   if (!estGestionnaire(role)) return c.json({ erreur: 'Réservé aux administrateurs' }, 403);
   const commune_id = c.get('commune_id');
-  await supabaseUpdate(c.env, 'posts', { statut: 'visible' }, {
+  await supabaseUpdate(c.env, 'posts', { statut: 'visible', masque_auto: false }, {
     id: `eq.${c.req.param('id')}`, commune_id: `eq.${commune_id}`,
   });
+  await noterRestauration(c.env, commune_id, c.get('user_id'), { post_id: c.req.param('id') });
+  return c.json({ ok: true });
+});
+
+// POST /:id/retirer — retrait MOTIVÉ d'un message (DSA art. 17) : masqué, motif envoyé par email à
+// l'auteur, décision tracée avec un extrait (le message, lui, s'effacera au bout de 24 ou 48 h).
+app.post('/:id/retirer', async (c) => {
+  if (!estGestionnaire(c.get('role'))) return c.json({ erreur: 'Réservé aux administrateurs' }, 403);
+  const body = retraitSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
+  try {
+    const r = await retirerPublication(c.env, c.get('commune_id'), c.get('user_id'), { post_id: c.req.param('id') }, body.data.motif, body.data.precision || null);
+    if ('erreur' in r) return c.json({ erreur: r.erreur }, r.statut);
+    return c.json(r);
+  } catch (e) {
+    console.error('[mur/retirer]', e);
+    return c.json({ erreur: 'Retrait impossible pour le moment' }, 500);
+  }
+});
+
+// Suspendre un habitant du mur (7, 30 ou 90 jours), motif envoyé par email ; lever la suspension.
+app.post('/habitants/:uid/suspendre', async (c) => {
+  if (!estGestionnaire(c.get('role'))) return c.json({ erreur: 'Réservé aux administrateurs' }, 403);
+  const body = suspensionSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
+  try {
+    const r = await suspendreHabitantMur(c.env, c.get('commune_id'), c.get('user_id'), c.req.param('uid'), body.data.jours, body.data.motif, body.data.precision || null);
+    if ('erreur' in r) return c.json({ erreur: r.erreur }, r.statut);
+    return c.json(r);
+  } catch (e) {
+    console.error('[mur/suspendre]', e);
+    return c.json({ erreur: 'Suspension impossible pour le moment' }, 500);
+  }
+});
+
+app.delete('/habitants/:uid/suspendre', async (c) => {
+  if (!estGestionnaire(c.get('role'))) return c.json({ erreur: 'Réservé aux administrateurs' }, 403);
+  await leverSuspensionMur(c.env, c.get('commune_id'), c.get('user_id'), c.req.param('uid'));
   return c.json({ ok: true });
 });
 
@@ -278,6 +358,8 @@ app.post('/:id/commentaires', async (c) => {
 
   const [post] = await supabaseSelect(c.env, 'posts', { select: 'id,user_id', id: `eq.${post_id}`, commune_id: `eq.${commune_id}` });
   if (!post) return c.json({ erreur: 'Message introuvable' }, 404);
+  const suspendu = await messageSuspension(c);
+  if (suspendu) return c.json({ erreur: suspendu }, 403);
 
   // Réponses déjà faites par d'autres dans l'heure : l'auteur a déjà été prévenu, on ne le relance pas.
   const depuis = new Date(Date.now() - DELAI_NOTIFICATION_REPONSE_MS).toISOString();
@@ -286,9 +368,12 @@ app.post('/:id/commentaires', async (c) => {
     user_id: `neq.${post.user_id}`, created_at: `gte.${depuis}`, limit: '1',
   }) : [];
 
+  const masque = !estGestionnaire(c.get('role')) && await texteSuspect(c.env, body.data.contenu);
   const [commentaire] = await supabaseInsert(c.env, 'comments', {
     commune_id, post_id, user_id, contenu: body.data.contenu,
+    ...(masque ? { statut: 'masquee', masque_auto: true } : {}),
   });
+  if (masque) return c.json({ commentaire_id: commentaire.id, masque: true, message: MESSAGE_MASQUE_AUTO }, 201);
 
   // « 💬 Paul D. a répondu à votre message » : jamais pour soi-même, au plus une fois par heure et
   // par message, seulement si l'auteur a gardé les notifications du mur ; nom affiché selon le
@@ -361,8 +446,25 @@ app.patch('/:id/commentaires/:cid/restaurer', async (c) => {
   if (!estGestionnaire(c.get('role'))) return c.json({ erreur: 'Réservé aux administrateurs' }, 403);
   const commentaire = await chargerCommentaire(c);
   if (!commentaire) return c.json({ erreur: 'Commentaire introuvable' }, 404);
-  await supabaseUpdate(c.env, 'comments', { statut: 'visible' }, { id: `eq.${commentaire.id}`, commune_id: `eq.${c.get('commune_id')}` });
+  await supabaseUpdate(c.env, 'comments', { statut: 'visible', masque_auto: false }, { id: `eq.${commentaire.id}`, commune_id: `eq.${c.get('commune_id')}` });
+  await noterRestauration(c.env, c.get('commune_id'), c.get('user_id'), { comment_id: commentaire.id });
   return c.json({ ok: true });
+});
+
+app.post('/:id/commentaires/:cid/retirer', async (c) => {
+  if (!estGestionnaire(c.get('role'))) return c.json({ erreur: 'Réservé aux administrateurs' }, 403);
+  const commentaire = await chargerCommentaire(c);
+  if (!commentaire) return c.json({ erreur: 'Commentaire introuvable' }, 404);
+  const body = retraitSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
+  try {
+    const r = await retirerPublication(c.env, c.get('commune_id'), c.get('user_id'), { comment_id: commentaire.id }, body.data.motif, body.data.precision || null);
+    if ('erreur' in r) return c.json({ erreur: r.erreur }, r.statut);
+    return c.json(r);
+  } catch (e) {
+    console.error('[mur/commentaire/retirer]', e);
+    return c.json({ erreur: 'Retrait impossible pour le moment' }, 500);
+  }
 });
 
 app.post('/:id/reactions', async (c) => {

@@ -324,6 +324,7 @@ Entrée « 📣 Annonces » du menu : un bandeau en haut de l'accueil de l'app p
 - **« Je ne peux plus publier »** : soit le quota est atteint (le message le dit), soit la mairie a **suspendu** la fiche 7, 30 ou 90 jours (email reçu avec le motif). Renvoyer vers la mairie.
 - **« Je ne peux pas créer ma fiche, on me dit que j'en ai une ailleurs »** : une personne (même email) n'a de fiche que dans un seul village. Elle supprime sa fiche dans l'autre village (bouton « Supprimer » de sa fiche), puis la recrée.
 - **Une mairie demande comment modérer** : renvoyer au guide, section B.8 (https://plateforme-agora.fr/guide-communes#b8) : « 🚫 Retirer… », « ⏸️ Suspendre… », « 🙈 Masquer chez nous », « 🛡️ Décisions de modération ».
+- **Mur des voisins (depuis le 2026-11-29)** : « Mon message est en attente » = le filtre automatique l'a jugé possiblement haineux, violent ou sexuel ; la mairie le vérifie, rien à faire de notre côté. « Je ne peux plus écrire sur le mur » = soit la limite de 5 messages par jour, soit une suspension décidée par la mairie (email reçu avec le motif) : renvoyer vers la mairie.
 - **Actualités des villages voisins** : case « 🗺️ Partager avec les communes voisines » à la publication, menu « Autour de nous » des Actualités pour les lire.
 
 ## 7. Suivi commercial (lecture seule pour un VA sauf instruction contraire)

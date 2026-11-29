@@ -45,6 +45,7 @@ function restaurerEtatMur(conteneur, etat) {
 async function chargerMur(options = {}) {
   const conteneur = document.getElementById('liste-posts');
   if (options.auto && (document.hidden || commentaireEnCours(conteneur))) return;
+  ajouterHistoriqueModerationMur();
   const res = await appelApi(`/${window.COMMUNE_SLUG}/mur`);
   if (!res.ok) return;
   const { posts } = await res.json();
@@ -83,6 +84,10 @@ function renderPost(post) {
       ${!estMoi ? `<button class="btn-signaler-post" ${post.deja_signale ? 'disabled' : ''}>${post.deja_signale ? 'Signalé' : '🚩 Signaler'}</button>` : ''}
       ${estMoi || estGestionnairePost ? '<button class="btn-supprimer-post">Supprimer</button>' : ''}
     </div>
+    ${estGestionnairePost && !estMoi ? `<div class="actions-moderation">
+      <button type="button" class="lien-discret btn-retirer-post">🚫 Retirer…</button>
+      <button type="button" class="lien-discret btn-suspendre-auteur">⏸️ Suspendre l'auteur…</button>
+    </div>` : ''}
   `;
 
   const zoneReactions = el.querySelector('.barre-reactions');
@@ -118,11 +123,14 @@ function renderPost(post) {
     e.preventDefault();
     const input = e.target.querySelector('input');
     if (!input.value.trim()) return;
-    await appelApi(`/${window.COMMUNE_SLUG}/mur/${post.id}/commentaires`, {
+    const res = await appelApi(`/${window.COMMUNE_SLUG}/mur/${post.id}/commentaires`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contenu: input.value.trim() }),
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { afficherToastMessage(typeof data.erreur === 'string' ? data.erreur : 'Commentaire non envoyé.', 'erreur'); return; }
+    if (data.masque) afficherToastMessage(data.message, 'info');
     input.value = '';
     chargerMur();
   });
@@ -132,6 +140,12 @@ function renderPost(post) {
     await appelApi(`/${window.COMMUNE_SLUG}/mur/${post.id}/signaler`, { method: 'POST' });
     chargerMur();
   });
+
+  // Retrait MOTIVÉ (DSA art. 17) et suspension de l'auteur (migration 125) : motif envoyé par email.
+  const extrait = String(post.contenu).slice(0, 60);
+  el.querySelector('.btn-retirer-post')?.addEventListener('click', () => ouvrirModaleRetrait('mur', { id: post.id, titre: extrait }, chargerMur));
+  el.querySelector('.btn-suspendre-auteur')?.addEventListener('click', () => ouvrirModaleSuspensionHabitant(
+    { id: post.user_id, nom: `${post.auteur_prenom} ${post.auteur_nom}`.trim() }, chargerMur));
 
   el.querySelector('.btn-supprimer-post')?.addEventListener('click', async () => {
     if (!confirm('Supprimer ce message ?')) return;
@@ -157,10 +171,16 @@ function renderCommentaire(post, cm, estGestionnaire) {
   const p = document.createElement('div');
   p.className = 'commentaire';
   const masque = cm.statut === 'masquee';
+  const badge = !masque ? ''
+    : cm.motif_retrait ? `<span class="badge-categorie-article badge-retire">🚫 Retiré : ${escapeAttr(cm.motif_retrait)}</span>`
+      : cm.masque_auto ? '<span class="badge-categorie-article badge-masque">🤖 Masqué par le filtre automatique</span>'
+        : '<span class="badge-categorie-article badge-masque">⚠️ Masqué (signalé)</span>';
   p.innerHTML = `<strong>${escapeAttr(cm.auteur_prenom)} ${escapeAttr(cm.auteur_nom)}</strong> ${texteAvecLiensCliquables(cm.contenu)}
-    ${masque ? '<span class="badge-categorie-article badge-masque">⚠️ Masqué (signalé)</span>' : ''}
+    ${badge}
     <span class="actions-commentaire">
       ${masque && estGestionnaire ? '<button type="button" class="lien-discret" data-action="retablir">Rétablir</button>' : ''}
+      ${estGestionnaire && !cm.est_moi && !cm.motif_retrait ? '<button type="button" class="lien-discret" data-action="retirer">Retirer…</button>' : ''}
+      ${estGestionnaire && !cm.est_moi ? '<button type="button" class="lien-discret" data-action="suspendre">Suspendre l\'auteur…</button>' : ''}
       ${cm.est_moi || estGestionnaire ? '<button type="button" class="lien-discret" data-action="supprimer">Supprimer</button>' : ''}
       ${!cm.est_moi && !estGestionnaire && !cm.deja_signale ? '<button type="button" class="lien-discret" data-action="signaler">Signaler</button>' : ''}
     </span>`;
@@ -176,6 +196,10 @@ function renderCommentaire(post, cm, estGestionnaire) {
     await appelApi(base, { method: 'DELETE' });
     chargerMur();
   });
+  p.querySelector('[data-action="retirer"]')?.addEventListener('click', () =>
+    ouvrirModaleRetrait('mur', { id: `${post.id}/commentaires/${cm.id}`, titre: String(cm.contenu).slice(0, 60) }, chargerMur));
+  p.querySelector('[data-action="suspendre"]')?.addEventListener('click', () =>
+    ouvrirModaleSuspensionHabitant({ id: cm.user_id, nom: `${cm.auteur_prenom} ${cm.auteur_nom}`.trim() }, chargerMur));
   p.querySelector('[data-action="retablir"]')?.addEventListener('click', async () => {
     await appelApi(`${base}/restaurer`, { method: 'PATCH' });
     chargerMur();
@@ -196,6 +220,16 @@ function initFormulaireMur() {
   btn.addEventListener('click', () => ouvrirModaleCreationMur());
 }
 
+// « 🛡️ Décisions de modération » (retraits, suspensions du mur…), pour la mairie seulement : posé au
+// premier affichage du mur (le rôle est alors connu), une seule fois.
+function ajouterHistoriqueModerationMur() {
+  if (typeof estGestionnaireModeration !== 'function' || !estGestionnaireModeration() || document.getElementById('btn-historique-moderation-mur')) return;
+  const histo = boutonHistoriqueModeration();
+  histo.id = 'btn-historique-moderation-mur';
+  histo.style.margin = '0 0 10px';
+  document.getElementById('liste-posts')?.before(histo);
+}
+
 function ouvrirModaleCreationMur() {
   const html = `
     <form id="form-modale-mur">
@@ -213,7 +247,9 @@ function ouvrirModaleCreationMur() {
 
     const res = await publierPost(contenu);
     if (res.ok) {
-      traiterRecompense(await res.clone().json());
+      const donnees = await res.clone().json();
+      if (donnees.masque) afficherToastMessage(donnees.message, 'info');
+      else traiterRecompense(donnees);
       fermerModaleFormulaire(overlay);
     } else {
       const data = await res.json().catch(() => ({}));

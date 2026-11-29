@@ -733,6 +733,14 @@ async function chargerMemoireEnAttente() {
   });
 }
 
+// Pourquoi ce contenu du mur est masqué (migrations 124-125) : retrait motivé, filtre automatique
+// ou signalement(s) d'habitants.
+function origineMasquage(x) {
+  if (x.motif_retrait) return `🚫 Retiré par la mairie : ${escapeAttr(x.motif_retrait)}`;
+  if (x.masque_auto) return '🤖 Masqué par le filtre automatique : à vérifier';
+  return `${x.total_signalements} signalement(s)`;
+}
+
 async function chargerMurEnAttente() {
   const zone = document.getElementById('liste-mur-attente');
   if (!zone) return;
@@ -753,7 +761,7 @@ async function chargerMurEnAttente() {
     carte.innerHTML = `
       <p style="font-size:12.5px;color:var(--roseau);margin-bottom:4px;">💬 Commentaire sous « ${escapeAttr(cm.message)}${cm.message.length >= 120 ? '…' : ''} »</p>
       <p style="margin-bottom:8px;">${texteAvecLiensCliquables(cm.contenu)}</p>
-      <p style="font-size:12.5px;color:var(--roseau);">${cm.total_signalements} signalement(s)</p>
+      <p style="font-size:12.5px;color:var(--roseau);">${origineMasquage(cm)}</p>
       <div class="actions-admin">
         <button data-action="restaurer">Restaurer</button>
         <button data-action="supprimer">Supprimer définitivement</button>
@@ -777,7 +785,7 @@ async function chargerMurEnAttente() {
     carte.innerHTML = `
       <p style="margin-bottom:8px;">${texteAvecLiensCliquables(p.contenu)}</p>
       ${p.photo_url ? `<img src="${p.photo_url}" style="max-width:100%;border-radius:10px;margin-bottom:8px;">` : ''}
-      <p style="font-size:12.5px;color:var(--roseau);">${p.total_signalements} signalement(s)</p>
+      <p style="font-size:12.5px;color:var(--roseau);">${origineMasquage(p)}</p>
       <div class="actions-admin">
         <button data-action="restaurer">Restaurer</button>
         <button data-action="supprimer">Supprimer définitivement</button>

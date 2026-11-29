@@ -421,7 +421,8 @@ export function genererContratDpaHtml(commune: Commune, infos: InfosDpa, textes?
       l'hébergeur. Protection contre les attaques par déni de service et filtrage du trafic. Mécanismes anti-spam
       et limitation du nombre de publications.</p>
       <p><strong>Modération</strong> — Signalement de contenu par les habitants, masquage immédiat et revue par la
-      Commune ; option de modération automatique des photos.</p>
+      Commune ; filtre automatique des textes du Mur des voisins (mise en attente, jamais de suppression
+      automatique) ; option de modération automatique des photos.</p>
       <p><strong>Organisation</strong> — Procédure de gestion des incidents et des violations de données
       (notification à la Commune sous 48 h). Mises à jour régulières des dépendances logicielles. Minimisation :
       aucune collecte de données non nécessaires, pas de traceur publicitaire ni de mesure d'audience tierce.
@@ -434,7 +435,7 @@ export function genererContratDpaHtml(commune: Commune, infos: InfosDpa, textes?
         <tr><td>Cloudflare, Inc. (États-Unis)</td><td>Hébergement et distribution de l'application (Pages), serveur applicatif (Workers), stockage des fichiers (R2)</td><td>Fichiers : Union européenne (bucket R2 en juridiction « UE ») ; traitement applicatif sur le réseau mondial</td><td>Certification Data Privacy Framework ; clauses contractuelles types</td></tr>
         <tr><td>Supabase, Inc. (États-Unis)</td><td>Base de données PostgreSQL managée</td><td>Union européenne (France, Paris)</td><td>DPA Supabase ; hébergement fixé en UE</td></tr>
         <tr><td>Resend, Inc. (États-Unis)</td><td>Envoi des courriels transactionnels</td><td>États-Unis</td><td>Certification Data Privacy Framework ; clauses contractuelles types</td></tr>
-        <tr><td>Cloudflare, Inc. — Workers AI (si la Commune active l'option)</td><td>Modération automatique des photos par IA</td><td>Réseau mondial ; aucune conservation après analyse, aucun entraînement de modèle</td><td>Mêmes garanties que Cloudflare ci-dessus</td></tr>
+        <tr><td>Cloudflare, Inc. — Workers AI</td><td>Filtre automatique des textes du Mur des voisins ; modération automatique des photos par IA (si la Commune active l'option)</td><td>Réseau mondial ; aucune conservation après analyse, aucun entraînement de modèle</td><td>Mêmes garanties que Cloudflare ci-dessus</td></tr>
       </tbody></table>
       <p><strong>Services d'acheminement des notifications push (non choisis par le Sous-traitant).</strong> Le
       standard Web Push impose que chaque notification transite par le service push du fournisseur du navigateur

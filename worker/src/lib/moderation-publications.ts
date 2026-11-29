@@ -48,7 +48,9 @@ export async function noterCharteLue(env: any, commune_id: string, user_id: stri
   if (!deja) await supabaseInsert(env, 'chartes_lues', { commune_id, user_id, version: VERSION_CHARTE });
 }
 
-type Cible = { article_id?: string; event_id?: string };
+// Mur des voisins (migration 125) : message (post_id) ou commentaire (comment_id), mêmes outils.
+type Cible = { article_id?: string; event_id?: string; post_id?: string; comment_id?: string };
+const extraitDe = (texte: string, n: number) => { const t = String(texte ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 
 const echapper = (s: string) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[ch] as string));
 const dateFr = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
@@ -102,6 +104,16 @@ async function prevenir(env: any, commune_id: string, auteur_id: string | null, 
 }
 
 async function chargerPublication(env: any, commune_id: string, cible: Cible) {
+  if (cible.post_id || cible.comment_id) {
+    const table = cible.post_id ? 'posts' : 'comments';
+    const [m] = await supabaseSelect(env, table, {
+      select: 'id,contenu,user_id', commune_id: `eq.${commune_id}`, id: `eq.${cible.post_id ?? cible.comment_id}`,
+    });
+    return m ? {
+      id: m.id, titre: extraitDe(m.contenu, 60), extrait: extraitDe(m.contenu, 200), fiche_id: null, auteur_id: m.user_id,
+      mairie: false, table, genre: cible.post_id ? 'message du mur' : 'commentaire du mur',
+    } : null;
+  }
   if (cible.article_id) {
     const [a] = await supabaseSelect(env, 'articles', {
       select: 'id,titre,fiche_id,auteur_id', commune_id: `eq.${commune_id}`, id: `eq.${cible.article_id}`,
@@ -125,6 +137,7 @@ export async function retirerPublication(env: any, commune_id: string, decide_pa
     `La mairie a retiré votre ${pub.genre} « ${echapper(pub.titre)} » : elle n'est plus visible des habitants.`, motif, precision);
   await supabaseInsert(env, 'moderation_decisions', {
     commune_id, type: 'retrait', ...cible, fiche_id: pub.fiche_id, motif, precision, decide_par, auteur_prevenu: prevenu,
+    ...('extrait' in pub ? { extrait: pub.extrait, habitant_id: pub.auteur_id } : {}),
   });
   return { ok: true, auteur_prevenu: prevenu };
 }
@@ -133,11 +146,14 @@ export async function retirerPublication(env: any, commune_id: string, decide_pa
 export async function noterRestauration(env: any, commune_id: string, decide_par: string, cible: Cible) {
   const pub = await chargerPublication(env, commune_id, cible);
   if (!pub) return;
-  await supabaseInsert(env, 'moderation_decisions', { commune_id, type: 'restauration', ...cible, fiche_id: pub.fiche_id, decide_par });
+  await supabaseInsert(env, 'moderation_decisions', {
+    commune_id, type: 'restauration', ...cible, fiche_id: pub.fiche_id, decide_par,
+    ...('extrait' in pub ? { extrait: pub.extrait, habitant_id: pub.auteur_id } : {}),
+  });
 }
 
 // Dernier motif de retrait de chaque publication masquée (affiché à la mairie à côté du badge).
-export async function motifsRetrait(env: any, commune_id: string, colonne: 'article_id' | 'event_id', ids: string[]): Promise<Map<string, string>> {
+export async function motifsRetrait(env: any, commune_id: string, colonne: 'article_id' | 'event_id' | 'post_id' | 'comment_id', ids: string[]): Promise<Map<string, string>> {
   if (!ids.length) return new Map();
   const lignes = await supabaseSelect(env, 'moderation_decisions', {
     select: `${colonne},motif`, commune_id: `eq.${commune_id}`, type: 'eq.retrait', [colonne]: `in.(${ids.join(',')})`, order: 'created_at.asc',
@@ -166,6 +182,32 @@ export async function leverSuspension(env: any, commune_id: string, decide_par: 
     id: `eq.${fiche_id}`, commune_id: `eq.${commune_id}`,
   });
   await supabaseInsert(env, 'moderation_decisions', { commune_id, type: 'fin_suspension', fiche_id, decide_par });
+}
+
+// Suspension d'un habitant du Mur des voisins (migration 125) : il ne peut plus y publier ni
+// commenter jusqu'à la date incluse ; il reçoit le motif par email. Jamais un membre de la mairie.
+export const suspensionMurEnCours = (u: { mur_suspendu_jusqu?: string | null }) =>
+  !!u?.mur_suspendu_jusqu && u.mur_suspendu_jusqu >= new Date().toISOString().slice(0, 10);
+
+export async function suspendreHabitantMur(env: any, commune_id: string, decide_par: string, habitant_id: string, jours: number, motif: MotifModeration, precision: string | null) {
+  const [habitant] = await supabaseSelect(env, 'users', {
+    select: 'id,role', commune_id: `eq.${commune_id}`, id: `eq.${habitant_id}`, compte_supprime_le: 'is.null',
+  });
+  if (!habitant) return { erreur: 'Habitant introuvable', statut: 404 as const };
+  if (habitant.role !== 'citoyen') return { erreur: 'Un membre de la mairie ne se suspend pas ici', statut: 400 as const };
+  const jusqu = new Date(Date.now() + jours * 86400000).toISOString().slice(0, 10);
+  await supabaseUpdate(env, 'users', { mur_suspendu_jusqu: jusqu, mur_suspension_motif: motif }, { id: `eq.${habitant_id}`, commune_id: `eq.${commune_id}` });
+  const prevenu = await prevenir(env, commune_id, habitant_id, null, 'Votre accès au Mur des voisins est suspendu',
+    `La mairie a suspendu votre possibilité de publier et de commenter sur le Mur des voisins jusqu'au ${dateFr(jusqu)} inclus. Le reste de l'application reste accessible.`, motif, precision);
+  await supabaseInsert(env, 'moderation_decisions', {
+    commune_id, type: 'suspension_mur', habitant_id, motif, precision, jusqu_au: jusqu, decide_par, auteur_prevenu: prevenu,
+  });
+  return { ok: true, jusqu_au: jusqu, auteur_prevenu: prevenu };
+}
+
+export async function leverSuspensionMur(env: any, commune_id: string, decide_par: string, habitant_id: string) {
+  await supabaseUpdate(env, 'users', { mur_suspendu_jusqu: null, mur_suspension_motif: null }, { id: `eq.${habitant_id}`, commune_id: `eq.${commune_id}` });
+  await supabaseInsert(env, 'moderation_decisions', { commune_id, type: 'fin_suspension_mur', habitant_id, decide_par });
 }
 
 // « Masquer chez nous » : une publication partagée par une AUTRE commune disparaît de « Autour de
@@ -204,21 +246,25 @@ export async function idsPartagesMasques(env: any, commune_id: string | null) {
 // Historique des décisions (volet « Modération » de la mairie), les plus récentes d'abord.
 export async function historiqueDecisions(env: any, commune_id: string) {
   const lignes = await supabaseSelect(env, 'moderation_decisions', {
-    select: 'id,type,article_id,event_id,fiche_id,motif,precision,jusqu_au,auteur_prevenu,created_at',
+    select: 'id,type,article_id,event_id,fiche_id,post_id,comment_id,habitant_id,extrait,motif,precision,jusqu_au,auteur_prevenu,created_at',
     commune_id: `eq.${commune_id}`, order: 'created_at.desc', limit: '50',
   });
   const ids = (col: string) => [...new Set(lignes.map((l: any) => l[col]).filter(Boolean))] as string[];
-  const [articles, events, fiches] = await Promise.all([
+  const [articles, events, fiches, habitants] = await Promise.all([
     // Titres : publications de la commune, ou partagées par une autre (masquées « chez nous »).
     ids('article_id').length ? supabaseSelect(env, 'articles', { select: 'id,titre', id: `in.(${ids('article_id').join(',')})`, or: `(commune_id.eq.${commune_id},partage_autour.eq.true)` }) : [],
     ids('event_id').length ? supabaseSelect(env, 'events', { select: 'id,titre', id: `in.(${ids('event_id').join(',')})`, or: `(commune_id.eq.${commune_id},partage_autour.eq.true)` }) : [],
     ids('fiche_id').length ? supabaseSelect(env, 'annuaire', { select: 'id,nom', commune_id: `eq.${commune_id}`, id: `in.(${ids('fiche_id').join(',')})` }) : [],
+    // Habitants concernés (mur) : nom complet, outil de la mairie ; suspension encore en cours ?
+    ids('habitant_id').length ? supabaseSelect(env, 'users', { select: 'id,prenom,nom,mur_suspendu_jusqu', commune_id: `eq.${commune_id}`, id: `in.(${ids('habitant_id').join(',')})` }) : [],
   ]);
   const titre = (liste: any[], id: string | null, champ = 'titre') => (id ? liste.find((x: any) => x.id === id)?.[champ] ?? null : null);
   return lignes.map((l: any) => ({
     ...l,
     motif_libelle: l.motif ? MOTIFS_MODERATION[l.motif as MotifModeration]?.libelle ?? l.motif : null,
-    titre: titre(articles, l.article_id) ?? titre(events, l.event_id),
+    titre: titre(articles, l.article_id) ?? titre(events, l.event_id) ?? (l.extrait ? `« ${l.extrait} »` : null),
     fiche_nom: titre(fiches, l.fiche_id, 'nom'),
+    habitant_nom: (() => { const h = habitants.find((x: any) => x.id === l.habitant_id); return h ? `${h.prenom ?? ''} ${h.nom ?? ''}`.trim() : null; })(),
+    suspension_mur_active: l.type === 'suspension_mur' && suspensionMurEnCours(habitants.find((x: any) => x.id === l.habitant_id) ?? {}),
   }));
 }

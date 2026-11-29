@@ -102,6 +102,35 @@ async function ouvrirModaleSuspension(fiche, onFait) {
   });
 }
 
+// Mur des voisins (migration 125) : suspendre un habitant du mur 7, 30 ou 90 jours, motif par email.
+async function ouvrirModaleSuspensionHabitant(habitant, onFait) {
+  let donnees;
+  try { donnees = await chargerMotifsModeration(); } catch { afficherToastMessage('Motifs indisponibles, réessayez.', 'erreur'); return; }
+  const overlay = ouvrirModaleFormulaire('Suspendre du Mur des voisins', `
+    <form id="form-suspension-habitant">
+      <p style="margin-top:0;">${escapeAttr(habitant.nom)} ne pourra plus publier ni commenter sur le mur. Le reste de l'application reste accessible.</p>
+      <label class="label-champ-edition" for="duree-suspension-habitant">Durée</label>
+      <select id="duree-suspension-habitant">
+        ${donnees.durees_suspension.map((j) => `<option value="${j}">${j} jours</option>`).join('')}
+      </select>
+      ${htmlChoixMotif(donnees.motifs, 'suspension-habitant')}
+      <button type="submit" class="bouton-danger">⏸️ Suspendre et prévenir l'habitant</button>
+    </form>`);
+  const corps = overlay.querySelector('.corps-modale-formulaire');
+  corps.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await appelApi(`/${window.COMMUNE_SLUG}/mur/habitants/${habitant.id}/suspendre`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jours: parseInt(corps.querySelector('#duree-suspension-habitant').value, 10), ...lireMotif(corps, 'suspension-habitant') }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { afficherToastMessage(messageErreurApi(data, 'Suspension impossible.'), 'erreur'); return; }
+    fermerModaleFormulaire(overlay);
+    afficherToastMessage(data.auteur_prevenu ? 'Habitant suspendu du mur, il a été prévenu par email.' : 'Habitant suspendu du mur (aucun email n\'a pu lui être envoyé).', 'succes');
+    onFait?.();
+  });
+}
+
 async function leverSuspensionFiche(fiche, onFait) {
   if (!confirm(`Lever la suspension de « ${fiche.nom} » ?`)) return;
   const res = await appelApi(`/${window.COMMUNE_SLUG}/annuaire/${fiche.id}/suspendre`, { method: 'DELETE' });
@@ -130,6 +159,7 @@ function boutonMasquerChezNous(cible, onFait) {
 const LIBELLES_DECISION = {
   retrait: '🚫 Retrait', restauration: '✓ Rétablie', suspension: '⏸️ Suspension', fin_suspension: '▶️ Fin de suspension',
   masquage_partage: '🙈 Masquée chez nous', fin_masquage_partage: '👁️ Réaffichée chez nous',
+  suspension_mur: '⏸️ Suspension du mur', fin_suspension_mur: '▶️ Fin de suspension du mur',
 };
 
 async function ouvrirHistoriqueModeration() {
@@ -151,15 +181,22 @@ async function ouvrirHistoriqueModeration() {
           ? `<button type="button" class="lien-discret" data-reafficher='${escapeAttr(JSON.stringify(d.article_id ? { article_id: d.article_id } : { event_id: d.event_id }))}'>Réafficher</button>` : '';
         return `<li>
           <strong>${LIBELLES_DECISION[d.type] || d.type}</strong> · ${new Date(d.created_at).toLocaleDateString('fr-FR')}
-          <br>${escapeAttr(d.titre || d.fiche_nom || 'Publication supprimée depuis')}
+          <br>${escapeAttr(d.titre || d.fiche_nom || (d.habitant_nom ? `Habitant : ${d.habitant_nom}` : 'Publication supprimée depuis'))}
+          ${d.habitant_nom && d.titre ? `<br><small>Auteur : ${escapeAttr(d.habitant_nom)}</small>` : ''}
           ${d.motif_libelle ? `<br><small>Motif : ${escapeAttr(d.motif_libelle)}${d.precision ? ` — ${escapeAttr(d.precision)}` : ''}</small>` : ''}
           ${d.jusqu_au ? `<br><small>Jusqu'au ${new Date(`${d.jusqu_au}T12:00:00`).toLocaleDateString('fr-FR')}</small>` : ''}
-          ${['retrait', 'suspension'].includes(d.type) ? `<br><small>${d.auteur_prevenu ? '✉️ Auteur prévenu' : '⚠️ Email non envoyé'}</small>` : ''}
+          ${['retrait', 'suspension', 'suspension_mur'].includes(d.type) ? `<br><small>${d.auteur_prevenu ? '✉️ Auteur prévenu' : '⚠️ Email non envoyé'}</small>` : ''}
           ${reafficher}
+          ${d.suspension_mur_active ? `<button type="button" class="lien-discret" data-lever-mur="${escapeAttr(d.habitant_id)}">Lever la suspension</button>` : ''}
         </li>`;
       }).join('')}</ul>`;
     corps.querySelectorAll('[data-reafficher]').forEach((btn) => btn.addEventListener('click', () =>
       basculerPartageMasque(JSON.parse(btn.dataset.reafficher), false, rendre)));
+    corps.querySelectorAll('[data-lever-mur]').forEach((btn) => btn.addEventListener('click', async () => {
+      if (!confirm('Lever la suspension du mur pour cet habitant ?')) return;
+      const r = await appelApi(`/${window.COMMUNE_SLUG}/mur/habitants/${btn.dataset.leverMur}/suspendre`, { method: 'DELETE' });
+      if (r.ok) { afficherToastMessage('Suspension levée.', 'succes'); rendre(); }
+    }));
   };
   rendre();
 }
