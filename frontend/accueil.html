@@ -212,6 +212,44 @@
     .offre .ruban { position: absolute; top: -12px; right: 18px; background: var(--orange); color: var(--navy); font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 100px; }
     .options { text-align: center; margin-top: 22px; font-size: 14px; color: var(--muted); }
 
+    /* — L'application de VOTRE village (2026-11-29) : la vraie capture de Bonvivre dont l'en-tête
+       est recouvert par celui de la commune du visiteur (nom saisi dans la recherche, couleur choisie
+       dans le nuancier). L'en-tête de la capture occupe 7 % de sa hauteur, 8,2 % avec la pastille du profil qui déborde (mesuré). — */
+    .marque { --c: #2d6a4f; }
+    .marque .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+    .marque h2 em { font-style: italic; color: var(--c); transition: color .3s; }
+    .atouts { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; }
+    .atouts li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: center; font-size: 16px; }
+    .atouts li > span { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 20px; background: var(--white); border: 1px solid var(--border); }
+    .atouts small { display: block; color: var(--muted); font-size: 13.5px; }
+    .nuancier { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 30px; font-size: 14px; font-weight: 600; }
+    .nuancier button { width: 36px; height: 36px; border-radius: 50%; border: 3px solid #fff; background: var(--n); cursor: pointer; box-shadow: 0 0 0 1px var(--border), 0 4px 10px rgba(27,42,74,.15); transition: transform .15s, box-shadow .15s; }
+    .nuancier button:hover { transform: scale(1.08); }
+    .nuancier button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--n), 0 6px 16px rgba(27,42,74,.25); transform: scale(1.1); }
+    .note-marque { margin-top: 14px; font-size: 13px; color: var(--muted); }
+    .scene-marque { position: relative; display: flex; justify-content: center; padding: 10px 0 30px; }
+    .scene-marque::before { content: ""; position: absolute; inset: 8% 6% 4%; border-radius: 40px; background: var(--c); opacity: .12; filter: blur(30px); transition: background .3s; }
+    .tel-marque { position: relative; width: 290px; border-radius: 40px; padding: 9px; background: #0b1324; box-shadow: 0 30px 60px rgba(27,42,74,.28); }
+    .tel-marque .vue { position: relative; border-radius: 32px; overflow: hidden; }
+    .tel-marque img { display: block; width: 100%; height: auto; aspect-ratio: 390 / 844; }
+    .entete-marque { position: absolute; left: 0; right: 0; top: 0; height: 8.2%; display: flex; align-items: center; gap: 8px; padding: 0 14px;
+      background: var(--c); background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 72%, #000)); color: #fff; transition: background .3s; }
+    .entete-marque svg { width: 22px; height: 23px; flex: none; }
+    .entete-marque b { font-family: var(--titre); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ecran-accueil { position: absolute; left: calc(50% - 250px); bottom: 0; width: 176px; padding: 16px 14px 14px; border-radius: 26px;
+      background: linear-gradient(160deg, #3b4f7a, #1b2a4a); box-shadow: 0 20px 44px rgba(27,42,74,.35); display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; }
+    .ecran-accueil .appli { display: grid; justify-items: center; gap: 4px; font-size: 9.5px; color: rgba(255,255,255,.85); text-align: center; }
+    .ecran-accueil .appli i { width: 40px; height: 40px; border-radius: 11px; background: rgba(255,255,255,.18); }
+    .ecran-accueil .appli--commune i { display: grid; place-items: center; background: var(--c); box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 6px 14px rgba(0,0,0,.3); transition: background .3s; }
+    .ecran-accueil .appli--commune svg { width: 24px; height: 25px; }
+    .ecran-accueil .appli--commune span { font-weight: 700; color: #fff; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    @media (max-width: 920px) {
+      .marque .wrap { grid-template-columns: 1fr; gap: 36px; }
+      .ecran-accueil { left: 0; width: 150px; padding: 12px 10px 10px; } .ecran-accueil .appli i { width: 34px; height: 34px; }
+      .tel-marque { width: 250px; margin-left: 80px; }
+      .nuancier > span { flex-basis: 100%; }
+    }
+
     /* — Offre « Commune fondatrice » mise en avant (2026-11-29) : pastille dans le haut de page et
        bandeau au-dessus des offres. Fin de l'offre : FIN_FONDATRICE (JS), alignée sur
        FIN_OFFRE_FONDATRICE (worker/src/backoffice/plaquette.ts) ; tout disparaît le lendemain. */
@@ -379,7 +417,43 @@
     </div>
   </section>
 
-  <!-- 3. Les modules : carrousel de vrais écrans de la démo Bonvivre -->
+  <!-- 3. L'application de VOTRE village : nom, logo, couleurs, icône -->
+  <section class="marque" id="votre-appli">
+    <div class="wrap">
+      <div>
+        <div class="surtitre">À votre image</div>
+        <h2>L'application de <em>votre</em> village</h2>
+        <p class="sous">Vos habitants n'installent pas une application de plus : ils installent celle de leur commune, à son nom et à ses couleurs.</p>
+        <ul class="atouts">
+          <li><span>🏷️</span><div><b>Votre nom, en haut de chaque écran</b><small>Dans toutes les versions, même gratuite.</small></div></li>
+          <li><span>🛡️</span><div><b>Votre logo ou votre blason</b><small>En tête de l'application, à la place du nôtre.</small></div></li>
+          <li><span>🎨</span><div><b>Vos couleurs</b><small>Celles de votre commune, choisies en deux clics.</small></div></li>
+          <li><span>📱</span><div><b>Son icône sur le téléphone des habitants</b><small>Installée sous le nom de votre commune, pas sous celui d'Agora.</small></div></li>
+        </ul>
+        <div class="nuancier" role="group" aria-label="Essayer une couleur">
+          <span>Essayez une couleur :</span>
+          <button type="button" style="--n:#2d6a4f" data-couleur="#2d6a4f" aria-pressed="true" aria-label="Vert"></button>
+          <button type="button" style="--n:#1d4e89" data-couleur="#1d4e89" aria-pressed="false" aria-label="Bleu"></button>
+          <button type="button" style="--n:#8c1d40" data-couleur="#8c1d40" aria-pressed="false" aria-label="Bordeaux"></button>
+          <button type="button" style="--n:#b4541f" data-couleur="#b4541f" aria-pressed="false" aria-label="Terre de Sienne"></button>
+          <button type="button" style="--n:#4b3b8f" data-couleur="#4b3b8f" aria-pressed="false" aria-label="Violet"></button>
+        </div>
+        <p class="note-marque">Logo, couleurs et icône : avec la version complète.</p>
+      </div>
+      <div class="scene-marque" aria-hidden="true">
+        <div class="tel-marque"><div class="vue">
+          <img src="/img/modules/actualites.webp" width="390" height="844" loading="lazy" alt="">
+          <div class="entete-marque"><svg viewBox="0 0 100 104" aria-hidden="true"><path d="M50 3 L93 17 V50 C93 77 74 92 50 101 C26 92 7 77 7 50 V17 Z" fill="#fff"/><text x="50" y="66" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="50" style="fill:var(--c)" data-initiale>V</text></svg><b data-nom-commune>Votre village</b></div>
+        </div></div>
+        <div class="ecran-accueil">
+          <div class="appli"><i></i>Météo</div><div class="appli"><i></i>Photos</div><div class="appli"><i></i>Messages</div>
+          <div class="appli"><i></i>Agenda</div><div class="appli appli--commune"><i><svg viewBox="0 0 100 104" aria-hidden="true"><path d="M50 3 L93 17 V50 C93 77 74 92 50 101 C26 92 7 77 7 50 V17 Z" fill="#fff"/><text x="50" y="66" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="50" style="fill:var(--c)" data-initiale>V</text></svg></i><span data-nom-commune>Votre village</span></div><div class="appli"><i></i>Plans</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Les modules : carrousel de vrais écrans de la démo Bonvivre -->
   <section id="modules" aria-labelledby="titre-modules">
     <div class="wrap">
       <div class="modules-tete">
@@ -490,7 +564,7 @@
     <div class="wrap"><div class="progression-modules" aria-hidden="true"><span id="progression-modules"></span></div></div>
   </section>
 
-  <!-- 4. Le temps gagné, calculé avec les chiffres du visiteur -->
+  <!-- 5. Le temps gagné, calculé avec les chiffres du visiteur -->
   <section class="temps" id="temps">
     <div class="wrap">
       <div>
@@ -512,7 +586,7 @@
     </div>
   </section>
 
-  <!-- 5. Tarifs personnalisés -->
+  <!-- 6. Tarifs personnalisés -->
   <section class="tarifs" id="tarifs">
     <div class="wrap centre">
       <div class="surtitre">Tarifs</div>
@@ -562,7 +636,7 @@
     </div>
   </section>
 
-  <!-- 6. Le fondateur -->
+  <!-- 7. Le fondateur -->
   <section>
     <div class="wrap">
       <div class="fondateur-bloc">
@@ -575,7 +649,7 @@
     </div>
   </section>
 
-  <!-- 7. Questions -->
+  <!-- 8. Questions -->
   <section id="faq" style="padding-top:0">
     <div class="wrap centre">
       <div class="surtitre">Questions</div>
@@ -597,7 +671,7 @@
     </div>
   </section>
 
-  <!-- 8. Demande : la seule action, rappelée partout -->
+  <!-- 9. Demande : la seule action, rappelée partout -->
   <section class="final" id="demande">
     <div class="wrap">
       <div>
@@ -792,6 +866,7 @@
     document.getElementById('titre-demande').innerHTML = '<span></span>, en ligne <em>sous 48 heures.</em>';
     document.querySelector('#titre-demande span').textContent = r.nom;
     document.getElementById('f-commune').value = r.nom + ' (' + r.code_postal + ')';
+    majNomMarque(r.nom);
     document.querySelectorAll('[data-cta]').forEach(function (b) { b.textContent = 'Activer ' + r.nom; });
   }
 
@@ -806,6 +881,19 @@
       champ.focus({ preventScroll: true });
     });
   });
+
+  // ── L'application de VOTRE village : couleur du nuancier, nom de la commune recherchée
+  var sectionMarque = document.getElementById('votre-appli');
+  document.querySelectorAll('.nuancier button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      sectionMarque.style.setProperty('--c', b.dataset.couleur);
+      document.querySelectorAll('.nuancier button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    });
+  });
+  function majNomMarque(nom) {
+    document.querySelectorAll('[data-nom-commune]').forEach(function (el) { el.textContent = nom; });
+    document.querySelectorAll('[data-initiale]').forEach(function (el) { el.textContent = nom.charAt(0).toUpperCase(); });
+  }
 
   // ── Offre fondatrice : compte à rebours, puis tout disparaît le lendemain de la date de fin
   var FIN_FONDATRICE = new Date(2027, 2, 31, 23, 59, 59);
