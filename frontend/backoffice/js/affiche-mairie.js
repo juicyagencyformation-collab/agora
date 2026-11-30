@@ -69,7 +69,7 @@
       </div>
       <div class="deux-col">
         <div class="carte">${iconeAppli()}<h3>L'application de <em>${nom}</em></h3><p>Votre nom, votre logo ou votre blason, vos couleurs. Votre logo devient l'icône sur le téléphone de chaque habitant.</p></div>
-        <div class="carte"><h3>Les merveilles de votre commune, en balade</h3><p>En option, nous créons avec vous un parcours du patrimoine sourcé : église, lavoir, moulin… à jouer en famille, avec les écoles et les visiteurs.</p></div>
+        <div class="carte"><h3>Le patrimoine de votre commune, en balade</h3><p>En option, nous créons avec vous un parcours du patrimoine sourcé : église, lavoir, moulin… à jouer en famille, avec les écoles et les visiteurs.</p></div>
       </div>
       ${coupon}
     </div>
