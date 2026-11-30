@@ -168,6 +168,15 @@
     #modules .surtitre { color: var(--orange); }
     #modules .sous { color: rgba(255,255,255,.72); }
     .modules-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+    /* Thèmes du carrousel (2026-11-30) : un toucher fait défiler jusqu'au groupe ; le thème visible s'allume. */
+    .themes-modules { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .themes-modules button { border: 1.5px solid rgba(255,255,255,.25); background: transparent; color: rgba(255,255,255,.85); font: 600 14px var(--texte); padding: 8px 15px; border-radius: 100px; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+    .themes-modules button:hover { border-color: rgba(255,255,255,.55); }
+    .themes-modules button.actif { background: #fff; border-color: #fff; color: var(--navy); }
+    .themes-modules button.t-gratuit { border-color: var(--green); color: #7ee0b6; }
+    .themes-modules button.t-gratuit.actif { background: var(--green); color: #fff; box-shadow: 0 8px 22px rgba(46,171,123,.35); }
+    .ligne-pastilles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .theme-diapo { font-size: 11.5px; font-weight: 700; color: rgba(255,255,255,.75); }
     .legende-modules { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
     .legende-modules span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 100px; font-size: 14px; font-weight: 600; }
     .legende-modules .l-gratuit { background: var(--green); color: #fff; box-shadow: 0 8px 22px rgba(46,171,123,.35); }
@@ -201,6 +210,7 @@
       .diapo h3 { font-size: 18px; } .diapo p { font-size: 13px; }
       .piste-modules { gap: 14px; margin-top: 26px; }
       .legende-modules span { font-size: 13px; padding: 7px 12px; }
+      .themes-modules { gap: 8px; } .themes-modules button { font-size: 13px; padding: 7px 12px; }
     }
 
     /* — Tarifs — */
@@ -605,10 +615,10 @@
     <div class="wrap">
       <div class="modules-tete">
         <div>
-          <div class="surtitre">15 modules</div>
+          <div class="surtitre">15 modules, 4 thèmes</div>
           <h2 id="titre-modules">Une application, toute la vie du village</h2>
-          <p class="sous">De vrais écrans, ceux de Bonvivre, notre commune de démonstration. En vert, ce qui est gratuit pour toutes les communes.</p>
-          <div class="legende-modules"><span class="l-gratuit"><i></i>Gratuit pour toutes les communes</span><span class="l-complete"><i></i>Version complète</span></div>
+          <p class="sous">De vrais écrans, ceux de Bonvivre, notre commune de démonstration. En vert, ce qui est gratuit pour toutes les communes. Touchez un thème pour y aller.</p>
+          <div class="themes-modules" role="group" aria-label="Thèmes des modules"><button type="button" data-aller-theme="essentiel" class="t-gratuit">✓ L'essentiel, gratuit</button><button type="button" data-aller-theme="democratie">🏛️ Démocratie locale</button><button type="button" data-aller-theme="associations">🏪 Vie associative</button><button type="button" data-aller-theme="village">🤝 Vie du village</button></div>
         </div>
         <div class="fleches-modules">
           <button type="button" id="module-prec" aria-label="Modules précédents">←</button>
@@ -617,86 +627,86 @@
       </div>
     </div>
     <div class="piste-modules" id="piste-modules" tabindex="0" role="region" aria-label="Les modules, à faire défiler">
-      <article class="diapo diapo--gratuit">
-        <span class="pastille-offre">Gratuit</span>
+      <article class="diapo diapo--gratuit" data-theme="essentiel">
+        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span></div>
         <h3>Actualités</h3>
         <p>Publier une fois, être lu partout. L'aide à la rédaction transforme trois mots en article.</p>
         <div class="ecran-tel"><img src="/img/modules/actualites.webp?v=20261129-2" width="390" height="844" loading="eager" alt="Écran « Actualités » de l'application de Bonvivre"></div>
       </article>
-      <article class="diapo diapo--gratuit">
-        <span class="pastille-offre">Gratuit</span>
+      <article class="diapo diapo--gratuit" data-theme="essentiel">
+        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span></div>
         <h3>Agenda</h3>
         <p>Les événements de la commune : chacun les ajoute à son calendrier et s'inscrit en un clic.</p>
         <div class="ecran-tel"><img src="/img/modules/agenda.webp?v=20261129-2" width="390" height="844" loading="eager" alt="Écran « Agenda » de l'application de Bonvivre"></div>
       </article>
-      <article class="diapo diapo--gratuit">
-        <span class="pastille-offre">Gratuit</span>
+      <article class="diapo diapo--gratuit" data-theme="essentiel">
+        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span></div>
         <h3>Alertes et signalements</h3>
         <p>La mairie prévient en une minute ; les habitants signalent un problème, photo à l'appui.</p>
         <div class="ecran-tel"><img src="/img/modules/alertes.webp?v=20261129-2" width="390" height="844" loading="eager" alt="Écran « Alertes et signalements » de l'application de Bonvivre"></div>
       </article>
-      <article class="diapo diapo--gratuit">
-        <span class="pastille-offre">Gratuit</span>
+      <article class="diapo diapo--gratuit" data-theme="essentiel">
+        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span></div>
         <h3>Chasse au trésor et énigme photo</h3>
         <p>Des parcours pour redécouvrir le patrimoine, des énigmes à résoudre ici ou chez les voisins.</p>
         <div class="ecran-tel"><img src="/img/modules/chasse-tresor.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Chasse au trésor et énigme photo » de l'application de Bonvivre"></div>
       </article>
-      <article class="diapo diapo--gratuit">
-        <span class="pastille-offre">Gratuit</span>
+      <article class="diapo diapo--gratuit" data-theme="essentiel">
+        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span></div>
         <h3>Chaque coup de main compte</h3>
         <p>Entraide, présence aux actions du village, signalements utiles : la participation de chacun est reconnue par des badges et des niveaux. De quoi donner envie de s'impliquer, et à la mairie de remercier.</p>
         <div class="ecran-tel"><img src="/img/modules/badges.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Badges et niveaux » de l'application de Bonvivre"></div>
       </article>
-      <article class="diapo">
-        <span class="pastille-offre">Version complète</span>
-        <h3>Sondage</h3>
-        <p>Un sondage rapide avant de décider : les réponses se comptent toutes seules.</p>
-        <div class="ecran-tel"><img src="/img/modules/thermometre.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Sondage » de l'application de Bonvivre"></div>
-      </article>
-      <article class="diapo">
-        <span class="pastille-offre">Version complète</span>
-        <h3>Conseil municipal</h3>
-        <p>Les élus, les procès-verbaux et les délibérations, à portée de main.</p>
-        <div class="ecran-tel"><img src="/img/modules/conseil.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Conseil municipal » de l'application de Bonvivre"></div>
-      </article>
-      <article class="diapo">
-        <span class="pastille-offre">Version complète</span>
-        <h3>Associations et commerces</h3>
-        <p>Ils publient eux-mêmes leurs actus et leurs affiches. La mairie garde la main.</p>
-        <div class="ecran-tel"><img src="/img/modules/annuaire.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Associations et commerces » de l'application de Bonvivre"></div>
-      </article>
-      <article class="diapo">
-        <span class="pastille-offre">Version complète</span>
-        <h3>Mur des voisins</h3>
-        <p>Le fil de discussion du village, modéré par la mairie.</p>
-        <div class="ecran-tel"><img src="/img/modules/mur.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Mur des voisins » de l'application de Bonvivre"></div>
-      </article>
-      <article class="diapo">
-        <span class="pastille-offre">Version complète</span>
-        <h3>Coups de main</h3>
-        <p>L'entraide entre voisins, sans passer par la mairie.</p>
-        <div class="ecran-tel"><img src="/img/modules/coups-de-main.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Coups de main » de l'application de Bonvivre"></div>
-      </article>
-      <article class="diapo">
-        <span class="pastille-offre">Version complète</span>
+      <article class="diapo diapo--gratuit" data-theme="essentiel">
+        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span></div>
         <h3>Calendrier des déchets</h3>
         <p>Le bon jour rappelé la veille, avec la météo et les vigilances.</p>
         <div class="ecran-tel"><img src="/img/modules/dechets.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Calendrier des déchets » de l'application de Bonvivre"></div>
       </article>
-      <article class="diapo">
-        <span class="pastille-offre">Version complète</span>
+      <article class="diapo" data-theme="democratie">
+        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🏛️ Démocratie locale</span></div>
+        <h3>Sondage</h3>
+        <p>Un sondage rapide avant de décider : les réponses se comptent toutes seules.</p>
+        <div class="ecran-tel"><img src="/img/modules/thermometre.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Sondage » de l'application de Bonvivre"></div>
+      </article>
+      <article class="diapo" data-theme="democratie">
+        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🏛️ Démocratie locale</span></div>
+        <h3>Conseil municipal</h3>
+        <p>Les élus, les procès-verbaux et les délibérations, à portée de main.</p>
+        <div class="ecran-tel"><img src="/img/modules/conseil.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Conseil municipal » de l'application de Bonvivre"></div>
+      </article>
+      <article class="diapo" data-theme="democratie">
+        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🏛️ Démocratie locale</span></div>
         <h3>Lois</h3>
         <p>Les textes votés en France et en Europe, et l'avis des habitants.</p>
         <div class="ecran-tel"><img src="/img/modules/lois.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Lois » de l'application de Bonvivre"></div>
       </article>
-      <article class="diapo">
-        <span class="pastille-offre">Version complète</span>
+      <article class="diapo" data-theme="associations">
+        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🏪 Vie associative</span></div>
+        <h3>Associations et commerces</h3>
+        <p>Ils publient eux-mêmes leurs actus et leurs affiches. La mairie garde la main.</p>
+        <div class="ecran-tel"><img src="/img/modules/annuaire.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Associations et commerces » de l'application de Bonvivre"></div>
+      </article>
+      <article class="diapo" data-theme="village">
+        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🤝 Vie du village</span></div>
+        <h3>Mur des voisins</h3>
+        <p>Le fil de discussion du village, modéré par la mairie.</p>
+        <div class="ecran-tel"><img src="/img/modules/mur.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Mur des voisins » de l'application de Bonvivre"></div>
+      </article>
+      <article class="diapo" data-theme="village">
+        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🤝 Vie du village</span></div>
+        <h3>Coups de main</h3>
+        <p>L'entraide entre voisins, sans passer par la mairie.</p>
+        <div class="ecran-tel"><img src="/img/modules/coups-de-main.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Coups de main » de l'application de Bonvivre"></div>
+      </article>
+      <article class="diapo" data-theme="village">
+        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🤝 Vie du village</span></div>
         <h3>Photo du jour</h3>
         <p>Un cliché de la commune chaque jour, par ses habitants.</p>
         <div class="ecran-tel"><img src="/img/modules/photo-du-jour.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Photo du jour » de l'application de Bonvivre"></div>
       </article>
-      <article class="diapo">
-        <span class="pastille-offre">Version complète</span>
+      <article class="diapo" data-theme="village">
+        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🤝 Vie du village</span></div>
         <h3>Mémoire du village</h3>
         <p>Les souvenirs des anciens, racontés et transmis.</p>
         <div class="ecran-tel"><img src="/img/modules/memoire.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Mémoire du village » de l'application de Bonvivre"></div>
@@ -804,7 +814,7 @@
         <div class="offre">
           <div class="nom">Gratuit</div><h3>Informer</h3>
           <div class="montant">0 €<small> / an</small></div>
-          <ul><li>Actualités, avec aide à la rédaction</li><li>Agenda</li><li>Signalements</li><li>Chasse au trésor et énigme photo</li><li>Badges et niveaux</li><li>Météo et vigilances automatiques</li></ul>
+          <ul><li>Actualités, avec aide à la rédaction</li><li>Agenda</li><li>Signalements</li><li>Chasse au trésor et énigme photo</li><li>Badges et niveaux</li><li>Calendrier des déchets</li><li>Météo et vigilances automatiques</li></ul>
           <a class="btn btn--contour" href="#demande" data-demande="gratuit">Activer gratuitement</a>
         </div>
         <div class="offre offre--mise-en-avant">
@@ -850,7 +860,7 @@
       <div class="surtitre">Questions</div>
       <h2>Ce que les élus nous demandent</h2>
       <div class="faq" style="text-align:left">
-        <details><summary>C'est vraiment gratuit ?</summary><p>Oui : actualités, agenda, signalements, chasse au trésor, énigme photo, badges et niveaux sont gratuits, avec la météo et les vigilances automatiques, sans limite de temps. Les autres modules s'activent quand votre commune est prête à aller plus loin.</p></details>
+        <details><summary>C'est vraiment gratuit ?</summary><p>Oui : actualités, agenda, signalements, chasse au trésor, énigme photo, badges et niveaux sont gratuits, avec le calendrier des déchets, la météo et les vigilances automatiques, sans limite de temps. Les autres modules s'activent quand votre commune est prête à aller plus loin.</p></details>
         <details><summary>Combien de temps pour être en ligne ?</summary><p>L'espace de votre commune existe déjà. Sous 48 heures après votre demande, nous vous rappelons pour le préparer avec vous, puis vous le pilotez seul.</p></details>
         <details><summary>Des habitants utilisent déjà l'espace de notre commune ?</summary><p>C'est possible : chaque commune de France a son espace. Tant que la mairie ne l'a pas adopté, un bandeau indique qu'il n'est pas géré par elle, et c'est Léandre Sallé, l'éditeur de la plateforme, qui en est responsable. Dès que vous l'activez, il devient officiel et les habitants déjà inscrits le restent.</p></details>
         <details><summary>Et si un contenu pose problème ?</summary><p>Vous gardez la main. Un contenu signalé par un habitant est masqué aussitôt, puis vous tranchez. Pour retirer une publication, vous choisissez le motif dans une liste et l'email d'explication à son auteur est prêt à partir depuis votre messagerie, comme le demande le règlement européen sur les services numériques (<a href="/charte-publication.html">charte de publication</a>).</p></details>
@@ -1233,6 +1243,24 @@
   prec.addEventListener('click', function () { piste.scrollBy({ left: -pas() * 2, behavior: 'smooth' }); });
   suiv.addEventListener('click', function () { piste.scrollBy({ left: pas() * 2, behavior: 'smooth' }); });
   piste.addEventListener('scroll', majPiste, { passive: true });
+  var boutonsThemes = [].slice.call(document.querySelectorAll('[data-aller-theme]'));
+  // Marge intérieure de la piste (= sa marge de défilement) : toujours rendue en pixels, contrairement
+  // à scroll-padding dont la formule max(…) n'est pas toujours convertie.
+  var debutPiste = function () { return parseFloat(getComputedStyle(piste).paddingLeft) || 0; };
+  boutonsThemes.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var cible = piste.querySelector('.diapo[data-theme="' + b.dataset.allerTheme + '"]');
+      if (cible) piste.scrollTo({ left: cible.offsetLeft - debutPiste(), behavior: 'smooth' });
+    });
+  });
+  function majThemeVisible() {
+    var gauche = piste.getBoundingClientRect().left + debutPiste() + 20, actuel = null;
+    piste.querySelectorAll('.diapo[data-theme]').forEach(function (d) { if (d.getBoundingClientRect().left <= gauche) actuel = d.dataset.theme; });
+    actuel = actuel || 'essentiel';
+    boutonsThemes.forEach(function (b) { b.classList.toggle('actif', b.dataset.allerTheme === actuel); });
+  }
+  piste.addEventListener('scroll', majThemeVisible, { passive: true });
+  majThemeVisible();
   window.addEventListener('resize', majPiste);
   majPiste();
 
