@@ -2343,3 +2343,23 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .btn-je-viens.inscrit { background: var(--prairie); border-color: var(--prairie); color: #fff; }
 #outils-agenda[hidden] { display: none; }
 .sous-onglet-agenda-btn { font-size: 13px; padding: 8px 4px; }
+
+/* ─── Alertes allégées (2026-11-30) ─── */
+.urgences-ligne { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.urgences-ligne a { display: flex; flex-direction: column; align-items: center; padding: 8px 2px; border-radius: 14px; background: linear-gradient(160deg, #d24a3a, var(--rouge)); color: #fff; text-decoration: none; box-shadow: 0 4px 10px rgba(192,57,43,.22); }
+.urgences-ligne b { font: 700 19px 'DM Sans', sans-serif; line-height: 1.1; }
+.urgences-ligne small { font-size: 10.5px; opacity: .92; }
+.numeros-ecoute { margin: 6px 0 12px; font-size: 13px; }
+.numeros-ecoute > summary { list-style: none; cursor: pointer; color: var(--rouge); font-weight: 600; padding: 4px 0; }
+.numeros-ecoute > summary::-webkit-details-marker { display: none; }
+.numeros-ecoute > summary::after { content: ' ▾'; }
+.numeros-ecoute[open] > summary::after { content: ' ▴'; }
+.numeros-ecoute a { display: flex; gap: 8px; align-items: baseline; padding: 6px 10px; margin-top: 4px; border-radius: 10px; background: #fdeee9; color: var(--boue); text-decoration: none; }
+.numeros-ecoute a b { color: var(--rouge); font-size: 15px; }
+.outils-alertes { margin: 0 0 10px; }
+.volet-resolus { margin-top: 12px; }
+.volet-resolus > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 10px 12px; border: 1px solid var(--eauL); border-radius: 14px; background: #fff; font-weight: 700; font-size: 14px; color: var(--prairie); margin-bottom: 8px; }
+.volet-resolus > summary::-webkit-details-marker { display: none; }
+.volet-resolus > summary::after { content: '▾'; margin-left: auto; color: var(--eauM); }
+.volet-resolus[open] > summary::after { content: '▴'; }
+.volet-resolus > summary i { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 100px; background: #eef3ea; display: inline-grid; place-items: center; font-size: 11px; }

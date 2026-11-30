@@ -29,7 +29,7 @@ function initToggleArchivesAlerte() {
   if (!btn) return;
   btn.addEventListener('click', () => {
     modeArchivesAlerte = !modeArchivesAlerte;
-    btn.textContent = modeArchivesAlerte ? '← Retour aux alertes' : '🗄️ Voir les archives';
+    btn.textContent = modeArchivesAlerte ? '← Signalements actuels' : '🗄️ Archives';
     chargerAlertes();
   });
 }
@@ -45,13 +45,11 @@ function afficherAlertesSurCarte(alertes) {
 function initToggleCarteAlertes() {
   const btn = document.getElementById('btn-toggle-carte-alertes');
   if (!btn) return;
-  const sousTitre = document.getElementById('soustitre-toggle-carte-alertes');
   btn.addEventListener('click', () => {
     const zone = document.getElementById('carte-alertes');
     const ouverte = zone.hidden;
     zone.hidden = !ouverte;
-    btn.classList.toggle('ouverte', ouverte);
-    if (sousTitre) sousTitre.textContent = ouverte ? 'Cliquez pour la refermer' : 'Voir où ils se trouvent autour de vous';
+    btn.textContent = ouverte ? '☰ Liste' : '🗺️ Carte';
     if (ouverte) {
       setTimeout(() => {
         if (!carteAlertes) {
@@ -127,7 +125,21 @@ function renderListeAlertes(alertes) {
     conteneur.innerHTML = `<p class="dechets-vide">Aucun signalement pour l'instant.</p>`;
     return;
   }
-  alertes.forEach((a) => conteneur.appendChild(renderCarteAlerteCompacte(a)));
+  if (modeArchivesAlerte) { alertes.forEach((a) => conteneur.appendChild(renderCarteAlerteCompacte(a))); return; }
+  // « En cours » d'abord (l'urgent en tête), « Résolus » repliés en bas (2026-11-30).
+  const enCours = alertes.filter((a) => a.statut !== 'resolue')
+    .sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || new Date(b.created_at) - new Date(a.created_at));
+  const resolus = alertes.filter((a) => a.statut === 'resolue');
+  conteneur.insertAdjacentHTML('beforeend', `<p class="titre-groupe-sondages">En cours <i>${enCours.length}</i></p>`);
+  if (!enCours.length) conteneur.insertAdjacentHTML('beforeend', '<p class="dechets-vide">Aucun signalement en cours 👍</p>');
+  enCours.forEach((a) => conteneur.appendChild(renderCarteAlerteCompacte(a)));
+  if (resolus.length) {
+    const volet = document.createElement('details');
+    volet.className = 'volet-resolus';
+    volet.innerHTML = `<summary>✅ Résolus <i>${resolus.length}</i></summary>`;
+    resolus.forEach((a) => volet.appendChild(renderCarteAlerteCompacte(a)));
+    conteneur.appendChild(volet);
+  }
 }
 
 function renderCarteAlerteCompacte(alerte) {
@@ -138,9 +150,9 @@ function renderCarteAlerteCompacte(alerte) {
 
   const miniature = alerte.images?.[0]
     ? `<img src="${alerte.images[0]}" class="miniature-liste-article" loading="lazy" alt="">`
-    // Sans photo : vignette 🚨 seulement pour un signalement urgent (elle attire l'œil) ; sinon rien,
-    // le texte prend toute la largeur (même choix que les coups de main, 2026-11-09).
-    : alerte.urgent ? '<div class="miniature-liste-article miniature-vide" style="background:rgba(192,57,43,.15);">🚨</div>' : '';
+    // Sans photo : pas de vignette, le texte prend toute la largeur. Un signalement urgent se repère
+    // déjà par son étiquette rouge et sa place en tête de « En cours » (2026-11-30).
+    : '';
 
   el.innerHTML = `
     <button type="button" class="entete-article-compact">
