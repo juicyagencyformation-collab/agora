@@ -32,7 +32,9 @@ function appliquerRequete(table: Ligne[], params: URLSearchParams): Ligne[] {
     if (['select', 'order', 'limit', 'offset'].includes(cle)) continue;
     lignes = lignes.filter((l) => correspond(l[cle], valeur));
   }
-  return lignes;
+  const offset = Number(params.get('offset') || 0);
+  const limit = params.has('limit') ? Number(params.get('limit')) : lignes.length;
+  return lignes.slice(offset, offset + limit);
 }
 
 function fetchFake(input: any, init?: any): Promise<Response> {
@@ -70,6 +72,35 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('GET / : liste par pages', () => {
+  function semerLois(n: number) {
+    db.lois = Array.from({ length: n }, (_, i) => ({
+      id: `loi-${i}`, titre: `Texte ${i}`, description: 'd', source: i % 2 ? 'senat' : 'assemblee_nationale',
+      statut: 'depose', url_source: 'https://exemple.fr', created_at: new Date(2026, 0, 1 + i).toISOString(),
+    }));
+    db.lois_votes = [];
+  }
+
+  it('renvoie 30 textes et signale qu\'il y en a d\'autres, puis la page suivante', async () => {
+    semerLois(45);
+    const p0 = await (await lois.request('/', await cookiePour('c1'), ENV)).json() as any;
+    expect(p0.lois).toHaveLength(30);
+    expect(p0.suite).toBe(true);
+    const p1 = await (await lois.request('/?page=1', await cookiePour('c1'), ENV)).json() as any;
+    expect(p1.lois).toHaveLength(15);
+    expect(p1.suite).toBe(false);
+  });
+
+  it('filtre par source et refuse une source inconnue', async () => {
+    semerLois(10);
+    const r = await (await lois.request('/?source=senat', await cookiePour('c1'), ENV)).json() as any;
+    expect(r.lois.every((l: any) => l.source === 'senat')).toBe(true);
+    expect(r.lois).toHaveLength(5);
+    const refus = await lois.request('/?source=nimporte', await cookiePour('c1'), ENV);
+    expect(refus.status).toBe(400);
+  });
 });
 
 describe('POST /commentaires/:id/signaler', () => {

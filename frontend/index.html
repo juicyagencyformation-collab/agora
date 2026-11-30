@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261130-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-14">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-15">
 </head>
 <body>
 
@@ -284,7 +284,18 @@
           <button type="button" id="btn-ouvrir-creation-loi" class="bouton-ouvrir-modale">+ Texte</button>
         </div>
       </div>
+      <!-- Lois allégées (2026-11-30) : filtre par source, cartes compactes, 30 textes puis « Voir plus ». -->
+      <div class="pastilles-exploration outils-actus outils-lois">
+        <select id="filtre-source-lois" class="filtre-source-articles" aria-label="Filtrer par source">
+          <option value="">Toutes les sources</option>
+          <option value="assemblee_nationale">🏛️ Assemblée nationale</option>
+          <option value="senat">🏛️ Sénat</option>
+          <option value="parlement_europeen">🇪🇺 Parlement européen</option>
+          <option value="jorf">📰 Journal officiel</option>
+        </select>
+      </div>
       <div id="liste-lois"></div>
+      <button type="button" id="btn-plus-lois" class="btn-plus-lois" hidden>Voir plus de textes ▾</button>
     </section>
 
     <section id="onglet-annuaire" class="onglet-contenu" hidden>
@@ -819,7 +830,7 @@
   <script src="/js/mot-de-passe.js?v=20261115-1"></script>
   <script src="/js/profil.js?v=20261129-1"></script>
   <script src="/js/notifications.js?v=20261129-2"></script>
-  <script src="/js/lois.js?v=20261130-1"></script>
+  <script src="/js/lois.js?v=20261130-2"></script>
   <script src="/js/formule.js?v=20261130-3"></script>
   <script src="/js/moderation.js?v=20261130-3"></script>
   <script src="/js/participation-citoyenne.js?v=20261122-1"></script>

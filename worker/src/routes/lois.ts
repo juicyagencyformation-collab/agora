@@ -22,16 +22,34 @@ const creationSchema = z.object({
   url_source: z.string().url(),
 });
 
+// Par pages de 30 (2026-11-30) : la synchro ajoute des textes chaque jour (près de 600 sur la
+// démo) — tout renvoyer d'un coup laissait l'onglet vide plusieurs secondes et faisait grossir
+// sans fin la requête des votes (in.(…) avec tous les identifiants).
+const PAR_PAGE = 30;
+const listeSchema = z.object({
+  source: z.enum(SOURCES).optional(),
+  page: z.coerce.number().int().min(0).max(1000).default(0),
+});
+
 // GET / — liste globale (pas de commune_id sur la table lois elle-même), avec le vote et
 // les stats d'opinion propres à la commune du citoyen qui consulte.
 app.get('/', async (c) => {
   const commune_id = c.get('commune_id');
   const user_id = c.get('user_id');
 
-  const lois = await supabaseSelect(c.env, 'lois', {
+  const requete = listeSchema.safeParse(c.req.query());
+  if (!requete.success) return c.json({ erreur: 'Paramètres invalides' }, 400);
+  const { source, page } = requete.data;
+  const filtres: Record<string, string> = {
     select: 'id,titre,description,source,statut,url_source,created_at',
-    order: 'created_at.desc',
-  });
+    order: 'created_at.desc,id.desc',
+    limit: String(PAR_PAGE + 1),
+    offset: String(page * PAR_PAGE),
+  };
+  if (source) filtres.source = `eq.${source}`;
+  const lignes = await supabaseSelect(c.env, 'lois', filtres);
+  const suite = lignes.length > PAR_PAGE;
+  const lois = lignes.slice(0, PAR_PAGE);
   const ids = lois.map((l: any) => l.id);
 
   const votes = ids.length ? await supabaseSelect(c.env, 'lois_votes', {
@@ -53,7 +71,7 @@ app.get('/', async (c) => {
     };
   });
 
-  return c.json({ lois: result });
+  return c.json({ lois: result, suite });
 });
 
 app.post('/', async (c) => {

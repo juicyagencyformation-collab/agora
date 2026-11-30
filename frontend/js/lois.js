@@ -12,40 +12,73 @@ const LABELS_STATUT = {
   adopte: 'Adopté', promulguee: 'Promulguée', rejete: 'Rejeté',
 };
 
-async function chargerLois() {
+// Liste par pages de 30, filtrable par source (2026-11-30) : la synchro ajoute des textes chaque
+// jour, tout afficher d'un coup laissait l'onglet vide plusieurs secondes.
+let pageLois = 0;
+let chargementLoisEnCours = false;
+
+async function chargerLois(options = {}) {
   const conteneur = document.getElementById('liste-lois');
-  if (!conteneur) return;
-  const res = await appelApi(`/${window.COMMUNE_SLUG}/lois`);
-  if (!res.ok) return;
-  const { lois } = await res.json();
-  conteneur.innerHTML = '';
-  if (!lois.length) {
-    conteneur.innerHTML = `<p class="dechets-vide">Aucun texte pour l'instant.</p>`;
-    return;
+  if (!conteneur || chargementLoisEnCours) return;
+  initOutilsLois();
+  const btnPlus = document.getElementById('btn-plus-lois');
+  const source = document.getElementById('filtre-source-lois')?.value || '';
+  pageLois = options.suite ? pageLois + 1 : 0;
+  if (!options.suite && !conteneur.children.length) conteneur.innerHTML = '<p class="dechets-vide">Chargement des textes…</p>';
+  chargementLoisEnCours = true;
+  if (btnPlus) btnPlus.disabled = true;
+  try {
+    const params = new URLSearchParams({ page: String(pageLois) });
+    if (source) params.set('source', source);
+    const res = await appelApi(`/${window.COMMUNE_SLUG}/lois?${params}`);
+    if (!res.ok) return;
+    const { lois, suite } = await res.json();
+    if (!options.suite) conteneur.innerHTML = '';
+    if (!options.suite && !lois.length) conteneur.innerHTML = '<p class="dechets-vide">Aucun texte pour l\'instant.</p>';
+    lois.forEach((l) => conteneur.appendChild(renderLoi(l)));
+    if (btnPlus) btnPlus.hidden = !suite;
+  } finally {
+    chargementLoisEnCours = false;
+    if (btnPlus) btnPlus.disabled = false;
   }
-  lois.forEach((l) => conteneur.appendChild(renderLoi(l)));
+}
+
+function initOutilsLois() {
+  const select = document.getElementById('filtre-source-lois');
+  if (!select || select.dataset.pret) return;
+  select.dataset.pret = '1';
+  select.addEventListener('change', () => { document.getElementById('liste-lois').innerHTML = ''; chargerLois(); });
+  document.getElementById('btn-plus-lois')?.addEventListener('click', () => chargerLois({ suite: true }));
+}
+
+const ICONES_SOURCE = { assemblee_nationale: '🏛️', senat: '🏛️', parlement_europeen: '🇪🇺', jorf: '📰', autre: '📄' };
+const LIBELLES_AVIS = { pour: '✅ Pour', contre: '❌ Contre', mitige: '🤷 Mitigé' };
+
+function totalAvisLoi(l) {
+  return l.opinion_commune.pour + l.opinion_commune.contre + l.opinion_commune.mitige;
+}
+
+// En-tête compact : pastille de la source, « Source · statut · date », titre sur 3 lignes au plus,
+// puis votre avis et le nombre d'avis de la commune.
+function htmlEnteteLoi(l) {
+  const dateAffichee = new Date(l.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const estNouveau = (Date.now() - new Date(l.created_at).getTime()) < 48 * 3600 * 1000;
+  const total = totalAvisLoi(l);
+  const libelleSource = (LABELS_SOURCE[l.source] || '').replace(/^\S+\s/, '');
+  return `
+    <span class="pastille-source-loi source-${escapeAttr(l.source)}" aria-hidden="true">${ICONES_SOURCE[l.source] || '📄'}</span>
+    <div class="texte-entete-article">
+      <span class="meta-loi">${estNouveau ? '<b class="nouveau-loi">Nouveau</b>' : ''}${escapeAttr(libelleSource)} · ${LABELS_STATUT[l.statut] || ''} · ${dateAffichee}</span>
+      <h3 class="titre-loi">${escapeAttr(decoderEntitesLoi(l.titre))}</h3>
+      ${l.mon_vote || total ? `<span class="resume-avis-loi">${l.mon_vote ? `<b>✓ Votre avis : ${LIBELLES_AVIS[l.mon_vote].replace(/^\S+\s/, '')}</b>` : ''}${l.mon_vote && total ? ' · ' : ''}${total ? `${total} avis ici` : ''}</span>` : ''}
+    </div>`;
 }
 
 function renderLoi(l) {
   const el = document.createElement('article');
-  el.className = 'carte-article-compacte';
-  const dateAffichee = new Date(l.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-  const estNouveau = (Date.now() - new Date(l.created_at).getTime()) < 48 * 3600 * 1000;
-  const total = l.opinion_commune.pour + l.opinion_commune.contre + l.opinion_commune.mitige;
-  const pct = (n) => total > 0 ? Math.round((n / total) * 100) : 0;
-
+  el.className = 'carte-article-compacte carte-loi';
   el.innerHTML = `
-    <button type="button" class="entete-article-compact">
-      <div class="texte-entete-article">
-        <div class="badges-event-compact">
-          ${estNouveau ? '<span class="badge-categorie-article badge-nouveau-loi">🆕 Nouveau</span>' : ''}
-          <span class="badge-categorie-article">${LABELS_SOURCE[l.source]}</span>
-          <span class="badge-categorie-article">${LABELS_STATUT[l.statut]}</span>
-        </div>
-        <h3 class="titre-article-compact">${escapeAttr(decoderEntitesLoi(l.titre))}</h3>
-        <span class="date-article-compact">${dateAffichee}</span>
-      </div>
-    </button>
+    <button type="button" class="entete-article-compact entete-loi">${htmlEnteteLoi(l)}</button>
     <div class="contenu-article-deplie" hidden></div>
   `;
 
@@ -54,8 +87,9 @@ function renderLoi(l) {
   el.querySelector('.entete-article-compact').addEventListener('click', () => {
     deploye = !deploye;
     zoneDepliee.hidden = !deploye;
+    el.classList.toggle('ouverte', deploye);
     if (deploye && zoneDepliee.dataset.rempli !== 'true') {
-      remplirDetailLoi(zoneDepliee, l, total, pct);
+      remplirDetailLoi(el, l);
       zoneDepliee.dataset.rempli = 'true';
       appelApi(`/${window.COMMUNE_SLUG}/lois/${l.id}/lu`, { method: 'POST' })
         .then((res) => res.ok && res.json())
@@ -67,80 +101,102 @@ function renderLoi(l) {
   return el;
 }
 
-function remplirDetailLoi(zoneDepliee, l, total, pct) {
-  zoneDepliee.innerHTML = `
-    <p>${texteAvecLiensCliquables(decoderEntitesLoi(l.description))}</p>
-    <a href="${l.url_source}" target="_blank" rel="noopener" style="font-size:12.5px;">📄 Lire le texte officiel</a>
-
-    <p style="font-size:11.5px;color:var(--roseau);margin-top:12px;">⚠️ Vote symbolique d'opinion, pas un vote officiel.</p>
-    <div class="boutons-vote-loi" style="display:flex;gap:6px;margin:8px 0;">
-      <button type="button" class="btn-vote-loi ${l.mon_vote === 'pour' ? 'vote-actif' : ''}" data-position="pour">✅ Pour</button>
-      <button type="button" class="btn-vote-loi ${l.mon_vote === 'contre' ? 'vote-actif' : ''}" data-position="contre">❌ Contre</button>
-      <button type="button" class="btn-vote-loi ${l.mon_vote === 'mitige' ? 'vote-actif' : ''}" data-position="mitige">🤷 Mitigé</button>
+// Avis de la commune : une seule barre partagée en trois couleurs + légende chiffrée.
+function htmlAvisLoi(l) {
+  const total = totalAvisLoi(l);
+  const pct = (n) => (total > 0 ? (n / total) * 100 : 0);
+  const { pour, contre, mitige } = l.opinion_commune;
+  return `
+    <p class="question-avis-loi">Et vous, qu'en pensez-vous ? <small>Avis symbolique, pas un vote officiel.</small></p>
+    <div class="boutons-vote-loi">
+      ${['pour', 'contre', 'mitige'].map((p) => `<button type="button" class="btn-vote-loi ${l.mon_vote === p ? 'vote-actif' : ''}" data-position="${p}">${LIBELLES_AVIS[p]}</button>`).join('')}
     </div>
+    ${total ? `
+      <div class="barre-avis-loi" role="img" aria-label="${pour} pour, ${contre} contre, ${mitige} mitigé">
+        <i class="pour" style="width:${pct(pour)}%"></i><i class="contre" style="width:${pct(contre)}%"></i><i class="mitige" style="width:${pct(mitige)}%"></i>
+      </div>
+      <p class="legende-avis-loi"><span class="pour">Pour ${pour}</span><span class="contre">Contre ${contre}</span><span class="mitige">Mitigé ${mitige}</span><span class="total">${total} habitant${total > 1 ? 's' : ''} d'ici</span></p>`
+    : '<p class="legende-avis-loi vide">Personne n\'a encore donné son avis dans la commune.</p>'}`;
+}
 
-    <div class="ligne-jauge"><label>✅ Pour</label><div class="jauge"><div class="jauge-remplie" style="width:${pct(l.opinion_commune.pour)}%"></div></div><span>${l.opinion_commune.pour}</span></div>
-    <div class="ligne-jauge"><label>❌ Contre</label><div class="jauge"><div class="jauge-remplie" style="width:${pct(l.opinion_commune.contre)}%;background:var(--rouge);"></div></div><span>${l.opinion_commune.contre}</span></div>
-    <div class="ligne-jauge"><label>🤷 Mitigé</label><div class="jauge"><div class="jauge-remplie" style="width:${pct(l.opinion_commune.mitige)}%;background:var(--roseau);"></div></div><span>${l.opinion_commune.mitige}</span></div>
-    <p style="font-size:11px;color:var(--roseau);">${total} habitant${total > 1 ? 's' : ''} de votre commune ${total > 1 ? 'ont' : 'a'} donné son avis</p>
-
-    <h4 style="margin-top:16px;font-size:13.5px;">💬 Commentaires</h4>
+function remplirDetailLoi(carte, l) {
+  const zoneDepliee = carte.querySelector('.contenu-article-deplie');
+  const titre = decoderEntitesLoi(l.titre).trim();
+  const description = decoderEntitesLoi(l.description || '').trim();
+  // La synchro recopie souvent le titre comme description : on ne l'affiche pas deux fois.
+  const descriptionUtile = description && !description.startsWith(titre.slice(0, 60));
+  zoneDepliee.innerHTML = `
+    ${descriptionUtile ? `<p class="description-loi">${texteAvecLiensCliquables(description)}</p>` : ''}
+    <a href="${escapeAttr(l.url_source)}" target="_blank" rel="noopener" class="lien-texte-officiel">📄 Lire le texte officiel ↗</a>
+    <div class="zone-avis-loi">${htmlAvisLoi(l)}</div>
+    <p class="titre-commentaires-loi">💬 Commentaires</p>
     <div class="liste-commentaires-loi"></div>
-    <form class="form-commentaire-loi" style="margin-top:8px;">
-      <textarea placeholder="Votre avis..." maxlength="1000" required></textarea>
-      <button type="submit">Publier</button>
+    <form class="form-commentaire form-commentaire-loi">
+      <input type="text" maxlength="1000" placeholder="Votre avis en quelques mots…" aria-label="Écrire un commentaire" required>
+      <button type="submit" aria-label="Publier">➤</button>
     </form>
   `;
 
-  zoneDepliee.querySelectorAll('.btn-vote-loi').forEach((btn) => {
+  const brancherVotes = () => zoneDepliee.querySelectorAll('.btn-vote-loi').forEach((btn) => {
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
+      const position = btn.dataset.position;
+      if (position === l.mon_vote) return;
       const res = await appelApi(`/${window.COMMUNE_SLUG}/lois/${l.id}/voter`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ position: btn.dataset.position }),
+        body: JSON.stringify({ position }),
       });
-      if (res.ok) chargerLois();
+      if (!res.ok) { afficherToastMessage('Avis non enregistré, réessayez.', 'erreur'); return; }
+      // Mise à jour sur place : la carte reste ouverte, sans recharger toute la liste.
+      if (l.mon_vote) l.opinion_commune[l.mon_vote] -= 1;
+      l.opinion_commune[position] += 1;
+      l.mon_vote = position;
+      zoneDepliee.querySelector('.zone-avis-loi').innerHTML = htmlAvisLoi(l);
+      carte.querySelector('.entete-loi').innerHTML = htmlEnteteLoi(l);
+      brancherVotes();
     });
   });
+  brancherVotes();
 
   chargerCommentairesLoi(zoneDepliee, l.id);
 
   zoneDepliee.querySelector('.form-commentaire-loi').addEventListener('submit', async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const textarea = e.target.querySelector('textarea');
-    const contenu = textarea.value.trim();
+    const champ = e.target.querySelector('input');
+    const contenu = champ.value.trim();
     if (!contenu) return;
     const res = await appelApi(`/${window.COMMUNE_SLUG}/lois/${l.id}/commentaires`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contenu }),
     });
-    if (res.ok) { textarea.value = ''; chargerCommentairesLoi(zoneDepliee, l.id); }
+    if (res.ok) { champ.value = ''; chargerCommentairesLoi(zoneDepliee, l.id); }
+    else afficherToastMessage('Commentaire non publié, réessayez.', 'erreur');
   });
 
   zoneDepliee.addEventListener('click', (e) => e.stopPropagation());
 }
 
+// Commentaires en bulles (comme le mur) ; « Signaler » dans un petit « ··· ».
 async function chargerCommentairesLoi(zoneDepliee, loi_id) {
   const zone = zoneDepliee.querySelector('.liste-commentaires-loi');
   const res = await appelApi(`/${window.COMMUNE_SLUG}/lois/${loi_id}/commentaires`);
   if (!res.ok) return;
   const { commentaires } = await res.json();
-  zone.innerHTML = commentaires.length ? '' : '<p style="font-size:12px;color:var(--roseau);">Aucun commentaire pour l\'instant.</p>';
+  zone.innerHTML = commentaires.length ? '' : '<p class="aucun-commentaire-loi">Aucun commentaire pour l\'instant.</p>';
   commentaires.forEach((cm) => {
     const div = document.createElement('div');
-    div.className = 'commentaire-loi';
-    div.innerHTML = `
-      <strong>${escapeAttr(cm.auteur_prenom)} ${escapeAttr(cm.auteur_nom)}</strong>
-      <p>${texteAvecLiensCliquables(cm.contenu)}</p>
-      <button type="button" class="btn-signaler-commentaire-loi" style="font-size:10px;background:transparent;color:var(--roseau);border:none;padding:2px;">🚩 Signaler</button>
-    `;
-    div.querySelector('.btn-signaler-commentaire-loi').addEventListener('click', async () => {
+    div.className = 'commentaire';
+    const signalable = cm.user_id !== window.USER_ID;
+    div.innerHTML = `${avatarAuteurMur(cm.auteur_prenom, cm.auteur_nom, 'avatar-commentaire-mur')}
+      <div class="bulle-commentaire"><strong>${escapeAttr(cm.auteur_prenom)} ${escapeAttr(cm.auteur_nom)}</strong> ${texteAvecLiensCliquables(cm.contenu)}</div>
+      ${signalable ? '<details class="menu-photo-jour menu-commentaire"><summary aria-label="Actions sur ce commentaire">···</summary><div class="liste-menu-photo"><button type="button" class="btn-signaler-commentaire-loi">🚩 Signaler ce commentaire</button></div></details>' : ''}`;
+    div.querySelector('.btn-signaler-commentaire-loi')?.addEventListener('click', async () => {
       if (!confirm('Signaler ce commentaire comme inapproprié ?')) return;
       const res2 = await appelApi(`/${window.COMMUNE_SLUG}/lois/commentaires/${cm.id}/signaler`, { method: 'POST' });
-      if (res2.ok) chargerCommentairesLoi(zoneDepliee, loi_id);
+      if (res2.ok) { afficherToastMessage('Merci, la mairie va vérifier ce commentaire.'); chargerCommentairesLoi(zoneDepliee, loi_id); }
     });
     zone.appendChild(div);
   });
