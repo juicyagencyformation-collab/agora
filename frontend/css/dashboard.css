@@ -2474,3 +2474,31 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .contact-fiche-annuaire a { color: var(--eau); }
 .gestion-fiche-annuaire { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; }
 .gestion-fiche-annuaire .filtre-categorie-btn { margin: 0; }
+
+/* ─── Mémoire du village allégée (2026-11-30) ─── */
+#filtres-memoire[hidden] { display: none; }
+.ligne-souvenir { display: flex; align-items: flex-start; gap: 11px; }
+.vignette-souvenir { flex: none; width: 64px; height: 64px; border-radius: 14px; display: grid; place-items: center; font-size: 28px; background: #f4efe4; overflow: hidden; }
+.vignette-souvenir img { width: 100%; height: 100%; object-fit: cover; }
+.vignette-souvenir.theme-ecole { background: #e8eefb; }
+.vignette-souvenir.theme-fetes { background: #fbeee2; }
+.vignette-souvenir.theme-commerces { background: #f6ecf3; }
+.vignette-souvenir.theme-famille { background: #eef3ea; }
+.vignette-souvenir.theme-guerre { background: #eceff1; }
+.vignette-souvenir.theme-quartier { background: var(--eauXL); }
+.theme-souvenir { display: block; font-size: 11.5px; color: var(--roseau); }
+.theme-souvenir b { color: var(--eau); font-weight: 600; }
+.titre-souvenir { font: 700 15.5px/1.3 'Playfair Display', serif; color: var(--boue); margin: 1px 0 2px; }
+.extrait-souvenir { margin: 0; font-size: 13px; line-height: 1.4; color: var(--roseau); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.carte-souvenir.ouverte .extrait-souvenir { display: none; }
+.auteur-souvenir { display: block; margin-top: 3px; font-size: 11.5px; color: var(--roseau); }
+.personne-souvenir { font-size: 14px; color: var(--boue); margin: 0 0 8px; }
+.recit-souvenir { margin: 0 0 8px; padding: 2px 0 2px 14px; border-left: 3px solid var(--aube); font: 400 15.5px/1.6 'DM Sans', sans-serif; color: var(--boue); white-space: pre-line; }
+.audio-souvenir { width: 100%; margin: 6px 0 8px; }
+.signature-souvenir { text-align: right; font-size: 12.5px; color: var(--roseau); margin: 4px 0 8px; }
+.vide-memoire { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 22px 18px; border: 1.5px dashed var(--eauL); border-radius: 18px; background: #fff; font-size: 13.5px; line-height: 1.45; color: var(--roseau); }
+.vide-memoire > span { font-size: 40px; line-height: 1; }
+.vide-memoire strong { font: 700 16.5px 'Playfair Display', serif; color: var(--boue); }
+.vide-memoire .bouton-ouvrir-modale { margin-top: 8px; }
+.aide-frise-ancetres { font-size: 12.5px; color: var(--roseau); margin: 0 0 8px; }
+.aide-frise-ancetres[hidden] { display: none; }

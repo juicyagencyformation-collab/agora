@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261130-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-16">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-17">
 </head>
 <body>
 
@@ -393,10 +393,12 @@
         <button type="button" class="sous-onglet-memoire-btn" data-sousonglet="frise">🌳 Frise des ancêtres</button>
       </div>
       <div id="sous-contenu-recits-memoire">
+        <!-- Thèmes en pastilles (2026-11-30) : seuls les thèmes déjà racontés apparaissent. -->
+        <div class="pastilles-exploration outils-annuaire" id="filtres-memoire" hidden></div>
         <div id="liste-souvenirs"></div>
       </div>
       <div id="sous-contenu-frise-memoire" hidden>
-        <p style="font-size:12.5px;color:var(--roseau);">Les souvenirs du thème "Familles & ancêtres" renseignés avec une date de naissance apparaissent ici, triés du plus ancien au plus récent. Touchez un portrait pour lire l'histoire.</p>
+        <p id="aide-frise-ancetres" class="aide-frise-ancetres" hidden>Du plus ancien au plus récent · touchez un portrait pour lire son histoire.</p>
         <div id="frise-ancetres"></div>
       </div>
     </section>
@@ -828,7 +830,7 @@
   <script src="/js/bulletin.js?v=20261005-6"></script>
   <script src="/js/journal.js?v=20261116-4"></script>
   <script src="/js/photo-du-jour.js?v=20261130-2"></script>
-  <script src="/js/memoire.js?v=20261007-2"></script>
+  <script src="/js/memoire.js?v=20261130-1"></script>
   <script src="/js/enigmes.js?v=20261130-1"></script>
   <script src="/js/mot-de-passe.js?v=20261115-1"></script>
   <script src="/js/profil.js?v=20261129-1"></script>

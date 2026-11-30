@@ -7,16 +7,37 @@ const LABELS_THEME_MEMOIRE = {
   commerces: 'Commerces d\'antan', autre: 'Autre',
 };
 
+// Icône de chaque thème : vignette des récits sans photo et pastilles de filtre (2026-11-30).
+const ICONES_THEME_MEMOIRE = {
+  ecole: '🏫', metiers: '⚒️', guerre: '🕊️', fetes: '🎉', quartier: '🏘️', famille: '🌳', commerces: '🏪', autre: '📜',
+};
+let souvenirsMemoire = [];
+let themeMemoire = '';
+
 async function chargerMemoire() {
   const res = await appelApi(`/${window.COMMUNE_SLUG}/memoire`);
   if (!res.ok) return;
-  const { souvenirs } = await res.json();
+  souvenirsMemoire = (await res.json()).souvenirs;
+  afficherSouvenirs();
+}
+
+function afficherSouvenirs() {
   const conteneur = document.getElementById('liste-souvenirs');
-  conteneur.innerHTML = '';
-  if (!souvenirs.length) {
-    conteneur.innerHTML = `<p class="dechets-vide">Aucun souvenir partagé pour l'instant. Soyez le premier à raconter une histoire du village !</p>`;
+  const filtres = document.getElementById('filtres-memoire');
+  if (!conteneur) return;
+  const presents = Object.keys(LABELS_THEME_MEMOIRE).filter((t) => souvenirsMemoire.some((s) => s.theme === t));
+  if (themeMemoire && !presents.includes(themeMemoire)) themeMemoire = '';
+  if (filtres) {
+    filtres.hidden = presents.length < 2;
+    filtres.innerHTML = [['', 'Tous', souvenirsMemoire.length], ...presents.map((t) => [t, `${ICONES_THEME_MEMOIRE[t] || '📜'} ${LABELS_THEME_MEMOIRE[t]}`, souvenirsMemoire.filter((s) => s.theme === t).length])]
+      .map(([t, libelle, n]) => `<button type="button" class="filtre-categorie-btn ${t === themeMemoire ? 'active' : ''}" data-theme="${t}">${libelle} <i>${n}</i></button>`).join('');
+    filtres.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { themeMemoire = b.dataset.theme; afficherSouvenirs(); }));
   }
-  souvenirs.forEach((s) => conteneur.appendChild(renderSouvenir(s)));
+  conteneur.innerHTML = '';
+  if (!souvenirsMemoire.length) {
+    conteneur.innerHTML = `<div class="vide-memoire"><span>📖</span><strong>Aucun souvenir partagé pour l'instant</strong>L'école d'autrefois, les fêtes, les commerces d'antan… Soyez le premier à raconter une histoire du village !</div>`;
+  }
+  souvenirsMemoire.filter((s) => !themeMemoire || s.theme === themeMemoire).forEach((s) => conteneur.appendChild(renderSouvenir(s)));
 }
 
 function renderSouvenir(s) {
@@ -25,17 +46,19 @@ function renderSouvenir(s) {
   el.dataset.souvenirId = s.id;
   const date = new Date(s.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   const extraitBrut = (s.recit || (s.audio_url ? '🎙️ Témoignage audio' : '')).replace(/\s+/g, ' ').trim();
-  const extrait = extraitBrut.slice(0, 90);
   const miniature = s.images?.[0]?.url;
+  el.classList.add('carte-souvenir');
 
+  // Ligne compacte : photo (ou icône du thème), thème, titre, deux lignes du récit, auteur
+  // (2026-11-30 — les grands carrés « 📖 » vides prenaient la moitié de la carte).
   el.innerHTML = `
-    <button type="button" class="entete-article-compact">
-      ${miniature ? `<img src="${miniature}" class="miniature-liste-article">` : '<div class="miniature-liste-article miniature-vide">📖</div>'}
+    <button type="button" class="entete-article-compact ligne-souvenir">
+      <span class="vignette-souvenir theme-${escapeAttr(s.theme)}">${miniature ? `<img src="${escapeAttr(miniature)}" alt="" loading="lazy">` : (ICONES_THEME_MEMOIRE[s.theme] || '📜')}</span>
       <div class="texte-entete-article">
-        <span class="badge-categorie-article">${LABELS_THEME_MEMOIRE[s.theme] ?? s.theme}</span>
-        <h3 class="titre-article-compact">${escapeAttr(s.titre)}</h3>
-        <p class="extrait-article-compact">${escapeAttr(extrait)}${extraitBrut.length > 90 ? '…' : ''}</p>
-        <span class="date-article-compact">${escapeAttr(s.auteur_prenom)} ${escapeAttr(s.auteur_nom)} · ${date}${s.audio_url ? ' · 🎙️' : ''}</span>
+        <span class="theme-souvenir">${escapeAttr(LABELS_THEME_MEMOIRE[s.theme] ?? s.theme)}${s.audio_url ? ' · <b>🎙️ à écouter</b>' : ''}</span>
+        <h3 class="titre-souvenir">${escapeAttr(s.titre)}</h3>
+        <p class="extrait-souvenir">${escapeAttr(extraitBrut)}</p>
+        <span class="auteur-souvenir">${escapeAttr(s.auteur_prenom)} ${escapeAttr(s.auteur_nom)} · ${date}</span>
       </div>
     </button>
     <div class="contenu-article-deplie" hidden></div>
@@ -46,6 +69,7 @@ function renderSouvenir(s) {
   el.querySelector('.entete-article-compact').addEventListener('click', () => {
     deploye = !deploye;
     zone.hidden = !deploye;
+    el.classList.toggle('ouverte', deploye);
     if (deploye && zone.dataset.rempli !== 'true') { remplirSouvenir(zone, s); zone.dataset.rempli = 'true'; }
   });
   return el;
@@ -57,11 +81,14 @@ function remplirSouvenir(zone, s) {
     const debut = s.personne_date_naissance ? new Date(s.personne_date_naissance).getFullYear() : null;
     const fin = s.personne_date_deces ? new Date(s.personne_date_deces).getFullYear() : null;
     const dates = debut ? ` (${debut} – ${fin || ''})` : '';
-    html += `<p class="detail-annonce">👤 <strong>${escapeAttr(s.personne_nom)}</strong>${dates}</p>`;
+    html += `<p class="personne-souvenir">👤 <strong>${escapeAttr(s.personne_nom)}</strong>${dates}</p>`;
   }
-  if (s.recit) html += `<p>${texteAvecLiensCliquables(s.recit)}</p>`;
-  if (s.audio_url) html += `<audio controls preload="none" src="${s.audio_url}" style="width:100%;margin:8px 0;"></audio>`;
+  // Le récit comme une citation, signé de son auteur.
+  if (s.recit) html += `<blockquote class="recit-souvenir">${texteAvecLiensCliquables(s.recit)}</blockquote>`;
+  if (s.audio_url) html += `<audio controls preload="none" src="${escapeAttr(s.audio_url)}" class="audio-souvenir"></audio>`;
   html += '<div class="images-article"></div>';
+  const dateSignature = new Date(s.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  html += `<p class="signature-souvenir">— ${escapeAttr(s.auteur_prenom)} ${escapeAttr(s.auteur_nom)}, ${dateSignature}</p>`;
   zone.innerHTML = html;
 
   const zoneImages = zone.querySelector('.images-article');
@@ -72,15 +99,17 @@ function remplirSouvenir(zone, s) {
     zoneImages.appendChild(el);
   });
 
+  // « ✏️ Modifier » visible pour l'auteur et la mairie ; Supprimer et Signaler dans « ··· ».
   const peutGerer = s.est_moi || ['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
-  let boutons = '';
-  if (peutGerer) boutons += `<button data-action="modifier">Modifier</button><button data-action="supprimer">Supprimer</button>`;
-  if (!s.est_moi && !s.deja_signale) boutons += `<button data-action="signaler">Signaler</button>`;
-  if (!boutons) return;
+  let menu = '';
+  if (!s.est_moi && !s.deja_signale) menu += '<button type="button" data-action="signaler">🚩 Signaler ce souvenir</button>';
+  if (peutGerer) menu += '<button type="button" data-action="supprimer">🗑️ Supprimer</button>';
+  if (!peutGerer && !menu) return;
 
   const bar = document.createElement('div');
-  bar.className = 'actions-admin';
-  bar.innerHTML = boutons;
+  bar.className = 'gestion-fiche-annuaire';
+  bar.innerHTML = (peutGerer ? '<button type="button" class="filtre-categorie-btn pastille-outil" data-action="modifier">✏️ Modifier</button>' : '')
+    + (menu ? `<details class="menu-photo-jour"><summary aria-label="Autres actions">···</summary><div class="liste-menu-photo">${menu}</div></details>` : '');
   bar.querySelector('[data-action="modifier"]')?.addEventListener('click', () => ouvrirModaleSouvenir(s));
   bar.querySelector('[data-action="supprimer"]')?.addEventListener('click', async () => {
     if (!confirm('Supprimer ce souvenir ?')) return;
@@ -126,6 +155,7 @@ async function ouvrirSouvenirParId(id) {
   document.querySelectorAll('.sous-onglet-memoire-btn').forEach((b) => b.classList.toggle('active', b.dataset.sousonglet === 'recits'));
   document.getElementById('sous-contenu-recits-memoire').hidden = false;
   document.getElementById('sous-contenu-frise-memoire').hidden = true;
+  themeMemoire = ''; // le souvenir ouvert depuis la frise ne doit pas être caché par un filtre
   await chargerMemoire();
   const carte = document.querySelector(`[data-souvenir-id="${id}"]`);
   if (!carte) return;
@@ -146,8 +176,13 @@ async function chargerFriseAncetres() {
     .filter((s) => s.theme === 'famille' && s.personne_date_naissance)
     .sort((a, b) => a.personne_date_naissance.localeCompare(b.personne_date_naissance));
 
+  const aide = document.getElementById('aide-frise-ancetres');
+  if (aide) aide.hidden = !ancetres.length;
   if (!ancetres.length) {
-    zone.innerHTML = `<p class="dechets-vide">Aucun ancêtre sur la frise pour l'instant. Partagez un souvenir du thème "Familles & ancêtres" avec une date de naissance !</p>`;
+    zone.className = '';
+    zone.innerHTML = `<div class="vide-memoire"><span>🌳</span><strong>La frise des ancêtres est encore vide</strong>Racontez l'histoire d'un grand-parent ou d'une figure du village : choisissez le thème « Familles & ancêtres » et indiquez sa date de naissance, son portrait prendra place ici.
+      <button type="button" class="bouton-ouvrir-modale" id="btn-raconter-ancetre">+ Raconter un ancêtre</button></div>`;
+    zone.querySelector('#btn-raconter-ancetre').addEventListener('click', () => ouvrirModaleSouvenir());
     return;
   }
 
