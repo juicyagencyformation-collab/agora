@@ -6,6 +6,20 @@ const LABELS_CATEGORIE_ANNUAIRE = {
 
 let maFicheAnnuaireActuelle = null;
 
+// Pastilles de catégorie (au pluriel) et vignette quand la fiche n'a pas de logo.
+const CATEGORIES_ANNUAIRE = {
+  association: { pluriel: 'Associations', icone: '🤝' },
+  commerce: { pluriel: 'Commerces', icone: '🛍️' },
+  artisan: { pluriel: 'Artisans', icone: '🔨' },
+  professionnel: { pluriel: 'Professionnels', icone: '💼' },
+  service_public: { pluriel: 'Services publics', icone: '🏛️' },
+  autre: { pluriel: 'Autres', icone: '📌' },
+};
+let fichesAnnuaire = [];
+let demandesAnnuaire = [];
+let categorieAnnuaire = '';
+let rechercheAnnuaire = '';
+
 // Fiches qui publient par leurs responsables validés (associations, puis commerces et artisans
 // depuis la migration 122). Textes adaptés à chaque type.
 const TEXTES_FICHE_PUBLIANTE = {
@@ -62,34 +76,75 @@ async function chargerAnnuaire(filtreCategorie = null) {
   const res = await appelApi(url);
   if (!res.ok) return;
   const { fiches, demandes_en_attente: demandes = [] } = await res.json();
-  const conteneur = document.getElementById('liste-annuaire');
-  conteneur.innerHTML = '';
-  if (demandes.length) conteneur.appendChild(renderDemandesAssociations(demandes));
-  if (!fiches.length) conteneur.insertAdjacentHTML('beforeend', `<p class="dechets-vide">Aucune fiche pour l'instant.</p>`);
-  fiches.forEach((f) => conteneur.appendChild(renderFicheAnnuaire(f)));
+  fichesAnnuaire = fiches;
+  demandesAnnuaire = demandes;
+  afficherFichesAnnuaire();
 
   maFicheAnnuaireActuelle = fiches.find((f) => f.user_id === window.USER_ID) ?? null;
   const btn = document.getElementById('btn-ouvrir-creation-annuaire');
   if (btn) btn.textContent = maFicheAnnuaireActuelle ? '✏️ Ma fiche' : '+ Ma fiche';
 }
 
+// Filtre par catégorie (pastilles des seules catégories présentes, avec leur nombre) et
+// recherche (affichée au-delà de 8 fiches), sans nouvel appel au serveur — 2026-11-30.
+function afficherFichesAnnuaire() {
+  const conteneur = document.getElementById('liste-annuaire');
+  const filtres = document.getElementById('filtres-annuaire');
+  const recherche = document.getElementById('recherche-annuaire');
+  if (!conteneur) return;
+
+  const presentes = Object.keys(CATEGORIES_ANNUAIRE).filter((c) => fichesAnnuaire.some((f) => f.categorie === c));
+  if (categorieAnnuaire && !presentes.includes(categorieAnnuaire)) categorieAnnuaire = '';
+  if (filtres) {
+    filtres.hidden = presentes.length < 2;
+    filtres.innerHTML = [['', 'Tout', fichesAnnuaire.length], ...presentes.map((c) => [c, `${CATEGORIES_ANNUAIRE[c].icone} ${CATEGORIES_ANNUAIRE[c].pluriel}`, fichesAnnuaire.filter((f) => f.categorie === c).length])]
+      .map(([c, libelle, n]) => `<button type="button" class="filtre-categorie-btn ${c === categorieAnnuaire ? 'active' : ''}" data-categorie="${c}">${libelle} <i>${n}</i></button>`).join('');
+    filtres.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { categorieAnnuaire = b.dataset.categorie; afficherFichesAnnuaire(); }));
+  }
+  if (recherche) {
+    recherche.hidden = fichesAnnuaire.length <= 8;
+    if (!recherche.dataset.pret) {
+      recherche.dataset.pret = '1';
+      recherche.addEventListener('input', () => { rechercheAnnuaire = recherche.value; afficherFichesAnnuaire(); });
+    }
+  }
+
+  const normaliser = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const mots = normaliser(rechercheAnnuaire).split(/\s+/).filter(Boolean);
+  const visibles = fichesAnnuaire.filter((f) => (!categorieAnnuaire || f.categorie === categorieAnnuaire)
+    && mots.every((m) => normaliser(`${f.nom} ${f.description} ${LABELS_CATEGORIE_ANNUAIRE[f.categorie] || ''}`).includes(m)));
+
+  conteneur.innerHTML = '';
+  if (demandesAnnuaire.length) conteneur.appendChild(renderDemandesAssociations(demandesAnnuaire));
+  if (!fichesAnnuaire.length) conteneur.insertAdjacentHTML('beforeend', '<p class="dechets-vide">Aucune fiche pour l\'instant.</p>');
+  else if (!visibles.length) conteneur.insertAdjacentHTML('beforeend', '<p class="dechets-vide">Aucune fiche ne correspond.</p>');
+  visibles.forEach((f) => conteneur.appendChild(renderFicheAnnuaire(f)));
+}
+
+// Premier numéro de téléphone du champ (il peut en contenir plusieurs, avec du texte) → tel:.
+function premierNumeroAnnuaire(texte) {
+  const m = String(texte || '').match(/(?:\+33|0)\s*[1-9](?:[\s.-]*\d{2}){4}/);
+  return m ? m[0].replace(/[^\d+]/g, '') : '';
+}
+
 function renderFicheAnnuaire(fiche) {
   const el = document.createElement('article');
-  el.className = 'carte-article-compacte';
-  const extrait = fiche.description ? fiche.description.slice(0, 90) : '';
+  el.className = 'carte-article-compacte carte-fiche-annuaire';
+  const cat = CATEGORIES_ANNUAIRE[fiche.categorie] || CATEGORIES_ANNUAIRE.autre;
+  const numero = premierNumeroAnnuaire(fiche.telephone);
 
-  // Logo en bannière sur toute la largeur (comme les photos des actualités), affiché en entier :
-  // un logo rogné devient illisible. Sans logo : pas de case vide, le texte seul.
+  // Ligne compacte : logo (ou icône de la catégorie), nom, catégorie, une ligne de description ;
+  // bouton d'appel direct quand la fiche a un numéro (2026-11-30).
   el.innerHTML = `
-    <button type="button" class="entete-article-compact entete-fiche-annuaire ${fiche.logo_url ? 'avec-logo' : ''}">
-      ${fiche.logo_url ? `<div class="banniere-logo-annuaire"><img src="${escapeAttr(fiche.logo_url)}" alt="" loading="lazy"></div>` : ''}
+    <button type="button" class="entete-article-compact ligne-fiche-annuaire">
+      <span class="vignette-fiche-annuaire categorie-${escapeAttr(fiche.categorie)}">${fiche.logo_url ? `<img src="${escapeAttr(fiche.logo_url)}" alt="" loading="lazy">` : cat.icone}</span>
       <div class="texte-entete-article">
-        <span class="badge-categorie-article">${LABELS_CATEGORIE_ANNUAIRE[fiche.categorie] ?? fiche.categorie}</span>
-        ${fiche.tenue_par_association ? `<span class="badge-categorie-article badge-tenue-association">${textesFiche(fiche).tenue}</span>` : ''}
-        <h3 class="titre-article-compact">${escapeAttr(fiche.nom)}</h3>
-        ${extrait ? `<p class="extrait-article-compact">${escapeAttr(extrait)}${fiche.description.length > 90 ? '…' : ''}</p>` : ''}
+        <h3 class="nom-fiche-annuaire">${escapeAttr(fiche.nom)}</h3>
+        <span class="meta-fiche-annuaire">${LABELS_CATEGORIE_ANNUAIRE[fiche.categorie] ?? escapeAttr(fiche.categorie)}${fiche.tenue_par_association ? ` · <b>${textesFiche(fiche).tenue}</b>` : ''}</span>
+        ${fiche.description ? `<p class="extrait-fiche-annuaire">${escapeAttr(fiche.description)}</p>` : ''}
       </div>
     </button>
+    ${numero ? `<a class="appel-fiche-annuaire" href="tel:${escapeAttr(numero)}" aria-label="Appeler ${escapeAttr(fiche.nom)}">📞</a>` : ''}
     <div class="contenu-article-deplie" hidden></div>
   `;
 
@@ -112,10 +167,12 @@ function renderFicheAnnuaire(fiche) {
 function remplirContenuFicheAnnuaire(zone, fiche) {
   const documents = fiche.documents ?? [];
   zone.innerHTML = `
-    ${fiche.description ? `<p>${texteAvecLiensCliquables(fiche.description)}</p>` : ''}
-    ${fiche.telephone ? `<p style="white-space:pre-line;">📞 ${texteAvecLiensCliquables(fiche.telephone)}</p>` : ''}
-    ${fiche.email ? `<p>✉️ <a href="mailto:${escapeAttr(fiche.email)}">${escapeAttr(fiche.email)}</a></p>` : ''}
-    ${fiche.site_web ? `<p>🌐 <a href="${escapeAttr(normaliserSiteWeb(fiche.site_web))}" target="_blank" rel="noopener">${escapeAttr(fiche.site_web)}</a></p>` : ''}
+    ${fiche.description ? `<p class="description-fiche-annuaire">${texteAvecLiensCliquables(fiche.description)}</p>` : ''}
+    ${fiche.telephone || fiche.email || fiche.site_web ? `<div class="contacts-fiche-annuaire">
+      ${fiche.telephone ? `<span class="contact-fiche-annuaire telephone">📞 ${texteAvecLiensCliquables(fiche.telephone)}</span>` : ''}
+      ${fiche.email ? `<a class="contact-fiche-annuaire" href="mailto:${escapeAttr(fiche.email)}">✉️ ${escapeAttr(fiche.email)}</a>` : ''}
+      ${fiche.site_web ? `<a class="contact-fiche-annuaire" href="${escapeAttr(normaliserSiteWeb(fiche.site_web))}" target="_blank" rel="noopener">🌐 Site web ↗</a>` : ''}
+    </div>` : ''}
     ${documents.length ? `<div class="liste-documents-annuaire">${documents.map(htmlDocumentAnnuaire).join('')}</div>` : ''}
   `;
 
@@ -123,14 +180,16 @@ function remplirContenuFicheAnnuaire(zone, fiche) {
   const estGestionnaireAnnuaire = ['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
   const estResponsable = fiche.mon_statut_responsable === 'actif';
   if (estProprietaire || estResponsable || estGestionnaireAnnuaire) {
+    // « ✏️ Modifier » visible ; le reste (supprimer, responsables, suspension) dans « ··· ».
     const bar = document.createElement('div');
-    bar.className = 'actions-admin';
-    bar.innerHTML = `<button data-action="modifier">Modifier</button>`
-      + (estProprietaire || estGestionnaireAnnuaire ? `<button data-action="supprimer">Supprimer</button>` : '')
-      + (estGestionnaireAnnuaire && fiche.publiante ? `<button data-action="responsables">👥 Responsables</button>` : '')
+    bar.className = 'gestion-fiche-annuaire';
+    const autres = (estProprietaire || estGestionnaireAnnuaire ? '<button type="button" data-action="supprimer">🗑️ Supprimer la fiche</button>' : '')
+      + (estGestionnaireAnnuaire && fiche.publiante ? '<button type="button" data-action="responsables">👥 Responsables de la fiche</button>' : '')
       + (estGestionnaireAnnuaire && fiche.publiante
-        ? (fiche.suspendue_jusqu ? '<button data-action="lever">▶️ Lever la suspension</button>' : '<button data-action="suspendre">⏸️ Suspendre…</button>')
+        ? (fiche.suspendue_jusqu ? '<button type="button" data-action="lever">▶️ Lever la suspension</button>' : '<button type="button" data-action="suspendre">⏸️ Suspendre les publications…</button>')
         : '');
+    bar.innerHTML = '<button type="button" class="filtre-categorie-btn pastille-outil" data-action="modifier">✏️ Modifier la fiche</button>'
+      + (autres ? `<details class="menu-photo-jour"><summary aria-label="Autres actions">···</summary><div class="liste-menu-photo">${autres}</div></details>` : '');
     bar.querySelector('[data-action="modifier"]').addEventListener('click', () => ouvrirModaleAnnuaire(fiche));
     bar.querySelector('[data-action="supprimer"]')?.addEventListener('click', async () => {
       // Garde-fou contre les fausses manipulations : ce qui disparaît avec la fiche est écrit en toutes lettres.

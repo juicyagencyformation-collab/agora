@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261130-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-15">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-16">
 </head>
 <body>
 
@@ -305,6 +305,9 @@
           <br><a href="/charte-publication.html" id="lien-charte-annuaire" class="lien-charte-annuaire">📜 Charte de publication</a></p>
         <button type="button" id="btn-ouvrir-creation-annuaire" class="bouton-ouvrir-modale">+ Ma fiche</button>
       </div>
+      <!-- Annuaire allégé (2026-11-30) : catégories en pastilles, recherche au-delà de 8 fiches. -->
+      <input type="search" id="recherche-annuaire" class="recherche-annuaire" placeholder="🔎 Rechercher un nom, un métier…" aria-label="Rechercher dans l'annuaire" hidden>
+      <div class="pastilles-exploration outils-annuaire" id="filtres-annuaire"></div>
       <div id="liste-annuaire"></div>
     </section>
 
@@ -821,7 +824,7 @@
   <script src="/js/badges-parcours.js?v=20261117-5"></script>
   <script src="/js/chasse-tresor.js?v=20261130-2"></script>
   <script src="/js/conseil.js?v=20261130-2"></script>
-  <script src="/js/annuaire.js?v=20261130-1"></script>
+  <script src="/js/annuaire.js?v=20261130-2"></script>
   <script src="/js/bulletin.js?v=20261005-6"></script>
   <script src="/js/journal.js?v=20261116-4"></script>
   <script src="/js/photo-du-jour.js?v=20261130-2"></script>
