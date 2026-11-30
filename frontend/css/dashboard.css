@@ -2189,12 +2189,18 @@ body.est-admin .bloc-outils-bulletin { display: flex; margin: -4px 0 12px; paddi
 .carte-annonce-coloree.annonce-offre { border-left-color: var(--prairie) !important; --ta: var(--prairie); }
 .carte-annonce-coloree.annonce-demande { border-left-color: #d98a1c !important; --ta: #d98a1c; }
 .badge-type-annonce { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 100px; color: var(--ta); background: color-mix(in srgb, var(--ta) 13%, #fff); }
-.carte-annonce-coloree { position: relative; }
-.carte-annonce-coloree .entete-article-compact { padding-bottom: 10px; }
-.carte-annonce-coloree:not(.annonce-depliee) .texte-entete-article { padding-right: 58px; }
+/* Réactions dans leur propre colonne à droite (2026-11-30) : posées par-dessus, elles
+   chevauchaient le texte dès qu'une annonce avait déjà des réactions. */
+.carte-annonce-coloree { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.carte-annonce-coloree > .entete-article-compact { grid-column: 1; grid-row: 1; padding-bottom: 10px; }
+.carte-annonce-coloree > .contenu-article-deplie { grid-column: 1 / -1; grid-row: 2; }
+.carte-annonce-coloree > .zone-reactions-annonce { grid-column: 2; grid-row: 1; padding: 0 10px 10px 0; }
+.carte-annonce-coloree.annonce-depliee > .zone-reactions-annonce,
+.carte-annonce-coloree > .zone-reactions-annonce:has([aria-expanded="true"]),
+.carte-annonce-coloree > .zone-reactions-annonce:has(.btn-reaction:not(.btn-ajout-reaction)) { grid-column: 1 / -1; grid-row: 3; padding: 0 12px 10px; }
+.carte-annonce-coloree .barre-reactions-annonce { flex-wrap: wrap; margin: 0; }
+.carte-annonce-coloree:has(.zone-reactions-annonce .btn-reaction:not(.btn-ajout-reaction)) > .entete-article-compact { padding-bottom: 6px; }
 .date-post { font-family: 'DM Sans', sans-serif; }
-.carte-annonce-coloree:not(.annonce-depliee) .zone-reactions-annonce { position: absolute; right: 10px; bottom: 7px; }
-.carte-annonce-coloree:not(.annonce-depliee) .zone-reactions-annonce:has([aria-expanded="true"]) { position: static; padding: 0 12px 10px; }
 .carte-annonce-coloree .miniature-liste-article { width: 60px; height: 60px; flex: none; }
 .conseil-champ { font-size: 12px; color: var(--roseau); margin: -4px 0 10px; line-height: 1.4; }
 
