@@ -83,7 +83,13 @@ async function chargerConseilMembres() {
     zone.innerHTML = `<p class="dechets-vide">Le conseil municipal n'est pas encore renseigné.</p>`;
     return;
   }
-  const executif = membres.filter((m) => /maire|adjoint/i.test(m.fonction || ''));
+  // Maire en tête, puis les adjoints dans l'ordre (1er, 2e, 3e…) — quel que soit l'ordre de saisie.
+  const rang = (m) => {
+    const f = m.fonction || '';
+    if (/adjoint/i.test(f)) { const n = /(\d+)/.exec(f); return 1 + (n ? Number(n[1]) : 50); }
+    return /maire/i.test(f) ? 0 : 100;
+  };
+  const executif = membres.filter((m) => /maire|adjoint/i.test(m.fonction || '')).sort((a, b) => rang(a) - rang(b));
   const conseillers = membres.filter((m) => !executif.includes(m));
   if (executif.length) {
     zone.insertAdjacentHTML('beforeend', '<p class="titre-groupe-conseil">Maire et adjoints</p>');
