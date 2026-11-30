@@ -75,7 +75,7 @@ function renderPost(post) {
     </div>
     <p class="contenu-post">${texteAvecLiensCliquables(post.contenu)}</p>
     <div class="barre-reactions"></div>
-    <button type="button" class="btn-toggle-commentaires">💬 ${post.commentaires.length} commentaire(s) ▾</button>
+    <button type="button" class="btn-toggle-commentaires">💬 ${post.commentaires.length ? `${post.commentaires.length} commentaire${post.commentaires.length > 1 ? 's' : ''}` : 'Répondre'} ▾</button>
     <div class="zone-commentaires-repliable" hidden>
       <div class="liste-commentaires"></div>
       <form class="form-commentaire"><input type="text" maxlength="500" placeholder="Commenter..."><button>Envoyer</button></form>
@@ -113,7 +113,7 @@ function renderPost(post) {
   const btnCommentaires = el.querySelector('.btn-toggle-commentaires');
   const afficherCommentaires = (ouvert) => {
     zoneRepliable.hidden = !ouvert;
-    btnCommentaires.textContent = `💬 ${post.commentaires.length} commentaire(s) ${ouvert ? '▲' : '▾'}`;
+    btnCommentaires.textContent = `💬 ${post.commentaires.length ? `${post.commentaires.length} commentaire${post.commentaires.length > 1 ? 's' : ''}` : 'Répondre'} ${ouvert ? '▲' : '▾'}`;
   };
   btnCommentaires.addEventListener('click', () => afficherCommentaires(zoneRepliable.hidden));
   // Utilisé par restaurerEtatMur : la discussion reste ouverte après un rechargement.

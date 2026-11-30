@@ -19,7 +19,7 @@ async function chargerPhotoDuJour() {
     btnCreation.hidden = deja_publiee_aujourdhui;
   }
   if (compteur) {
-    compteur.textContent = max_par_jour > 1 ? `${publications_aujourdhui}/${max_par_jour} photo(s) publiée(s) aujourd'hui` : '';
+    compteur.textContent = max_par_jour > 1 ? `${publications_aujourdhui} photo${publications_aujourdhui > 1 ? 's' : ''} publiée${publications_aujourdhui > 1 ? 's' : ''} aujourd'hui, sur ${max_par_jour} possibles` : '';
   }
 }
 
@@ -34,40 +34,42 @@ function calculerMedailles(photos) {
 
 function renderPhotoDuJour(p, medaille) {
   const el = document.createElement('div');
-  el.className = 'carte-photo-jour';
+  el.className = 'carte-photo-jour' + (p.est_moi ? ' ma-photo' : '');
 
   const netteforcee = p.est_moi || p.force_deflout;
   const flou = netteforcee ? 0 : Math.max(0, Math.round(16 * (1 - p.total_validations / p.seuil_validations)));
   const estGestionnairePhoto = ['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
 
+  // Photo dégagée (2026-11-30, maquette validée) : sur l'image, seulement la médaille et le
+  // symbole « libre de droit » ; nom, cœur et validation dans une bande dessous ; le reste
+  // (libre de droit, signaler, déflouter, supprimer) dans le menu « ··· ».
+  const menu = p.est_moi
+    ? `<label class="toggle-libre-droit"><input type="checkbox" class="case-libre-droit" ${p.libre_de_droit ? 'checked' : ''}> Libre de droit</label>
+       <button class="btn-supprimer-photo">🗑️ Supprimer ma photo</button>`
+    : `<button class="btn-signaler-photo" ${p.deja_signale ? 'disabled' : ''}>${p.deja_signale ? '🚩 Signalée' : '🚩 Signaler'}</button>
+       ${estGestionnairePhoto && flou > 0 ? '<button class="btn-deflouter-photo">👁️ Déflouter</button>' : ''}`;
   el.innerHTML = `
-    <img src="${p.url}" style="filter:blur(${flou}px);" loading="lazy">
-    ${p.libre_de_droit ? '<span class="ruban-libre-droit">Libre de droit</span>' : ''}
-    ${medaille ? `<span class="medaille-photo">${medaille}</span>` : ''}
-    <div class="overlay-photo-jour">
-      <span class="auteur-photo-jour">📷 ${escapeAttr(p.auteur_prenom)} ${escapeAttr(p.auteur_nom)}</span>
-      ${p.legende ? `<span class="legende-photo-jour">${escapeAttr(p.legende)}</span>` : ''}
-      <button class="btn-like-photo ${p.deja_like ? 'like-actif' : ''}">❤️ ${p.total_likes}</button>
-      ${p.est_moi ? `
-        <label class="toggle-libre-droit">
-          <input type="checkbox" class="case-libre-droit" ${p.libre_de_droit ? 'checked' : ''}>
-          Libre de droit
-        </label>
-        <button class="btn-supprimer-photo" title="Supprimer ma photo">🗑️</button>
-      ` : `
-        <button class="btn-valider-photo" ${p.deja_valide ? 'disabled' : ''}>${p.deja_valide ? '✓ Validée' : `👍 ${p.total_validations}/${p.seuil_validations}`}</button>
-        <button class="btn-signaler-photo" ${p.deja_signale ? 'disabled' : ''}>${p.deja_signale ? 'Signalée' : '🚩'}</button>
-        ${estGestionnairePhoto && flou > 0 ? '<button class="btn-deflouter-photo">👁️ Déflouter</button>' : ''}
-      `}
+    <div class="image-photo-jour">
+      <img src="${p.url}" style="filter:blur(${flou}px);" loading="lazy" alt="">
+      ${p.libre_de_droit ? '<span class="ruban-libre-droit" title="Libre de droit">©̸</span>' : ''}
+      ${medaille ? `<span class="medaille-photo">${medaille}</span>` : ''}
     </div>
-    ${p.est_moi ? '<span class="pastille-ma-photo" title="Personne, vous y compris, ne peut valider votre propre photo">ℹ️ Votre photo</span>' : ''}
+    <div class="bande-photo-jour">
+      <span class="auteur-photo-jour">${p.est_moi ? 'Vous' : `${escapeAttr(p.auteur_prenom)} ${escapeAttr(p.auteur_nom)}`}${!p.est_moi && p.deja_valide ? ' <em title="Vous l\'avez validée">✓</em>' : ''}</span>
+      ${p.legende ? `<span class="legende-photo-jour">${escapeAttr(p.legende)}</span>` : ''}
+      <div class="actions-photo-jour">
+        <button class="btn-like-photo ${p.deja_like ? 'like-actif' : ''}">❤️ ${p.total_likes}</button>
+        ${!p.est_moi && !p.deja_valide ? `<button class="btn-valider-photo" title="Valider la photo">👍 ${p.total_validations}/${p.seuil_validations}</button>` : ''}
+        <details class="menu-photo-jour"><summary aria-label="Plus d'actions">···</summary><div class="liste-menu-photo">${menu}</div></details>
+      </div>
+    </div>
   `;
 
   // Toute la carte ouvre le plein écran (pas seulement l'image, en grande partie recouverte par
   // l'overlay auteur/boutons sur une carte carrée déjà petite) — sauf les vrais contrôles
   // interactifs (boutons, case à cocher, son label), qui gardent leur propre comportement.
   el.addEventListener('click', (e) => {
-    if (e.target.closest('button, input, label')) return;
+    if (e.target.closest('button, input, label, details, .bande-photo-jour')) return;
     ouvrirLightbox(p.url, `blur(${flou}px)`, p.legende || '');
   });
 
@@ -98,7 +100,7 @@ function renderPhotoDuJour(p, medaille) {
   });
 
   if (!p.est_moi) {
-    el.querySelector('.btn-valider-photo').addEventListener('click', async () => {
+    el.querySelector('.btn-valider-photo')?.addEventListener('click', async () => {
       const res = await appelApi(`/${window.COMMUNE_SLUG}/photo-du-jour/${p.id}/valider`, { method: 'POST' });
       if (!res.ok) { const d = await res.json(); alert(d.erreur || 'Erreur'); return; }
       traiterRecompense(await res.clone().json());

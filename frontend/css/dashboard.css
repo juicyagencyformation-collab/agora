@@ -2178,3 +2178,44 @@ body.peut-publier-asso #onglet-actualites .bandeau-onglet .form-admin-only { mar
 #btn-toggle-archives-actu { margin: 0 0 10px; }
 /* Bulletin : outil secondaire sous l'en-tête (le bloc admin garde sinon marge et trait) */
 body.est-admin .bloc-outils-bulletin { display: flex; margin: -4px 0 12px; padding: 0; border: 0; }
+
+
+/* ─── Cartes compactes (2026-11-30, maquette validée) ─── */
+/* Ligne d'infos (auteur, échéance, inscrits…) : police normale, pas la machine à écrire */
+.date-article-compact, .ligne-infos { font-family: 'DM Sans', sans-serif; font-size: 12px; color: var(--roseau); }
+.ligne-infos { display: block; margin-top: 3px; }
+
+/* Coup de main : vert = offre, orange = demande ; réactions à droite de la ligne d'infos */
+.carte-annonce-coloree.annonce-offre { border-left-color: var(--prairie) !important; --ta: var(--prairie); }
+.carte-annonce-coloree.annonce-demande { border-left-color: #d98a1c !important; --ta: #d98a1c; }
+.badge-type-annonce { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 100px; color: var(--ta); background: color-mix(in srgb, var(--ta) 13%, #fff); }
+.carte-annonce-coloree { position: relative; }
+.carte-annonce-coloree .entete-article-compact { padding-bottom: 10px; }
+.carte-annonce-coloree:not(.annonce-depliee) .texte-entete-article { padding-right: 58px; }
+.date-post { font-family: 'DM Sans', sans-serif; }
+.carte-annonce-coloree:not(.annonce-depliee) .zone-reactions-annonce { position: absolute; right: 10px; bottom: 7px; }
+.carte-annonce-coloree:not(.annonce-depliee) .zone-reactions-annonce:has([aria-expanded="true"]) { position: static; padding: 0 12px 10px; }
+.carte-annonce-coloree .miniature-liste-article { width: 60px; height: 60px; flex: none; }
+.conseil-champ { font-size: 12px; color: var(--roseau); margin: -4px 0 10px; line-height: 1.4; }
+
+/* Photo du jour : photo dégagée, bande blanche dessous */
+.carte-photo-jour { aspect-ratio: auto; background: #fff; border: 1px solid var(--eauL); border-radius: 16px; overflow: visible; display: flex; flex-direction: column; }
+.carte-photo-jour.ma-photo { outline: 2.5px solid var(--eau); outline-offset: -1px; }
+.image-photo-jour { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 15px 15px 0 0; }
+.image-photo-jour img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ruban-libre-droit { top: 8px; left: 8px; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: rgba(255,255,255,.92); color: var(--prairie); }
+.bande-photo-jour { padding: 7px 9px 8px; display: flex; flex-direction: column; gap: 4px; }
+.bande-photo-jour .auteur-photo-jour { color: var(--boue); text-shadow: none; font-size: 13px; font-weight: 700; margin: 0; }
+.bande-photo-jour .auteur-photo-jour em { font-style: normal; color: var(--prairie); }
+.bande-photo-jour .legende-photo-jour { color: var(--roseau); text-shadow: none; font-size: 11.5px; margin: 0; }
+.actions-photo-jour { display: flex; align-items: center; gap: 6px; }
+.actions-photo-jour button { font-size: 12.5px; padding: 3px 9px; border-radius: 100px; border: 1.5px solid var(--eauL); background: #fff; color: var(--boue); font-weight: 700; }
+.actions-photo-jour .btn-like-photo { border-color: #f3c6c6; background: #fff5f5 !important; color: var(--rouge); }
+.actions-photo-jour .btn-like-photo.like-actif { background: #ffe0e0 !important; }
+.menu-photo-jour { position: relative; margin-left: auto; }
+.menu-photo-jour > summary { list-style: none; width: 30px; height: 26px; border-radius: 100px; border: 1.5px solid var(--eauL); display: grid; place-items: center; font-weight: 800; color: var(--eau); cursor: pointer; letter-spacing: 1px; font-size: 12px; }
+.menu-photo-jour > summary::-webkit-details-marker { display: none; }
+.liste-menu-photo { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 5; min-width: 210px; background: #fff; border-radius: 14px; box-shadow: 0 12px 30px rgba(27,42,74,.25); padding: 6px; display: flex; flex-direction: column; }
+.liste-menu-photo button, .liste-menu-photo .toggle-libre-droit { width: 100%; text-align: left; border: none; background: none; padding: 9px 10px; border-radius: 9px; font-size: 14px; color: var(--boue); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.liste-menu-photo button:hover, .liste-menu-photo .toggle-libre-droit:hover { background: var(--eauXL); }
+.liste-menu-photo .btn-deflouter-photo { background: none !important; color: var(--admin) !important; }

@@ -67,9 +67,12 @@ function renderAnnonce(annonce) {
   if (annonce.pourvu) el.classList.add('annonce-pourvue');
   el.dataset.annonceId = annonce.id;
   const couleur = COULEURS_CATEGORIE[annonce.categorie] || COULEURS_CATEGORIE.autre;
-  el.style.borderLeftColor = couleur;
+  // Carte compacte (2026-11-30, maquette validée) : vert = offre, orange = demande ; pas de
+  // description en liste (titre seul, texte complet une fois la carte dépliée).
+  const estOffre = annonce.type === 'offre';
+  el.classList.add(estOffre ? 'annonce-offre' : 'annonce-demande');
   const joursRestants = Math.ceil((new Date(annonce.expires_at) - Date.now()) / 86_400_000);
-  const extrait = annonce.description.slice(0, 90);
+  const echeance = joursRestants <= 0 ? 'expire aujourd\'hui' : joursRestants === 1 ? 'encore 1 jour' : `encore ${joursRestants} jours`;
   // Sans photo : pas de vignette (les badges Offre/Demande et la bordure colorée suffisent) —
   // le texte prend toute la largeur de la carte.
   const miniature = annonce.photo_url
@@ -82,12 +85,11 @@ function renderAnnonce(annonce) {
       <div class="texte-entete-article">
         <div class="badges-event-compact">
           ${annonce.pourvu ? '<span class="badge-statut-alerte badge-statut-resolue">✅ Pourvu</span>' : ''}
-          <span class="badge-categorie-article">${annonce.type === 'offre' ? 'Offre' : 'Demande'}</span>
-          <span class="badge-categorie-article" style="color:${couleur};background:${couleur}1A;">${LABELS_CATEGORIE[annonce.categorie]}</span>
+          <span class="badge-type-annonce">${estOffre ? '🎁 Offre' : '🙋 Demande'}</span>
+          ${annonce.categorie && annonce.categorie !== 'autre' ? `<span class="badge-categorie-article" style="color:${couleur};background:${couleur}1A;">${LABELS_CATEGORIE[annonce.categorie]}</span>` : ''}
         </div>
         <h3 class="titre-article-compact">${escapeAttr(annonce.titre)}</h3>
-        <p class="extrait-article-compact">${escapeAttr(extrait)}${annonce.description.length > 90 ? '…' : ''}</p>
-        <span class="date-article-compact">${escapeAttr(annonce.auteur_prenom)} ${escapeAttr(annonce.auteur_nom)} · expire dans ${joursRestants} jour(s)</span>
+        <span class="ligne-infos">${escapeAttr(annonce.auteur_prenom)} ${escapeAttr(annonce.auteur_nom)} · ${echeance}</span>
       </div>
     </button>
     <div class="contenu-article-deplie" hidden></div>

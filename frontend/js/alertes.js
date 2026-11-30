@@ -188,7 +188,7 @@ function remplirDetailAlerte(zone, alerte) {
 
     <div class="ligne-soutien-alerte">
       ${estAuteur
-        ? `<span class="info-soutien">👍 ${alerte.soutiens} soutien(s)</span>`
+        ? `<span class="info-soutien">👍 ${alerte.soutiens} soutien${alerte.soutiens > 1 ? 's' : ''}</span>`
         : `<button type="button" class="btn-soutenir ${alerte.je_soutiens ? 'soutenu' : ''}">👍 <span class="txt-soutien">${alerte.je_soutiens ? 'Soutenu' : 'Soutenir'}</span> · <span class="compteur-soutien">${alerte.soutiens}</span></button>`}
     </div>
 

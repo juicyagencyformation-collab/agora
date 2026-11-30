@@ -82,7 +82,7 @@ function remplirDetailLoi(zoneDepliee, l, total, pct) {
     <div class="ligne-jauge"><label>✅ Pour</label><div class="jauge"><div class="jauge-remplie" style="width:${pct(l.opinion_commune.pour)}%"></div></div><span>${l.opinion_commune.pour}</span></div>
     <div class="ligne-jauge"><label>❌ Contre</label><div class="jauge"><div class="jauge-remplie" style="width:${pct(l.opinion_commune.contre)}%;background:var(--rouge);"></div></div><span>${l.opinion_commune.contre}</span></div>
     <div class="ligne-jauge"><label>🤷 Mitigé</label><div class="jauge"><div class="jauge-remplie" style="width:${pct(l.opinion_commune.mitige)}%;background:var(--roseau);"></div></div><span>${l.opinion_commune.mitige}</span></div>
-    <p style="font-size:11px;color:var(--roseau);">${total} habitant(s) de votre commune ont donné leur avis</p>
+    <p style="font-size:11px;color:var(--roseau);">${total} habitant${total > 1 ? 's' : ''} de votre commune ${total > 1 ? 'ont' : 'a'} donné son avis</p>
 
     <h4 style="margin-top:16px;font-size:13.5px;">💬 Commentaires</h4>
     <div class="liste-commentaires-loi"></div>

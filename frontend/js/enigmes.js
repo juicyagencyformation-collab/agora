@@ -77,7 +77,7 @@ function renderDetailEnigme(enigme) {
     <button type="button" class="btn-retour-detail">← Retour aux énigmes</button>
     <img src="${enigme.url}" class="image-detail-enigme">
     ${enigme.indice ? `<p class="indice-enigme">💡 ${escapeAttr(enigme.indice)}</p>` : ''}
-    <p class="meta-enigme">${enigme.total_trouveurs} personne(s) ont trouvé</p>
+    <p class="meta-enigme">${enigme.total_trouveurs ? `${enigme.total_trouveurs} personne${enigme.total_trouveurs > 1 ? 's ont' : ' a'} trouvé` : 'Personne n\'a encore trouvé'}</p>
     ${enigme.est_moi ? '<span class="badge-ma-photo">Votre énigme</span>' : ''}
     ${enigme.deja_trouve ? `<p class="trouve-enigme">🎉 Trouvée ! (à ${enigme.distance_metres} m près)</p>` : ''}
     <p class="thermo-enigme" id="thermo-enigme" hidden></p>

@@ -26,6 +26,7 @@ function ouvrirModaleCreationCoupDeMain(annonce = null) {
   const html = `
     <form id="form-modale-annonce">${puces}
       <input name="titre" placeholder="Titre" required value="${annonce ? escapeAttr(annonce.titre) : ''}">
+      <p class="conseil-champ">Soyez précis, c'est ce que vos voisins verront dans la liste : « Covoiturage pour Abbeville le mardi » plutôt que « Covoiturage ».</p>
       <textarea name="description" placeholder="Description" required>${annonce ? escapeAttr(annonce.description) : ''}</textarea>
       <select name="type">
         <option value="offre" ${annonce ? sel(annonce.type, 'offre') : ''}>Offre</option>

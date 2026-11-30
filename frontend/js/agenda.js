@@ -303,7 +303,7 @@ function renderEvent(event) {
         </div>
         <h3 class="titre-article-compact">${escapeAttr(event.titre)}</h3>
         <p class="extrait-article-compact">${dateAffichee}${event.lieu ? ' · ' + escapeAttr(event.lieu) : ''}</p>
-        <span class="date-article-compact">👥 ${event.total_participants} participant(s)</span>
+        <span class="ligne-infos">👥 ${event.total_participants ? `${event.total_participants} inscrit${event.total_participants > 1 ? 's' : ''}` : 'Soyez le premier inscrit'}</span>
       </div>
     </button>
     <div class="contenu-article-deplie" hidden></div>
