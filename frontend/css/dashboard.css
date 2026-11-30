@@ -2232,3 +2232,13 @@ body.est-admin .bloc-outils-bulletin { display: flex; margin: -4px 0 12px; paddi
 .liste-menu-photo button, .liste-menu-photo .toggle-libre-droit { width: 100%; text-align: left; border: none; background: none; padding: 9px 10px; border-radius: 9px; font-size: 14px; color: var(--boue); font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .liste-menu-photo button:hover, .liste-menu-photo .toggle-libre-droit:hover { background: var(--eauXL); }
 .liste-menu-photo .btn-deflouter-photo { background: none !important; color: var(--admin) !important; }
+
+/* ─── Explorer allégé (2026-11-30) ─── */
+#onglet-chasse-tresor > .bandeau-onglet > h3 { white-space: nowrap; }
+#onglet-chasse-tresor > .bandeau-onglet > .pastilles-exploration { grid-column: 2; grid-row: 1; justify-self: end; margin: 0; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+#onglet-chasse-tresor > .bandeau-onglet > .pastilles-exploration .filtre-categorie-btn { padding: 6px 10px; font-size: 12.5px; }
+#onglet-chasse-tresor > .bandeau-onglet > p[hidden] { display: none; }
+.lien-archives-parcours { margin: 4px 0 0; border: none; background: none; padding: 4px 0; font: 600 13px 'DM Sans', sans-serif; color: var(--eauM); cursor: pointer; }
+#onglet-chasse-tresor .sous-titre-chasse { font-size: 18px; margin: 18px 0 10px; }
+#onglet-chasse-tresor .sous-titre-chasse:first-of-type { margin-top: 2px; }
+#onglet-chasse-tresor .sous-titre-chasse-icone { width: 28px; height: 28px; }

@@ -32,18 +32,10 @@ async function chargerProgressionExploration() {
   const etapes = user.etapes_chasse_validees ?? 0;
   const enigmes = user.enigmes_trouvees ?? 0;
   const badges = user.parcours?.badges?.length ?? 0;
-  carte.hidden = false;
-  // Trois cases côte à côte (2026-11-17) : la phrase d'avant se coupait mal sur téléphone, et le
-  // niveau faisait doublon avec celui de l'avatar. La case « badges » ouvre la collection du profil.
-  const cas = (n, sing, plur) => `<strong>${n}</strong><span>${n > 1 ? plur : sing}</span>`;
-  carte.innerHTML = etapes + enigmes + badges
-    ? `<div>${cas(etapes, 'étape', 'étapes')}</div><div>${cas(enigmes, 'énigme', 'énigmes')}</div>
-       <button type="button" class="case-badges-exploration">${cas(badges, 'badge', 'badges')}</button>`
-    : '<p>Votre première découverte vous attend&nbsp;: choisissez un parcours ou une énigme.</p>';
-  carte.querySelector('.case-badges-exploration')?.addEventListener('click', () => {
-    window.OUVRIR_COLLECTION_PARCOURS = true;
-    activerOnglet('profil');
-  });
+  // Compteurs étapes/énigmes/badges retirés (2026-11-30) : score personnel, déjà dans le Profil.
+  // Seul le message d'accueil reste, pour qui n'a encore rien découvert.
+  carte.hidden = etapes + enigmes + badges > 0;
+  carte.innerHTML = '<p>Votre première découverte vous attend&nbsp;: choisissez un parcours ou une énigme.</p>';
   // La phrase d'accueil ne sert qu'aux nouveaux venus ; l'Explorateur garde la sienne (choix du village).
   const intro = document.querySelector('#onglet-chasse-tresor > .bandeau-onglet p');
   if (intro && !window.EST_EXPLORATEUR) intro.hidden = etapes + enigmes + badges > 0;
@@ -98,6 +90,8 @@ function renderListeChasses(chasses) {
   // Brouillons en tête du carrousel, comme des cartes à part entière (un bloc englobant y était
   // traité comme une seule carte étroite et écrasait tout, 2026-11-13).
   if (avecBrouillons) brouillonsCache.forEach((b) => conteneur.appendChild(renderCarteBrouillon(b)));
+  // Parcours terminés en fin de liste : ce qui reste à faire passe devant (2026-11-30).
+  if (!modeArchivesChasses) chasses = [...chasses].sort((a, b) => (a.etapes_validees >= a.total_etapes) - (b.etapes_validees >= b.total_etapes));
   chasses.forEach((ch) => conteneur.appendChild(
     modeArchivesChasses ? renderCarteChasseArchivee(ch) : renderCarteChasseCompacte(ch),
   ));
@@ -347,7 +341,7 @@ function initToggleArchivesChasses() {
   if (!btn) return;
   btn.addEventListener('click', () => {
     modeArchivesChasses = !modeArchivesChasses;
-    btn.textContent = modeArchivesChasses ? '← Actifs' : '🗄️ Archives';
+    btn.textContent = modeArchivesChasses ? '← Parcours en cours' : '🗄️ Parcours archivés';
     idChasseDetailOuverte = null;
     chargerChasses();
   });

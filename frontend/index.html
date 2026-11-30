@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261130-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-6">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-7">
 </head>
 <body>
 
@@ -204,16 +204,16 @@
     <section id="onglet-chasse-tresor" class="onglet-contenu" hidden>
       <div class="bandeau-onglet bandeau-compact">
         <h3>Explorer</h3>
+        <!-- Actions secondaires à droite du titre (2026-11-30) ; compteurs étapes/énigmes/badges
+             retirés (score personnel, déjà dans le Profil). -->
+        <div class="pastilles-exploration">
+          <button type="button" id="btn-jouer-ailleurs" class="filtre-categorie-btn">🧳 Villages</button>
+          <button type="button" id="btn-classement-exploration" class="filtre-categorie-btn">🏆 Classement</button>
+        </div>
         <p>Chasses au trésor, balades et énigmes photo.</p>
       </div>
       <div id="bandeau-village-visite" class="bandeau-onglet" hidden></div>
       <div id="carte-progression-exploration" class="carte-progression-exploration" hidden></div>
-      <!-- Actions secondaires en pastilles (avant le 2026-11-05 : deux grands boutons + raccourcis
-           qui repoussaient les jeux sous la ligne de flottaison). -->
-      <div class="pastilles-exploration">
-        <button type="button" id="btn-jouer-ailleurs" class="filtre-categorie-btn">🧳 Autres villages</button>
-        <button type="button" id="btn-classement-exploration" class="filtre-categorie-btn">🏆 Classement</button>
-      </div>
       <div id="zone-classement-exploration" hidden></div>
 
       <h4 class="sous-titre-chasse" id="section-chasses-officielles">
@@ -221,8 +221,6 @@
         <span>Parcours</span>
         <span class="chasse-jump-compte" id="compte-chasses">–</span>
         <span class="sous-titre-chasse-trait"></span>
-        <!-- Archives : réservé à la mairie, donc rangé à côté de « + Créer » (2026-11-17). -->
-        <button type="button" id="btn-toggle-archives-chasses" class="btn-archives-mini admin-en-ligne">🗄️ Archives</button>
         <button type="button" id="btn-ouvrir-creation-chasse" class="btn-creer-mini admin-en-ligne">+ Créer</button>
       </h4>
       <div id="sous-contenu-chasses">
@@ -230,6 +228,8 @@
           <div id="liste-chasses" class="liste-parcours"></div>
         </div>
         <div id="vue-detail-chasse" hidden></div>
+        <!-- Archives : réservé à la mairie, en lien discret sous les parcours (2026-11-30). -->
+        <button type="button" id="btn-toggle-archives-chasses" class="lien-archives-parcours admin-en-ligne">🗄️ Parcours archivés</button>
       </div>
 
       <h4 class="sous-titre-chasse" id="section-trouve-la-photo">
@@ -237,11 +237,11 @@
         <span>Énigmes photo</span>
         <span class="chasse-jump-compte" id="compte-enigmes">–</span>
         <span class="sous-titre-chasse-trait"></span>
+        <button type="button" id="btn-ouvrir-creation-enigme" class="btn-creer-mini">+ Énigme</button>
       </h4>
       <div id="sous-contenu-enigmes">
         <div id="vue-liste-enigmes">
-          <p id="aide-creation-enigme" style="font-size:12.5px;color:var(--roseau);">Prenez une photo d’un endroit précis du village&nbsp;: les autres habitants doivent deviner où, en s’y rendant.</p>
-          <button type="button" id="btn-ouvrir-creation-enigme" class="bouton-ouvrir-modale">+ Publier une énigme</button>
+          <p id="aide-creation-enigme" style="font-size:12.5px;color:var(--roseau);" hidden>Prenez une photo d’un endroit précis du village&nbsp;: les autres habitants doivent deviner où, en s’y rendant.</p>
           <div id="liste-enigmes" class="grille-enigmes"></div>
         </div>
         <div id="vue-detail-enigme" hidden></div>
@@ -808,7 +808,7 @@
   <script src="/js/coups-de-main.js?v=20261130-1"></script>
   <script src="/js/coups-de-main-form.js?v=20261130-1"></script>
   <script src="/js/badges-parcours.js?v=20261117-5"></script>
-  <script src="/js/chasse-tresor.js?v=20261122-1"></script>
+  <script src="/js/chasse-tresor.js?v=20261130-1"></script>
   <script src="/js/conseil.js?v=20261005-6"></script>
   <script src="/js/annuaire.js?v=20261130-1"></script>
   <script src="/js/bulletin.js?v=20261005-6"></script>
