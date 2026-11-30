@@ -138,8 +138,42 @@ async function initVisibiliteOnglets() {
         else btn.style.display = 'none';
       });
     });
+    if (estDecideur) rangerModulesVersionComplete();
   } catch {}
 }
+
+// Maire et élus d'une commune en version gratuite : les modules de la version complète sont
+// regroupés à part (« ✨ Avec la version complète »), comme un catalogue à découvrir plutôt que des
+// boutons grisés mêlés aux autres (2026-11-30). Les boutons gardent leur gestionnaire de clic
+// (fenêtre d'aperçu) : on les déplace, on ne les recrée pas.
+function rangerModulesVersionComplete() {
+  const grille = document.querySelector('.grille-feuille-plus');
+  const dansPlus = grille ? [...grille.querySelectorAll('button.onglet-verrouille')] : [];
+  if (dansPlus.length && !document.querySelector('.bloc-plus-complet')) {
+    const bloc = document.createElement('div');
+    bloc.className = 'bloc-plus-complet';
+    bloc.innerHTML = '<p class="titre-plus-complet">✨ Avec la version complète<small>Touchez un module pour le découvrir</small></p><div class="grille-feuille-plus"></div>';
+    dansPlus.forEach((b) => bloc.querySelector('.grille-feuille-plus').appendChild(b));
+    grille.after(bloc);
+  }
+  const nav = document.querySelector('.sidebar-nav');
+  const dansNav = nav ? [...nav.querySelectorAll('button.onglet-verrouille')] : [];
+  if (dansNav.length && !nav.querySelector('.titre-nav-complet')) {
+    const titre = document.createElement('p');
+    titre.className = 'titre-nav-complet';
+    titre.textContent = '✨ Avec la version complète';
+    nav.appendChild(titre);
+    dansNav.forEach((b) => nav.appendChild(b));
+  }
+}
+
+// Aperçu de chaque module dans la fenêtre « version complète » : vraie capture de la démo
+// Bonvivre (frontend/img/modules/, mêmes images que le carrousel du site).
+const CAPTURES_MODULES = {
+  actualites: 'actualites', agenda: 'agenda', alertes: 'alertes', thermometre: 'thermometre', mur: 'mur',
+  'coups-de-main': 'coups-de-main', 'chasse-tresor': 'chasse-tresor', enigmes: 'chasse-tresor', conseil: 'conseil',
+  annuaire: 'annuaire', bulletin: 'bulletin', 'photo-du-jour': 'photo-du-jour', memoire: 'memoire', lois: 'lois',
+};
 
 function appliquerTheme(commune) {
   if (commune.couleur_theme) document.documentElement.style.setProperty('--eau', commune.couleur_theme);
@@ -275,8 +309,30 @@ async function ouvrirModaleModuleVerrouille(cleHtml) {
   const titre = textes.popup_verrouille_titre || REPLI_POPUP_VERROUILLE_TITRE;
   const corps = (textes.popup_verrouille_corps || REPLI_POPUP_VERROUILLE_CORPS).replace(/\{\{module\}\}/g, libelle);
   const overlay = ouvrirModaleFormulaire(titre, corps);
+  const zoneCorps = overlay.querySelector('.corps-modale-formulaire');
+  // Montrer le module plutôt que le décrire : sa capture dans la démo, en tête de la fenêtre.
+  const capture = CAPTURES_MODULES[cleHtml];
+  if (capture && zoneCorps) {
+    const apercu = document.createElement('figure');
+    apercu.className = 'apercu-module-verrouille';
+    apercu.innerHTML = `<div class="tel-apercu-module"><img src="/img/modules/${capture}.webp?v=20261129-2" alt="Aperçu du module ${escapeAttr(libelle)}"></div>
+      <figcaption>Aperçu dans Bonvivre, notre commune de démonstration</figcaption>`;
+    zoneCorps.prepend(apercu);
+  }
+  const lienModules = () => {
+    if (!zoneCorps || !overlay.isConnected) return;
+    const lien = document.createElement('a');
+    lien.className = 'lien-tous-modules';
+    lien.href = 'https://plateforme-agora.fr/#modules';
+    lien.target = '_blank';
+    lien.rel = 'noopener';
+    lien.textContent = 'Voir tous les modules en images →';
+    zoneCorps.appendChild(lien);
+  };
   // Prix de la commune et bouton « Demander à changer de formule » (formule.js, 2026-11-18).
-  if (cleApi && typeof completerPopupModuleVerrouille === 'function') completerPopupModuleVerrouille(overlay, cleApi);
+  if (cleApi && typeof completerPopupModuleVerrouille === 'function') {
+    Promise.resolve(completerPopupModuleVerrouille(overlay, cleApi)).catch(() => {}).finally(lienModules);
+  } else lienModules();
   if (cleApi) {
     appelApi(`/${window.COMMUNE_SLUG}/moderation/onglets/${cleApi}/verrouille-clique`, { method: 'POST' }).catch(() => {});
   }
