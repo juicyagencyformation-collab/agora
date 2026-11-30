@@ -4,8 +4,8 @@ function ouvrirSondageParId(id) {
   const carte = document.querySelector(`[data-sondage-id="${id}"]`);
   if (!carte) return;
   carte.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  const volet = carte.querySelector('.sondage-options-volet');
-  if (volet && !volet.classList.contains('ouvert')) carte.querySelector('.sondage-entete').click();
+  const resume = carte.querySelector('.resume-sondage');
+  if (resume && resume.getAttribute('aria-expanded') !== 'true') resume.click();
 }
 
 async function chargerThermometre() {
@@ -14,43 +14,136 @@ async function chargerThermometre() {
   const { sondages } = await res.json();
   const conteneur = document.getElementById('liste-sondages');
   conteneur.innerHTML = '';
-  sondages.forEach((s) => conteneur.appendChild(renderJaugeSondage(s)));
+  // Trois groupes (2026-11-30, maquette validée) : ce qui attend un vote d'abord, réponses
+  // directement touchables ; puis les sondages déjà votés, compacts ; les terminés à la fin.
+  const maintenant = new Date();
+  const termine = (s) => s.closes_at && new Date(s.closes_at) <= maintenant;
+  const groupes = [
+    ['À voter', sondages.filter((s) => !termine(s) && !(s.mes_votes || []).length), 'a-voter'],
+    ['Déjà votés', sondages.filter((s) => !termine(s) && (s.mes_votes || []).length), 'vote'],
+    ['Terminés', sondages.filter(termine), 'termine'],
+  ];
+  if (!sondages.length) conteneur.innerHTML = '<p class="dechets-vide">Aucun sondage pour l\'instant.</p>';
+  groupes.forEach(([titre, liste, etat]) => {
+    if (!liste.length) return;
+    conteneur.insertAdjacentHTML('beforeend', `<p class="titre-groupe-sondages">${titre}${etat === 'a-voter' ? ` <i>${liste.length}</i>` : ''}</p>`);
+    liste.forEach((s) => conteneur.appendChild(renderCarteSondage(s, etat)));
+  });
 }
 
-function renderJaugeSondage(sondage) {
-  const wrap = renderSondageJoli({
-    id: `thermo-${sondage.id}`,
-    question: sondage.question,
-    choix: sondage.choix,
-    totalVotes: sondage.total_votes,
-    mesVotes: sondage.mes_votes || [],
-    multiChoix: sondage.multi_choix,
-    onVoter: async (choix_ids) => {
-      const res = await appelApi(`/${window.COMMUNE_SLUG}/sondages/${sondage.id}/vote`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ choix_ids }),
-      });
-      if (res.ok) traiterRecompense(await res.json());
-      chargerThermometre();
-    },
-  });
-  wrap.dataset.sondageId = sondage.id;
+const pluralise = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+function echeanceSondage(s) {
+  if (!s.closes_at) return '';
+  const fin = new Date(s.closes_at);
+  const jours = Math.ceil((fin - Date.now()) / 86400000);
+  if (jours <= 0) return ` · terminé le ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
+  return jours === 1 ? ' · se termine demain' : ` · se termine dans ${jours} jours`;
+}
 
+async function voterSondage(sondage, choix_ids) {
+  const res = await appelApi(`/${window.COMMUNE_SLUG}/sondages/${sondage.id}/vote`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ choix_ids }),
+  });
+  if (res.ok) traiterRecompense(await res.json());
+  else { const d = await res.json().catch(() => ({})); afficherToastMessage(d.erreur || 'Vote non enregistré.', 'erreur'); }
+  chargerThermometre();
+}
+
+// Barres de résultat (détail d'un sondage voté ou terminé) ; un toucher change son vote si ouvert.
+function barresResultatSondage(sondage, modifiable) {
+  const zone = document.createElement('div');
+  zone.className = 'detail-sondage';
+  const total = sondage.total_votes || 0;
+  const mesVotes = sondage.mes_votes || [];
+  sondage.choix.forEach((c) => {
+    const pct = total ? Math.round((c.total / total) * 100) : 0;
+    const choisi = mesVotes.includes(c.id);
+    const barre = document.createElement('button');
+    barre.type = 'button';
+    barre.className = `option-sondage-barre ${choisi ? 'choisi' : ''}`;
+    barre.disabled = !modifiable;
+    barre.innerHTML = `<div class="option-sondage-remplissage" style="width:${pct}%"></div>
+      <span class="option-sondage-label">${choisi ? '✓ ' : ''}${escapeAttr(c.label)}</span><span class="option-sondage-pct">${pct} %</span>`;
+    if (modifiable) barre.addEventListener('click', () => {
+      const nouveaux = sondage.multi_choix ? (choisi ? mesVotes.filter((v) => v !== c.id) : [...mesVotes, c.id]) : [c.id];
+      if (nouveaux.length) voterSondage(sondage, nouveaux);
+    });
+    zone.appendChild(barre);
+  });
+  if (modifiable) zone.insertAdjacentHTML('beforeend', '<p class="aide-detail-sondage">Touchez une réponse pour changer votre vote.</p>');
+  return zone;
+}
+
+function renderCarteSondage(sondage, etat) {
+  const carte = document.createElement('div');
+  carte.className = `carte-sondage carte-sondage--${etat}`;
+  carte.dataset.sondageId = sondage.id;
+  const total = sondage.total_votes || 0;
+  const meta = `${pluralise(total, 'vote')}${sondage.multi_choix ? ' · plusieurs réponses' : ''}${echeanceSondage(sondage)}`;
+  const enTete = [...sondage.choix].sort((a, b) => b.total - a.total)[0];
+  const pctTete = total && enTete ? Math.round((enTete.total / total) * 100) : 0;
+  const mesLibelles = sondage.choix.filter((c) => (sondage.mes_votes || []).includes(c.id)).map((c) => c.label);
+  carte.innerHTML = `
+    <h4 class="question-sondage">${escapeAttr(sondage.question)}</h4>
+    <p class="meta-sondage">${meta}</p>
+    ${etat === 'a-voter' ? '<div class="choix-sondage"></div>' : `
+      <button type="button" class="resume-sondage" aria-expanded="false">
+        <span class="barre-tete-sondage"><b style="width:${pctTete}%"></b></span>
+        <small>${enTete && total ? `${escapeAttr(enTete.label)} · ${pctTete} %` : 'Pas encore de vote'}</small>
+        <span class="chevron-sondage" aria-hidden="true">▾</span>
+      </button>
+      ${mesLibelles.length ? `<span class="mon-vote-sondage">✓ Vous avez voté « ${escapeAttr(mesLibelles.join(' », « '))} »</span>` : ''}`}
+  `;
+
+  if (etat === 'a-voter') {
+    const zone = carte.querySelector('.choix-sondage');
+    const coches = new Set();
+    sondage.choix.forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'reponse-sondage';
+      b.textContent = c.label;
+      b.addEventListener('click', () => {
+        if (!sondage.multi_choix) { voterSondage(sondage, [c.id]); return; }
+        if (coches.has(c.id)) coches.delete(c.id); else coches.add(c.id);
+        b.classList.toggle('cochee', coches.has(c.id));
+        valider.disabled = !coches.size;
+      });
+      zone.appendChild(b);
+    });
+    const valider = document.createElement('button');
+    valider.type = 'button';
+    valider.className = 'valider-sondage';
+    valider.textContent = 'Valider mon vote';
+    valider.disabled = true;
+    valider.addEventListener('click', () => voterSondage(sondage, [...coches]));
+    if (sondage.multi_choix) zone.appendChild(valider);
+  } else {
+    const resume = carte.querySelector('.resume-sondage');
+    let detail = null;
+    resume.addEventListener('click', () => {
+      const ouvert = resume.getAttribute('aria-expanded') !== 'true';
+      resume.setAttribute('aria-expanded', String(ouvert));
+      if (ouvert && !detail) { detail = barresResultatSondage(sondage, etat === 'vote'); carte.appendChild(detail); }
+      if (detail) detail.hidden = !ouvert;
+    });
+  }
+
+  // Mairie : Modifier / Supprimer dans le menu « ··· » (panneau du bas, voir photo-du-jour.js).
   if (['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE)) {
-    const bar = document.createElement('div');
-    bar.className = 'actions-admin';
-    bar.innerHTML = `<button data-action="modifier">Modifier</button><button data-action="supprimer">Supprimer</button>`;
-    bar.querySelector('[data-action="modifier"]').addEventListener('click', () => ouvrirModaleCreationSondage(sondage));
-    bar.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
+    carte.insertAdjacentHTML('afterbegin', `
+      <details class="menu-photo-jour menu-sondage"><summary aria-label="Actions">···</summary><div class="liste-menu-photo">
+        <button type="button" data-action="modifier">✏️ Modifier le sondage</button>
+        <button type="button" data-action="supprimer">🗑️ Supprimer le sondage</button>
+      </div></details>`);
+    carte.querySelector('[data-action="modifier"]').addEventListener('click', () => ouvrirModaleCreationSondage(sondage));
+    carte.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
       if (!confirm('Supprimer ce sondage ?')) return;
       await appelApi(`/${window.COMMUNE_SLUG}/sondages/${sondage.id}`, { method: 'DELETE' });
       chargerThermometre();
     });
-    wrap.appendChild(bar);
   }
-
-  return wrap;
+  return carte;
 }
 
 // ── Formulaire de création ET d'édition (admin/élu/superadmin) ──

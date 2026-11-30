@@ -1,6 +1,6 @@
 // frontend/js/moderation.js
 const LABELS_ONGLET = {
-  actualites: 'Actualités', alertes: 'Alertes', thermometre: 'Thermomètre',
+  actualites: 'Actualités', alertes: 'Alertes', thermometre: 'Sondages',
   mur: 'Mur des voisins', agenda: 'Agenda', coups_de_main: 'Coup de main',
   chasse_tresor: 'Chasse au trésor', conseil: 'Conseil', profil: 'Mon profil',
   annuaire: 'Annuaire', bulletin: 'Bulletin municipal', photo_du_jour: 'Photo du jour', enigmes: 'Énigme photo',

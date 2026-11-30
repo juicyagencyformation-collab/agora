@@ -11,7 +11,7 @@ const DESCRIPTIONS_ONGLETS_FORMULE = {
   annuaire: ['📇', 'Annuaire et associations', 'Artisans, services ; les associations tiennent leur fiche à jour.'],
   coups_de_main: ['🤝', 'Coups de main', 'Covoiturage, prêt d’outils, courses entre voisins.'],
   mur: ['💬', 'Mur des voisins', 'Petits messages du quotidien, effacés au bout de 48 h.'],
-  thermometre: ['🌡️', 'Thermomètre', 'Des sondages rapides pour prendre l’avis des habitants.'],
+  thermometre: ['📊', 'Sondages', 'Des sondages rapides pour prendre l’avis des habitants.'],
   photo_du_jour: ['📸', 'Photo du jour', 'Les habitants partagent leurs plus belles vues du village.'],
   memoire: ['📜', 'Mémoire du village', 'Souvenirs, photos anciennes, histoire des familles.'],
   lois: ['⚖️', 'Lois', 'Les textes qui concernent les communes, à suivre.'],

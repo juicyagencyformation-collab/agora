@@ -2305,3 +2305,32 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .carte-membre-conseil .profession-membre { font-size: 10.5px; }
 .carte-membre-conseil .menu-membre-conseil { position: absolute; top: 4px; right: 4px; margin: 0; }
 .carte-membre-conseil .menu-membre-conseil > summary { width: 24px; height: 20px; font-size: 10px; }
+
+/* ─── Sondages (ex-Thermomètre) redessinés (2026-11-30, maquette validée) ─── */
+.titre-groupe-sondages { margin: 14px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--roseau); display: flex; align-items: center; gap: 6px; }
+.titre-groupe-sondages:first-child { margin-top: 0; }
+.titre-groupe-sondages i { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 100px; background: var(--aube); color: var(--boue); display: inline-grid; place-items: center; font-size: 10.5px; }
+.carte-sondage { position: relative; background: #fff; border: 1px solid var(--eauL); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+.carte-sondage--a-voter { border: 1.5px solid var(--aube); box-shadow: 0 6px 16px rgba(226,201,126,.25); }
+.carte-sondage--termine { opacity: .72; }
+.question-sondage { font-family: 'Playfair Display', serif; font-size: 16px; line-height: 1.25; margin: 0; padding-right: 34px; color: var(--boue); }
+.meta-sondage { font-size: 12px; color: var(--roseau); margin: 3px 0 0; }
+.choix-sondage { display: grid; gap: 6px; margin-top: 10px; }
+.reponse-sondage { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; border: 1.5px solid var(--eauL); border-radius: 12px; background: #fff; padding: 10px 12px; font: 600 14px 'DM Sans', sans-serif; color: var(--boue); cursor: pointer; }
+.reponse-sondage::before { content: ''; width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--eauM); }
+.reponse-sondage:active, .reponse-sondage.cochee { border-color: var(--eau); background: var(--eauXL); }
+.reponse-sondage.cochee::before { background: var(--eau); box-shadow: inset 0 0 0 3px #fff; }
+.valider-sondage { margin-top: 4px; border: none; border-radius: 100px; padding: 10px; background: var(--eau); color: #fff; font: 700 14px 'DM Sans', sans-serif; cursor: pointer; }
+.valider-sondage:disabled { opacity: .4; cursor: default; }
+.resume-sondage { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 0; border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+.barre-tete-sondage { flex: 1; height: 8px; border-radius: 8px; background: var(--eauXL); overflow: hidden; }
+.barre-tete-sondage b { display: block; height: 100%; background: var(--eau); border-radius: 8px; }
+.resume-sondage small { font-size: 12px; font-weight: 600; color: var(--boue); white-space: nowrap; max-width: 55%; overflow: hidden; text-overflow: ellipsis; }
+.chevron-sondage { color: var(--eauM); font-size: 14px; transition: transform .2s; }
+.resume-sondage[aria-expanded="true"] .chevron-sondage { transform: rotate(180deg); }
+.mon-vote-sondage { display: inline-block; margin-top: 8px; font-size: 11.5px; font-weight: 700; color: var(--prairie); background: #eef3ea; border-radius: 100px; padding: 2px 9px; }
+.detail-sondage { margin-top: 10px; }
+.detail-sondage .option-sondage-barre:disabled { cursor: default; opacity: 1; }
+.detail-sondage .option-sondage-pct { font-family: 'DM Sans', sans-serif; }
+.aide-detail-sondage { font-size: 11.5px; color: var(--roseau); margin: 6px 0 0; }
+.carte-sondage .menu-sondage { position: absolute; top: 10px; right: 10px; margin: 0; }
