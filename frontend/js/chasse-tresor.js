@@ -976,14 +976,16 @@ async function positionDeReference() {
 
 function ouvrirRechercheVillage() {
   const overlay = ouvrirModaleFormulaire(window.EST_EXPLORATEUR ? '🧭 Choisir un village' : '🧳 Jouer dans un autre village', `
-    <p style="font-size:12.5px;color:var(--roseau);margin-top:0;">Villages qui proposent des chasses au trésor ou des énigmes photo. Elles se valident sur place.</p>
-    <div id="filtres-distance-villages" class="filtres-categorie-articles" hidden></div>
-    <button type="button" id="btn-carte-villages" class="btn-classement-exploration" style="margin-top:0;">🗺 Voir sur la carte</button>
-    <div id="carte-villages" class="mini-carte-position" style="height:260px;" hidden></div>
-    <div id="resultats-village" style="margin-top:10px;"><p class="dechets-vide">Recherche des villages…</p></div>
-    <form id="form-recherche-village" style="margin-top:12px;">
-      <input type="text" id="recherche-village" placeholder="Un village précis ? Tapez son nom" autocomplete="off" enterkeyhint="search">
+    <p style="font-size:12.5px;color:var(--roseau);margin-top:0;">Villages qui proposent des chasses au trésor ou des énigmes photo, à faire sur place.</p>
+    <form id="form-recherche-village" class="recherche-village">
+      <input type="text" id="recherche-village" placeholder="🔍 Rechercher un village" autocomplete="off" enterkeyhint="search">
     </form>
+    <div class="outils-villages">
+      <div id="filtres-distance-villages" class="filtres-categorie-articles" hidden></div>
+      <button type="button" id="btn-carte-villages" class="filtre-categorie-btn pastille-outil">🗺️ Carte</button>
+    </div>
+    <div id="carte-villages" class="mini-carte-position" style="height:260px;" hidden></div>
+    <div id="resultats-village" class="liste-villages"><p class="dechets-vide">Recherche des villages…</p></div>
   `);
   const resultats = overlay.querySelector('#resultats-village');
   const champ = overlay.querySelector('#recherche-village');
@@ -1032,10 +1034,16 @@ function ouvrirRechercheVillage() {
     } else if (!liste.length) {
       resultats.innerHTML = `<p class="dechets-vide">${champ.value.trim() ? 'Aucun village avec des jeux ne porte ce nom.' : 'Pas de jeux dans ce rayon : élargissez la distance.'}</p>`;
     } else {
+      // Une vraie carte par village (2026-11-30 : c'était un bouton brut du navigateur).
       resultats.innerHTML = liste.map((v) => `
-        <button type="button" class="ligne-toggle-onglet btn-choisir-village" data-slug="${escapeAttr(v.slug)}" style="width:100%;text-align:left;background:none;cursor:pointer;display:flex;justify-content:space-between;gap:8px;">
-          <span><strong>${escapeAttr(v.nom)}</strong><br><span style="font-size:12px;color:var(--roseau);">${escapeAttr(jeux(v))}</span></span>
-          <span style="color:var(--roseau);white-space:nowrap;">${v.distance_km != null ? `${v.distance_km.toLocaleString('fr-FR')} km` : escapeAttr(v.departement || '')}</span>
+        <button type="button" class="carte-village btn-choisir-village" data-slug="${escapeAttr(v.slug)}">
+          <span class="ic-village" aria-hidden="true">🏡</span>
+          <span class="texte-village">
+            <strong>${escapeAttr(v.nom)}</strong>
+            <span class="jeux-village">${v.nb_chasses ? `<em>🗺️ ${v.nb_chasses} chasse${v.nb_chasses > 1 ? 's' : ''}</em>` : ''}${v.nb_enigmes ? `<em>📸 ${v.nb_enigmes} énigme${v.nb_enigmes > 1 ? 's' : ''}</em>` : ''}</span>
+          </span>
+          <span class="distance-village">${v.distance_km != null ? `${v.distance_km.toLocaleString('fr-FR')} km` : escapeAttr(v.departement || '')}</span>
+          <span class="fleche-village" aria-hidden="true">›</span>
         </button>`).join('');
       resultats.querySelectorAll('.btn-choisir-village').forEach((b) => b.addEventListener('click', () => choisir(b.dataset.slug)));
     }
@@ -1044,7 +1052,7 @@ function ouvrirRechercheVillage() {
 
   overlay.querySelector('#btn-carte-villages').addEventListener('click', (e) => {
     zoneCarte.hidden = !zoneCarte.hidden;
-    e.currentTarget.textContent = zoneCarte.hidden ? '🗺 Voir sur la carte' : '☰ Masquer la carte';
+    e.currentTarget.textContent = zoneCarte.hidden ? '🗺️ Carte' : '☰ Liste';
     if (zoneCarte.hidden) return;
     if (!carte) {
       carte = L.map(zoneCarte, { maxZoom: 18 }).setView([46.6, 2.4], 5);
