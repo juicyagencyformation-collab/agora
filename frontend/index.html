@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261130-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-17">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-18">
 </head>
 <body>
 
@@ -361,19 +361,23 @@
     <section id="onglet-profil" class="onglet-contenu" hidden>
       <div id="contenu-profil"></div>
 
-      <div class="carte-categorie-profil">
-        <button type="button" class="entete-categorie-profil"><span>🔔 Notifications</span><span class="chevron">▾</span></button>
-        <div class="corps-categorie-profil" id="reglages-notifications-profil" hidden></div>
-      </div>
+      <!-- Réglages regroupés en une seule carte façon menu de téléphone (2026-11-30). -->
+      <p class="titre-groupe-profil">Réglages</p>
+      <div class="groupe-reglages-profil">
+        <div class="carte-categorie-profil">
+          <button type="button" class="entete-categorie-profil"><span>🔔 Notifications</span><span class="chevron">▾</span></button>
+          <div class="corps-categorie-profil" id="reglages-notifications-profil" hidden></div>
+        </div>
 
-      <div class="carte-categorie-profil">
-        <button type="button" class="entete-categorie-profil"><span>🔒 Confidentialité</span><span class="chevron">▾</span></button>
-        <div class="corps-categorie-profil" id="reglages-rgpd-profil" hidden></div>
-      </div>
+        <div class="carte-categorie-profil">
+          <button type="button" class="entete-categorie-profil"><span>🔒 Confidentialité et mes données</span><span class="chevron">▾</span></button>
+          <div class="corps-categorie-profil" id="reglages-rgpd-profil" hidden></div>
+        </div>
 
-      <div class="carte-categorie-profil">
-        <button type="button" class="entete-categorie-profil"><span>📲 Installer l'application</span><span class="chevron">▾</span></button>
-        <div class="corps-categorie-profil" id="section-installation-profil" hidden></div>
+        <div class="carte-categorie-profil">
+          <button type="button" class="entete-categorie-profil"><span>📲 Installer l'application</span><span class="chevron">▾</span></button>
+          <div class="corps-categorie-profil" id="section-installation-profil" hidden></div>
+        </div>
       </div>
 
       <div class="form-admin-only">
@@ -833,7 +837,7 @@
   <script src="/js/memoire.js?v=20261130-1"></script>
   <script src="/js/enigmes.js?v=20261130-1"></script>
   <script src="/js/mot-de-passe.js?v=20261115-1"></script>
-  <script src="/js/profil.js?v=20261129-1"></script>
+  <script src="/js/profil.js?v=20261130-1"></script>
   <script src="/js/notifications.js?v=20261129-2"></script>
   <script src="/js/lois.js?v=20261130-2"></script>
   <script src="/js/formule.js?v=20261130-3"></script>

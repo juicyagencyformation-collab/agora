@@ -2502,3 +2502,67 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .vide-memoire .bouton-ouvrir-modale { margin-top: 8px; }
 .aide-frise-ancetres { font-size: 12.5px; color: var(--roseau); margin: 0 0 8px; }
 .aide-frise-ancetres[hidden] { display: none; }
+
+/* ─── Profil revu (2026-11-30) ─── */
+.banniere-profil:not(.avec-image) { background:
+  radial-gradient(circle at 85% 20%, rgba(255,255,255,.16) 0 40px, transparent 41px),
+  radial-gradient(circle at 12% 110%, rgba(255,255,255,.12) 0 70px, transparent 71px),
+  linear-gradient(135deg, var(--eau), var(--eauM)); }
+.banniere-profil::after { background: linear-gradient(to bottom, transparent 60%, rgba(0,0,0,.12) 100%); }
+.initiales-profil { width: 100%; height: 100%; display: grid; place-items: center; background: var(--eau); color: #fff; font: 700 26px 'DM Sans', sans-serif; }
+.identite-profil-hero small b { color: var(--eau); }
+.barre-xp-profil { height: 8px; border-radius: 8px; background: var(--eauXL); overflow: hidden; margin: 8px 0 4px; }
+.barre-xp-profil i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--eauM), var(--eau)); }
+.recap-stats-profil strong { font-family: 'DM Sans', sans-serif; font-weight: 700; color: var(--boue); }
+.carte-progression-profil { background: #fff; border: 1px solid var(--eauL); border-radius: var(--r); padding: 14px; margin-bottom: 12px; }
+.titre-carte-progression { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 10px; font-weight: 700; font-size: 15px; color: var(--boue); }
+.titre-carte-progression span { font-size: 11.5px; font-weight: 400; color: var(--roseau); }
+.prochain-badge-profil { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 14px; border: 1.5px solid var(--aube); background: linear-gradient(135deg, #fffaf0, #fff); text-align: left; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+.icone-prochain-badge { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: #fff3d6; filter: grayscale(.4); }
+.texte-prochain-badge { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.texte-prochain-badge small { font-size: 11.5px; color: var(--roseau); }
+.texte-prochain-badge strong { font-size: 15px; color: var(--boue); }
+.chevron-prochain { font-size: 22px; color: var(--roseau); }
+.barre-badge { display: block; height: 7px; border-radius: 7px; background: #efe6cf; overflow: hidden; margin: 3px 0 1px; }
+.barre-badge i { display: block; height: 100%; border-radius: 7px; background: linear-gradient(90deg, var(--aube), var(--or, #d4a017)); }
+.sous-titre-progression { margin: 12px 0 6px; font-size: 12px; font-weight: 700; color: var(--roseau); }
+.derniers-badges-profil { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.derniers-badges-profil button { flex: none; display: flex; align-items: center; gap: 5px; padding: 5px 11px 5px 6px; border-radius: 100px; border: 1.5px solid var(--eauL); background: #fff; font: 600 12px 'DM Sans', sans-serif; color: var(--boue); cursor: pointer; }
+.derniers-badges-profil button span { font-size: 17px; }
+.voir-collection-badges { display: block; width: 100%; margin-top: 12px; padding: 9px; border-radius: 100px; border: 1.5px dashed var(--eauL); background: #fff; color: var(--eau); font: 600 13px 'DM Sans', sans-serif; cursor: pointer; }
+.collection-badges-profil { margin-top: 12px; }
+.collection-badges-profil[hidden] { display: none; }
+.aide-collection-badges { font-size: 12px; color: var(--roseau); margin: 0 0 8px; }
+.famille-badges { margin-bottom: 14px; }
+.titre-famille-badges { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13.5px; color: var(--boue); margin: 0 0 7px; }
+.titre-famille-badges i { font-style: normal; font-size: 11px; color: var(--roseau); background: var(--calc); border-radius: 100px; padding: 1px 7px; }
+.collection-badges-profil .grille-badges { grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.collection-badges-profil .badge-item { padding: 9px 3px 7px; cursor: pointer; font-family: inherit; position: relative; }
+.collection-badges-profil .badge-icone { font-size: 23px; }
+.collection-badges-profil .badge-nom { font-size: 10px; }
+.badge-item.badge-verrouille { opacity: .5; }
+.badge-item.badge-prochain { opacity: 1; filter: none; border-color: var(--aube); border-style: dashed; }
+.badge-item.badge-prochain .badge-icone { filter: grayscale(.6); }
+.famille-badges:not(.depliee) .badge-replie { display: none; }
+.mini-barre-badge { height: 4px; border-radius: 4px; background: #efe6cf; margin: 5px 6px 0; overflow: hidden; }
+.mini-barre-badge i { display: block; height: 100%; background: var(--aube); }
+.voir-autres-badges { margin-top: 6px; background: none; border: none; padding: 2px 0; color: var(--eau); font: 600 12.5px 'DM Sans', sans-serif; cursor: pointer; }
+.fiche-badge { text-align: center; }
+.medaille-fiche-badge { width: 92px; height: 92px; margin: 4px auto 10px; border-radius: 50%; display: grid; place-items: center; font-size: 46px; background: radial-gradient(circle at 35% 30%, #fff8e1, #f1d58a); box-shadow: 0 6px 18px rgba(212,160,23,.3); }
+.fiche-badge.a-gagner .medaille-fiche-badge { background: #eef1f3; box-shadow: none; filter: grayscale(1); opacity: .75; }
+.statut-fiche-badge { font-size: 12.5px; font-weight: 700; color: var(--prairie); margin: 0 0 8px; }
+.fiche-badge.a-gagner .statut-fiche-badge { color: var(--roseau); }
+.but-fiche-badge { font-size: 15px; font-weight: 600; color: var(--boue); margin: 0 0 12px; }
+.titre-comment-badge { text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--roseau); margin: 0 0 4px; }
+.comment-fiche-badge { text-align: left; font-size: 14px; line-height: 1.5; color: var(--boue); margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--calc); }
+.progression-fiche-badge { text-align: left; }
+.progression-fiche-badge small { font-size: 12.5px; color: var(--boue); font-weight: 600; }
+.ligne-participation-vide { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 12px; border-radius: var(--r); border: 1.5px dashed #cfe0c6; background: #f6faf3; }
+.ligne-participation-vide > span { font-size: 24px; line-height: 1; }
+.ligne-participation-vide p { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--roseau); }
+.ligne-participation-vide strong { display: block; font-size: 14px; color: var(--boue); margin-bottom: 1px; }
+.titre-groupe-profil { margin: 16px 4px 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--roseau); }
+.groupe-reglages-profil { background: #fff; border: 1px solid var(--eauL); border-radius: var(--r); overflow: hidden; margin-bottom: 14px; }
+.groupe-reglages-profil > .carte-categorie-profil { margin: 0; border: none; border-radius: 0; border-top: 1px solid #eef2f4; }
+.groupe-reglages-profil > .carte-categorie-profil:first-child { border-top: none; }
+.groupe-reglages-profil .entete-categorie-profil { padding: 13px 14px; }

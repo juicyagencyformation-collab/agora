@@ -3,7 +3,7 @@ import { COLONNES_NOM_PUBLIC, nomPublic } from '../lib/nom-public';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { jwtMiddleware } from '../middleware/jwt';
-import { supabaseSelect, supabaseUpdate, supabaseInsert } from '../db';
+import { supabaseSelect, supabaseUpdate, supabaseInsert, supabaseCount } from '../db';
 import { hasherMotDePasse, verifierMotDePasse } from '../lib/password';
 import { uploaderFichier, deleteObject } from '../storage';
 import { xpRequisPourNiveau } from '../lib/gamification';
@@ -34,12 +34,15 @@ app.get('/', async (c) => {
   const [user] = await supabaseSelect(c.env, 'users', {
     select: 'nom,prenom,email,role,xp,niveau,streak_actuel,streak_record,created_at,'
       + 'score_citoyen,streak_participation_actuel,streak_participation_record,streak_mensuel_citoyen_actuel,suspendu_jusqu_au,'
-      + 'photo_profil_url,banniere_url,affichage_nom,etapes_chasse_validees,enigmes_trouvees',
+      + 'photo_profil_url,banniere_url,affichage_nom,etapes_chasse_validees,enigmes_trouvees,'
+      // Compteurs des badges (2026-11-30) : la fiche d'un badge à gagner montre où l'on en est.
+      + 'validations_donnees,signalements_confirmes,chasses_terminees,streak_exploration_actuel,'
+      + 'articles_lus,evenements_crees,evenements_reussis',
     commune_id: `eq.${commune_id}`, id: `eq.${user_id}`,
   });
   if (!user) return c.json({ erreur: 'Utilisateur introuvable' }, 404);
 
-  const [badges, contributions_total, avis, parcours] = await Promise.all([
+  const [badges, contributions_total, avis, parcours, alertes, annonces] = await Promise.all([
     supabaseSelect(c.env, 'badges_obtenus', {
       select: 'cle_badge,obtenu_at',
       commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`,
@@ -56,6 +59,9 @@ app.get('/', async (c) => {
       console.warn('Profil : collection de parcours indisponible', err);
       return null;
     }),
+    // Progression des badges « Sentinelle » et « Voisin solidaire » (mêmes comptes que verifierBadges).
+    supabaseCount(c.env, 'alertes', { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}` }).catch(() => null),
+    supabaseCount(c.env, 'coups_de_main', { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}` }).catch(() => null),
   ]);
 
   const xpNiveauActuel = xpRequisPourNiveau(Math.max(0, user.niveau - 1));
@@ -70,6 +76,7 @@ app.get('/', async (c) => {
     badges,
     parcours,
     contributions_total,
+    compteurs: { alertes, annonces },
     participation,
     mon_avis: avis[0] ?? null,
   });

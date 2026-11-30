@@ -48,6 +48,137 @@ const LABELS_BADGES = {
   evenement_reussi: { nom: 'Événement réussi', icone: '🎉', description: 'Un de vos événements a réuni au moins 10 participants' },
 };
 
+// ── Familles et règles des badges (2026-11-30) ──
+// Pour chaque badge : sa famille, le compteur suivi (renvoyé par GET /profil), le palier à atteindre
+// et « comment l'obtenir ». Les conditions réelles restent vérifiées côté serveur
+// (worker/src/lib/gamification.ts, DEFINITIONS_BADGES) : ces textes doivent les suivre.
+const FAMILLES_BADGES = [
+  { cle: 'fidelite', nom: 'Fidélité', icone: '🔥', comment: 'Ouvrez l\'application chaque jour : votre série 🔥 grimpe d\'un jour à chaque visite. Un jour sans visite, et elle repart de zéro.' },
+  { cle: 'village', nom: 'Vie du village', icone: '🏡' },
+  { cle: 'lecture', nom: 'Lecture', icone: '📰', comment: 'Lisez les actualités de la commune : chaque article ouvert compte, une fois.' },
+  { cle: 'exploration', nom: 'Exploration', icone: '🧭' },
+  { cle: 'photo', nom: 'Photo du jour', icone: '📸', comment: 'Dans Photo du jour, validez les photos proposées par les habitants.' },
+  { cle: 'evenements', nom: 'Événements', icone: '📅', comment: 'Proposez des événements dans l\'Agenda (fête, sortie, réunion…).' },
+];
+const UNITES_COMPTEURS = {
+  streak_actuel: 'jours d\'affilée', niveau: 'niveau', alertes: 'alertes signalées', annonces: 'annonces publiées',
+  signalements_confirmes: 'signalements confirmés', validations_donnees: 'photos validées', enigmes_trouvees: 'énigmes résolues',
+  etapes_chasse_validees: 'étapes validées', chasses_terminees: 'chasse terminée', streak_exploration_actuel: 'jours d\'affilée',
+  articles_lus: 'articles lus', evenements_crees: 'événements proposés', evenements_reussis: 'événement réussi',
+};
+const ENIGMES = 'Résolvez des énigmes photo dans Explorer : retrouvez le lieu photographié et validez sur place.';
+const ETAPES = 'Validez des étapes de chasse au trésor ou de balade dans Explorer, sur place.';
+const REGLES_BADGES = {
+  assidu: ['fidelite', 'streak_actuel', 7], super_assidu: ['fidelite', 'streak_actuel', 30],
+  ...Object.fromEntries([10, 20, 40, 50, 75, 100, 150, 200, 300, 365, 400, 500, 600, 700, 1000].map((j) => [`connexion_${j}`, ['fidelite', 'streak_actuel', j]])),
+  pilier_du_village: ['village', 'niveau', 5, 'Montez jusqu\'au niveau 5 : lire, voter, signaler, publier, explorer… presque tout rapporte des points.'],
+  sentinelle: ['village', 'alertes', 5, 'Signalez 5 problèmes dans l\'onglet Alertes (lampadaire en panne, nid-de-poule, dépôt sauvage…).'],
+  voisin_solidaire: ['village', 'annonces', 3, 'Publiez 3 annonces dans Coup de main, en offre ou en demande.'],
+  protecteur_village: ['village', 'signalements_confirmes', 3, 'Signalez un contenu inapproprié : chaque signalement que la mairie confirme compte.'],
+  premier_regard: ['photo', 'validations_donnees', 5], oeil_aiguise: ['photo', 'validations_donnees', 20],
+  curateur_quartier: ['photo', 'validations_donnees', 50], curateur_village: ['photo', 'validations_donnees', 150],
+  grand_curateur: ['photo', 'validations_donnees', 500], legende_galerie: ['photo', 'validations_donnees', 1000],
+  explorateur_debutant: ['exploration', 'enigmes_trouvees', 3, ENIGMES], explorateur_confirme: ['exploration', 'enigmes_trouvees', 10, ENIGMES],
+  grand_explorateur: ['exploration', 'enigmes_trouvees', 25, ENIGMES],
+  chercheur_tresor: ['exploration', 'etapes_chasse_validees', 5, ETAPES], maitre_chasseur: ['exploration', 'etapes_chasse_validees', 20, ETAPES],
+  legende_tresor: ['exploration', 'etapes_chasse_validees', 50, ETAPES],
+  finisseur: ['exploration', 'chasses_terminees', 1, 'Terminez une chasse au trésor en entier, jusqu\'à la dernière étape.'],
+  explorateur_assidu: ['exploration', 'streak_exploration_actuel', 5, 'Faites au moins une action d\'exploration (étape ou énigme) 5 jours d\'affilée.'],
+  maitre_exploration: ['exploration', null, null, 'Validez 20 étapes de chasse au trésor ET résolvez 10 énigmes photo : il faut pratiquer les deux jeux.'],
+  // Attribué à la lecture d'un article (worker/src/routes/actus.ts), pas par DEFINITIONS_BADGES.
+  citoyen_eclaire: ['lecture', null, null, 'Lisez au moins un article dans chacune des 5 catégories d\'actualités.'],
+  lecteur_assidu: ['lecture', 'articles_lus', 10], grand_lecteur: ['lecture', 'articles_lus', 50], erudit_village: ['lecture', 'articles_lus', 150],
+  organisateur_debutant: ['evenements', 'evenements_crees', 3], grand_organisateur: ['evenements', 'evenements_crees', 10],
+  pilier_evenements: ['evenements', 'evenements_crees', 25],
+  evenement_reussi: ['evenements', 'evenements_reussis', 1, 'Organisez un événement qui réunit au moins 10 personnes inscrites (« Je viens »).'],
+};
+// premier_pas (retiré) : montré seulement à qui l'a.
+const badgeAGagner = (cle) => Boolean(REGLES_BADGES[cle]);
+
+// Où en est l'habitant pour un badge : { valeur, cible, ratio, texte } ou null si inconnu.
+function progressionBadge(cle, compteurs) {
+  const regle = REGLES_BADGES[cle];
+  if (!regle || !compteurs) return null;
+  if (cle === 'maitre_exploration') {
+    const e = compteurs.etapes_chasse_validees ?? 0; const n = compteurs.enigmes_trouvees ?? 0;
+    return { ratio: Math.min(1, e / 20, n / 10), texte: `${Math.min(e, 20)}/20 étapes · ${Math.min(n, 10)}/10 énigmes` };
+  }
+  const [, compteur, cible] = regle;
+  const valeur = compteurs[compteur];
+  if (valeur === null || valeur === undefined) return null;
+  return { valeur, cible, ratio: Math.min(1, valeur / cible), texte: `${Math.min(valeur, cible)} / ${cible} ${UNITES_COMPTEURS[compteur] || ''}` };
+}
+
+function commentObtenirBadge(cle) {
+  const regle = REGLES_BADGES[cle];
+  if (!regle) return 'Ce badge n\'est plus attribué : il reste dans la collection de celles et ceux qui l\'ont obtenu.';
+  return regle[3] || FAMILLES_BADGES.find((f) => f.cle === regle[0])?.comment || '';
+}
+
+// Fiche d'un badge (obtenu ou à gagner) : ce qu'il récompense, comment l'obtenir, où l'on en est.
+function ouvrirFicheBadge(cle, data) {
+  const info = LABELS_BADGES[cle];
+  if (!info) return;
+  const obtenu = data.badges.find((b) => b.cle_badge === cle);
+  const prog = obtenu ? null : progressionBadge(cle, data.compteurs);
+  const famille = FAMILLES_BADGES.find((f) => f.cle === REGLES_BADGES[cle]?.[0]);
+  ouvrirModaleFormulaire(escapeAttr(info.nom), `
+    <div class="fiche-badge ${obtenu ? 'obtenu' : 'a-gagner'}">
+      <div class="medaille-fiche-badge">${info.icone}</div>
+      <p class="statut-fiche-badge">${obtenu
+        ? `✓ Obtenu le ${new Date(obtenu.obtenu_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`
+        : '🔒 À gagner'}${famille ? ` · ${famille.icone} ${famille.nom}` : ''}</p>
+      <p class="but-fiche-badge">${escapeAttr(info.description)}</p>
+      ${obtenu ? '' : `<p class="titre-comment-badge">Comment l'obtenir</p><p class="comment-fiche-badge">${escapeAttr(commentObtenirBadge(cle))}</p>`}
+      ${prog ? `<div class="progression-fiche-badge"><div class="barre-badge"><i style="width:${Math.round(prog.ratio * 100)}%"></i></div><small>${escapeAttr(prog.texte)}</small></div>` : ''}
+    </div>`);
+}
+
+// Collection rangée par famille : badges obtenus, puis le prochain à gagner, le reste replié.
+function htmlCollectionBadges(data) {
+  const obtenus = new Set(data.badges.map((b) => b.cle_badge));
+  const tuile = (cle, classe = '') => {
+    const info = LABELS_BADGES[cle];
+    const prog = obtenus.has(cle) ? null : progressionBadge(cle, data.compteurs);
+    return `<button type="button" class="badge-item ${obtenus.has(cle) ? 'badge-obtenu' : 'badge-verrouille'} ${classe}" data-badge="${cle}">
+      <div class="badge-icone">${info.icone}</div><div class="badge-nom">${escapeAttr(info.nom)}</div>
+      ${prog && prog.ratio > 0 ? `<div class="mini-barre-badge"><i style="width:${Math.round(prog.ratio * 100)}%"></i></div>` : ''}
+    </button>`;
+  };
+  return FAMILLES_BADGES.map((f) => {
+    const cles = Object.keys(LABELS_BADGES)
+      .filter((cle) => (REGLES_BADGES[cle]?.[0] ?? 'village') === f.cle && (badgeAGagner(cle) || obtenus.has(cle)))
+      // Badges sans palier chiffré (Citoyen éclairé, Maître de l'exploration) en fin de famille.
+      .sort((a, b) => (REGLES_BADGES[a]?.[2] ?? 1e9) - (REGLES_BADGES[b]?.[2] ?? 1e9));
+    if (!cles.length) return '';
+    const gagnes = cles.filter((c) => obtenus.has(c));
+    const restants = cles.filter((c) => !obtenus.has(c));
+    const [prochain, ...autres] = restants;
+    return `<div class="famille-badges">
+      <p class="titre-famille-badges">${f.icone} ${f.nom} <i>${gagnes.length}/${cles.length}</i></p>
+      <div class="grille-badges">${gagnes.map((c) => tuile(c)).join('')}${prochain ? tuile(prochain, 'badge-prochain') : ''}${autres.map((c) => tuile(c, 'badge-replie')).join('')}</div>
+      ${autres.length ? `<button type="button" class="voir-autres-badges">+ ${autres.length} autre${autres.length > 1 ? 's' : ''} à découvrir</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// Prochain badge le plus proche (plus forte progression), pour la carte « Ma progression ».
+function prochainBadge(data) {
+  const obtenus = new Set(data.badges.map((b) => b.cle_badge));
+  let meilleur = null;
+  Object.keys(REGLES_BADGES).forEach((cle) => {
+    if (obtenus.has(cle)) return;
+    const prog = progressionBadge(cle, data.compteurs);
+    if (!prog || prog.ratio >= 1) return;
+    if (!meilleur || prog.ratio > meilleur.prog.ratio) meilleur = { cle, prog };
+  });
+  return meilleur;
+}
+
+function initialesProfil(prenom, nom) {
+  return `${(prenom || '').charAt(0)}${(nom || '').charAt(0)}`.toUpperCase() || '🙂';
+}
+
 // Ancienneté façon Reddit ("6 mois") — pas de précision au jour près, juste un repère.
 function formaterAnciennete(dateCreation) {
   const jours = Math.floor((Date.now() - new Date(dateCreation).getTime()) / 86400000);
@@ -79,12 +210,27 @@ async function chargerProfil() {
   // quelque chose à montrer (badge gagné, parcours à badge à faire ou grand badge du village).
   const htmlParcours = data.parcours && typeof htmlCollectionParcours === 'function' ? htmlCollectionParcours(data.parcours) : '';
 
+  // Compteurs des badges : renvoyés par GET /profil (2026-11-30).
+  data.compteurs = {
+    streak_actuel: data.streak_actuel, niveau: data.niveau, validations_donnees: data.validations_donnees,
+    signalements_confirmes: data.signalements_confirmes, enigmes_trouvees: data.enigmes_trouvees,
+    etapes_chasse_validees: data.etapes_chasse_validees, chasses_terminees: data.chasses_terminees,
+    streak_exploration_actuel: data.streak_exploration_actuel, articles_lus: data.articles_lus,
+    evenements_crees: data.evenements_crees, evenements_reussis: data.evenements_reussis,
+    ...(data.compteurs || {}),
+  };
+  const nbBadgesTotal = Object.keys(LABELS_BADGES).filter((c) => badgeAGagner(c) || data.badges.some((b) => b.cle_badge === c)).length;
+  const derniersBadges = data.badges.filter((b) => LABELS_BADGES[b.cle_badge]).slice(-4).reverse();
+  const prochain = prochainBadge(data);
+  const p = data.participation;
+  const participationVide = !p || (!p.score_citoyen && !p.historique_recent.length && !p.badges.some((b) => b.debloque) && !p.suspendu_jusqu_au);
+
   zone.innerHTML = `
-    <div class="banniere-profil" style="${data.banniere_url ? `background-image:url('${data.banniere_url}');` : ''}">
+    <div class="banniere-profil ${data.banniere_url ? 'avec-image' : ''}" style="${data.banniere_url ? `background-image:url('${escapeAttr(data.banniere_url)}');` : ''}">
       <label for="input-banniere-profil" id="btn-changer-banniere" class="bouton-changer-media bouton-changer-banniere" title="Changer la bannière" role="button">📷</label>
       <div class="badge-xp-commune badge-xp-profil-hero" style="--pct: ${pct};">
         <div class="interieur-badge-xp">
-          ${photoOuLogo ? `<img src="${photoOuLogo}" alt="">` : '<span class="logo-defaut-badge-xp">🏛️</span>'}
+          ${data.photo_profil_url ? `<img src="${escapeAttr(data.photo_profil_url)}" alt="">` : `<span class="initiales-profil">${escapeAttr(initialesProfil(data.prenom, data.nom))}</span>`}
         </div>
         <div class="niveau-overlay-badge-xp">${data.niveau}</div>
         <label for="input-photo-profil" id="btn-changer-photo" class="bouton-changer-media bouton-changer-photo" title="Changer la photo" role="button">📷</label>
@@ -98,34 +244,34 @@ async function chargerProfil() {
 
     <div class="identite-profil-hero">
       <strong>${escapeAttr(data.prenom)} ${escapeAttr(data.nom)} <button type="button" id="btn-editer-identite" title="Modifier mon nom" style="background:none;border:none;cursor:pointer;font-size:14px;padding:0 0 0 4px;">✏️</button></strong>
-      <small>${xpDansNiveau} / ${xpPourNiveau} XP vers le niveau ${data.niveau + 1}</small>
+      <small>Niveau ${data.niveau} · membre depuis ${formaterAnciennete(data.created_at).toLowerCase()}</small>
+      <div class="barre-xp-profil" role="img" aria-label="${xpDansNiveau} sur ${xpPourNiveau} points"><i style="width:${pct}%"></i></div>
+      <small>Encore <b>${Math.max(0, xpPourNiveau - xpDansNiveau)} XP</b> avant le niveau ${data.niveau + 1}</small>
     </div>
 
     <div class="recap-stats-profil">
       <div><strong>${data.contributions_total}</strong><span>Contribution${data.contributions_total > 1 ? 's' : ''}</span></div>
-      <div><strong>${data.score_citoyen ?? 0}</strong><span>Score citoyen</span></div>
-      <div><strong>${formaterAnciennete(data.created_at)}</strong><span>Ancienneté</span></div>
+      <div><strong>🔥 ${data.streak_actuel}</strong><span>jour${data.streak_actuel > 1 ? 's' : ''} d'affilée</span></div>
+      <div><strong>🏅 ${data.badges.filter((b) => LABELS_BADGES[b.cle_badge]).length}</strong><span>badges</span></div>
     </div>
 
-    <div class="carte-categorie-profil">
-      <button type="button" class="entete-categorie-profil"><span>🏆 Progression</span><span class="chevron">▾</span></button>
-      <div class="corps-categorie-profil" hidden>
-        <div class="carte-dashboard streak-carte">
-          <div><span class="streak-nombre">🔥 ${data.streak_actuel}</span><span class="streak-label">jour(s) d'affilée</span></div>
-          <div><span class="streak-nombre">🏆 ${data.streak_record}</span><span class="streak-label">record personnel</span></div>
-        </div>
-        <h3 style="font-size:15px;margin-top:18px;">Badges obtenus (${data.badges.length}/${Object.keys(LABELS_BADGES).length})</h3>
-        <div class="grille-badges">
-          ${Object.entries(LABELS_BADGES).map(([cle, info]) => {
-            const obtenu = data.badges.find((b) => b.cle_badge === cle);
-            return `
-              <div class="badge-item ${obtenu ? 'badge-obtenu' : 'badge-verrouille'}" title="${escapeAttr(info.description)}">
-                <div class="badge-icone">${info.icone}</div>
-                <div class="badge-nom">${escapeAttr(info.nom)}</div>
-              </div>
-            `;
-          }).join('')}
-        </div>
+    <!-- Ma progression : toujours visible (prochain badge, derniers obtenus, collection). -->
+    <div class="carte-progression-profil">
+      <p class="titre-carte-progression">🏆 Ma progression <span>record 🔥 ${data.streak_record} jours</span></p>
+      ${prochain ? `
+        <button type="button" class="prochain-badge-profil" data-badge="${prochain.cle}">
+          <span class="icone-prochain-badge">${LABELS_BADGES[prochain.cle].icone}</span>
+          <span class="texte-prochain-badge"><small>Prochain badge</small><strong>${escapeAttr(LABELS_BADGES[prochain.cle].nom)}</strong>
+            <span class="barre-badge"><i style="width:${Math.round(prochain.prog.ratio * 100)}%"></i></span>
+            <small>${escapeAttr(prochain.prog.texte)}</small></span>
+          <span class="chevron-prochain">›</span>
+        </button>` : ''}
+      ${derniersBadges.length ? `<p class="sous-titre-progression">Derniers badges obtenus</p>
+        <div class="derniers-badges-profil">${derniersBadges.map((b) => `<button type="button" data-badge="${b.cle_badge}"><span>${LABELS_BADGES[b.cle_badge].icone}</span>${escapeAttr(LABELS_BADGES[b.cle_badge].nom)}</button>`).join('')}</div>` : ''}
+      <button type="button" class="voir-collection-badges" aria-expanded="false">Voir tous mes badges (${data.badges.filter((b) => LABELS_BADGES[b.cle_badge]).length}/${nbBadgesTotal}) ▾</button>
+      <div class="collection-badges-profil" hidden>
+        <p class="aide-collection-badges">Touchez un badge pour savoir comment l'obtenir.</p>
+        ${htmlCollectionBadges(data)}
       </div>
     </div>
 
@@ -135,13 +281,17 @@ async function chargerProfil() {
       <div class="corps-categorie-profil" hidden>${htmlParcours}</div>
     </div>` : ''}
 
+    ${participationVide ? `
+    <div class="ligne-participation-vide"><span>🌱</span><p><strong>Participation citoyenne</strong>Participez à une action du village (nettoyage, plantation, atelier, réunion…) : la mairie la valide et vous gagnez vos premiers points citoyens.</p></div>` : `
     <div class="carte-categorie-profil">
-      <button type="button" class="entete-categorie-profil"><span>🌍 Participation citoyenne</span><span class="chevron">▾</span></button>
+      <button type="button" class="entete-categorie-profil"><span>🌍 Participation citoyenne · ${p.score_citoyen} pts</span><span class="chevron">▾</span></button>
       <div class="corps-categorie-profil" hidden>
         ${renderSectionParticipationCitoyenne(data.participation)}
       </div>
-    </div>
+    </div>`}
 
+    <p class="titre-groupe-profil">Faire vivre l'application</p>
+    <div class="groupe-reglages-profil">
     <div class="carte-categorie-profil">
       <button type="button" class="entete-categorie-profil"><span>📣 Inviter mes voisins</span><span class="chevron">▾</span></button>
       <div class="corps-categorie-profil" hidden>
@@ -163,7 +313,22 @@ async function chargerProfil() {
         <p id="msg-avis-app" style="font-size:12px;margin-top:6px;"></p>
       </div>
     </div>
+    </div>
   `;
+
+  // Badges : fiche au toucher (obtenu ou à gagner), collection dépliable, familles dépliables.
+  zone.querySelectorAll('[data-badge]').forEach((b) => b.addEventListener('click', () => ouvrirFicheBadge(b.dataset.badge, data)));
+  const btnCollection = zone.querySelector('.voir-collection-badges');
+  btnCollection.addEventListener('click', () => {
+    const collection = zone.querySelector('.collection-badges-profil');
+    collection.hidden = !collection.hidden;
+    btnCollection.setAttribute('aria-expanded', String(!collection.hidden));
+    btnCollection.textContent = btnCollection.textContent.replace(/[▾▴]$/, collection.hidden ? '▾' : '▴');
+  });
+  zone.querySelectorAll('.voir-autres-badges').forEach((b) => b.addEventListener('click', () => {
+    b.closest('.famille-badges').classList.add('depliee');
+    b.remove();
+  }));
 
   const categorieParcours = document.getElementById('categorie-parcours-profil');
   if (categorieParcours) {
