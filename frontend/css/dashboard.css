@@ -2176,3 +2176,5 @@ body.peut-publier-asso #onglet-actualites .bandeau-onglet .form-admin-only { mar
 /* Outils secondaires (carte, archives, événements passés…) : petites pastilles en pointillé */
 .pastille-outil { border-style: dashed; color: var(--eau); background: #fff; }
 #btn-toggle-archives-actu { margin: 0 0 10px; }
+/* Bulletin : outil secondaire sous l'en-tête (le bloc admin garde sinon marge et trait) */
+body.est-admin .bloc-outils-bulletin { display: flex; margin: -4px 0 12px; padding: 0; border: 0; }

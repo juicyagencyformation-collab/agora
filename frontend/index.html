@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261130-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-2">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-3">
 </head>
 <body>
 
@@ -314,12 +314,13 @@
     <section id="onglet-bulletin" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
         <h3>Bulletin municipal</h3>
-        <p>Espace de rédaction interne : conseil et admin préparent ici le bulletin ensemble, avant diffusion aux habitants par un autre canal (papier, site...).</p>
+        <p>Préparé à plusieurs avant l'impression · un brouillon est validé par un élu ou le maire.</p>
         <div class="form-admin-only">
-          <button type="button" id="btn-ouvrir-creation-bulletin" class="bouton-ouvrir-modale">+ Rédiger un bulletin</button>
-          <p style="font-size:12px;color:var(--roseau);">Un brouillon doit être validé par un élu, le maire ou le superadmin.</p>
-          <button type="button" id="btn-ouvrir-creation-rubrique" class="bouton-ouvrir-modale" style="background:transparent;color:var(--eau);border:1.5px solid var(--eauL);margin-top:6px;">✍️ Proposer une rubrique</button>
+          <button type="button" id="btn-ouvrir-creation-bulletin" class="bouton-ouvrir-modale">+ Rédiger</button>
         </div>
+      </div>
+      <div class="form-admin-only pastilles-exploration bloc-outils-bulletin">
+        <button type="button" id="btn-ouvrir-creation-rubrique" class="filtre-categorie-btn pastille-outil">✍️ Proposer une rubrique</button>
       </div>
       <div id="liste-bulletin"></div>
 
