@@ -38,18 +38,6 @@ h1, h2, h3, h4, p, span, a, button {
 .ligne-dechet-today { background: rgba(226,201,126,.2); }
 .dechets-vide, .dechets-rien { font-size: 12.5px; color: var(--roseau); margin: 4px 2px; }
 
-#carte-derniere-actu .photo-derniere-actu {
-  display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
-  border-radius: 12px; margin-bottom: 10px; background: var(--eauXL);
-}
-#carte-derniere-actu .extrait-derniere-actu {
-  margin: 0; display: -webkit-box; -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
-}
-#carte-derniere-actu button {
-  padding: 7px 14px; border-radius: 100px; border: 1.5px solid var(--eauL);
-  background: #fff; color: var(--eau); font-size: 12.5px; font-family: 'DM Sans', sans-serif;
-}
 
 .etape-installation-profil {
   display: flex; align-items: center; gap: 12px; margin: 12px 0;
@@ -2092,3 +2080,66 @@ button.lien-qr-civique:disabled, .lien-qr-texte:disabled { opacity: .6; }
 .banniere-logo-annuaire img { max-width: 100%; max-height: 100%; object-fit: contain; }
 /* Fiche ouverte : l'extrait de l'en-tête disparaît, la description complète est juste en dessous. */
 .carte-article-compacte.fiche-ouverte .entete-fiche-annuaire .extrait-article-compact { display: none; }
+
+
+/* ─── Accueil redessiné (2026-11-30, maquette validée) ─── */
+.ligne-salut-accueil { margin: 2px 0 12px; }
+.bloc-salut-accueil { min-width: 0; }
+.ligne-salut-accueil .salut-utilisateur { font-size: 20px; line-height: 1.15; }
+.date-accueil { margin: 3px 0 0; font-size: 13px; color: var(--roseau); }
+.titre-section-accueil { font-size: 18px; margin: 16px 0 8px; }
+.titre-avec-lien { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.titre-avec-lien h3 { font-size: 18px; margin: 0; }
+.titre-avec-lien button { border: none; background: none; padding: 0; font: 600 13.5px 'DM Sans', sans-serif; color: var(--eauM); cursor: pointer; }
+
+/* Une seule carte « Ce soir, sortez » */
+.alerte-dechets-veille { display: block; border-left: none; border: 1px solid #f2d9a6; border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; }
+.tete-dechets-veille { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tete-dechets-veille span { font-size: 20px; }
+.tete-dechets-veille strong { display: inline; font-size: 15.5px; }
+.tete-dechets-veille small { margin-left: auto; font-size: 12px; color: var(--roseau); }
+.pastilles-dechets-veille { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pastilles-dechets-veille span { display: inline-flex; align-items: center; gap: 6px; background: #fff; border-radius: 100px; padding: 5px 11px 5px 7px; font-size: 13.5px; font-weight: 600; color: var(--boue); }
+.pastilles-dechets-veille i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+
+/* Boutons d'action plus fins */
+.rangee-actions-rapides-accueil { margin: 0 0 4px; gap: 10px; }
+.bouton-action-rapide-accueil { min-height: 42px; padding: 8px 10px; border-radius: 100px; font-size: 14px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* Coup d'œil un peu plus compact */
+.tuile-oeil { padding: 9px 11px; border-radius: 14px; }
+
+/* À la une : carrousel horizontal */
+.une-accueil { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+.une-accueil::-webkit-scrollbar { display: none; }
+.carte-une-accueil { flex: none; width: 72%; max-width: 280px; scroll-snap-align: start; display: flex; flex-direction: column; text-align: left; padding: 0; border: 1px solid var(--eauL); border-radius: 16px; overflow: hidden; background: #fff; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--boue); }
+.photo-une-accueil { position: relative; display: block; height: 130px; overflow: hidden; background: var(--eauXL); }
+.photo-une-accueil img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-une-accueil[data-sans-photo] { display: grid; place-items: center; font-size: 34px; }
+.photo-une-accueil em { position: absolute; left: 8px; top: 8px; font-style: normal; background: #fff; border-radius: 100px; padding: 2px 9px; font-size: 11.5px; font-weight: 600; color: var(--boue); }
+.carte-une-accueil strong { font-family: 'Playfair Display', serif; font-size: 15.5px; line-height: 1.25; padding: 9px 11px 2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.carte-une-accueil small { padding: 0 11px 10px; font-size: 12px; color: var(--roseau); }
+#carte-derniere-actu .dechets-vide { margin: 4px 16px; }
+
+.carte-photo-vedette { margin: 16px 0 0; border-radius: 16px; }
+
+/* Volets repliés de l'accueil : Votre mairie, Bien démarrer */
+.volet-accueil { margin-top: 12px; background: #fff; border: 1px solid var(--eauL); border-radius: 16px; overflow: hidden; }
+.volet-accueil[hidden] { display: none; }
+.volet-accueil > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.volet-accueil > summary::-webkit-details-marker { display: none; }
+.volet-accueil > summary::after { content: '▾'; margin-left: auto; color: var(--eauM); font-size: 16px; transition: transform .2s; }
+.volet-accueil[open] > summary::after { transform: rotate(180deg); }
+.volet-accueil > summary b { display: block; font-size: 15.5px; color: var(--boue); }
+.volet-accueil > summary small { display: block; font-size: 12px; color: var(--roseau); margin-top: 1px; }
+.ic-volet-accueil { font-size: 22px; }
+.contenu-volet-accueil { padding: 0 14px 12px; }
+.contenu-volet-accueil .carte-infos-mairie { border: none; padding: 6px 0 0; margin: 0; }
+.contenu-volet-accueil .carte-dashboard { margin: 0 0 8px; }
+.volet-checklist-accueil { border-style: dashed; }
+.volet-checklist-accueil .carte-checklist-onboarding { margin: 0 14px 12px; }
+#checklist-onboarding-accueil:not([hidden]) { margin-bottom: 8px; }
+
+/* Badge de niveau de l'en-tête : contenu dans la barre (il débordait en bas) */
+.badge-xp-entete { width: 44px; height: 44px; bottom: 7px; right: 12px; }
+.badge-xp-entete .niveau-overlay-badge-xp { width: 19px; height: 19px; font-size: 10px; }

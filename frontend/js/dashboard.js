@@ -216,8 +216,8 @@ async function chargerInfosMairie() {
     : '';
 
   zone.hidden = false;
+  majVoletMairieAccueil();
   zone.innerHTML = `
-    <h3 class="titre-infos-mairie">🏛️ Votre mairie</h3>
     ${bloc('🕐', 'Horaires d\'ouverture', horaires_ouverture)}
     ${bloc('📅', 'Permanences', permanences)}
     ${bloc('📞', 'Téléphone', telephone_mairie)}
@@ -288,10 +288,12 @@ async function chargerChecklistOnboarding() {
   // Textes éditables depuis le backoffice (voir contenu-texte.ts) — replis identiques au texte
   // d'origine si le fetch a échoué.
   zone.hidden = false;
+  const restantes = [aProfil, aEvenement, aArticle, aDechets, aCollegue].filter((f) => !f).length;
   zone.innerHTML = `
-    <div class="carte-checklist-onboarding">
+    <details class="volet-accueil volet-checklist-accueil">
+      <summary><span class="ic-volet-accueil">📋</span><span><b>${textes.checklist_titre || 'Bien démarrer'}</b><small>${pluriel(restantes, 'étape')} restante${restantes > 1 ? 's' : ''}</small></span></summary>
+      <div class="carte-checklist-onboarding">
       <button type="button" class="btn-fermer-checklist" title="Masquer">✕</button>
-      <strong>${textes.checklist_titre || '👋 Bien démarrer avec Plateforme-Agora'}</strong>
       <ul class="liste-checklist-onboarding">
         ${etape(aProfil, textes.checklist_item_profil || 'Changer le nom et prénom dans Mon profil', 'profil')}
         ${etape(aEvenement, textes.checklist_item_agenda || 'Ajouter des dates d\'événements dans Agenda', 'agenda')}
@@ -299,7 +301,8 @@ async function chargerChecklistOnboarding() {
         ${etape(aDechets, textes.checklist_item_dechets || 'Renseigner le calendrier des déchets', 'dechets')}
         ${etape(aCollegue, textes.checklist_item_collegue || 'Donner un accès à un collègue (Modération → Gestion des rôles)', 'collegue')}
       </ul>
-    </div>
+      </div>
+    </details>
   `;
   zone.querySelector('.btn-fermer-checklist').addEventListener('click', () => {
     localStorage.setItem(cleMasquee, '1');
@@ -346,6 +349,8 @@ function afficherSalut() {
   else if (heure < 12) salut = 'Bonjour';
   else if (heure < 18) salut = 'Bon après-midi';
   zone.textContent = `${salut} 👋`;
+  const date = document.getElementById('date-accueil');
+  if (date) date.textContent = majuscule(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
 }
 
 // Phase de la lune — calculée localement, aucune API nécessaire.
@@ -589,17 +594,17 @@ async function chargerDechetsDashboard(promesseDechets) {
   const veille = [...collectes, ...exceptions ?? []].filter((c) => !c.aujourdhui && c.dans_jours === 1);
 
   // Carte d'alerte bien visible, en haut de l'accueil, uniquement la veille du ramassage.
+  // Une seule carte, quel que soit le nombre de collectes du lendemain (2026-11-30 : trois cartes
+  // identiques prenaient un tiers de l'écran) ; chaque collecte en pastille de sa couleur.
   if (zoneAlerte) {
     zoneAlerte.hidden = !veille.length;
-    zoneAlerte.innerHTML = veille.map((c) => `
-      <div class="alerte-dechets-veille" style="border-left-color:${c.couleur}">
-        <span style="font-size:26px;">🗑️</span>
-        <div>
-          <strong>Sortez vos poubelles ce soir !</strong>
-          <p>Collecte "${LABELS_DECHET[c.type] ?? escapeAttr(c.libelle)}" demain matin</p>
+    zoneAlerte.innerHTML = veille.length ? `
+      <div class="alerte-dechets-veille">
+        <div class="tete-dechets-veille"><span aria-hidden="true">🗑️</span><strong>Ce soir, sortez :</strong><small>ramassage demain matin</small></div>
+        <div class="pastilles-dechets-veille">
+          ${veille.map((c) => `<span><i style="background:${escapeAttr(c.couleur || 'var(--aube)')}"></i>${LABELS_DECHET[c.type] ?? escapeAttr(c.libelle)}</span>`).join('')}
         </div>
-      </div>
-    `).join('');
+      </div>` : '';
   }
 
   // Calendrier complet, replié : ouvert depuis la tuile Déchets du coup d'œil (chargerResumes).
@@ -620,6 +625,8 @@ async function chargerDechetsDashboard(promesseDechets) {
 async function chargerDerniereActu() {
   const zone = document.getElementById('carte-derniere-actu');
   if (!zone) return;
+  const toutVoir = document.getElementById('btn-tout-voir-actus');
+  if (toutVoir) toutVoir.onclick = () => activerOnglet('actualites');
   const res = await appelApi(`/${window.COMMUNE_SLUG}/actus?section=actualites`);
   if (!res.ok) return;
   const { articles } = await res.json();
@@ -627,20 +634,23 @@ async function chargerDerniereActu() {
     zone.innerHTML = `<p class="dechets-vide">Aucun article publié pour le moment.</p>`;
     return;
   }
-  const a = articles[0];
-  const extraitBrut = texteBrutDepuisHtml(a.contenu_html).replace(/\s+/g, ' ').trim();
-  const extrait = extraitBrut.slice(0, 140);
-  const miniature = a.images?.[0]?.url;
-
-  // Photo en haut, pleine largeur (16:9) : une vignette latérale s'étirait sur la hauteur du
-  // texte et devenait une bande verticale illisible quand la police du téléphone est grande.
-  zone.innerHTML = `
-    ${miniature ? `<img src="${escapeAttr(miniature)}" class="photo-derniere-actu" alt="" loading="lazy">` : ''}
-    <h4 class="titre-article-compact" style="margin:2px 0 3px;">${escapeAttr(a.titre)}</h4>
-    <p class="extrait-derniere-actu">${escapeAttr(extrait)}${extraitBrut.length > 140 ? '…' : ''}</p>
-    <button id="btn-voir-actu" style="margin-top:10px;">Voir toutes les actualités</button>
-  `;
-  zone.querySelector('#btn-voir-actu').addEventListener('click', () => activerOnglet('actualites'));
+  // « À la une » (2026-11-30) : les 3 dernières en carrousel horizontal ; un toucher ouvre l'article.
+  zone.innerHTML = articles.slice(0, 3).map((a) => {
+    const photo = a.images?.[0]?.url;
+    const date = new Date(a.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    const categorie = typeof LABELS_CATEGORIE_ARTICLE !== 'undefined' ? LABELS_CATEGORIE_ARTICLE[a.categorie] : null;
+    return `
+      <button type="button" class="carte-une-accueil" data-article="${escapeAttr(a.id)}">
+        <span class="photo-une-accueil"${photo ? '' : ' data-sans-photo'}>
+          ${photo ? `<img src="${escapeAttr(photo)}" alt="" loading="lazy">` : '<span aria-hidden="true">📰</span>'}
+          ${categorie ? `<em>${escapeAttr(categorie)}</em>` : ''}
+        </span>
+        <strong>${escapeAttr(a.titre)}</strong>
+        <small>${date}${a.deja_lu ? ' · lu ✓' : ''}</small>
+      </button>`;
+  }).join('');
+  zone.querySelectorAll('[data-article]').forEach((b) => b.addEventListener('click', () =>
+    gererLienDirectNotification(new URLSearchParams({ onglet: 'actualites', type: 'article', id: b.dataset.article }))));
 }
 
 // ── Dernier compte-rendu de conseil (PV) ──
@@ -667,6 +677,19 @@ async function chargerDernierPv() {
     </div>
   `;
   zone.onclick = () => activerOnglet('conseil');
+  majVoletMairieAccueil();
+}
+
+// Volet replié « 🏛️ Votre mairie » : affiché dès qu'il a un contenu (dernier compte-rendu ou infos).
+function majVoletMairieAccueil() {
+  const volet = document.getElementById('volet-mairie-accueil');
+  if (!volet) return;
+  const pv = document.getElementById('carte-dernier-pv');
+  const infos = document.getElementById('carte-infos-mairie');
+  volet.hidden = (!pv || pv.hidden) && (!infos || infos.hidden);
+  const resume = document.getElementById('resume-mairie-accueil');
+  if (resume) resume.textContent = [pv && !pv.hidden ? 'Dernier conseil' : '', infos && !infos.hidden ? 'horaires, téléphone, permanences' : '']
+    .filter(Boolean).join(' · ').replace(/^h/, 'H');
 }
 
 // "En un coup d'œil" : grille de tuiles qui donnent chacune l'information utile (pas un simple
@@ -742,7 +765,9 @@ async function chargerResumes(promesseDechets) {
     }));
   }
 
-  const collectes = [...(dechets?.collectes ?? []), ...(dechets?.exceptions ?? [])].sort((a, b) => a.dans_jours - b.dans_jours);
+  // La veille d'une collecte, la carte « Ce soir, sortez » le dit déjà : la tuile montre la suivante.
+  const collectes = [...(dechets?.collectes ?? []), ...(dechets?.exceptions ?? [])].sort((a, b) => a.dans_jours - b.dans_jours)
+    .filter((c, _, toutes) => !toutes.some((x) => x.dans_jours === 1 && !x.aujourdhui) || c.dans_jours !== 1);
   if (collectes.length) {
     const c = collectes[0];
     const veille = c.dans_jours === 1;

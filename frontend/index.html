@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261130-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261129-4">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-1">
 </head>
 <body>
 
@@ -53,29 +53,38 @@
       <div id="messages-mairie-accueil"></div>
       <div id="annonce-plateforme-accueil"></div>
 
+      <!-- Accueil redessiné (2026-11-30, maquette validée par Léandre) : bonjour sur une ligne,
+           une seule carte « Ce soir, sortez », boutons fins, À la une en carrousel, mairie repliée. -->
       <div class="ligne-salut-accueil">
-        <p id="salut-utilisateur" class="salut-utilisateur"></p>
+        <div class="bloc-salut-accueil">
+          <p id="salut-utilisateur" class="salut-utilisateur"></p>
+          <p id="date-accueil" class="date-accueil"></p>
+        </div>
         <button type="button" id="pastille-meteo" class="pastille-meteo" aria-haspopup="dialog" hidden></button>
       </div>
 
-      <div id="actions-rapides-accueil"></div>
-
-      <div id="checklist-onboarding-accueil" hidden></div>
-
       <div id="carte-alerte-dechets" hidden></div>
 
-      <h3 id="titre-coup-oeil" style="font-size:15px;margin-top:6px;">En un coup d'œil</h3>
+      <div id="actions-rapides-accueil"></div>
+
+      <h3 id="titre-coup-oeil" class="titre-section-accueil">En un coup d'œil</h3>
       <div id="bandeau-resumes" class="grille-coup-oeil"></div>
       <div id="carte-dechets" class="zone-dechets-accueil" hidden></div>
 
-      <h3 style="font-size:15px;margin-top:18px;">Dernière actualité</h3>
-      <div id="carte-derniere-actu" class="carte-dashboard"></div>
-
-      <div id="carte-dernier-pv" class="carte-dashboard carte-cliquable" hidden></div>
+      <div class="titre-section-accueil titre-avec-lien"><h3>À la une</h3><button type="button" id="btn-tout-voir-actus">Tout voir →</button></div>
+      <div id="carte-derniere-actu" class="une-accueil"></div>
 
       <div id="carte-photo-vedette" class="carte-photo-vedette" hidden></div>
 
-      <div id="carte-infos-mairie" class="carte-infos-mairie" hidden></div>
+      <details id="volet-mairie-accueil" class="volet-accueil" hidden>
+        <summary><span class="ic-volet-accueil">🏛️</span><span><b>Votre mairie</b><small id="resume-mairie-accueil">Horaires, téléphone, permanences</small></span></summary>
+        <div class="contenu-volet-accueil">
+          <div id="carte-dernier-pv" class="carte-dashboard carte-cliquable" hidden></div>
+          <div id="carte-infos-mairie" class="carte-infos-mairie" hidden></div>
+        </div>
+      </details>
+
+      <div id="checklist-onboarding-accueil" hidden></div>
 
       <div id="voile-meteo" class="voile-meteo" hidden></div>
       <div id="panneau-meteo" class="panneau-meteo" role="dialog" aria-modal="true" aria-label="Météo du jour" hidden></div>
@@ -784,7 +793,7 @@
   <script src="/js/utils.js?v=20261126-2"></script>
   <script src="/js/api.js?v=20261130-1"></script>
   <script src="/js/editeur-riche.js?v=20261005-6"></script>
-  <script src="/js/dashboard.js?v=20261129-1"></script>
+  <script src="/js/dashboard.js?v=20261130-2"></script>
   <script src="/js/aide-redaction.js?v=20261111-1"></script>
   <script src="/js/moderation-publications.js?v=20261129-2"></script>
   <script src="/js/articles.js?v=20261126-2"></script>
