@@ -70,6 +70,22 @@ function ouvrirEventParId(id) {
 }
 
 let rayonAutourDeMoi = 20;
+let vueAgenda = 'local';
+let evenementsAgenda = [];
+
+function afficherListeAgenda() {
+  const conteneur = document.getElementById('liste-events');
+  if (!conteneur) return;
+  const mes = vueAgenda === 'mes';
+  document.getElementById('outils-agenda').hidden = mes;
+  const liste = mes ? evenementsAgenda.filter((e) => e.je_participe || e.est_moi) : evenementsAgenda;
+  conteneur.innerHTML = '';
+  if (!liste.length) {
+    conteneur.innerHTML = `<p class="dechets-vide">${mes ? 'Vous n\'êtes inscrit à aucun événement à venir. Touchez « Je viens » sur un événement !'
+      : modeHistoriqueAgenda ? 'Aucun événement passé.' : 'Aucun événement à venir — proposez le premier !'}</p>`;
+  }
+  liste.forEach((e) => conteneur.appendChild(renderEvent(e)));
+}
 
 function initSousOngletsAgenda() {
   document.querySelectorAll('.sous-onglet-agenda-btn').forEach((btn) => {
@@ -79,7 +95,11 @@ function initSousOngletsAgenda() {
       const estAutour = btn.dataset.sousonglet === 'autour';
       document.getElementById('sous-contenu-agenda-local').hidden = estAutour;
       document.getElementById('sous-contenu-agenda-autour').hidden = !estAutour;
-      if (estAutour) chargerAutourDeMoi();
+      if (estAutour) { chargerAutourDeMoi(); return; }
+      // « Mes inscriptions » : la même liste, filtrée sur les événements où l'on est inscrit.
+      vueAgenda = btn.dataset.sousonglet;
+      if (vueAgenda === 'mes' && modeHistoriqueAgenda) document.getElementById('btn-toggle-historique-agenda')?.click();
+      else afficherListeAgenda();
     });
   });
 
@@ -165,12 +185,8 @@ async function chargerAgenda() {
   const res = await appelApi(url);
   if (!res.ok) return;
   const { events } = await res.json();
-  const conteneur = document.getElementById('liste-events');
-  conteneur.innerHTML = '';
-  if (!events.length) {
-    conteneur.innerHTML = `<p class="dechets-vide">${modeHistoriqueAgenda ? 'Aucun événement passé.' : 'Aucun événement à venir — proposez le premier !'}</p>`;
-  }
-  events.forEach((e) => conteneur.appendChild(renderEvent(e)));
+  evenementsAgenda = events;
+  afficherListeAgenda();
   afficherEvenementsSurCarte(events);
 }
 
@@ -309,6 +325,19 @@ function renderEvent(event) {
     <div class="contenu-article-deplie" hidden></div>
   `;
 
+  // « Je viens » directement sur la carte (2026-11-30, maquette validée) ; jamais pour son propre
+  // événement ni pour un événement passé.
+  if (!event.est_moi && !modeHistoriqueAgenda) {
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = `btn-je-viens${event.je_participe ? ' inscrit' : ''}`;
+    bouton.textContent = event.je_participe ? '✓ J\'y vais' : 'Je viens';
+    bouton.setAttribute('aria-label', event.je_participe ? 'Inscrit — toucher pour se désinscrire' : 'S\'inscrire à cet événement');
+    bouton.addEventListener('click', () => ouvrirDialogueParticipation(event));
+    el.insertBefore(bouton, el.querySelector('.contenu-article-deplie'));
+    el.classList.add('avec-je-viens');
+  }
+
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
   el.querySelector('.entete-event-compact').addEventListener('click', () => {
@@ -344,7 +373,6 @@ function remplirContenuEvenement(zone, event, peutModifier) {
     <button type="button" class="btn-toggle-participants">👥 Voir les participants ▾</button>
     <div class="zone-participants-repliable" hidden></div>
 
-    ${!event.est_moi ? `<button class="btn-participer ${event.je_participe ? 'active' : ''}">${event.je_participe ? 'Je ne participe plus' : 'Je participe'}</button>` : ''}
 
     ${event.necessite_validation_presence && !event.est_moi ? `<div class="carte-scan-civique">${renderZoneScanCivique(event)}</div>` : ''}
     ${event.necessite_validation_presence && peutModifier ? `
@@ -404,7 +432,6 @@ function remplirContenuEvenement(zone, event, peutModifier) {
     }
   });
 
-  zone.querySelector('.btn-participer')?.addEventListener('click', () => ouvrirDialogueParticipation(event));
 
   zone.querySelector('.btn-modifier-event')?.addEventListener('click', () => ouvrirEditionEvent(event));
   zone.querySelector('.btn-supprimer-event')?.addEventListener('click', async () => {
@@ -433,12 +460,24 @@ function remplirContenuEvenement(zone, event, peutModifier) {
 
 function ouvrirDialogueParticipation(event) {
   if (event.je_participe) {
-    envoyerParticipation(event.id, {});
+    if (confirm(`Vous désinscrire de « ${event.titre} » ?`)) envoyerParticipation(event.id, {});
     return;
   }
-  const telephone = prompt('Laisser un numéro de téléphone (optionnel, pour être contacté par l\'organisateur) :') || '';
-  const email = prompt('Ou une adresse email (optionnel) :') || '';
-  envoyerParticipation(event.id, { contact_telephone: telephone.trim() || undefined, contact_email: email.trim() || undefined });
+  // Une fenêtre au lieu de deux questions du navigateur (2026-11-30) ; coordonnées facultatives.
+  const overlay = ouvrirModaleFormulaire('Je viens', `
+    <form id="form-je-viens">
+      <p style="margin-top:0;"><strong>${escapeAttr(event.titre)}</strong><br><span style="font-size:13px;color:var(--roseau);">${formatDateAffichageEvent(event)}${event.lieu ? ' · ' + escapeAttr(event.lieu) : ''}</span></p>
+      <label class="label-champ-edition">Pour que l'organisateur puisse vous joindre (facultatif)</label>
+      <input type="tel" name="telephone" placeholder="Téléphone" autocomplete="tel">
+      <input type="email" name="email" placeholder="Email" autocomplete="email" style="margin-top:8px;">
+      <button type="submit" style="margin-top:12px;width:100%;">✓ Je m'inscris</button>
+    </form>`);
+  overlay.querySelector('#form-je-viens').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target;
+    fermerModaleFormulaire(overlay);
+    envoyerParticipation(event.id, { contact_telephone: f.telephone.value.trim() || undefined, contact_email: f.email.value.trim() || undefined });
+  });
 }
 
 async function envoyerParticipation(eventId, contact) {

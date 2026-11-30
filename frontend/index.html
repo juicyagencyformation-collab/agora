@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261130-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-10">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-11">
 </head>
 <body>
 
@@ -164,12 +164,13 @@
         <button type="button" id="btn-ouvrir-creation-agenda" class="bouton-ouvrir-modale">+ Proposer</button>
       </div>
       <div class="sous-onglets-chasse" style="margin-bottom:10px;">
-        <button type="button" class="sous-onglet-agenda-btn active" data-sousonglet="local">📅 Mes événements</button>
-        <button type="button" class="sous-onglet-agenda-btn" data-sousonglet="autour">🌍 Autour de moi</button>
+        <button type="button" class="sous-onglet-agenda-btn active" data-sousonglet="local">À venir</button>
+        <button type="button" class="sous-onglet-agenda-btn" data-sousonglet="mes">Mes inscriptions</button>
+        <button type="button" class="sous-onglet-agenda-btn" data-sousonglet="autour">Autour de moi</button>
       </div>
 
       <div id="sous-contenu-agenda-local">
-        <div class="pastilles-exploration">
+        <div class="pastilles-exploration" id="outils-agenda">
           <button type="button" id="btn-toggle-carte-agenda" class="filtre-categorie-btn pastille-outil">🗺️ Voir sur la carte</button>
           <button type="button" id="btn-toggle-historique-agenda" class="filtre-categorie-btn pastille-outil">🕰️ Événements passés</button>
         </div>
@@ -184,7 +185,7 @@
           <button type="button" class="filtre-categorie-btn active" data-rayon="20">20 km</button>
           <button type="button" class="filtre-categorie-btn" data-rayon="50">50 km</button>
         </div>
-        <button type="button" id="btn-toggle-carte-autour" style="background:transparent;color:var(--eau);border:1.5px solid var(--eauL);width:100%;margin-bottom:10px;">🗺️ Voir sur la carte</button>
+        <div class="pastilles-exploration"><button type="button" id="btn-toggle-carte-autour" class="filtre-categorie-btn pastille-outil">🗺️ Voir sur la carte</button></div>
         <div id="carte-autour-de-moi" style="height:300px;border-radius:14px;overflow:hidden;margin-bottom:12px;" hidden></div>
         <p id="message-autour-de-moi" style="font-size:12.5px;color:var(--roseau);"></p>
         <div id="liste-autour-de-moi"></div>
@@ -805,7 +806,7 @@
   <script src="/js/alertes.js?v=20261130-1"></script>
   <script src="/js/thermometre.js?v=20261130-3"></script>
   <script src="/js/mur.js?v=20261130-1"></script>
-  <script src="/js/agenda.js?v=20261130-1"></script>
+  <script src="/js/agenda.js?v=20261130-2"></script>
   <script src="/js/coups-de-main.js?v=20261130-1"></script>
   <script src="/js/coups-de-main-form.js?v=20261130-1"></script>
   <script src="/js/badges-parcours.js?v=20261117-5"></script>
