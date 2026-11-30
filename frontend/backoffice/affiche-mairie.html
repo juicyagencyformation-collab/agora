@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<!-- frontend/backoffice/affiche-mairie.html — affiche de présentation recto-verso (A4) pour UNE
+     commune, à imprimer ou à enregistrer en PDF avant un envoi (2026-11-30, demandé par Léandre).
+     Recto : slogan, écrans de la démo, modules gratuits / version complète, offre fondatrice (places
+     restantes), QR code. Verso : « L'application de <commune> », écran d'accueil d'un téléphone avec
+     l'icône de la commune et l'appli à ses couleurs. Personnalisé : nom, logo (ou blason à l'initiale),
+     couleur, offre fondatrice, QR code → plateforme-agora.fr/?c=<code INSEE> (accueil à son nom,
+     formulaire de demande prérempli). Paramètres : ?prospect=<uuid> ou ?commune=<uuid>.
+     Données : GET /api/backoffice/plaquette (worker/src/backoffice/plaquette.ts), session staff.
+     Rendu : backoffice/js/affiche-mairie.js. Écrans : /img/modules/*.webp (démo Bonvivre). -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Plateforme-Agora — Affiche mairie</title>
+  <link rel="icon" href="/backoffice/logo.png?v=20260818-3" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; margin: 0; }
+    :root { --navy: #1B2A4A; --green: #2EAB7B; --green-dark: #1f8a62; --orange: #F4A529; --coral: #E8623A; --cream: #F8F7F4; --muted: #5d6675; --border: #e6e3dc;
+      --c: #2d6a4f; /* couleur de la commune, posée par affiche-mairie.js */ }
+    body { font-family: Inter, sans-serif; color: var(--navy); background: #e6e9ec; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .barre-actions { max-width: 210mm; margin: 16px auto; display: flex; gap: 12px; align-items: center; padding: 0 12px; }
+    .barre-actions .etat { margin-right: auto; font-size: 13px; color: var(--muted); }
+    .barre-actions button { border: none; border-radius: 8px; padding: 10px 18px; font: 600 14px Inter, sans-serif; cursor: pointer; background: var(--navy); color: #fff; }
+    .chargement { max-width: 210mm; margin: 40px auto; text-align: center; color: var(--muted); }
+    @media print { body { background: none; } .barre-actions, .chargement { display: none; } .affiche { margin: 0 !important; box-shadow: none !important; } }
+
+    .affiche { position: relative; width: 210mm; height: 297mm; overflow: hidden; display: flex; flex-direction: column; background: var(--cream); margin: 0 auto 24px; box-shadow: 0 10px 34px rgba(15,30,45,.14); page-break-after: always; }
+
+    /* — Recto : haut marine — */
+    .haut { position: relative; flex: none; height: 113mm; padding: 11mm 14mm 0; color: #fff; overflow: hidden;
+      background: radial-gradient(120% 90% at 15% 0%, #2b4170 0%, var(--navy) 55%, #111c33 100%); }
+    .marque { display: flex; align-items: center; gap: 3mm; font-family: Fraunces, serif; font-weight: 800; font-size: 6mm; }
+    .marque img { width: 11mm; height: 11mm; }
+    .badge { display: inline-flex; align-items: center; gap: 2mm; margin-top: 5mm; padding: 1.6mm 3.5mm; border-radius: 100px; background: rgba(46,171,123,.18); color: #7ee0b6; font-size: 3.3mm; font-weight: 700; }
+    .badge::before { content: ""; width: 2mm; height: 2mm; border-radius: 50%; background: var(--green); }
+    h1 { font-family: Fraunces, serif; font-weight: 800; font-size: 11.5mm; line-height: 1.04; margin-top: 3.5mm; width: 100mm; }
+    h1 em { color: var(--green); font-style: italic; }
+    .accroche { margin-top: 4mm; width: 98mm; font-size: 3.7mm; line-height: 1.45; color: rgba(255,255,255,.82); }
+    .accroche b { color: #fff; }
+    .telephones { position: absolute; right: 4mm; top: 10mm; width: 90mm; height: 100mm; }
+    .telephones .tel { position: absolute; width: 42mm; border-radius: 6.5mm; padding: 1.4mm; background: #0b1324; box-shadow: 0 6mm 12mm rgba(0,0,0,.4), inset 0 0 0 .3mm rgba(255,255,255,.12); }
+    .telephones .tel .vue { position: relative; border-radius: 5.2mm; overflow: hidden; }
+    .telephones .tel img { display: block; width: 100%; aspect-ratio: 390 / 844; }
+    .telephones .tel:nth-child(1) { left: 0; top: 18mm; transform: rotate(-8deg); }
+    .telephones .tel:nth-child(2) { left: 23mm; top: 3mm; z-index: 2; width: 46mm; }
+    .telephones .tel:nth-child(3) { left: 48mm; top: 18mm; transform: rotate(8deg); }
+    .vague { position: absolute; left: 0; right: 0; bottom: -1px; height: 12mm; background: var(--cream); border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+
+    /* En-tête de l'appli à la couleur et au logo de la commune (posé sur les écrans de la démo) */
+    .entete-commune { position: absolute; left: 0; right: 0; top: 0; height: 8.2%; display: flex; align-items: center; gap: 4%; padding: 0 6%;
+      background: var(--c); background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 72%, #000)); color: #fff; }
+    .entete-commune .ecusson { position: relative; height: 70%; aspect-ratio: 1; flex: none; }
+    .entete-commune .ecusson img, .entete-commune .ecusson svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .entete-commune .ecusson img { object-fit: contain; background: #fff; border-radius: 22%; padding: 6%; }
+    .entete-commune b { font-family: Fraunces, serif; font-size: var(--taille-nom, 3mm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* — Recto : corps — */
+    .corps { flex: 1; padding: 0 14mm 4mm; display: flex; flex-direction: column; gap: 3.2mm; }
+    .titre-bloc { font-size: 3.1mm; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--green-dark); margin-bottom: 2.2mm; }
+    .titre-bloc.complet { color: var(--navy); opacity: .75; }
+    .puces { display: flex; flex-wrap: wrap; gap: 1.8mm; }
+    .puce { display: inline-flex; align-items: center; gap: 1.4mm; padding: 1.1mm 2.6mm 1.1mm 1.1mm; border-radius: 100px; font-size: 3.05mm; font-weight: 700; background: #fff; border: .3mm solid var(--border); }
+    .puce i { font-style: normal; width: 5.2mm; height: 5.2mm; border-radius: 50%; display: grid; place-items: center; background: var(--cream); font-size: 3.3mm; }
+    .gratuit .puce { background: var(--green); border-color: var(--green); color: #fff; }
+    .gratuit .puce i { background: rgba(255,255,255,.22); }
+    .deux-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+    .carte { background: #fff; border: .3mm solid var(--border); border-radius: 5mm; padding: 3.6mm 4.4mm; }
+    .carte h3 { font-family: Fraunces, serif; font-size: 4.6mm; line-height: 1.15; }
+    .carte h3 em { color: var(--c); }
+    .carte p { margin-top: 1.5mm; font-size: 3.1mm; line-height: 1.45; color: var(--muted); }
+    .icone-appli { float: right; width: 13mm; height: 13mm; border-radius: 3.4mm; background: var(--c); display: grid; place-items: center; margin: 0 0 2mm 3mm; box-shadow: 0 2mm 4mm rgba(27,42,74,.2); overflow: hidden; }
+    .icone-appli svg { width: 62%; height: 64%; }
+    .icone-appli.logo { background: #fff; border: .3mm solid var(--border); }
+    .icone-appli.logo img { width: 78%; height: 78%; object-fit: contain; }
+    .coupon { display: grid; grid-template-columns: auto 1fr; align-items: center; border-radius: 5mm; overflow: hidden; color: #fff;
+      background: linear-gradient(115deg, #d9512b 0%, var(--coral) 40%, var(--orange) 100%); box-shadow: 0 3mm 8mm rgba(232,98,58,.3); }
+    .coupon .remise { padding: 3.2mm 6mm; font-family: Fraunces, serif; font-weight: 800; font-size: 11mm; line-height: .95; text-align: center; }
+    .coupon .remise small { display: block; font-family: Inter, sans-serif; font-size: 2.8mm; letter-spacing: .14em; margin-top: 1.5mm; }
+    .coupon .detail { padding: 3.5mm 5mm; border-left: .5mm dashed rgba(255,255,255,.55); }
+    .coupon em { font-style: normal; font-size: 2.8mm; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .9; }
+    .coupon b { display: block; font-family: Fraunces, serif; font-size: 5.6mm; margin-top: .8mm; }
+    .coupon span { display: block; font-size: 3.3mm; margin-top: .8mm; opacity: .95; }
+
+    /* — Recto : pied (QR code) — */
+    .pied { flex: none; background: var(--navy); color: #fff; padding: 5mm 14mm 4mm; display: grid; grid-template-columns: 40mm 1fr; gap: 7mm; align-items: center; }
+    .qr { width: 40mm; height: 40mm; border-radius: 4mm; background: #fff; padding: 3mm; display: grid; place-items: center; }
+    .qr svg { width: 100%; height: 100%; display: block; }
+    .appel h2 { font-family: Fraunces, serif; font-weight: 800; font-size: 7mm; line-height: 1.1; }
+    .appel h2 em { color: var(--orange); font-style: italic; }
+    .appel p { margin-top: 2.2mm; font-size: 3.7mm; line-height: 1.45; color: rgba(255,255,255,.8); }
+    .contacts { display: flex; flex-wrap: wrap; gap: 2mm 5mm; margin-top: 3.5mm; font-size: 3.6mm; font-weight: 700; }
+    .mention { grid-column: 1 / -1; font-size: 2.6mm; color: rgba(255,255,255,.55); border-top: .2mm solid rgba(255,255,255,.12); padding-top: 3mm; margin-top: 1mm; }
+
+    /* — Verso : « L'application de <commune> » — */
+    .verso { padding: 13mm 16mm 0; display: block; }
+    .verso .surtitre { font-size: 3.4mm; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--green-dark); }
+    .verso h1 { color: var(--navy); width: auto; font-size: var(--taille-titre, 13.5mm); margin-top: 2.5mm; }
+    .verso h1 em { color: var(--c); }
+    .verso .chapeau { margin-top: 4mm; font-size: 4.6mm; line-height: 1.45; color: var(--muted); max-width: 150mm; }
+    .scene { position: relative; height: 150mm; margin-top: 4mm; }
+    .scene .appli { position: absolute; right: 12mm; top: 0; width: 72mm; border-radius: 10mm; padding: 2.2mm; background: #0b1324; box-shadow: 0 8mm 16mm rgba(27,42,74,.28); }
+    .scene .appli .vue { position: relative; border-radius: 8mm; overflow: hidden; }
+    .scene .appli img { display: block; width: 100%; aspect-ratio: 390 / 844; }
+    .scene .appli .entete-commune { --taille-nom: 4.4mm; }
+    .accueil-tel { position: absolute; left: 18mm; bottom: 4mm; z-index: 2; width: 56mm; aspect-ratio: 9 / 19; border-radius: 10mm; padding: 1.8mm; background: #0b1324; box-shadow: 0 9mm 18mm rgba(27,42,74,.35); }
+    .accueil-tel .ecran { position: relative; height: 100%; border-radius: 8.4mm; overflow: hidden; display: flex; flex-direction: column; padding: 2.4mm 3mm 2.4mm; color: #fff;
+      background: radial-gradient(120% 70% at 20% 0%, #8fb0f0 0%, transparent 60%), linear-gradient(172deg, #6f8fdc 0%, #a89be3 42%, #f0b49c 78%, #f6cf9a 100%); }
+    .accueil-tel .ilot { position: absolute; top: 1.9mm; left: 50%; transform: translateX(-50%); width: 15mm; height: 4.2mm; border-radius: 3mm; background: #0b1324; }
+    .accueil-tel .etat { display: flex; justify-content: space-between; align-items: center; height: 4.2mm; padding: 0 1.6mm; font-size: 2.5mm; font-weight: 700; }
+    .accueil-tel .heure { text-align: center; margin: 4mm 0 3.6mm; }
+    .accueil-tel .heure b { display: block; font-size: 10.5mm; font-weight: 300; line-height: 1; }
+    .accueil-tel .heure small { font-size: 2.6mm; font-weight: 600; }
+    .grille-ap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm .4mm; }
+    .ap { display: grid; justify-items: center; gap: .7mm; font-size: 2mm; font-weight: 500; text-shadow: 0 .3mm .6mm rgba(0,0,0,.35); text-align: center; min-width: 0; }
+    .ap i { font-style: normal; width: 9.6mm; height: 9.6mm; border-radius: 2.6mm; display: grid; place-items: center; font-size: 5mm; background: var(--f, #fff); box-shadow: 0 .6mm 1.6mm rgba(27,42,74,.18); overflow: hidden; }
+    .ap .cal { display: grid; align-content: center; justify-items: center; color: #1c1c1e; line-height: 1; }
+    .ap .cal em { font-style: normal; font-size: 1.7mm; font-weight: 700; color: #e5484d; text-transform: uppercase; }
+    .ap .cal strong { font-size: 4.4mm; font-weight: 400; }
+    .ap.commune i { background: var(--c); box-shadow: 0 0 0 .6mm #fff, 0 0 0 1.5mm var(--orange), 0 2mm 4mm rgba(0,0,0,.3); }
+    .ap.commune i.logo { background: #fff; }
+    .ap.commune i svg { width: 62%; height: 64%; } .ap.commune i img { width: 80%; height: 80%; object-fit: contain; }
+    .ap.commune span { font-weight: 800; max-width: 12mm; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .accueil-tel .dock { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); justify-items: center; padding: 1.8mm; border-radius: 5mm; background: rgba(255,255,255,.28); }
+    .accueil-tel .dock i { font-style: normal; width: 9mm; height: 9mm; border-radius: 2.4mm; display: grid; place-items: center; font-size: 4.6mm; background: var(--f); }
+    .bulle { position: absolute; left: 14mm; top: 10mm; z-index: 3; width: 64mm; background: #fff; color: var(--navy); font-size: 3.4mm; font-weight: 700; line-height: 1.3; text-align: center;
+      padding: 2.4mm 3mm; border-radius: 3mm; box-shadow: 0 3mm 7mm rgba(27,42,74,.18); }
+    .bulle::after { content: ""; position: absolute; left: 50%; bottom: -1.5mm; width: 3mm; height: 3mm; background: #fff; transform: translateX(-50%) rotate(45deg); }
+    .vedette { display: grid; grid-template-columns: 15mm 1fr; gap: 5mm; align-items: center; margin-top: 3mm; padding: 4.5mm 6mm; border-radius: 5mm; background: color-mix(in srgb, var(--c) 8%, #fff); border: .4mm solid color-mix(in srgb, var(--c) 30%, #fff); }
+    .vedette .icone-appli { float: none; margin: 0; width: 15mm; height: 15mm; }
+    .vedette b { display: block; font-size: 5.2mm; }
+    .vedette small { display: block; margin-top: 1mm; font-size: 3.8mm; color: var(--muted); }
+    .verso .puces { margin-top: 4mm; }
+    .verso .puce { font-size: 3.8mm; padding: 1.6mm 3.6mm 1.6mm 1.6mm; }
+    .verso .puce i { width: 6.4mm; height: 6.4mm; font-size: 3.8mm; }
+    .verso .note { margin-top: 3mm; font-size: 3.4mm; color: var(--muted); }
+    .bas-verso { position: absolute; left: 0; right: 0; bottom: 0; background: var(--navy); color: #fff; padding: 6mm 16mm; display: flex; align-items: center; justify-content: space-between; gap: 6mm; }
+    .bas-verso .marque { font-size: 5.4mm; white-space: nowrap; }
+    .bas-verso .contacts { margin: 0; font-size: 3.5mm; }
+  </style>
+</head>
+<body>
+  <div class="barre-actions"><span class="etat" id="etat"></span><button type="button" onclick="window.print()">🖨 Imprimer ou enregistrer en PDF</button></div>
+  <div class="chargement" id="chargement">Préparation de l'affiche…</div>
+  <main id="affiche"></main>
+
+  <script src="/backoffice/vendor/qrcode.min.js?v=20260818-3"></script>
+  <script src="/backoffice/js/api.js?v=20261120-1"></script>
+  <script src="/backoffice/js/affiche-mairie.js?v=20261130-1"></script>
+</body>
+</html>

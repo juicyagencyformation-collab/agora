@@ -2874,6 +2874,9 @@
                   <!-- Plaquette personnalisée (4 pages, prix de la commune d'après le barème) : backoffice/plaquette.html -->
                   <a class="bo-btn bo-btn--sec bo-btn--compact" x-show="prospect.id"
                      :href="'/backoffice/plaquette?prospect=' + encodeURIComponent(prospect.id || '')" target="_blank" rel="noopener" style="margin-left:8px; text-decoration:none; display:inline-block">📘 Plaquette</a>
+                  <!-- Affiche recto-verso à son nom, logo, couleur, QR code vers son formulaire : backoffice/affiche-mairie.html -->
+                  <a class="bo-btn bo-btn--sec bo-btn--compact" x-show="prospect.id"
+                     :href="'/backoffice/affiche-mairie?prospect=' + encodeURIComponent(prospect.id || '')" target="_blank" rel="noopener" style="margin-left:8px; text-decoration:none; display:inline-block">🪧 Affiche mairie</a>
                   <div class="bo-info" style="margin-top:6px" x-text="prospMsg"></div>
                   <div class="bo-info" style="margin-top:4px" x-show="!prospect.commune_slug">Fiche, affiches et stickers personnalisés : disponibles quand la commune a son espace (ouvert par la mairie ou par des habitants).</div>
                 </div>
@@ -3291,6 +3294,7 @@
               <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/stickers?slug=' + encodeURIComponent(fiche?.commune.slug || '')" target="_blank" rel="noopener" style="margin-top:10px; margin-left:6px; text-decoration:none; display:inline-block">🏷 Stickers</a>
               <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/stickers?type=jeux&n=1&slug=' + encodeURIComponent(fiche?.commune.slug || '')" target="_blank" rel="noopener" style="margin-top:10px; margin-left:6px; text-decoration:none; display:inline-block">🗺️ Affiche « Explorez le village »</a>
               <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/plaquette?commune=' + encodeURIComponent(fiche?.commune.id || '')" target="_blank" rel="noopener" style="margin-top:10px; margin-left:6px; text-decoration:none; display:inline-block">📘 Plaquette</a>
+              <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/affiche-mairie?commune=' + encodeURIComponent(fiche?.commune.id || '')" target="_blank" rel="noopener" style="margin-top:10px; margin-left:6px; text-decoration:none; display:inline-block">🪧 Affiche mairie</a>
             </div>
           </div>
 

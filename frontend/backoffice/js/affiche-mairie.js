@@ -1,0 +1,137 @@
+// frontend/backoffice/js/affiche-mairie.js — rend l'affiche recto-verso personnalisée d'une commune
+// (affiche-mairie.html). Données : GET /api/backoffice/plaquette (nom, logo, couleur, code INSEE,
+// offre fondatrice). Toute valeur venant de la base est échappée avant d'entrer dans le HTML.
+(async function () {
+  const params = new URLSearchParams(location.search);
+  const zone = document.getElementById('affiche');
+  const chargement = document.getElementById('chargement');
+  const etat = document.getElementById('etat');
+  const echapper = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+  let d;
+  try {
+    const cle = params.get('prospect') ? 'prospect' : 'commune';
+    d = await boFetch('/plaquette?' + cle + '=' + encodeURIComponent(params.get(cle) || ''));
+  } catch (e) {
+    chargement.textContent = 'Impossible de préparer l’affiche : ' + (e.message || 'erreur inconnue');
+    return;
+  }
+
+  const c = d.commune;
+  const f = d.fondatrice;
+  const nomBrut = c.nom || 'votre commune';
+  const nom = echapper(nomBrut);
+  const couleur = /^#[0-9a-f]{6}$/i.test(c.couleur_theme || '') ? c.couleur_theme : '#2d6a4f';
+  document.documentElement.style.setProperty('--c', couleur);
+  const initiale = echapper(nomBrut.charAt(0).toUpperCase());
+  const logo = /^https:\/\//.test(c.logo_url || '') ? echapper(c.logo_url) : null;
+
+  // Blason à l'initiale de la commune quand elle n'a pas (encore) envoyé de logo.
+  const blason = (fond) => `<svg viewBox="0 0 100 104" aria-hidden="true"><path d="M50 3 L93 17 V50 C93 77 74 92 50 101 C26 92 7 77 7 50 V17 Z" fill="${fond}"/><text x="50" y="66" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="50" fill="${couleur}">${initiale}</text></svg>`;
+  const ecusson = logo ? `<img src="${logo}" alt="">` : blason('#fff');
+  const iconeAppli = (classe = '') => logo
+    ? `<span class="icone-appli logo ${classe}"><img src="${logo}" alt=""></span>`
+    : `<span class="icone-appli ${classe}">${blason('#fff')}</span>`;
+  const entete = `<div class="entete-commune"><span class="ecusson">${ecusson}</span><b>${nom}</b></div>`;
+  const ecran = (cap, avecEntete) => `<div class="tel"><div class="vue"><img src="/img/modules/${cap}.webp?v=20261129-2" alt="">${avecEntete ? entete : ''}</div></div>`;
+  const puce = (ic, t) => `<span class="puce"><i>${ic}</i>${t}</span>`;
+  const contacts = '<div class="contacts"><span>📞 06 48 06 10 97</span><span>✉️ contact@plateforme-agora.fr</span><span>🌐 plateforme-agora.fr</span></div>';
+  const marquePA = '<span class="marque"><img src="/icons/agora-icone-1024-fond-transparent.png" alt="">Plateforme-Agora</span>';
+
+  // QR code : accueil du site à son nom, formulaire de demande prérempli (accueil.html, ?c=).
+  const cibleQr = c.code_insee ? `https://plateforme-agora.fr/?c=${encodeURIComponent(c.code_insee)}` : 'https://plateforme-agora.fr/#demande';
+
+  const places = Number(f.places_restantes) || 0;
+  const coupon = f.proposee ? `
+    <div class="coupon">
+      <div class="remise">−35 %<small>À VIE</small></div>
+      <div class="detail"><em>🏅 Offre de lancement</em><b>Devenez commune fondatrice</b><span>${f.convention_en_cours ? 'Votre convention est en cours' : `Plus que ${places} place${places > 1 ? 's' : ''} sur ${f.places_total}`} · jusqu'au 31 mars 2027 · facture déposée sur Chorus Pro</span></div>
+    </div>` : '';
+
+  const recto = `
+  <section class="affiche">
+    <div class="haut">
+      <div class="marque"><img src="/icons/agora-icone-1024-fond-transparent.png" alt="">Plateforme-Agora</div>
+      <div class="badge">Conçue par un élu de la Somme</div>
+      <h1>La place du village, <em>dans chaque poche.</em></h1>
+      <p class="accroche"><b>${nom} a déjà son espace.</b> Activez-le : la mairie informe, les habitants participent, les associations font vivre le village. Simple à piloter, sans compétence technique.</p>
+      <div class="telephones">${ecran('agenda', false)}${ecran('actualites', true)}${ecran('alertes', false)}</div>
+      <div class="vague"></div>
+    </div>
+    <div class="corps">
+      <div class="gratuit">
+        <div class="titre-bloc">✓ Gratuit pour commencer, sans limite de temps</div>
+        <div class="puces">${puce('📰', 'Actualités')}${puce('📅', 'Agenda')}${puce('🚨', 'Alertes et signalements')}${puce('🗺️', 'Chasse au trésor')}${puce('🧩', 'Énigme photo')}${puce('🌦️', 'Météo et vigilances')}</div>
+      </div>
+      <div>
+        <div class="titre-bloc complet">+ Avec la version complète</div>
+        <div class="puces">${puce('🏪', 'Associations et commerces')}${puce('📊', 'Sondage')}${puce('🏛️', 'Conseil municipal')}${puce('💬', 'Mur des voisins')}${puce('🤝', 'Coups de main')}${puce('🗑️', 'Calendrier des déchets')}${puce('🕯️', 'Mémoire du village')}${puce('🏅', 'Badges et niveaux')}</div>
+      </div>
+      <div class="deux-col">
+        <div class="carte">${iconeAppli()}<h3>L'application de <em>${nom}</em></h3><p>Votre nom, votre logo ou votre blason, vos couleurs. Votre logo devient l'icône sur le téléphone de chaque habitant.</p></div>
+        <div class="carte"><h3>Les merveilles de votre commune, en balade</h3><p>En option, nous créons avec vous un parcours du patrimoine sourcé : église, lavoir, moulin… à jouer en famille, avec les écoles et les visiteurs.</p></div>
+      </div>
+      ${coupon}
+    </div>
+    <div class="pied">
+      <div class="qr" data-qr></div>
+      <div class="appel">
+        <h2>L'espace de ${nom}, en ligne <em>sous 48 heures.</em></h2>
+        <p>Scannez le QR code pour demander son activation. Nous vous rappelons pour le préparer avec vous, puis vous le pilotez seul.</p>
+        ${contacts}
+      </div>
+      <div class="mention">Léandre Sallé, entrepreneur individuel · élu à Eaucourt-sur-Somme · données hébergées dans l'UE · écrans de démonstration</div>
+    </div>
+  </section>`;
+
+  const appli = (ic, n, fond) => `<div class="ap"><i style="--f:${fond}">${ic}</i>${n}</div>`;
+  const iconeAccueil = logo ? `<i class="logo"><img src="${logo}" alt=""></i>` : `<i>${blason('#fff')}</i>`;
+  const grille = [
+    appli('⛅', 'Météo', 'linear-gradient(#4aa3f0,#2f6fd6)'),
+    '<div class="ap"><i class="cal" style="--f:#fff"><em>lun.</em><strong>14</strong></i>Calendrier</div>',
+    appli('🌸', 'Photos', '#fff'), appli('📷', 'Caméra', 'linear-gradient(#d1d3d8,#9fa3ab)'),
+    appli('⏰', 'Horloge', '#1c1c1e'), appli('🗺️', 'Plans', 'linear-gradient(#eaf4dc,#cfe5b4)'),
+    `<div class="ap commune">${iconeAccueil}<span>${nom}</span></div>`,
+    appli('📝', 'Notes', 'linear-gradient(#fff6c7,#ffd84d)'),
+    appli('🎵', 'Musique', 'linear-gradient(#ff5a76,#e5263f)'), appli('⚙️', 'Réglages', 'linear-gradient(#b8bcc4,#7d828c)'),
+    appli('❤️', 'Santé', '#fff'), appli('🛒', 'Courses', 'linear-gradient(#5fd57e,#28a745)'),
+  ].join('');
+  const dock = [['📞', 'linear-gradient(#5fd57e,#28a745)'], ['💬', 'linear-gradient(#5fd57e,#28a745)'], ['🧭', 'linear-gradient(#4aa3f0,#1e6fe0)'], ['✉️', 'linear-gradient(#4aa3f0,#1e6fe0)']]
+    .map(([e, fd]) => `<i style="--f:${fd}">${e}</i>`).join('');
+  // Titre du verso : plus petit pour un nom de commune long.
+  const tailleTitre = nomBrut.length > 26 ? '9.5mm' : nomBrut.length > 16 ? '11.5mm' : '13.5mm';
+
+  const verso = `
+  <section class="affiche verso" style="--taille-titre:${tailleTitre}">
+    <div class="surtitre">À votre image</div>
+    <h1>L'application de <em>${nom}</em></h1>
+    <p class="chapeau">Vos habitants installent l'application de leur commune, pas une application de plus.</p>
+    <div class="scene">
+      <div class="appli"><div class="vue"><img src="/img/modules/dechets.webp?v=20261129-2" alt="">${entete}</div></div>
+      <div class="bulle">Votre logo, sur le téléphone de chaque habitant ↓</div>
+      <div class="accueil-tel"><div class="ecran">
+        <span class="ilot"></span>
+        <div class="etat"><span>9:41</span><span>▮▮▮</span></div>
+        <div class="heure"><b>9:41</b><small>Bienvenue au village</small></div>
+        <div class="grille-ap">${grille}</div>
+        <div class="dock">${dock}</div>
+      </div></div>
+    </div>
+    <div class="vedette">${iconeAppli()}<div><b>Votre logo devient l'icône de l'application</b><small>Sur le téléphone de chaque habitant, à la place de celle de Plateforme-Agora.</small></div></div>
+    <div class="puces">${puce('🏷️', 'Votre nom')}${puce('🛡️', 'Votre logo ou blason')}${puce('🎨', 'Vos couleurs')}</div>
+    <p class="note">Logo, couleurs et icône : avec la version complète. Votre nom figure dans toutes les versions, même gratuite.</p>
+    <div class="bas-verso">${marquePA}${contacts}</div>
+  </section>`;
+
+  zone.innerHTML = recto + verso;
+  chargement.remove();
+  document.title = `Affiche — ${nomBrut}`;
+  etat.textContent = `Affiche de ${nomBrut} · ${logo ? 'logo de la commune' : 'blason à l’initiale (aucun logo envoyé)'} · QR code → ${cibleQr.replace('https://', '')}`;
+
+  if (typeof qrcode === 'function') {
+    const qr = qrcode(0, 'M');
+    qr.addData(cibleQr);
+    qr.make();
+    document.querySelectorAll('[data-qr]').forEach((el) => { el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); });
+  }
+})();

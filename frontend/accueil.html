@@ -1242,6 +1242,24 @@
   window.addEventListener('resize', majPiste);
   majPiste();
 
+  // ── Arrivée par le QR code de l'affiche envoyée à une mairie (?c=<code INSEE>, 2026-11-30) : la
+  // page se met au nom de la commune, la demande est préréglée sur la version gratuite et on
+  // descend au formulaire déjà rempli (affiche : backoffice/affiche-mairie.html).
+  var inseeQr = new URLSearchParams(location.search).get('c');
+  if (inseeQr && /^(\d{5}|2[AB]\d{3})$/i.test(inseeQr)) {
+    fetch('/api/decouverte/communes/rechercher?insee=' + encodeURIComponent(inseeQr.toUpperCase()))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var r = d && d.resultats && d.resultats[0];
+        if (!r) return;
+        choisir(r);
+        var demande = document.getElementById('f-demande');
+        if (!demande.value) demande.value = 'gratuit';
+        setTimeout(function () { document.getElementById('demande').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 400);
+      })
+      .catch(function () {});
+  }
+
   // ── Formulaire : présélection, puis envoi réel (un seul email, à Léandre ; champ piège anti-robot)
   document.querySelectorAll('[data-message]').forEach(function (l) {
     l.addEventListener('click', function () { var m = document.getElementById('f-message'); if (!m.value.trim()) m.value = l.getAttribute('data-message'); });

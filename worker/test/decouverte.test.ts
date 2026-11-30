@@ -358,3 +358,16 @@ describe('POST /communes/demande-manquante', () => {
     expect(emailsEnvoyes).toHaveLength(0);
   });
 });
+
+describe('GET /communes/rechercher?insee=', () => {
+  it('renvoie la commune exacte (QR code de l\'affiche mairie), rien pour un code mal formé', async () => {
+    ajouterProspect({ nom: 'Fay-les-Étangs', code_insee: '60231' });
+    ajouterProspect({ nom: 'Autreville', code_insee: '60232' });
+    const res = await decouverte.request('/communes/rechercher?insee=60231', {}, ENV);
+    const { resultats } = await res.json() as any;
+    expect(resultats.map((r: any) => r.nom)).toEqual(['Fay-les-Étangs']);
+    expect(resultats[0]).not.toHaveProperty('commune_id');
+    expect(((await (await decouverte.request('/communes/rechercher?insee=60231,60232', {}, ENV)).json()) as any).resultats).toEqual([]);
+    expect(((await (await decouverte.request('/communes/rechercher?insee=2A004', {}, ENV)).json()) as any).resultats).toEqual([]);
+  });
+});

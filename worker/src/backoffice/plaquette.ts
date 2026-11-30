@@ -40,12 +40,14 @@ app.get('/', async (c) => {
   let prospect: any = null;
   let commune: any = null;
   if (q.data.prospect) {
-    [prospect] = await supabaseSelect(c.env, 'prospects', { select: 'nom,departement,population,commune_id', id: `eq.${q.data.prospect}` });
+    [prospect] = await supabaseSelect(c.env, 'prospects', { select: 'nom,departement,population,commune_id,code_insee', id: `eq.${q.data.prospect}` });
     if (!prospect) return c.json({ erreur: 'Prospect introuvable' }, 404);
     if (prospect.commune_id) [commune] = await supabaseSelect(c.env, 'communes', { select: COLONNES_COMMUNE, id: `eq.${prospect.commune_id}` });
   } else {
     [commune] = await supabaseSelect(c.env, 'communes', { select: COLONNES_COMMUNE, id: `eq.${q.data.commune}` });
     if (!commune) return c.json({ erreur: 'Commune introuvable' }, 404);
+    // Code INSEE (QR code de l'affiche mairie) : porté par la fiche prospect reliée à la commune.
+    [prospect] = await supabaseSelect(c.env, 'prospects', { select: 'code_insee', commune_id: `eq.${commune.id}`, limit: '1' });
   }
 
   const communeId = commune?.id ?? null;
@@ -86,6 +88,7 @@ app.get('/', async (c) => {
       logo_url: commune?.logo_url ?? null,
       couleur_theme: commune?.couleur_theme ?? null,
       couleur_accent: commune?.couleur_accent ?? null,
+      code_insee: prospect?.code_insee ?? null,
     },
     tarifs: {
       sur_devis: surDevis,
