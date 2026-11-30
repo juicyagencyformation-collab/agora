@@ -173,29 +173,23 @@
     .themes-modules button { border: 1.5px solid rgba(255,255,255,.25); background: transparent; color: rgba(255,255,255,.85); font: 600 14px var(--texte); padding: 8px 15px; border-radius: 100px; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
     .themes-modules button:hover { border-color: rgba(255,255,255,.55); }
     .themes-modules button.actif { background: #fff; border-color: #fff; color: var(--navy); }
-    /* Une couleur par thème (2026-11-30) : pastilles, cartes et intercalaires. */
-    [data-couleur-theme="essentiel"], .diapo--t-essentiel { --tc: #2EAB7B; --tc2: #1f8a62; --tl: #7ee0b6; }
-    [data-couleur-theme="democratie"], .diapo--t-democratie { --tc: #4c6ef5; --tc2: #2f44b0; --tl: #a9bbff; }
-    [data-couleur-theme="associations"], .diapo--t-associations { --tc: #f08c1a; --tc2: #b8620a; --tl: #ffd08a; }
-    [data-couleur-theme="village"], .diapo--t-village { --tc: #e8623a; --tc2: #b8431f; --tl: #ffb59b; }
-    .themes-modules button { border-color: var(--tc); color: var(--tl); font-size: 15px; padding: 10px 18px; }
-    .themes-modules button.actif { background: var(--tc); border-color: var(--tc); color: #fff; box-shadow: 0 8px 22px color-mix(in srgb, var(--tc) 40%, transparent); }
-    .ligne-pastilles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .theme-diapo { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; padding: 5px 11px; border-radius: 100px; background: rgba(255,255,255,.95); color: var(--tc2); }
-    /* Cartes payantes teintées à la couleur de leur thème (au lieu du marine uniforme) */
-    .diapo.diapo--t-democratie, .diapo.diapo--t-associations, .diapo.diapo--t-village {
-      background: linear-gradient(165deg, color-mix(in srgb, var(--tc) 38%, #1B2A4A), color-mix(in srgb, var(--tc) 18%, #1B2A4A));
-      border-color: color-mix(in srgb, var(--tc) 55%, transparent); }
-    /* Intercalaire de thème : grande carte d'ouverture */
-    .diapo--intercalaire { justify-content: flex-start; gap: 12px; padding: 26px 22px; background: linear-gradient(165deg, var(--tc), var(--tc2)) !important; border-color: transparent !important;
-      box-shadow: 0 20px 44px color-mix(in srgb, var(--tc) 35%, transparent); }
-    .diapo--intercalaire .inter-icone { font-size: 58px; line-height: 1; }
-    .diapo--intercalaire .inter-sur { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.8); margin-top: 6px; }
-    .diapo--intercalaire h3 { font-size: 34px; line-height: 1.05; margin-top: -6px; }
-    .diapo--intercalaire p { margin: 0; font-size: 16px; color: #fff; }
-    .diapo--intercalaire ul { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
-    .diapo--intercalaire li { background: rgba(255,255,255,.2); color: #fff; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 100px; }
-    .diapo--intercalaire .inter-offre { margin-top: auto; align-self: flex-start; background: #fff; color: var(--tc2); font-weight: 800; font-size: 13px; padding: 7px 13px; border-radius: 100px; }
+    /* Thèmes en onglets (2026-11-30) : un onglet = ses modules seulement ; UNE couleur pleine par thème,
+       la même sur l'onglet actif, la présentation et les cartes. */
+    [data-couleur-theme="essentiel"], .diapo--t-essentiel { --tc: #23a06f; }
+    [data-couleur-theme="democratie"], .diapo--t-democratie { --tc: #3f5fd6; }
+    [data-couleur-theme="associations"], .diapo--t-associations { --tc: #e07a12; }
+    [data-couleur-theme="village"], .diapo--t-village { --tc: #d9542c; }
+    .themes-modules button { border: 2px solid var(--tc); color: #fff; background: transparent; font-size: 15.5px; font-weight: 700; padding: 10px 18px; }
+    .themes-modules button[aria-selected="true"] { background: var(--tc); box-shadow: 0 8px 22px color-mix(in srgb, var(--tc) 45%, transparent); }
+    .presentation-theme { margin: 18px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 16px; color: rgba(255,255,255,.85); }
+    .presentation-theme[hidden] { display: none; }
+    .presentation-theme b { font-family: var(--titre); font-size: 22px; color: #fff; }
+    .presentation-theme em { font-style: normal; font-weight: 800; font-size: 13.5px; padding: 6px 13px; border-radius: 100px; }
+    .presentation-theme .offre-gratuite { background: #fff; color: #1f8a62; }
+    .presentation-theme .offre-complete { background: rgba(255,255,255,.14); color: #fff; border: 1.5px solid rgba(255,255,255,.35); }
+    .diapo { background: var(--tc) !important; border-color: transparent !important; box-shadow: 0 20px 44px color-mix(in srgb, var(--tc) 30%, transparent); }
+    .diapo[hidden] { display: none; }
+    .diapo p { color: rgba(255,255,255,.92); }
     .legende-modules { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
     .legende-modules span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 100px; font-size: 14px; font-weight: 600; }
     .legende-modules .l-gratuit { background: var(--green); color: #fff; box-shadow: 0 8px 22px rgba(46,171,123,.35); }
@@ -640,8 +634,8 @@
         <div>
           <div class="surtitre">15 modules, 4 thèmes</div>
           <h2 id="titre-modules">Une application, toute la vie du village</h2>
-          <p class="sous">De vrais écrans, ceux de Bonvivre, notre commune de démonstration. Chaque thème a sa couleur ; <b>L'essentiel, en vert, est gratuit</b> pour toutes les communes. Touchez un thème pour y aller.</p>
-          <div class="themes-modules" role="group" aria-label="Thèmes des modules"><button type="button" data-aller-theme="essentiel" data-couleur-theme="essentiel">✓ L'essentiel, gratuit</button><button type="button" data-aller-theme="democratie" data-couleur-theme="democratie">🏛️ Démocratie locale</button><button type="button" data-aller-theme="associations" data-couleur-theme="associations">🏪 Vie associative</button><button type="button" data-aller-theme="village" data-couleur-theme="village">🤝 Vie du village</button></div>
+          <p class="sous">De vrais écrans, ceux de Bonvivre, notre commune de démonstration. Choisissez un thème.</p>
+          <div class="themes-modules" role="tablist" aria-label="Thèmes des modules"><button type="button" role="tab" data-aller-theme="essentiel" data-couleur-theme="essentiel" aria-selected="true">✓ L'essentiel</button><button type="button" role="tab" data-aller-theme="democratie" data-couleur-theme="democratie" aria-selected="false">🏛️ Démocratie locale</button><button type="button" role="tab" data-aller-theme="associations" data-couleur-theme="associations" aria-selected="false">🏪 Vie associative</button><button type="button" role="tab" data-aller-theme="village" data-couleur-theme="village" aria-selected="false">🤝 Vie du village</button></div><p class="presentation-theme" data-presente="essentiel" data-couleur-theme="essentiel"><b>✓ L'essentiel</b><span>Informer et prévenir les habitants, sans dépenser un euro.</span><em class="offre-gratuite">Gratuit pour toutes les communes</em></p><p class="presentation-theme" data-presente="democratie" data-couleur-theme="democratie" hidden><b>🏛️ Démocratie locale</b><span>Consulter les habitants et rendre compte des décisions.</span><em class="offre-complete">Avec la version complète</em></p><p class="presentation-theme" data-presente="associations" data-couleur-theme="associations" hidden><b>🏪 Vie associative</b><span>Les associations et les commerces font vivre le fil du village.</span><em class="offre-complete">Avec la version complète</em></p><p class="presentation-theme" data-presente="village" data-couleur-theme="village" hidden><b>🤝 Vie du village</b><span>L'entraide, la mémoire et les petits bonheurs qui font un village.</span><em class="offre-complete">Avec la version complète</em></p>
         </div>
         <div class="fleches-modules">
           <button type="button" id="module-prec" aria-label="Modules précédents">←</button>
@@ -650,118 +644,72 @@
       </div>
     </div>
     <div class="piste-modules" id="piste-modules" tabindex="0" role="region" aria-label="Les modules, à faire défiler">
-      <article class="diapo diapo--intercalaire diapo--t-essentiel" data-theme="essentiel">
-        <span class="inter-icone" aria-hidden="true">✓</span>
-        <span class="inter-sur">Thème</span>
-        <h3>L'essentiel</h3>
-        <p>Informer et prévenir les habitants, sans dépenser un euro.</p>
-        <ul><li>Actualités</li><li>Agenda</li><li>Alertes</li><li>Chasse au trésor</li><li>Badges</li><li>Déchets</li></ul>
-        <span class="inter-offre">Gratuit pour toutes les communes</span>
-      </article>
-      <article class="diapo diapo--gratuit diapo--t-essentiel" data-theme="essentiel">
-        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span><span class="theme-diapo">✓ L'essentiel</span></div>
+      <article class="diapo diapo--t-essentiel" data-theme="essentiel">
         <h3>Actualités</h3>
         <div class="ecran-tel"><img src="/img/modules/actualites.webp?v=20261129-2" width="390" height="844" loading="eager" alt="Écran « Actualités » de l'application de Bonvivre"></div>
         <p>Publier une fois, être lu partout. L'aide à la rédaction transforme trois mots en article.</p>
       </article>
-      <article class="diapo diapo--gratuit diapo--t-essentiel" data-theme="essentiel">
-        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span><span class="theme-diapo">✓ L'essentiel</span></div>
+      <article class="diapo diapo--t-essentiel" data-theme="essentiel">
         <h3>Agenda</h3>
         <div class="ecran-tel"><img src="/img/modules/agenda.webp?v=20261129-2" width="390" height="844" loading="eager" alt="Écran « Agenda » de l'application de Bonvivre"></div>
         <p>Les événements de la commune : chacun les ajoute à son calendrier et s'inscrit en un clic.</p>
       </article>
-      <article class="diapo diapo--gratuit diapo--t-essentiel" data-theme="essentiel">
-        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span><span class="theme-diapo">✓ L'essentiel</span></div>
+      <article class="diapo diapo--t-essentiel" data-theme="essentiel">
         <h3>Alertes et signalements</h3>
         <div class="ecran-tel"><img src="/img/modules/alertes.webp?v=20261129-2" width="390" height="844" loading="eager" alt="Écran « Alertes et signalements » de l'application de Bonvivre"></div>
         <p>La mairie prévient en une minute ; les habitants signalent un problème, photo à l'appui.</p>
       </article>
-      <article class="diapo diapo--gratuit diapo--t-essentiel" data-theme="essentiel">
-        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span><span class="theme-diapo">✓ L'essentiel</span></div>
+      <article class="diapo diapo--t-essentiel" data-theme="essentiel">
         <h3>Chasse au trésor et énigme photo</h3>
         <div class="ecran-tel"><img src="/img/modules/chasse-tresor.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Chasse au trésor et énigme photo » de l'application de Bonvivre"></div>
         <p>Des parcours pour redécouvrir le patrimoine, des énigmes à résoudre ici ou chez les voisins.</p>
       </article>
-      <article class="diapo diapo--gratuit diapo--t-essentiel" data-theme="essentiel">
-        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span><span class="theme-diapo">✓ L'essentiel</span></div>
+      <article class="diapo diapo--t-essentiel" data-theme="essentiel">
         <h3>Chaque coup de main compte</h3>
         <div class="ecran-tel"><img src="/img/modules/badges.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Badges et niveaux » de l'application de Bonvivre"></div>
         <p>Entraide, présence aux actions du village, signalements utiles : la participation de chacun est reconnue par des badges et des niveaux. De quoi donner envie de s'impliquer, et à la mairie de remercier.</p>
       </article>
-      <article class="diapo diapo--gratuit diapo--t-essentiel" data-theme="essentiel">
-        <div class="ligne-pastilles"><span class="pastille-offre">Gratuit</span><span class="theme-diapo">✓ L'essentiel</span></div>
+      <article class="diapo diapo--t-essentiel" data-theme="essentiel">
         <h3>Calendrier des déchets</h3>
         <div class="ecran-tel"><img src="/img/modules/dechets.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Calendrier des déchets » de l'application de Bonvivre"></div>
         <p>Le bon jour rappelé la veille, avec la météo et les vigilances.</p>
       </article>
-      <article class="diapo diapo--intercalaire diapo--t-democratie" data-theme="democratie">
-        <span class="inter-icone" aria-hidden="true">🏛️</span>
-        <span class="inter-sur">Thème</span>
-        <h3>Démocratie locale</h3>
-        <p>Consulter les habitants et rendre compte des décisions.</p>
-        <ul><li>Sondage</li><li>Conseil municipal</li><li>Lois</li></ul>
-        <span class="inter-offre">Avec la version complète</span>
-      </article>
       <article class="diapo diapo--t-democratie" data-theme="democratie">
-        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🏛️ Démocratie locale</span></div>
         <h3>Sondage</h3>
         <div class="ecran-tel"><img src="/img/modules/thermometre.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Sondage » de l'application de Bonvivre"></div>
         <p>Un sondage rapide avant de décider : les réponses se comptent toutes seules.</p>
       </article>
       <article class="diapo diapo--t-democratie" data-theme="democratie">
-        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🏛️ Démocratie locale</span></div>
         <h3>Conseil municipal</h3>
         <div class="ecran-tel"><img src="/img/modules/conseil.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Conseil municipal » de l'application de Bonvivre"></div>
         <p>Les élus, les procès-verbaux et les délibérations, à portée de main.</p>
       </article>
       <article class="diapo diapo--t-democratie" data-theme="democratie">
-        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🏛️ Démocratie locale</span></div>
         <h3>Lois</h3>
         <div class="ecran-tel"><img src="/img/modules/lois.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Lois » de l'application de Bonvivre"></div>
         <p>Les textes votés en France et en Europe, et l'avis des habitants.</p>
       </article>
-      <article class="diapo diapo--intercalaire diapo--t-associations" data-theme="associations">
-        <span class="inter-icone" aria-hidden="true">🏪</span>
-        <span class="inter-sur">Thème</span>
-        <h3>Vie associative</h3>
-        <p>Les associations et les commerces font vivre le fil du village.</p>
-        <ul><li>Associations</li><li>Commerces</li><li>Artisans</li></ul>
-        <span class="inter-offre">Avec la version complète</span>
-      </article>
       <article class="diapo diapo--t-associations" data-theme="associations">
-        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🏪 Vie associative</span></div>
         <h3>Associations et commerces</h3>
         <div class="ecran-tel"><img src="/img/modules/annuaire.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Associations et commerces » de l'application de Bonvivre"></div>
         <p>Ils publient eux-mêmes leurs actus et leurs affiches. La mairie garde la main.</p>
       </article>
-      <article class="diapo diapo--intercalaire diapo--t-village" data-theme="village">
-        <span class="inter-icone" aria-hidden="true">🤝</span>
-        <span class="inter-sur">Thème</span>
-        <h3>Vie du village</h3>
-        <p>L'entraide, la mémoire et les petits bonheurs qui font un village.</p>
-        <ul><li>Mur des voisins</li><li>Coups de main</li><li>Photo du jour</li><li>Mémoire</li></ul>
-        <span class="inter-offre">Avec la version complète</span>
-      </article>
       <article class="diapo diapo--t-village" data-theme="village">
-        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🤝 Vie du village</span></div>
         <h3>Mur des voisins</h3>
         <div class="ecran-tel"><img src="/img/modules/mur.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Mur des voisins » de l'application de Bonvivre"></div>
         <p>Le fil de discussion du village, modéré par la mairie.</p>
       </article>
       <article class="diapo diapo--t-village" data-theme="village">
-        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🤝 Vie du village</span></div>
         <h3>Coups de main</h3>
         <div class="ecran-tel"><img src="/img/modules/coups-de-main.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Coups de main » de l'application de Bonvivre"></div>
         <p>L'entraide entre voisins, sans passer par la mairie.</p>
       </article>
       <article class="diapo diapo--t-village" data-theme="village">
-        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🤝 Vie du village</span></div>
         <h3>Photo du jour</h3>
         <div class="ecran-tel"><img src="/img/modules/photo-du-jour.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Photo du jour » de l'application de Bonvivre"></div>
         <p>Un cliché de la commune chaque jour, par ses habitants.</p>
       </article>
       <article class="diapo diapo--t-village" data-theme="village">
-        <div class="ligne-pastilles"><span class="pastille-offre">Version complète</span><span class="theme-diapo">🤝 Vie du village</span></div>
         <h3>Mémoire du village</h3>
         <div class="ecran-tel"><img src="/img/modules/memoire.webp?v=20261129-2" width="390" height="844" loading="lazy" alt="Écran « Mémoire du village » de l'application de Bonvivre"></div>
         <p>Les souvenirs des anciens, racontés et transmis.</p>
@@ -1298,24 +1246,17 @@
   prec.addEventListener('click', function () { piste.scrollBy({ left: -pas() * 2, behavior: 'smooth' }); });
   suiv.addEventListener('click', function () { piste.scrollBy({ left: pas() * 2, behavior: 'smooth' }); });
   piste.addEventListener('scroll', majPiste, { passive: true });
+  // Onglets de thèmes : seules les cartes du thème choisi restent visibles.
   var boutonsThemes = [].slice.call(document.querySelectorAll('[data-aller-theme]'));
-  // Marge intérieure de la piste (= sa marge de défilement) : toujours rendue en pixels, contrairement
-  // à scroll-padding dont la formule max(…) n'est pas toujours convertie.
-  var debutPiste = function () { return parseFloat(getComputedStyle(piste).paddingLeft) || 0; };
-  boutonsThemes.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var cible = piste.querySelector('.diapo[data-theme="' + b.dataset.allerTheme + '"]');
-      if (cible) piste.scrollTo({ left: cible.offsetLeft - debutPiste(), behavior: 'smooth' });
-    });
-  });
-  function majThemeVisible() {
-    var gauche = piste.getBoundingClientRect().left + debutPiste() + 20, actuel = null;
-    piste.querySelectorAll('.diapo[data-theme]').forEach(function (d) { if (d.getBoundingClientRect().left <= gauche) actuel = d.dataset.theme; });
-    actuel = actuel || 'essentiel';
-    boutonsThemes.forEach(function (b) { b.classList.toggle('actif', b.dataset.allerTheme === actuel); });
+  function choisirTheme(theme) {
+    boutonsThemes.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.allerTheme === theme ? 'true' : 'false'); });
+    document.querySelectorAll('[data-presente]').forEach(function (p) { p.hidden = p.dataset.presente !== theme; });
+    piste.querySelectorAll('.diapo[data-theme]').forEach(function (d) { d.hidden = d.dataset.theme !== theme; });
+    piste.scrollLeft = 0;
+    majPiste();
   }
-  piste.addEventListener('scroll', majThemeVisible, { passive: true });
-  majThemeVisible();
+  boutonsThemes.forEach(function (b) { b.addEventListener('click', function () { choisirTheme(b.dataset.allerTheme); }); });
+  choisirTheme('essentiel');
   window.addEventListener('resize', majPiste);
   majPiste();
 
