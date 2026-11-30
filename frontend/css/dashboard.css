@@ -2261,3 +2261,47 @@ body.est-admin .bloc-outils-bulletin { display: flex; margin: -4px 0 12px; paddi
 .fleche-village { flex: none; font-size: 22px; color: var(--eauM); line-height: 1; }
 .outils-villages .filtre-categorie-btn { padding: 6px 11px; font-size: 12.5px; }
 .outils-villages .filtres-categorie-articles { gap: 6px; }
+
+/* ─── Conseil municipal redessiné (2026-11-30, maquette validée) ─── */
+#onglet-conseil .bandeau-onglet > .actions-conseil { grid-column: 2; grid-row: 1; justify-self: end; }
+body.est-admin #onglet-conseil .actions-conseil .form-admin-only { display: inline-block; margin: 0; padding: 10px 16px; border: 0; }
+body.est-gestionnaire-roles #onglet-conseil .actions-conseil .roles-gestionnaire-only { display: inline-block; }
+#onglet-conseil[data-vue="pv"] #btn-ouvrir-creation-membre-conseil,
+#onglet-conseil[data-vue="elus"] #btn-ouvrir-creation-pv { display: none !important; }
+.carte-prochain-conseil { display: flex; align-items: center; gap: 12px; border-radius: 16px; padding: 12px 14px; margin-bottom: 6px; background: linear-gradient(135deg, var(--eau), var(--eauM)); color: #fff; }
+.carte-prochain-conseil[hidden] { display: none; }
+.ic-prochain-conseil { width: 44px; height: 44px; flex: none; border-radius: 12px; background: rgba(255,255,255,.16); display: grid; place-items: center; font-size: 22px; }
+.texte-prochain-conseil { flex: 1; min-width: 0; }
+.texte-prochain-conseil em { font-style: normal; display: block; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.texte-prochain-conseil b { display: block; font-family: 'Playfair Display', serif; font-size: 18px; line-height: 1.2; }
+.texte-prochain-conseil small { display: block; font-size: 12px; opacity: .9; }
+.btn-agenda-conseil { flex: none; border: none; background: #fff; color: var(--eau); font: 700 12.5px 'DM Sans', sans-serif; border-radius: 100px; padding: 7px 12px; cursor: pointer; }
+body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; text-align: right; }
+.lien-modifier-conseil { border: none; background: none; padding: 2px 0; font: 600 13px 'DM Sans', sans-serif; color: var(--eauM); cursor: pointer; }
+#form-prochain-conseil:not([hidden]) { display: flex; gap: 8px; margin-top: 8px; }
+#form-prochain-conseil input { flex: 1; }
+.sous-onglet-conseil-btn { flex: 1; border: none; background: transparent; color: var(--eau); padding: 8px 6px; border-radius: 100px; font: 600 13.5px 'DM Sans', sans-serif; cursor: pointer; }
+.sous-onglet-conseil-btn.active { background: #fff; box-shadow: 0 2px 6px rgba(44,95,110,.18); }
+/* Comptes-rendus */
+.ligne-pv .entete-article-compact { align-items: center; }
+.bloc-date-pv { width: 54px; flex: none; text-align: center; background: var(--eauXL); border-radius: 10px; padding: 7px 0; color: var(--eau); }
+.bloc-date-pv b { display: block; font: 900 21px 'Playfair Display', serif; line-height: 1; }
+.bloc-date-pv small { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.bloc-date-pv i { font-style: normal; font-size: 9.5px; opacity: .75; }
+.ligne-pv .extrait-article-compact { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pastille-pdf { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--rouge); background: #fdeee9; border-radius: 100px; padding: 1px 8px; }
+/* Élus */
+.titre-groupe-conseil { margin: 12px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--roseau); }
+.ligne-membre-conseil { display: flex; align-items: center; gap: 11px; background: #fff; border: 1px solid var(--eauL); border-radius: 14px; padding: 9px 11px; margin-bottom: 8px; }
+.ligne-membre-conseil .infos-membre-conseil { flex: 1; min-width: 0; }
+.ligne-membre-conseil .infos-membre-conseil strong { font-size: 15px; }
+.ligne-membre-conseil .fonction-membre { font-size: 12.5px; }
+.photo-membre-conseil { width: 46px; height: 46px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; color: #fff; font: 700 15px 'DM Sans', sans-serif; background: var(--eauXL); margin: 0; }
+.photo-membre-conseil img { width: 100%; height: 100%; object-fit: cover; }
+.grille-conseil { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.carte-membre-conseil { position: relative; padding: 10px 4px 9px; border-radius: 14px; }
+.carte-membre-conseil .photo-membre-conseil { width: 42px; height: 42px; margin: 0 auto 5px; font-size: 14px; }
+.carte-membre-conseil .infos-membre-conseil strong { font-size: 12.5px; line-height: 1.2; }
+.carte-membre-conseil .profession-membre { font-size: 10.5px; }
+.carte-membre-conseil .menu-membre-conseil { position: absolute; top: 4px; right: 4px; margin: 0; }
+.carte-membre-conseil .menu-membre-conseil > summary { width: 24px; height: 20px; font-size: 10px; }

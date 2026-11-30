@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261130-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-8">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-9">
 </head>
 <body>
 
@@ -248,32 +248,33 @@
       </div>
     </section>
 
-    <section id="onglet-conseil" class="onglet-contenu" hidden>
+    <section id="onglet-conseil" class="onglet-contenu" data-vue="pv" hidden>
+      <!-- Conseil redessiné (2026-11-30, maquette validée) : prochain conseil visible de tous,
+           comptes-rendus d'abord, élus dans un second sous-onglet. -->
       <div class="bandeau-onglet">
         <h3>Conseil municipal</h3>
         <p>Vos élus, les séances et les délibérations.</p>
-        <div class="roles-gestionnaire-only">
-          <button type="button" id="btn-ouvrir-creation-membre-conseil" class="bouton-ouvrir-modale">+ Membre</button>
+        <div class="actions-conseil">
+          <button type="button" id="btn-ouvrir-creation-pv" class="bouton-ouvrir-modale form-admin-only">+ Ajouter</button>
+          <button type="button" id="btn-ouvrir-creation-membre-conseil" class="bouton-ouvrir-modale roles-gestionnaire-only">+ Élu</button>
         </div>
       </div>
-      <div id="liste-conseil-membres"></div>
 
-      <div class="form-admin-only" style="margin-bottom:18px;margin-top:22px;">
-        <h3 style="font-size:14px;margin-top:0;">🏛️ Prochain conseil municipal</h3>
-        <form id="form-prochain-conseil" style="display:flex;gap:8px;align-items:flex-end;">
-          <div style="flex:1;">
-            <label class="label-champ-edition">Date et heure</label>
-            <input type="datetime-local" id="prochain-conseil-input">
-          </div>
+      <div id="carte-prochain-conseil" class="carte-prochain-conseil" hidden></div>
+      <div class="form-admin-only zone-date-conseil">
+        <button type="button" id="btn-modifier-date-conseil" class="lien-modifier-conseil">✏️ Modifier la date du prochain conseil</button>
+        <form id="form-prochain-conseil" hidden>
+          <input type="datetime-local" id="prochain-conseil-input" aria-label="Date et heure du prochain conseil">
           <button type="submit">Enregistrer</button>
         </form>
       </div>
 
-      <h3 style="margin-top:24px;">Comptes-rendus de séance</h3>
-      <div class="form-admin-only">
-        <button type="button" id="btn-ouvrir-creation-pv" class="bouton-ouvrir-modale">+ Ajouter un compte-rendu</button>
+      <div class="sous-onglets-chasse">
+        <button type="button" class="sous-onglet-conseil-btn active" data-vue-conseil="pv">Comptes-rendus</button>
+        <button type="button" class="sous-onglet-conseil-btn" data-vue-conseil="elus">Vos élus</button>
       </div>
       <div id="liste-pv"></div>
+      <div id="liste-conseil-membres" hidden></div>
     </section>
 
     <section id="onglet-lois" class="onglet-contenu" hidden>
@@ -809,7 +810,7 @@
   <script src="/js/coups-de-main-form.js?v=20261130-1"></script>
   <script src="/js/badges-parcours.js?v=20261117-5"></script>
   <script src="/js/chasse-tresor.js?v=20261130-2"></script>
-  <script src="/js/conseil.js?v=20261005-6"></script>
+  <script src="/js/conseil.js?v=20261130-1"></script>
   <script src="/js/annuaire.js?v=20261130-1"></script>
   <script src="/js/bulletin.js?v=20261005-6"></script>
   <script src="/js/journal.js?v=20261116-4"></script>

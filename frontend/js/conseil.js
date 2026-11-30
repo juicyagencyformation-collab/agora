@@ -2,6 +2,68 @@
 async function chargerConseil() {
   chargerConseilMembres();
   chargerPv();
+  chargerProchainConseil();
+}
+
+// Sous-onglets « Comptes-rendus » / « Vos élus » (le bouton du haut suit : + Ajouter ou + Élu).
+document.querySelectorAll('.sous-onglet-conseil-btn').forEach((btn) => btn.addEventListener('click', () => {
+  const vue = btn.dataset.vueConseil;
+  document.querySelectorAll('.sous-onglet-conseil-btn').forEach((b) => b.classList.toggle('active', b === btn));
+  document.getElementById('onglet-conseil').dataset.vue = vue;
+  document.getElementById('liste-pv').hidden = vue !== 'pv';
+  document.getElementById('liste-conseil-membres').hidden = vue !== 'elus';
+}));
+
+// Carte « Prochain conseil », visible de tous ; « 📅 Agenda » télécharge l'événement (.ics).
+let dateProchainConseil = null;
+async function chargerProchainConseil() {
+  const carte = document.getElementById('carte-prochain-conseil');
+  if (!carte) return;
+  const res = await appelApi(`/${window.COMMUNE_SLUG}/commune`).catch(() => null);
+  if (!res?.ok) return;
+  const { commune } = await res.json();
+  const d = commune.prochain_conseil_date ? new Date(commune.prochain_conseil_date) : null;
+  dateProchainConseil = d && d > new Date() ? d : null;
+  const lien = document.getElementById('btn-modifier-date-conseil');
+  if (lien) lien.textContent = dateProchainConseil ? '✏️ Modifier la date du prochain conseil' : '📅 Fixer la date du prochain conseil';
+  carte.hidden = !dateProchainConseil;
+  if (!dateProchainConseil) return;
+  const jour = dateProchainConseil.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const heure = dateProchainConseil.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h').replace(/h00$/, 'h');
+  carte.innerHTML = `
+    <span class="ic-prochain-conseil" aria-hidden="true">🏛️</span>
+    <span class="texte-prochain-conseil"><em>Prochain conseil</em><b>${jour.charAt(0).toUpperCase() + jour.slice(1)}</b><small>à ${heure} · séance publique</small></span>
+    <button type="button" class="btn-agenda-conseil">📅 Agenda</button>`;
+  carte.querySelector('.btn-agenda-conseil').addEventListener('click', telechargerIcsConseil);
+}
+
+function telechargerIcsConseil() {
+  if (!dateProchainConseil) return;
+  const f = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const fin = new Date(dateProchainConseil.getTime() + 2 * 3600 * 1000);
+  const nomCommune = document.getElementById('nom-commune')?.textContent || 'la commune';
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Plateforme-Agora//Conseil//FR', 'BEGIN:VEVENT',
+    `UID:conseil-${f(dateProchainConseil)}@plateforme-agora.fr`, `DTSTAMP:${f(new Date())}`,
+    `DTSTART:${f(dateProchainConseil)}`, `DTEND:${f(fin)}`, `SUMMARY:Conseil municipal de ${nomCommune}`,
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  lien.download = 'conseil-municipal.ics';
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
+}
+
+// Couleur stable par personne (initiales en rond de couleur quand il n'y a pas de photo).
+const COULEURS_INITIALES = ['#2C5F6E', '#5C7A4E', '#B5651D', '#6B35A0', '#C0392B', '#4A8FA0', '#8B7355', '#2e8b57', '#d98a1c'];
+function couleurInitiales(texte) {
+  let h = 0;
+  for (const c of texte) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return COULEURS_INITIALES[h % COULEURS_INITIALES.length];
+}
+function avatarMembre(m, classe) {
+  if (m.photo_url) return `<span class="${classe}"><img src="${escapeAttr(m.photo_url)}" alt=""></span>`;
+  const ini = `${(m.prenom || '').charAt(0)}${(m.nom || '').charAt(0)}`.toUpperCase();
+  return `<span class="${classe}" style="background:${couleurInitiales(`${m.prenom} ${m.nom}`)}">${escapeAttr(ini)}</span>`;
 }
 
 // ── Trombinoscope du conseil municipal (maire, adjoints, conseillers) ──
@@ -21,30 +83,39 @@ async function chargerConseilMembres() {
     zone.innerHTML = `<p class="dechets-vide">Le conseil municipal n'est pas encore renseigné.</p>`;
     return;
   }
-  const grille = document.createElement('div');
-  grille.className = 'grille-conseil';
-  membres.forEach((m) => grille.appendChild(renderMembreConseil(m)));
-  zone.appendChild(grille);
+  const executif = membres.filter((m) => /maire|adjoint/i.test(m.fonction || ''));
+  const conseillers = membres.filter((m) => !executif.includes(m));
+  if (executif.length) {
+    zone.insertAdjacentHTML('beforeend', '<p class="titre-groupe-conseil">Maire et adjoints</p>');
+    executif.forEach((m) => zone.appendChild(renderMembreConseil(m, true)));
+  }
+  if (conseillers.length) {
+    zone.insertAdjacentHTML('beforeend', `<p class="titre-groupe-conseil">${executif.length ? 'Conseillers municipaux' : 'Le conseil'}</p>`);
+    const grille = document.createElement('div');
+    grille.className = 'grille-conseil';
+    conseillers.forEach((m) => grille.appendChild(renderMembreConseil(m, false)));
+    zone.appendChild(grille);
+  }
 }
 
-function renderMembreConseil(membre) {
+function renderMembreConseil(membre, enLigne = false) {
   const el = document.createElement('div');
-  el.className = 'carte-membre-conseil';
+  el.className = enLigne ? 'ligne-membre-conseil' : 'carte-membre-conseil';
+  // Modifier / Supprimer (élus) rangés dans le menu « ··· » (panneau du bas, voir photo-du-jour.js).
+  const menu = estGestionnaireConseil() ? `
+    <details class="menu-photo-jour menu-membre-conseil"><summary aria-label="Actions">···</summary><div class="liste-menu-photo">
+      <button type="button" data-action="modifier">✏️ Modifier</button>
+      <button type="button" data-action="supprimer">🗑️ Retirer du conseil</button>
+    </div></details>` : '';
   el.innerHTML = `
-    <div class="photo-membre-conseil">
-      ${membre.photo_url ? `<img src="${membre.photo_url}" alt="">` : '<span>👤</span>'}
-    </div>
+    ${avatarMembre(membre, 'photo-membre-conseil')}
     <div class="infos-membre-conseil">
       <strong>${escapeAttr(membre.prenom)} ${escapeAttr(membre.nom)}</strong>
-      ${membre.fonction ? `<span class="fonction-membre">${escapeAttr(membre.fonction)}</span>` : ''}
+      ${membre.fonction && enLigne ? `<span class="fonction-membre">${escapeAttr(membre.fonction)}</span>` : ''}
       ${membre.profession ? `<span class="profession-membre">${escapeAttr(membre.profession)}</span>` : ''}
       ${membre.contact ? `<span class="contact-membre">${texteAvecLiensCliquables(membre.contact)}</span>` : ''}
-      ${estGestionnaireConseil() ? `
-        <div class="actions-membre-conseil">
-          <button type="button" data-action="modifier">Modifier</button>
-          <button type="button" data-action="supprimer">Supprimer</button>
-        </div>` : ''}
     </div>
+    ${menu}
   `;
   el.querySelector('[data-action="modifier"]')?.addEventListener('click', () => ouvrirModaleMembreConseil(membre));
   el.querySelector('[data-action="supprimer"]')?.addEventListener('click', async () => {
@@ -137,16 +208,20 @@ function renderPv(a) {
   const el = document.createElement('article');
   el.className = 'carte-article-compacte';
   const extraitBrut = texteBrutDepuisHtml(a.contenu_html).replace(/\s+/g, ' ').trim();
-  const extrait = extraitBrut.slice(0, 110);
-  const dateAffichee = new Date(a.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  // Date de la séance lue dans le titre (« … du 5 novembre 2026 »), sinon date de publication.
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const m = /du (\d{1,2})(?:er)? (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})/i.exec(a.titre || '');
+  const date = m ? new Date(Number(m[3]), MOIS.indexOf(m[2].toLowerCase()), Number(m[1])) : new Date(a.created_at);
+  const titre = m && /^compte[- ]rendu/i.test(a.titre) ? `Séance du ${m[1]} ${m[2]}` : a.titre;
+  el.classList.add('ligne-pv');
 
   el.innerHTML = `
     <button type="button" class="entete-article-compact">
-      <div class="miniature-liste-article miniature-vide">${a.fichier_pv_type === 'pdf' ? '📄' : '📝'}</div>
+      <span class="bloc-date-pv"><b>${date.getDate()}</b><small>${date.toLocaleDateString('fr-FR', { month: 'short' })}</small><i>${date.getFullYear()}</i></span>
       <div class="texte-entete-article">
-        <h3 class="titre-article-compact">${escapeAttr(a.titre)}</h3>
-        <p class="extrait-article-compact">${escapeAttr(extrait)}${extraitBrut.length > 110 ? '…' : ''}</p>
-        <span class="date-article-compact">${dateAffichee}</span>
+        <h3 class="titre-article-compact">${escapeAttr(titre)}</h3>
+        <p class="extrait-article-compact">${escapeAttr(extraitBrut)}</p>
+        ${a.fichier_pv_type === 'pdf' ? '<span class="pastille-pdf">📄 PDF</span>' : ''}
       </div>
     </button>
     <div class="contenu-article-deplie" hidden></div>
@@ -260,6 +335,7 @@ function ouvrirModaleCreationPv() {
 function initFormulaireProchainConseil() {
   const form = document.getElementById('form-prochain-conseil');
   if (!form) return;
+  document.getElementById('btn-modifier-date-conseil')?.addEventListener('click', () => { form.hidden = !form.hidden; });
 
   appelApi(`/${window.COMMUNE_SLUG}/commune`).then(async (res) => {
     if (!res.ok) return;
@@ -281,7 +357,7 @@ function initFormulaireProchainConseil() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prochain_conseil_date: new Date(valeur).toISOString() }),
     });
-    if (res.ok) afficherToastMessage('Date du prochain conseil enregistrée.', 'succes');
+    if (res.ok) { afficherToastMessage('Date du prochain conseil enregistrée.', 'succes'); form.hidden = true; chargerProchainConseil(); }
     else afficherToastMessage('Erreur lors de l\'enregistrement.', 'erreur');
   });
 }
