@@ -5,6 +5,39 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-11-30 — Démo Bonvivre cassée pour une personne connectée à sa commune
+
+**Gravité :** moyenne (démo de la page d'accueil et démonstration en rendez-vous)
+**Fichiers :** `worker/src/auth.ts`, `worker/src/middleware/tenant.ts`, `frontend/js/api.js`
+
+### Symptôme
+Connecté à Eaucourt, les téléphones de démo de la page d'accueil n'affichaient pas Bonvivre (ou
+renvoyaient vers sa propre commune). Impossible de montrer Bonvivre sur son téléphone en rendez-vous
+sans se déconnecter.
+
+### Cause
+Les cookies de session valent pour tout le site (`path=/`) : la session d'Eaucourt était envoyée à
+Bonvivre, le serveur répondait 403 « pas votre commune », et l'appli n'ouvrait jamais de session de
+démo (elle ne le fait que sur un 401).
+
+### Correction
+- Sur une commune de démo (`acces_libre`), les cookies de session sont posés sur `/api/<slug>` :
+  le navigateur envoie ce cookie plus précis en premier, Hono garde le premier, la vraie session
+  reste intacte ailleurs.
+- `/refresh` sur une commune de démo ne renouvelle ni ne révoque la session d'une autre commune
+  (401 sans toucher aux cookies) ; `/logout` n'efface que les cookies de la démo.
+- `api.js` : sur un 403 « pas votre commune », tentative `entrer-demo` (refusée hors démo → 403
+  rendu tel quel, plus de nouvelle tentative).
+
+### Vérification
+`worker/test/demo-session-separee.test.ts` (5 tests). En réel : ouvrir plateforme-agora.fr en étant
+connecté à sa commune.
+
+### À retenir
+Toute session « de passage » doit avoir des cookies limités à son périmètre, jamais `path=/`.
+
+---
+
 ## 2026-11-29 — Notifications : rien n'arrive sur le téléphone, et aucune alerte aux habitants
 
 **Gravité :** haute (une alerte de la mairie, ex. coupure d'eau, n'atteignait personne)
