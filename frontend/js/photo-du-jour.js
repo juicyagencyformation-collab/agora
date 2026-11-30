@@ -32,6 +32,14 @@ function calculerMedailles(photos) {
   return medailles;
 }
 
+// Un seul menu « ··· » ouvert à la fois ; un toucher sur le voile (hors du menu) le referme.
+document.addEventListener('click', (e) => {
+  document.querySelectorAll('.menu-photo-jour[open]').forEach((d) => {
+    // Le voile est dessiné par le résumé du menu : le toucher referme le menu tout seul.
+    if (!d.contains(e.target)) d.open = false;
+  });
+}, true);
+
 function renderPhotoDuJour(p, medaille) {
   const el = document.createElement('div');
   el.className = 'carte-photo-jour' + (p.est_moi ? ' ma-photo' : '');

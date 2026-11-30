@@ -2221,7 +2221,14 @@ body.est-admin .bloc-outils-bulletin { display: flex; margin: -4px 0 12px; paddi
 .menu-photo-jour { position: relative; margin-left: auto; }
 .menu-photo-jour > summary { list-style: none; width: 30px; height: 26px; border-radius: 100px; border: 1.5px solid var(--eauL); display: grid; place-items: center; font-weight: 800; color: var(--eau); cursor: pointer; letter-spacing: 1px; font-size: 12px; }
 .menu-photo-jour > summary::-webkit-details-marker { display: none; }
-.liste-menu-photo { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 5; min-width: 210px; background: #fff; border-radius: 14px; box-shadow: 0 12px 30px rgba(27,42,74,.25); padding: 6px; display: flex; flex-direction: column; }
+/* Menu « ··· » : panneau qui monte du bas de l'écran (un menu accroché au bouton sortait de
+   l'écran sur les photos de la colonne de gauche). */
+.liste-menu-photo { position: fixed; z-index: 160; left: 50%; transform: translateX(-50%); width: min(calc(100% - 24px), 420px);
+  bottom: calc(var(--bnav) + 14px + env(safe-area-inset-bottom)); background: #fff; border-radius: 18px;
+  box-shadow: 0 -4px 30px rgba(27,42,74,.3); padding: 8px; display: flex; flex-direction: column; }
+.menu-photo-jour[open] > summary::before { content: ''; position: fixed; inset: 0; z-index: 159; background: rgba(30,42,48,.35); cursor: default; }
+.liste-menu-photo button, .liste-menu-photo .toggle-libre-droit { font-size: 15.5px !important; padding: 13px 12px !important; }
+@media (min-width: 900px) { .liste-menu-photo { bottom: 24px; } }
 .liste-menu-photo button, .liste-menu-photo .toggle-libre-droit { width: 100%; text-align: left; border: none; background: none; padding: 9px 10px; border-radius: 9px; font-size: 14px; color: var(--boue); font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .liste-menu-photo button:hover, .liste-menu-photo .toggle-libre-droit:hover { background: var(--eauXL); }
 .liste-menu-photo .btn-deflouter-photo { background: none !important; color: var(--admin) !important; }
