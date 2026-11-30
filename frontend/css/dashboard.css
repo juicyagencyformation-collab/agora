@@ -2376,3 +2376,29 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .outils-actus::-webkit-scrollbar { display: none; }
 .outils-actus .filtre-categorie-btn { padding: 6px 10px; font-size: 12px; flex: none; }
 .outils-actus .filtre-source-articles { max-width: 150px; padding: 6px 24px 6px 10px; font-size: 12px; }
+
+/* ─── Mur des voisins allégé (2026-11-30) ─── */
+.outils-mur { margin: -2px 0 12px; }
+.carte-post { padding: 12px 12px 8px; }
+.carte-post .entete-post { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.avatar-post-mur, .avatar-commentaire-mur { flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 13px 'DM Sans', sans-serif; }
+.avatar-post-mur { width: 38px; height: 38px; }
+.avatar-commentaire-mur { width: 28px; height: 28px; font-size: 10.5px; }
+.auteur-post { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.auteur-post strong { font-size: 14.5px; color: var(--boue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auteur-post .date-post { font-family: 'DM Sans', sans-serif; font-size: 11.5px; }
+.carte-post .contenu-post { margin: 0 0 8px; font-size: 15px; line-height: 1.45; color: var(--boue); white-space: pre-line; }
+.pied-post { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; border-top: 1px solid #eef2f4; padding-top: 6px; }
+.pied-post .barre-reactions { display: flex; gap: 5px; }
+.pied-post .btn-reaction { margin: 0; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+.pied-post .btn-toggle-commentaires { margin-left: auto; padding: 4px 2px; font-weight: 600; color: var(--eau); font-size: 13px; }
+.carte-post .zone-commentaires-repliable { background: none; padding: 4px 0 0; margin: 4px 0 0; }
+.carte-post .commentaire { display: flex; align-items: flex-start; gap: 7px; margin: 0 0 7px; font-size: 13.5px; color: var(--boue); }
+.bulle-commentaire { flex: 1; min-width: 0; background: var(--calc); border-radius: 4px 14px 14px 14px; padding: 7px 10px; line-height: 1.4; overflow-wrap: anywhere; }
+.bulle-commentaire strong { display: block; font-size: 12.5px; color: var(--eau); }
+.bulle-commentaire .badge-categorie-article { display: inline-block; margin: 4px 0 0; }
+.menu-commentaire { margin-left: 0; align-self: center; }
+.menu-commentaire > summary { width: 26px; height: 22px; font-size: 10.5px; border-color: transparent; color: var(--roseau); }
+.carte-post .form-commentaire { display: flex; gap: 6px; align-items: center; margin: 2px 0 4px; }
+.carte-post .form-commentaire input { flex: 1; min-width: 0; margin: 0; border-radius: 100px; padding: 9px 14px; font-size: 14px; }
+.carte-post .form-commentaire button { flex: none; width: 38px; height: 38px; padding: 0; margin: 0; border-radius: 50%; display: grid; place-items: center; font-size: 15px; }

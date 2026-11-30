@@ -68,26 +68,32 @@ function renderPost(post) {
   const estGestionnairePost = ['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
   const dateAffichee = new Date(post.created_at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+  // Toutes les actions dans le menu « ··· » (panneau du bas, voir photo-du-jour.js) — 2026-11-30.
+  const actions = [
+    !estMoi ? `<button type="button" class="btn-signaler-post" ${post.deja_signale ? 'disabled' : ''}>${post.deja_signale ? '🚩 Déjà signalé' : '🚩 Signaler ce message'}</button>` : '',
+    estGestionnairePost && !estMoi ? '<button type="button" class="btn-retirer-post">🚫 Retirer (avec motif)…</button>' : '',
+    estGestionnairePost && !estMoi ? '<button type="button" class="btn-suspendre-auteur">⏸️ Suspendre l\'auteur…</button>' : '',
+    estMoi || estGestionnairePost ? '<button type="button" class="btn-supprimer-post">🗑️ Supprimer</button>' : '',
+  ].join('');
+
   el.innerHTML = `
     <div class="entete-post">
-      <strong>${escapeAttr(post.auteur_prenom)} ${escapeAttr(post.auteur_nom)}</strong>
-      <span class="date-post">${dateAffichee}${texteExpiration(post.expire_le)}</span>
+      ${avatarAuteurMur(post.auteur_prenom, post.auteur_nom)}
+      <div class="auteur-post">
+        <strong>${escapeAttr(post.auteur_prenom)} ${escapeAttr(post.auteur_nom)}</strong>
+        <span class="date-post">${dateAffichee}${texteExpiration(post.expire_le)}</span>
+      </div>
+      ${actions ? `<details class="menu-photo-jour"><summary aria-label="Plus d'actions">···</summary><div class="liste-menu-photo">${actions}</div></details>` : ''}
     </div>
     <p class="contenu-post">${texteAvecLiensCliquables(post.contenu)}</p>
-    <div class="barre-reactions"></div>
-    <button type="button" class="btn-toggle-commentaires">💬 ${post.commentaires.length ? `${post.commentaires.length} commentaire${post.commentaires.length > 1 ? 's' : ''}` : 'Répondre'} ▾</button>
+    <div class="pied-post">
+      <div class="barre-reactions"></div>
+      <button type="button" class="btn-toggle-commentaires"></button>
+    </div>
     <div class="zone-commentaires-repliable" hidden>
       <div class="liste-commentaires"></div>
-      <form class="form-commentaire"><input type="text" maxlength="500" placeholder="Commenter..."><button>Envoyer</button></form>
+      <form class="form-commentaire"><input type="text" maxlength="500" placeholder="Écrire un commentaire…" aria-label="Écrire un commentaire"><button aria-label="Envoyer">➤</button></form>
     </div>
-    <div class="actions-admin" style="margin-top:8px;">
-      ${!estMoi ? `<button class="btn-signaler-post" ${post.deja_signale ? 'disabled' : ''}>${post.deja_signale ? 'Signalé' : '🚩 Signaler'}</button>` : ''}
-      ${estMoi || estGestionnairePost ? '<button class="btn-supprimer-post">Supprimer</button>' : ''}
-    </div>
-    ${estGestionnairePost && !estMoi ? `<div class="actions-moderation">
-      <button type="button" class="lien-discret btn-retirer-post">🚫 Retirer…</button>
-      <button type="button" class="lien-discret btn-suspendre-auteur">⏸️ Suspendre l'auteur…</button>
-    </div>` : ''}
   `;
 
   const zoneReactions = el.querySelector('.barre-reactions');
@@ -113,8 +119,9 @@ function renderPost(post) {
   const btnCommentaires = el.querySelector('.btn-toggle-commentaires');
   const afficherCommentaires = (ouvert) => {
     zoneRepliable.hidden = !ouvert;
-    btnCommentaires.textContent = `💬 ${post.commentaires.length ? `${post.commentaires.length} commentaire${post.commentaires.length > 1 ? 's' : ''}` : 'Répondre'} ${ouvert ? '▲' : '▾'}`;
+    btnCommentaires.textContent = `💬 ${post.commentaires.length ? `${post.commentaires.length} commentaire${post.commentaires.length > 1 ? 's' : ''}` : 'Répondre'} ${ouvert ? '▴' : '▾'}`;
   };
+  afficherCommentaires(false);
   btnCommentaires.addEventListener('click', () => afficherCommentaires(zoneRepliable.hidden));
   // Utilisé par restaurerEtatMur : la discussion reste ouverte après un rechargement.
   el.ouvrirCommentaires = () => afficherCommentaires(true);
@@ -156,6 +163,16 @@ function renderPost(post) {
   return el;
 }
 
+// Initiales dans un rond de couleur stable par personne (comme le trombinoscope du conseil).
+function avatarAuteurMur(prenom, nom, classe = 'avatar-post-mur') {
+  const texte = `${prenom || ''} ${nom || ''}`;
+  let h = 0;
+  for (const c of texte) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const couleurs = ['#2C5F6E', '#5C7A4E', '#B5651D', '#6B35A0', '#C0392B', '#4A8FA0', '#8B7355', '#2e8b57', '#d98a1c'];
+  const ini = `${(prenom || '').charAt(0)}${(nom || '').charAt(0)}`.toUpperCase();
+  return `<span class="${classe}" style="background:${couleurs[h % couleurs.length]}" aria-hidden="true">${escapeAttr(ini)}</span>`;
+}
+
 // « · disparaît dans 18 h » (le mur est éphémère : 24 ou 48 h selon la commune ; rien pour la démo,
 // expire_le absent). Arrondi à l'heure supérieure, la purge passant toutes les heures.
 function texteExpiration(expireLe) {
@@ -175,15 +192,17 @@ function renderCommentaire(post, cm, estGestionnaire) {
     : cm.motif_retrait ? `<span class="badge-categorie-article badge-retire">🚫 Retiré : ${escapeAttr(cm.motif_retrait)}</span>`
       : cm.masque_auto ? '<span class="badge-categorie-article badge-masque">🤖 Masqué par le filtre automatique</span>'
         : '<span class="badge-categorie-article badge-masque">⚠️ Masqué (signalé)</span>';
-  p.innerHTML = `<strong>${escapeAttr(cm.auteur_prenom)} ${escapeAttr(cm.auteur_nom)}</strong> ${texteAvecLiensCliquables(cm.contenu)}
-    ${badge}
-    <span class="actions-commentaire">
-      ${masque && estGestionnaire ? '<button type="button" class="lien-discret" data-action="retablir">Rétablir</button>' : ''}
-      ${estGestionnaire && !cm.est_moi && !cm.motif_retrait ? '<button type="button" class="lien-discret" data-action="retirer">Retirer…</button>' : ''}
-      ${estGestionnaire && !cm.est_moi ? '<button type="button" class="lien-discret" data-action="suspendre">Suspendre l\'auteur…</button>' : ''}
-      ${cm.est_moi || estGestionnaire ? '<button type="button" class="lien-discret" data-action="supprimer">Supprimer</button>' : ''}
-      ${!cm.est_moi && !estGestionnaire && !cm.deja_signale ? '<button type="button" class="lien-discret" data-action="signaler">Signaler</button>' : ''}
-    </span>`;
+  const actions = [
+    masque && estGestionnaire ? '<button type="button" data-action="retablir">↩️ Rétablir le commentaire</button>' : '',
+    !cm.est_moi && !estGestionnaire && !cm.deja_signale ? '<button type="button" data-action="signaler">🚩 Signaler ce commentaire</button>' : '',
+    estGestionnaire && !cm.est_moi && !cm.motif_retrait ? '<button type="button" data-action="retirer">🚫 Retirer (avec motif)…</button>' : '',
+    estGestionnaire && !cm.est_moi ? '<button type="button" data-action="suspendre">⏸️ Suspendre l\'auteur…</button>' : '',
+    cm.est_moi || estGestionnaire ? '<button type="button" data-action="supprimer">🗑️ Supprimer</button>' : '',
+  ].join('');
+  // Bulle façon messagerie : avatar, nom en gras, texte ; actions dans un petit « ··· » (2026-11-30).
+  p.innerHTML = `${avatarAuteurMur(cm.auteur_prenom, cm.auteur_nom, 'avatar-commentaire-mur')}
+    <div class="bulle-commentaire"><strong>${escapeAttr(cm.auteur_prenom)} ${escapeAttr(cm.auteur_nom)}</strong> ${texteAvecLiensCliquables(cm.contenu)}${badge}</div>
+    ${actions ? `<details class="menu-photo-jour menu-commentaire"><summary aria-label="Actions sur ce commentaire">···</summary><div class="liste-menu-photo">${actions}</div></details>` : ''}`;
   const base = `/${window.COMMUNE_SLUG}/mur/${post.id}/commentaires/${cm.id}`;
   p.querySelector('[data-action="signaler"]')?.addEventListener('click', async () => {
     if (!confirm('Signaler ce commentaire comme inapproprié ? Il sera masqué en attendant la revue de la mairie.')) return;
@@ -226,8 +245,12 @@ function ajouterHistoriqueModerationMur() {
   if (typeof estGestionnaireModeration !== 'function' || !estGestionnaireModeration() || document.getElementById('btn-historique-moderation-mur')) return;
   const histo = boutonHistoriqueModeration();
   histo.id = 'btn-historique-moderation-mur';
-  histo.style.margin = '0 0 10px';
-  document.getElementById('liste-posts')?.before(histo);
+  histo.className = 'filtre-categorie-btn pastille-outil';
+  histo.textContent = '🛡️ Modération';
+  const ligne = document.createElement('div');
+  ligne.className = 'pastilles-exploration outils-mur';
+  ligne.appendChild(histo);
+  document.getElementById('liste-posts')?.before(ligne);
 }
 
 function ouvrirModaleCreationMur() {
