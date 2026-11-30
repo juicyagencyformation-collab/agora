@@ -237,6 +237,15 @@ app.post('/login/renvoyer-code', async (c) => {
   return c.json({ ok: true });
 });
 
+// Cookies de session d'une commune de démonstration (acces_libre) : limités à SES adresses
+// (/api/<slug>, telles que le navigateur les voit derrière le relais same-origin), jamais à tout
+// le site. Un habitant ou un élu connecté à sa commune peut ainsi regarder la démo (page
+// d'accueil, rendez-vous en mairie) sans que sa vraie session soit remplacée : le navigateur
+// envoie le cookie le plus précis en premier et Hono garde le premier (2026-11-30).
+function optionsCookies(c: any): typeof OPTIONS_COOKIE | { httpOnly: true; secure: true; sameSite: 'Lax'; path: string } {
+  return c.get('acces_libre') ? { ...OPTIONS_COOKIE, path: `/api/${c.get('slug_commune')}` } : OPTIONS_COOKIE;
+}
+
 // POST /entrer-demo — ouvre une session "visiteur" sans identifiants, réservée aux communes de
 // démonstration publique (acces_libre=true en base, jamais via l'interface — voir migration
 // 076). Utilisé par frontend/js/api.js à la place du renvoi habituel vers connexion.html quand
@@ -265,8 +274,8 @@ app.post('/entrer-demo', async (c) => {
     expires_at: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
   });
 
-  setCookie(c, 'agora_access', accessToken, { ...OPTIONS_COOKIE, maxAge: 900 });
-  setCookie(c, 'agora_refresh', refreshToken, { ...OPTIONS_COOKIE, maxAge: 30 * 24 * 3600 });
+  setCookie(c, 'agora_access', accessToken, { ...optionsCookies(c), maxAge: 900 });
+  setCookie(c, 'agora_refresh', refreshToken, { ...optionsCookies(c), maxAge: 30 * 24 * 3600 });
 
   return c.json({ ok: true, role: visiteur.role });
 });
@@ -450,8 +459,13 @@ app.post('/refresh', async (c) => {
   });
 
   if (!enregistrement || enregistrement.revoked || new Date(enregistrement.expires_at) < new Date()) {
-    deleteCookie(c, 'agora_refresh', { path: '/' });
+    deleteCookie(c, 'agora_refresh', { path: optionsCookies(c).path });
     return c.json({ erreur: 'Session expirée, reconnexion requise' }, 401);
+  }
+  // Sur une commune de démo, la session d'une AUTRE commune (envoyée faute de cookie de démo) n'est
+  // ni renouvelée ni révoquée : on répond 401 et l'appli ouvre une session de démo à côté.
+  if (c.get('acces_libre') && enregistrement.commune_id !== c.get('commune_id_resolue')) {
+    return c.json({ erreur: "Session d'une autre commune" }, 401);
   }
 
   await supabaseUpdate(c.env, 'refresh_tokens', { revoked: true }, { id: `eq.${enregistrement.id}` });
@@ -460,8 +474,8 @@ app.post('/refresh', async (c) => {
     select: 'role,bloque_le', id: `eq.${enregistrement.user_id}`,
   });
   if (!user || user.bloque_le) {
-    deleteCookie(c, 'agora_access', { path: '/' });
-    deleteCookie(c, 'agora_refresh', { path: '/' });
+    deleteCookie(c, 'agora_access', { path: optionsCookies(c).path });
+    deleteCookie(c, 'agora_refresh', { path: optionsCookies(c).path });
     return c.json({ erreur: user ? MESSAGE_COMPTE_BLOQUE : 'Session expirée, reconnexion requise' }, 401);
   }
 
@@ -476,8 +490,8 @@ app.post('/refresh', async (c) => {
     expires_at: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
   });
 
-  setCookie(c, 'agora_access', nouvelAccessToken, { ...OPTIONS_COOKIE, maxAge: 900 });
-  setCookie(c, 'agora_refresh', nouveauRefreshToken, { ...OPTIONS_COOKIE, maxAge: 30 * 24 * 3600 });
+  setCookie(c, 'agora_access', nouvelAccessToken, { ...optionsCookies(c), maxAge: 900 });
+  setCookie(c, 'agora_refresh', nouveauRefreshToken, { ...optionsCookies(c), maxAge: 30 * 24 * 3600 });
 
   return c.json({ ok: true });
 });
@@ -488,8 +502,8 @@ app.post('/logout', async (c) => {
     const hash = await hasherToken(refreshToken);
     await supabaseUpdate(c.env, 'refresh_tokens', { revoked: true }, { token_hash: `eq.${hash}` });
   }
-  deleteCookie(c, 'agora_access', { path: '/' });
-  deleteCookie(c, 'agora_refresh', { path: '/' });
+  deleteCookie(c, 'agora_access', { path: optionsCookies(c).path });
+  deleteCookie(c, 'agora_refresh', { path: optionsCookies(c).path });
   return c.json({ ok: true });
 });
 

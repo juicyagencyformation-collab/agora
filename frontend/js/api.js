@@ -33,9 +33,25 @@ function entrerEnModeDemo() {
   return tentativeDemoEnCours;
 }
 
+// Connecté à SA commune et de passage sur une commune de démo (téléphone de la page d'accueil,
+// démonstration en rendez-vous) : le serveur répond 403 « pas votre commune ». On ouvre alors une
+// session de démo limitée aux adresses de la démo (cookies sur /api/<slug>, voir auth.ts), sans
+// toucher à la vraie session. Sur une commune normale, entrer-demo refuse : 403 rendu tel quel
+// (initUtilisateur renvoie alors vers sa commune), et on ne réessaie plus.
+let demoRefusee = false;
+async function sessionDemoSiAutreCommune(reponse, urlComplete, options) {
+  if (demoRefusee) return reponse;
+  const corps = await reponse.clone().json().catch(() => null);
+  if (!corps || !('votre_commune' in corps)) return reponse;
+  const demo = await entrerEnModeDemo();
+  if (!demo.ok) { demoRefusee = true; return reponse; }
+  return fetch(urlComplete, { ...options, credentials: 'include' });
+}
+
 async function appelApi(url, options = {}) {
   const urlComplete = url.toString().startsWith('http') ? url : `${window.API_BASE}${url}`;
   const reponse = await fetch(urlComplete, { ...options, credentials: 'include' });
+  if (reponse.status === 403) return sessionDemoSiAutreCommune(reponse, urlComplete, options);
   if (reponse.status !== 401) return reponse;
 
   const refresh = await rafraichirSession();
