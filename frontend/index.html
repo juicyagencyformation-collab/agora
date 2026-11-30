@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261130-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-1">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261130-2">
 </head>
 <body>
 
@@ -93,21 +93,21 @@
     <section id="onglet-actualites" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
         <h3>Actualités</h3>
-        <p>Les dernières nouvelles de votre commune, publiées par la mairie, les associations et les commerces.</p>
+        <p>Mairie, associations et commerces.</p>
         <div class="form-admin-only">
-          <button type="button" id="btn-ouvrir-creation-article" class="bouton-ouvrir-modale">+ Publier un article</button>
+          <button type="button" id="btn-ouvrir-creation-article" class="bouton-ouvrir-modale">+ Publier</button>
         </div>
       </div>
       <div id="filtres-categorie-articles" class="filtres-categorie-articles"></div>
-      <button type="button" id="btn-toggle-archives-actu" style="background:transparent;color:var(--eau);border:1.5px solid var(--eauL);font-size:12.5px;padding:6px 12px;border-radius:100px;margin-bottom:10px;">🗄️ Voir les archives</button>
+      <button type="button" id="btn-toggle-archives-actu" class="filtre-categorie-btn pastille-outil">🗄️ Voir les archives</button>
       <div id="liste-articles"></div>
     </section>
 
     <section id="onglet-alertes" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
         <h3>Alertes</h3>
-        <p>Signalez un problème dans la commune (voirie, propreté, sécurité...) — la mairie est notifiée et peut suivre son traitement.</p>
-        <button type="button" id="btn-ouvrir-creation-alerte" class="bouton-ouvrir-modale" style="background:var(--rouge);">🚨 Signaler un problème</button>
+        <p>Voirie, propreté, sécurité… la mairie est prévenue et suit le traitement.</p>
+        <button type="button" id="btn-ouvrir-creation-alerte" class="bouton-ouvrir-modale bouton-rouge">🚨 Signaler</button>
       </div>
 
       <div class="carte-urgences">
@@ -140,9 +140,9 @@
     <section id="onglet-thermometre" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
         <h3>Thermomètre</h3>
-        <p>Donnez votre avis sur les sujets qui font la commune, en toute simplicité.</p>
+        <p>Votre avis sur les sujets de la commune.</p>
         <div class="form-admin-only">
-          <button type="button" id="btn-ouvrir-creation-sondage" class="bouton-ouvrir-modale">+ Créer un sondage</button>
+          <button type="button" id="btn-ouvrir-creation-sondage" class="bouton-ouvrir-modale">+ Sondage</button>
         </div>
       </div>
       <div id="liste-sondages"></div>
@@ -150,9 +150,9 @@
 
     <section id="onglet-mur" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Le mur des voisins</h3>
-        <p>Exprimez-vous librement, dans le respect de chacun 🙂 · Les messages disparaissent après 24-48h.</p>
-        <button type="button" id="btn-ouvrir-creation-mur" class="bouton-ouvrir-modale">+ Écrire un message</button>
+        <h3>Mur des voisins</h3>
+        <p>Entre voisins, dans le respect de chacun · effacé après 24 à 48 h.</p>
+        <button type="button" id="btn-ouvrir-creation-mur" class="bouton-ouvrir-modale">+ Écrire</button>
       </div>
       <div id="liste-posts"></div>
     </section>
@@ -160,7 +160,8 @@
     <section id="onglet-agenda" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
         <h3>Agenda</h3>
-        <p>Vos événements, les événements de votre commune et ceux des communes voisines partenaires.</p>
+        <p>Ici et dans les communes voisines partenaires.</p>
+        <button type="button" id="btn-ouvrir-creation-agenda" class="bouton-ouvrir-modale">+ Proposer</button>
       </div>
       <div class="sous-onglets-chasse" style="margin-bottom:10px;">
         <button type="button" class="sous-onglet-agenda-btn active" data-sousonglet="local">📅 Mes événements</button>
@@ -168,10 +169,9 @@
       </div>
 
       <div id="sous-contenu-agenda-local">
-        <button type="button" id="btn-ouvrir-creation-agenda" class="bouton-ouvrir-modale">+ Proposer un événement</button>
-        <div style="display:flex;gap:8px;margin-bottom:12px;">
-          <button type="button" id="btn-toggle-historique-agenda" style="background:transparent;color:var(--roseau);border:1.5px solid var(--eauL);flex:1;">🕰️ Événements passés</button>
-          <button type="button" id="btn-toggle-carte-agenda" style="background:transparent;color:var(--eau);border:1.5px solid var(--eauL);flex:1;">🗺️ Voir sur la carte</button>
+        <div class="pastilles-exploration">
+          <button type="button" id="btn-toggle-carte-agenda" class="filtre-categorie-btn pastille-outil">🗺️ Voir sur la carte</button>
+          <button type="button" id="btn-toggle-historique-agenda" class="filtre-categorie-btn pastille-outil">🕰️ Événements passés</button>
         </div>
         <div id="carte-agenda" style="height:300px;border-radius:14px;overflow:hidden;margin-bottom:12px;" hidden></div>
         <div id="liste-events"></div>
@@ -194,8 +194,8 @@
     <section id="onglet-coups-de-main" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
         <h3>Coup de main</h3>
-        <p>Besoin d'aide ou envie d'en donner ? Publiez ou trouvez une annonce entre voisins.</p>
-        <button type="button" id="btn-ouvrir-creation-coup-de-main" class="bouton-ouvrir-modale">+ Publier une annonce</button>
+        <p>Demander ou proposer de l'aide entre voisins.</p>
+        <button type="button" id="btn-ouvrir-creation-coup-de-main" class="bouton-ouvrir-modale">+ Publier</button>
       </div>
       <div id="filtres-type-annonces" class="filtres-categorie-articles"></div>
       <div id="liste-annonces"></div>
@@ -204,7 +204,7 @@
     <section id="onglet-chasse-tresor" class="onglet-contenu" hidden>
       <div class="bandeau-onglet bandeau-compact">
         <h3>Explorer</h3>
-        <p>Chasses au trésor, balades guidées et énigmes photo : découvrez le village et son patrimoine en vous amusant.</p>
+        <p>Chasses au trésor, balades et énigmes photo.</p>
       </div>
       <div id="bandeau-village-visite" class="bandeau-onglet" hidden></div>
       <div id="carte-progression-exploration" class="carte-progression-exploration" hidden></div>
@@ -249,9 +249,12 @@
     </section>
 
     <section id="onglet-conseil" class="onglet-contenu" hidden>
-      <h3 style="margin-top:0;">Le conseil municipal</h3>
-      <div class="roles-gestionnaire-only">
-        <button type="button" id="btn-ouvrir-creation-membre-conseil" class="bouton-ouvrir-modale">+ Ajouter un membre</button>
+      <div class="bandeau-onglet">
+        <h3>Conseil municipal</h3>
+        <p>Vos élus, les séances et les délibérations.</p>
+        <div class="roles-gestionnaire-only">
+          <button type="button" id="btn-ouvrir-creation-membre-conseil" class="bouton-ouvrir-modale">+ Membre</button>
+        </div>
       </div>
       <div id="liste-conseil-membres"></div>
 
@@ -276,9 +279,9 @@
     <section id="onglet-lois" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
         <h3>Lois</h3>
-        <p>Textes de loi français et européens. Donnez votre avis et échangez avec vos voisins — un exercice citoyen, pas un vote officiel.</p>
+        <p>Textes français et européens : votre avis, pas un vote officiel.</p>
         <div class="form-admin-only">
-          <button type="button" id="btn-ouvrir-creation-loi" class="bouton-ouvrir-modale">+ Ajouter un texte</button>
+          <button type="button" id="btn-ouvrir-creation-loi" class="bouton-ouvrir-modale">+ Texte</button>
         </div>
       </div>
       <div id="liste-lois"></div>
@@ -287,9 +290,9 @@
     <section id="onglet-annuaire" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
         <h3>Annuaire</h3>
-        <p>Les associations, commerces et artisans de la commune. Vous en tenez un ? Ajoutez sa fiche.
+        <p>Associations, commerces et artisans de la commune.
           <br><a href="/charte-publication.html" id="lien-charte-annuaire" class="lien-charte-annuaire">📜 Charte de publication</a></p>
-        <button type="button" id="btn-ouvrir-creation-annuaire" class="bouton-ouvrir-modale">+ Ajouter mon association ou commerce</button>
+        <button type="button" id="btn-ouvrir-creation-annuaire" class="bouton-ouvrir-modale">+ Ma fiche</button>
       </div>
       <div id="liste-annuaire"></div>
     </section>
@@ -332,8 +335,8 @@
     <section id="onglet-photo-du-jour" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
         <h3>Photo du jour</h3>
-        <p>Une photo par jour. La galerie est remise à zéro chaque lundi. Les photos des autres sont floues jusqu'à ce que la communauté les valide.</p>
-        <button type="button" id="btn-ouvrir-creation-photo-jour" class="bouton-ouvrir-modale">+ Publier ma photo du jour</button>
+        <p>Une photo par jour, floue jusqu'à validation des voisins · remise à zéro le lundi.</p>
+        <button type="button" id="btn-ouvrir-creation-photo-jour" class="bouton-ouvrir-modale">+ Ma photo</button>
       </div>
       <p id="compteur-publications-jour" style="font-size:12px;color:var(--roseau);"></p>
 
@@ -366,9 +369,9 @@
 
     <section id="onglet-memoire" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>📖 La mémoire du village</h3>
-        <p>Les habitants racontent : histoires du village, souvenirs d'enfance, métiers d'autrefois, récits des ancêtres… Un patrimoine vivant, à transmettre.</p>
-        <button type="button" id="btn-ouvrir-creation-souvenir" class="bouton-ouvrir-modale">+ Partager un souvenir</button>
+        <h3>Mémoire du village</h3>
+        <p>Les souvenirs des habitants, à transmettre.</p>
+        <button type="button" id="btn-ouvrir-creation-souvenir" class="bouton-ouvrir-modale">+ Raconter</button>
       </div>
       <div class="sous-onglets-chasse">
         <button type="button" class="sous-onglet-memoire-btn active" data-sousonglet="recits">📖 Récits</button>
@@ -806,7 +809,7 @@
   <script src="/js/badges-parcours.js?v=20261117-5"></script>
   <script src="/js/chasse-tresor.js?v=20261122-1"></script>
   <script src="/js/conseil.js?v=20261005-6"></script>
-  <script src="/js/annuaire.js?v=20261129-2"></script>
+  <script src="/js/annuaire.js?v=20261130-1"></script>
   <script src="/js/bulletin.js?v=20261005-6"></script>
   <script src="/js/journal.js?v=20261116-4"></script>
   <script src="/js/photo-du-jour.js?v=20261024-1"></script>

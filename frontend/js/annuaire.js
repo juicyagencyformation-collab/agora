@@ -70,7 +70,7 @@ async function chargerAnnuaire(filtreCategorie = null) {
 
   maFicheAnnuaireActuelle = fiches.find((f) => f.user_id === window.USER_ID) ?? null;
   const btn = document.getElementById('btn-ouvrir-creation-annuaire');
-  if (btn) btn.textContent = maFicheAnnuaireActuelle ? '✏️ Modifier ma fiche' : '+ Ajouter mon association ou commerce';
+  if (btn) btn.textContent = maFicheAnnuaireActuelle ? '✏️ Ma fiche' : '+ Ma fiche';
 }
 
 function renderFicheAnnuaire(fiche) {

@@ -2143,3 +2143,36 @@ button.lien-qr-civique:disabled, .lien-qr-texte:disabled { opacity: .6; }
 /* Badge de niveau de l'en-tête : contenu dans la barre (il débordait en bas) */
 .badge-xp-entete { width: 44px; height: 44px; bottom: 7px; right: 12px; }
 .badge-xp-entete .niveau-overlay-badge-xp { width: 19px; height: 19px; font-size: 10px; }
+
+
+/* ─── En-tête commun des modules (2026-11-30, maquette validée) ───
+   Titre à gauche, action principale en pastille à droite, une ligne d'explication dessous ;
+   remplace le grand encadré qui prenait un tiers de l'écran. */
+.bandeau-onglet:not(#bandeau-village-visite) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center;
+  background: none; border-radius: 0; padding: 2px 0 0; margin-bottom: 14px;
+}
+.bandeau-onglet:not(#bandeau-village-visite) > h3 { grid-column: 1; grid-row: 1; margin: 0; font-size: 26px; line-height: 1.1; }
+.bandeau-onglet:not(#bandeau-village-visite) > p { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 1.4; }
+.bandeau-onglet:not(#bandeau-village-visite) > .bouton-ouvrir-modale,
+.bandeau-onglet:not(#bandeau-village-visite) > .form-admin-only,
+.bandeau-onglet:not(#bandeau-village-visite) > .roles-gestionnaire-only { grid-column: 2; grid-row: 1; justify-self: end; }
+body.est-admin .bandeau-onglet .form-admin-only,
+body.peut-publier-asso #onglet-actualites .bandeau-onglet .form-admin-only { margin: 0; padding: 0; border: 0; }
+.bandeau-onglet .bouton-ouvrir-modale {
+  width: auto; margin: 0; padding: 10px 16px; white-space: nowrap; font-size: 14.5px; font-weight: 700;
+  box-shadow: 0 6px 14px rgba(44, 95, 110, .28);
+}
+.bandeau-onglet .bouton-ouvrir-modale[hidden] { display: none; }
+.bouton-ouvrir-modale.bouton-rouge { background: var(--rouge); box-shadow: 0 6px 14px rgba(192, 57, 43, .28); }
+.bandeau-onglet.bandeau-compact:not(#bandeau-village-visite) { padding: 2px 0 0; }
+.bandeau-onglet.bandeau-compact:not(#bandeau-village-visite) h3 { font-size: 26px; }
+
+/* Sous-onglets (Agenda, Mémoire…) : un sélecteur segmenté plutôt que de gros boutons */
+.sous-onglets-chasse { background: var(--eauXL); border-radius: 100px; padding: 4px; gap: 4px; margin-bottom: 10px; }
+.sous-onglet-agenda-btn, .sous-onglet-memoire-btn { border: none; background: transparent; color: var(--eau); padding: 8px 6px; font-size: 13.5px; }
+.sous-onglet-agenda-btn.active, .sous-onglet-memoire-btn.active { background: #fff; color: var(--eau); box-shadow: 0 2px 6px rgba(44, 95, 110, .18); }
+
+/* Outils secondaires (carte, archives, événements passés…) : petites pastilles en pointillé */
+.pastille-outil { border-style: dashed; color: var(--eau); background: #fff; }
+#btn-toggle-archives-actu { margin: 0 0 10px; }
