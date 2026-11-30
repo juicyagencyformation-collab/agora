@@ -61,11 +61,11 @@
     <div class="corps">
       <div class="gratuit">
         <div class="titre-bloc">✓ Gratuit pour commencer, sans limite de temps</div>
-        <div class="puces">${puce('📰', 'Actualités')}${puce('📅', 'Agenda')}${puce('🚨', 'Alertes et signalements')}${puce('🗺️', 'Chasse au trésor')}${puce('🧩', 'Énigme photo')}${puce('🌦️', 'Météo et vigilances')}</div>
+        <div class="puces">${puce('📰', 'Actualités')}${puce('📅', 'Agenda')}${puce('🚨', 'Alertes et signalements')}${puce('🗺️', 'Chasse au trésor')}${puce('🧩', 'Énigme photo')}${puce('🏅', 'Badges et niveaux')}${puce('🌦️', 'Météo et vigilances')}</div>
       </div>
       <div>
         <div class="titre-bloc complet">+ Avec la version complète</div>
-        <div class="puces">${puce('🏪', 'Associations et commerces')}${puce('📊', 'Sondage')}${puce('🏛️', 'Conseil municipal')}${puce('💬', 'Mur des voisins')}${puce('🤝', 'Coups de main')}${puce('🗑️', 'Calendrier des déchets')}${puce('🕯️', 'Mémoire du village')}${puce('🏅', 'Badges et niveaux')}</div>
+        <div class="puces">${puce('🏪', 'Associations et commerces')}${puce('📊', 'Sondage')}${puce('🏛️', 'Conseil municipal')}${puce('💬', 'Mur des voisins')}${puce('🤝', 'Coups de main')}${puce('🗑️', 'Calendrier des déchets')}${puce('🕯️', 'Mémoire du village')}</div>
       </div>
       <div class="deux-col">
         <div class="carte">${iconeAppli()}<h3>L'application de <em>${nom}</em></h3><p>Votre nom, votre logo ou votre blason, vos couleurs. Votre logo devient l'icône sur le téléphone de chaque habitant.</p></div>
