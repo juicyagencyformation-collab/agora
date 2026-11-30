@@ -3,10 +3,12 @@ import { COLONNES_NOM_PUBLIC, nomPublic } from '../lib/nom-public';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { jwtMiddleware } from '../middleware/jwt';
-import { supabaseSelect, supabaseUpdate, supabaseInsert, supabaseCount } from '../db';
+import { supabaseSelect, supabaseUpdate, supabaseInsert } from '../db';
+import { obtenirCodeParrainage, statsParrainage, JOURS_POUR_VALIDER } from '../lib/parrainage';
+import { genererQrSvgUrl } from '../lib/qr-url';
 import { hasherMotDePasse, verifierMotDePasse } from '../lib/password';
 import { uploaderFichier, deleteObject } from '../storage';
-import { xpRequisPourNiveau } from '../lib/gamification';
+import { xpRequisPourNiveau, compteursBadges, XP_ACTIONS } from '../lib/gamification';
 import { calculerPalierCourant } from '../lib/points-citoyens';
 import { photoSuspecte } from '../lib/moderation-image';
 import { collectionParcours } from '../lib/badges-parcours';
@@ -37,12 +39,12 @@ app.get('/', async (c) => {
       + 'photo_profil_url,banniere_url,affichage_nom,etapes_chasse_validees,enigmes_trouvees,'
       // Compteurs des badges (2026-11-30) : la fiche d'un badge à gagner montre où l'on en est.
       + 'validations_donnees,signalements_confirmes,chasses_terminees,streak_exploration_actuel,'
-      + 'articles_lus,evenements_crees,evenements_reussis',
+      + 'articles_lus,evenements_crees,evenements_reussis,parrainages_valides,parrainages_communes,parrainages_pionniers',
     commune_id: `eq.${commune_id}`, id: `eq.${user_id}`,
   });
   if (!user) return c.json({ erreur: 'Utilisateur introuvable' }, 404);
 
-  const [badges, contributions_total, avis, parcours, alertes, annonces] = await Promise.all([
+  const [badges, contributions_total, avis, parcours, compteurs, parrainage] = await Promise.all([
     supabaseSelect(c.env, 'badges_obtenus', {
       select: 'cle_badge,obtenu_at',
       commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`,
@@ -59,9 +61,10 @@ app.get('/', async (c) => {
       console.warn('Profil : collection de parcours indisponible', err);
       return null;
     }),
-    // Progression des badges « Sentinelle » et « Voisin solidaire » (mêmes comptes que verifierBadges).
-    supabaseCount(c.env, 'alertes', { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}` }).catch(() => null),
-    supabaseCount(c.env, 'coups_de_main', { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}` }).catch(() => null),
+    // Progression vers les badges comptés dans les tables (mêmes comptes que verifierBadges).
+    compteursBadges(c.env, commune_id, user_id).catch(() => null),
+    // Parrainage (migration 126) : des nombres seulement, jamais d'identité.
+    statsParrainage(c.env, commune_id, user_id).catch(() => null),
   ]);
 
   const xpNiveauActuel = xpRequisPourNiveau(Math.max(0, user.niveau - 1));
@@ -76,9 +79,24 @@ app.get('/', async (c) => {
     badges,
     parcours,
     contributions_total,
-    compteurs: { alertes, annonces },
+    compteurs,
+    parrainage,
     participation,
     mon_avis: avis[0] ?? null,
+  });
+});
+
+// GET /invitation — lien personnel pour inviter un proche (n'importe quelle commune) et son QR code.
+// Le code est créé au premier appel (migration 126, voir lib/parrainage.ts).
+app.get('/invitation', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const code = await obtenirCodeParrainage(c.env, commune_id, user_id);
+  if (!code) return c.json({ erreur: 'Invitation indisponible' }, 404);
+  const lien = `${c.env.FRONTEND_URL}/rejoindre?ami=${code}`;
+  return c.json({
+    code, lien, svg: genererQrSvgUrl(lien),
+    xp_parrain: XP_ACTIONS.parrainage_parrain, xp_filleul: XP_ACTIONS.parrainage_filleul, jours: JOURS_POUR_VALIDER,
   });
 });
 

@@ -90,6 +90,13 @@
     .bloc-conseil { background: var(--orange-light); border-radius: 12px; padding: 14px 16px; margin: 0 0 12px; font-size: 13.5px; line-height: 1.6; color: #6b5a2a; }
     .bloc-conseil strong { color: var(--navy); display: block; margin-bottom: 2px; }
     .email-fige { background: var(--cream); border: 1px solid var(--border-light); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 12px; color: var(--navy); }
+    .invitation-ami { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: flex-start; background: var(--orange-light); border: 1px solid #f6d79c; border-radius: 14px; padding: 12px 14px; margin: 0 0 14px; }
+    .invitation-ami[hidden] { display: none; }
+    .invitation-ami > span { font-size: 22px; line-height: 1.2; }
+    .invitation-ami p { flex: 1; margin: 0; font-size: 13.5px; line-height: 1.5; color: #6b5a2a; }
+    .invitation-ami strong { color: var(--navy); display: block; }
+    .btn-meme-commune { width: 100%; margin-top: 8px; background: var(--white); color: var(--navy); border: 1.5px solid var(--navy); padding: 10px 14px; border-radius: 10px; font: 600 14px 'Inter', sans-serif; cursor: pointer; }
+    .btn-meme-commune[hidden] { display: none; }
     .titre-etape { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.1rem; color: var(--navy); margin: 0 0 14px; text-align: center; }
   </style>
 </head>
@@ -107,6 +114,12 @@
       <h1 class="titre-page">Rejoignez votre commune</h1>
       <p class="sous-titre">Trouvez votre village et recevez votre accès gratuit par email</p>
       <div class="badge-gratuit">🌿 Gratuit · Conçue en France</div>
+      <!-- Lien d'invitation d'un proche (?ami=CODE, migration 126) : il choisit SA commune. -->
+      <div id="invitation-ami" class="invitation-ami" hidden>
+        <span>🤝</span>
+        <p><strong>Un proche vous invite sur Plateforme-Agora.</strong> Choisissez votre commune, où qu'elle soit en France.</p>
+        <button type="button" id="btn-meme-commune" class="btn-meme-commune" hidden></button>
+      </div>
       <input type="text" id="champ-recherche" placeholder="Nom de votre commune ou code postal…" autocomplete="off">
       <ul class="liste-resultats" id="liste-resultats" hidden></ul>
       <p id="zone-message"></p>
@@ -292,6 +305,7 @@
       if (!prospectChoisi) return;
       const donnees = { ...Object.fromEntries(new FormData(e.target)), ...(await protectionDemande.champs()) };
       donnees.consentement_rgpd = e.target.consentement_rgpd.checked;
+      if (codeAmi) donnees.code_ami = codeAmi; // invitation d'un proche (parrainage)
       const zoneErreur = document.getElementById('erreur-demande');
       zoneErreur.textContent = '';
 
@@ -318,6 +332,26 @@
     // du compte, sans repasser par la recherche.
     let slugCree = null;
     const tokenActivation = new URLSearchParams(window.location.search).get('token');
+
+    // Invitation d'un proche (?ami=CODE, migration 126) : bandeau d'accueil, et si le proche habite
+    // la même commune, un bouton pour la choisir en un toucher. Le code suit la demande d'inscription.
+    const codeAmi = (() => {
+      const brut = (new URLSearchParams(window.location.search).get('ami') || '').trim().toUpperCase();
+      return /^[A-HJ-NP-Z2-9]{6}$/.test(brut) ? brut : null;
+    })();
+    if (codeAmi && !tokenActivation) {
+      document.getElementById('invitation-ami').hidden = false;
+      fetch(`${window.API_BASE}/decouverte/parrainage/${codeAmi}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((info) => {
+          if (!info?.prospect) return;
+          const btn = document.getElementById('btn-meme-commune');
+          btn.textContent = `📍 J'habite moi aussi à ${info.nom || info.prospect.nom}`;
+          btn.hidden = false;
+          btn.addEventListener('click', () => ouvrirDemande(info.prospect));
+        })
+        .catch(() => { /* la recherche reste possible */ });
+    }
     // Venue de la fenêtre « J'habite ici » de la page d'accueil (?q=<nom>&cp=<code postal>) : la
     // commune est retrouvée et l'étape « Rejoindre <commune> » s'ouvre directement (2026-11-29).
     const communeDemandee = new URLSearchParams(window.location.search).get('q');

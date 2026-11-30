@@ -46,6 +46,18 @@ const LABELS_BADGES = {
   grand_organisateur: { nom: 'Grand organisateur', icone: '🎭', description: '10 événements créés' },
   pilier_evenements: { nom: 'Pilier des événements', icone: '🏟️', description: '25 événements créés' },
   evenement_reussi: { nom: 'Événement réussi', icone: '🎉', description: 'Un de vos événements a réuni au moins 10 participants' },
+  // 2026-11-30 : modules qui n'avaient pas de badge, et parrainage (migration 126).
+  voix_du_village: { nom: 'Voix du village', icone: '🗳️', description: 'Avoir voté à 10 sondages' },
+  citoyen_engage: { nom: 'Citoyen engagé', icone: '⚖️', description: 'Avoir donné son avis sur 10 textes de loi' },
+  toujours_partant: { nom: 'Toujours partant', icone: '🎟️', description: 'S\'être inscrit à 5 événements' },
+  un_an_village: { nom: 'Un an au village', icone: '🎂', description: 'Un an sur l\'application de la commune' },
+  gardien_memoire: { nom: 'Gardien de la mémoire', icone: '📖', description: 'Avoir raconté un premier souvenir du village' },
+  conteur_village: { nom: 'Conteur du village', icone: '🕯️', description: 'Avoir raconté 5 souvenirs du village' },
+  ambassadeur: { nom: 'Ambassadeur', icone: '📣', description: 'Un proche a rejoint Plateforme-Agora grâce à vous' },
+  grand_ambassadeur: { nom: 'Grand ambassadeur', icone: '🎺', description: '5 proches ont rejoint Plateforme-Agora grâce à vous' },
+  batisseur_village: { nom: 'Bâtisseur', icone: '🏗️', description: '15 proches ont rejoint Plateforme-Agora grâce à vous' },
+  passeur_villages: { nom: 'Passeur de villages', icone: '🌍', description: 'Des proches inscrits dans 3 communes différentes' },
+  pionnier: { nom: 'Pionnier', icone: '🌱', description: 'Un proche est devenu le premier habitant inscrit de sa commune' },
 };
 
 // ── Familles et règles des badges (2026-11-30) ──
@@ -54,7 +66,9 @@ const LABELS_BADGES = {
 // (worker/src/lib/gamification.ts, DEFINITIONS_BADGES) : ces textes doivent les suivre.
 const FAMILLES_BADGES = [
   { cle: 'fidelite', nom: 'Fidélité', icone: '🔥', comment: 'Ouvrez l\'application chaque jour : votre série 🔥 grimpe d\'un jour à chaque visite. Un jour sans visite, et elle repart de zéro.' },
+  { cle: 'ambassadeur', nom: 'Ambassadeur', icone: '📣', comment: 'Invitez vos proches avec votre lien personnel (Profil → Inviter des proches). Ils s\'inscrivent dans leur propre commune, où qu\'elle soit ; le badge compte quand ils se sont servis de l\'application 3 jours différents.' },
   { cle: 'village', nom: 'Vie du village', icone: '🏡' },
+  { cle: 'memoire', nom: 'Mémoire du village', icone: '📖', comment: 'Racontez un souvenir dans la Mémoire du village : l\'école d\'autrefois, une fête, un commerce d\'antan, un ancêtre…' },
   { cle: 'lecture', nom: 'Lecture', icone: '📰', comment: 'Lisez les actualités de la commune : chaque article ouvert compte, une fois.' },
   { cle: 'exploration', nom: 'Exploration', icone: '🧭' },
   { cle: 'photo', nom: 'Photo du jour', icone: '📸', comment: 'Dans Photo du jour, validez les photos proposées par les habitants.' },
@@ -65,6 +79,9 @@ const UNITES_COMPTEURS = {
   signalements_confirmes: 'signalements confirmés', validations_donnees: 'photos validées', enigmes_trouvees: 'énigmes résolues',
   etapes_chasse_validees: 'étapes validées', chasses_terminees: 'chasse terminée', streak_exploration_actuel: 'jours d\'affilée',
   articles_lus: 'articles lus', evenements_crees: 'événements proposés', evenements_reussis: 'événement réussi',
+  sondages_votes: 'sondages votés', lois_avis: 'avis sur des lois', souvenirs: 'souvenirs racontés',
+  inscriptions_evenements: 'inscriptions', anciennete_jours: 'jours', parrainages_valides: 'proches inscrits',
+  parrainages_communes: 'communes différentes', parrainages_pionniers: 'premier habitant',
 };
 const ENIGMES = 'Résolvez des énigmes photo dans Explorer : retrouvez le lieu photographié et validez sur place.';
 const ETAPES = 'Validez des étapes de chasse au trésor ou de balade dans Explorer, sur place.';
@@ -91,7 +108,33 @@ const REGLES_BADGES = {
   organisateur_debutant: ['evenements', 'evenements_crees', 3], grand_organisateur: ['evenements', 'evenements_crees', 10],
   pilier_evenements: ['evenements', 'evenements_crees', 25],
   evenement_reussi: ['evenements', 'evenements_reussis', 1, 'Organisez un événement qui réunit au moins 10 personnes inscrites (« Je viens »).'],
+  toujours_partant: ['evenements', 'inscriptions_evenements', 5, 'Touchez « Je viens » sur 5 événements de l\'Agenda.'],
+  voix_du_village: ['village', 'sondages_votes', 10, 'Votez à 10 sondages de la mairie (onglet Sondages).'],
+  citoyen_engage: ['village', 'lois_avis', 10, 'Donnez votre avis (pour, contre, mitigé) sur 10 textes dans l\'onglet Lois.'],
+  un_an_village: ['village', 'anciennete_jours', 365, 'Restez parmi nous : le badge arrive un an après votre inscription.'],
+  gardien_memoire: ['memoire', 'souvenirs', 1], conteur_village: ['memoire', 'souvenirs', 5],
+  ambassadeur: ['ambassadeur', 'parrainages_valides', 1], grand_ambassadeur: ['ambassadeur', 'parrainages_valides', 5],
+  batisseur_village: ['ambassadeur', 'parrainages_valides', 15],
+  passeur_villages: ['ambassadeur', 'parrainages_communes', 3, 'Invitez des proches qui habitent dans 3 communes différentes.'],
+  pionnier: ['ambassadeur', 'parrainages_pionniers', 1, 'Invitez un proche dont la commune n\'a encore aucun habitant inscrit : il ouvre la voie pour tout son village.'],
 };
+
+// « Comment gagner des points ? » : miroir de XP_ACTIONS (worker/src/lib/gamification.ts).
+const GAINS_XP = [
+  ['🤝', 'Un proche invité qui utilise l\'appli 3 jours', 30], ['🏁', 'Terminer un parcours (chasse ou balade)', 50],
+  ['🧭', 'Valider une étape de chasse au trésor', 20], ['🔍', 'Résoudre une énigme photo', 15],
+  ['🛡️', 'Un signalement confirmé par la mairie', 15], ['🎉', 'Votre événement réunit 10 inscrits', 15],
+  ['🚨', 'Signaler un problème (Alertes)', 10], ['💬', 'Écrire sur le Mur des voisins (une fois par jour)', 10],
+  ['📅', 'S\'inscrire à un événement', 5], ['📊', 'Voter à un sondage', 5], ['⚖️', 'Donner son avis sur une loi', 5],
+  ['🤲', 'Publier une annonce Coup de main', 5], ['🔥', 'Ouvrir l\'application (une fois par jour)', 5],
+  ['📰', 'Lire une actualité ou une loi', 1], ['📸', 'Valider une photo du jour', 1],
+];
+function ouvrirCommentGagnerPoints() {
+  ouvrirModaleFormulaire('Comment gagner des points ?', `
+    <p class="intro-gains-xp">Chaque action compte une fois : relire, revoter ou republier ne rapporte rien de plus.</p>
+    <div class="liste-gains-xp">${GAINS_XP.map(([i, t, n]) => `<div><span>${i}</span><p>${t}</p><b>+${n}</b></div>`).join('')}</div>
+    <p class="intro-gains-xp">Les points font monter votre niveau ; les badges récompensent ce que vous faites dans la durée.</p>`);
+}
 // premier_pas (retiré) : montré seulement à qui l'a.
 const badgeAGagner = (cle) => Boolean(REGLES_BADGES[cle]);
 
@@ -217,6 +260,9 @@ async function chargerProfil() {
     etapes_chasse_validees: data.etapes_chasse_validees, chasses_terminees: data.chasses_terminees,
     streak_exploration_actuel: data.streak_exploration_actuel, articles_lus: data.articles_lus,
     evenements_crees: data.evenements_crees, evenements_reussis: data.evenements_reussis,
+    parrainages_valides: data.parrainages_valides, parrainages_communes: data.parrainages_communes,
+    parrainages_pionniers: data.parrainages_pionniers,
+    anciennete_jours: Math.floor((Date.now() - new Date(data.created_at).getTime()) / 86400000),
     ...(data.compteurs || {}),
   };
   const nbBadgesTotal = Object.keys(LABELS_BADGES).filter((c) => badgeAGagner(c) || data.badges.some((b) => b.cle_badge === c)).length;
@@ -268,6 +314,7 @@ async function chargerProfil() {
         </button>` : ''}
       ${derniersBadges.length ? `<p class="sous-titre-progression">Derniers badges obtenus</p>
         <div class="derniers-badges-profil">${derniersBadges.map((b) => `<button type="button" data-badge="${b.cle_badge}"><span>${LABELS_BADGES[b.cle_badge].icone}</span>${escapeAttr(LABELS_BADGES[b.cle_badge].nom)}</button>`).join('')}</div>` : ''}
+      <button type="button" class="comment-gagner-points">💡 Comment gagner des points ?</button>
       <button type="button" class="voir-collection-badges" aria-expanded="false">Voir tous mes badges (${data.badges.filter((b) => LABELS_BADGES[b.cle_badge]).length}/${nbBadgesTotal}) ▾</button>
       <div class="collection-badges-profil" hidden>
         <p class="aide-collection-badges">Touchez un badge pour savoir comment l'obtenir.</p>
@@ -293,11 +340,20 @@ async function chargerProfil() {
     <p class="titre-groupe-profil">Faire vivre l'application</p>
     <div class="groupe-reglages-profil">
     <div class="carte-categorie-profil">
-      <button type="button" class="entete-categorie-profil"><span>📣 Inviter mes voisins</span><span class="chevron">▾</span></button>
+      <button type="button" class="entete-categorie-profil"><span>📣 Inviter des proches${data.parrainage?.valides ? ` · ${data.parrainage.valides} 🤝` : ''}</span><span class="chevron">▾</span></button>
       <div class="corps-categorie-profil" hidden>
-        <p style="font-size:12.5px;color:var(--roseau);margin:0 0 10px;">Aidez d'autres habitants à rejoindre Plateforme-Agora : montrez-leur le QR code, ou partagez le lien.</p>
-        <button type="button" id="btn-qr-commune" class="bouton-pilule-profil" style="color:var(--eau);border-color:var(--eauL);">📱 Afficher le QR code de la commune</button>
-        <button type="button" id="btn-partager-commune" class="bouton-pilule-profil" style="margin-top:8px;color:var(--eau);border-color:var(--eauL);">📤 Partager le lien</button>
+        <!-- Parrainage (migration 126) : lien personnel, le proche choisit SA commune, où qu'elle soit. -->
+        <p class="intro-invitation">Voisins, famille, amis d'un autre village : invitez-les avec <strong>votre lien personnel</strong>. Chacun s'inscrit dans <strong>sa propre commune</strong>, où qu'elle soit en France.</p>
+        <div class="gain-invitation"><span>🎁</span><p><b>+30 XP pour vous, +10 XP pour votre proche</b> dès qu'il s'est servi de l'application 3 jours différents. Et des badges : Ambassadeur, Passeur de villages, Pionnier…</p></div>
+        ${data.parrainage && (data.parrainage.valides || data.parrainage.en_attente) ? `
+          <div class="stats-invitation">
+            <div><strong>${data.parrainage.valides}</strong><span>proche${data.parrainage.valides > 1 ? 's' : ''} inscrit${data.parrainage.valides > 1 ? 's' : ''}</span></div>
+            <div><strong>${data.parrainage.dans_mon_village}</strong><span>dans mon village</span></div>
+            <div><strong>${data.parrainage.ailleurs}</strong><span>ailleurs</span></div>
+            ${data.parrainage.en_attente ? `<div><strong>${data.parrainage.en_attente}</strong><span>en attente</span></div>` : ''}
+          </div>` : ''}
+        <button type="button" id="btn-partager-commune" class="bouton-pilule-profil bouton-invitation-principal">📤 Partager mon lien d'invitation</button>
+        <button type="button" id="btn-qr-commune" class="bouton-pilule-profil" style="margin-top:8px;color:var(--eau);border-color:var(--eauL);">📱 Montrer mon QR code</button>
       </div>
     </div>
 
@@ -318,6 +374,7 @@ async function chargerProfil() {
 
   // Badges : fiche au toucher (obtenu ou à gagner), collection dépliable, familles dépliables.
   zone.querySelectorAll('[data-badge]').forEach((b) => b.addEventListener('click', () => ouvrirFicheBadge(b.dataset.badge, data)));
+  zone.querySelector('.comment-gagner-points').addEventListener('click', ouvrirCommentGagnerPoints);
   const btnCollection = zone.querySelector('.voir-collection-badges');
   btnCollection.addEventListener('click', () => {
     const collection = zone.querySelector('.collection-badges-profil');
@@ -353,32 +410,41 @@ async function chargerProfil() {
 function initInviterVoisins() {
   const btnQr = document.getElementById('btn-qr-commune');
   const btnPartage = document.getElementById('btn-partager-commune');
-  const urlCommune = `${window.location.origin}/${window.COMMUNE_SLUG}/`;
+  // Lien personnel (GET /profil/invitation, migration 126), chargé une fois au premier toucher.
+  let invitation = null;
+  const chargerInvitation = async () => {
+    if (invitation) return invitation;
+    const res = await appelApi(`/${window.COMMUNE_SLUG}/profil/invitation`);
+    invitation = res.ok ? await res.json() : null;
+    return invitation;
+  };
 
   btnQr?.addEventListener('click', async () => {
-    const overlay = ouvrirModaleFormulaire('QR code de la commune', `<div id="zone-qr-commune" style="text-align:center;"><p class="dechets-vide">Chargement…</p></div>`);
-    const res = await appelApi(`/${window.COMMUNE_SLUG}/commune/qr`);
+    const overlay = ouvrirModaleFormulaire('Mon QR code d\'invitation', `<div id="zone-qr-commune" style="text-align:center;"><p class="dechets-vide">Chargement…</p></div>`);
+    const inv = await chargerInvitation();
     const zone = overlay.querySelector('#zone-qr-commune');
-    if (!res.ok) { zone.innerHTML = `<p class="dechets-vide">Impossible de générer le QR code.</p>`; return; }
-    const { svg, url } = await res.json();
+    if (!inv) { zone.innerHTML = `<p class="dechets-vide">Impossible de générer le QR code.</p>`; return; }
     zone.innerHTML = `
-      <div class="cadre-qr-commune">${svg}</div>
-      <p style="font-size:12.5px;color:var(--roseau);margin-top:10px;">Faites scanner ce code à un voisin pour qu'il rejoigne Plateforme-Agora.</p>
-      <p style="font-size:12px;font-family:'DM Mono',monospace;word-break:break-all;">${escapeAttr(url)}</p>
+      <div class="cadre-qr-commune">${inv.svg}</div>
+      <p style="font-size:13px;color:var(--boue);margin-top:10px;">Faites scanner ce code : votre proche choisit sa commune et crée son compte.</p>
+      <p style="font-size:12px;font-family:'DM Mono',monospace;word-break:break-all;color:var(--roseau);">${escapeAttr(inv.lien)}</p>
     `;
   });
 
   btnPartage?.addEventListener('click', async () => {
+    const inv = await chargerInvitation();
+    if (!inv) { afficherToastMessage('Lien d\'invitation indisponible, réessayez.', 'erreur'); return; }
+    const texte = 'Je t\'invite sur Plateforme-Agora, l\'application des villages : actualités de la mairie, entraide, agenda, balades… Choisis ta commune et crée ton compte :';
     if (navigator.share) {
-      try { await navigator.share({ title: 'Plateforme-Agora', text: 'Rejoins l\'application de notre commune sur Plateforme-Agora :', url: urlCommune }); }
+      try { await navigator.share({ title: 'Plateforme-Agora', text: texte, url: inv.lien }); }
       catch { /* partage annulé par l'utilisateur */ }
       return;
     }
     try {
-      await navigator.clipboard.writeText(urlCommune);
-      afficherToastMessage('Lien copié dans le presse-papier.', 'succes');
+      await navigator.clipboard.writeText(inv.lien);
+      afficherToastMessage('Lien copié : collez-le dans un message.', 'succes');
     } catch {
-      afficherToastMessage(urlCommune, 'info');
+      afficherToastMessage(inv.lien, 'info');
     }
   });
 }

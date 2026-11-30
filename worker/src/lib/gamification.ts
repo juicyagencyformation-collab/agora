@@ -2,7 +2,8 @@
 // Toute attribution d'XP passe EXCLUSIVEMENT par ce fichier, appelé depuis les routes
 // après qu'une action légitime a été validée côté serveur. Le client ne peut jamais
 // déclencher ces fonctions directement — il n'existe aucune route "POST /xp".
-import { supabaseSelect, supabaseUpdate, supabaseInsert } from '../db';
+import { supabaseSelect, supabaseUpdate, supabaseInsert, supabaseCount } from '../db';
+import { validerParrainageSiPret } from './parrainage';
 
 export const XP_ACTIONS = {
   connexion_quotidienne: 5,
@@ -20,6 +21,9 @@ export const XP_ACTIONS = {
   lire_loi: 1,
   voter_loi: 5,
   evenement_succes: 15,
+  // Parrainage (migration 126) : versé quand le proche s'est servi de l'appli 3 jours différents.
+  parrainage_parrain: 30,
+  parrainage_filleul: 10,
 };
 
 // Progression triangulaire : niveau n atteint à partir de 50*n*(n+1)/2 XP cumulés.
@@ -65,7 +69,7 @@ export async function gererConnexionQuotidienne(env: any, commune_id: string, us
   // ouverture du jour) → sert au client à afficher l'animation de série une fois par jour.
   const vide = { nouveaux_badges: [] as string[], niveau: 1, monte_de_niveau: false, streak_actuel: 0, streak_du_jour: false };
   const [user] = await supabaseSelect(env, 'users', {
-    select: 'streak_actuel,streak_record,derniere_connexion_streak',
+    select: 'streak_actuel,streak_record,derniere_connexion_streak,parrainage_en_attente',
     commune_id: `eq.${commune_id}`, id: `eq.${user_id}`,
   });
   if (!user) return vide;
@@ -97,6 +101,18 @@ export async function gererConnexionQuotidienne(env: any, commune_id: string, us
   // Le streak est déjà enregistré : le verifierBadges déclenché ici (via attribuerXp) voit donc
   // la nouvelle valeur et débloque les badges de palier de série atteints ce jour-là.
   const resultatXp = await attribuerXp(env, commune_id, user_id, XP_ACTIONS.connexion_quotidienne);
+  // Compte parrainé (migration 126) : au 3e jour de connexion, parrainage validé et points versés.
+  if (user.parrainage_en_attente) {
+    try {
+      const bonus = await validerParrainageSiPret(env, commune_id, user_id);
+      if (bonus) {
+        resultatXp.xp_gagne += bonus.xp_gagne;
+        resultatXp.nouveaux_badges = [...resultatXp.nouveaux_badges, ...bonus.nouveaux_badges];
+        resultatXp.niveau = bonus.niveau;
+        resultatXp.monte_de_niveau = resultatXp.monte_de_niveau || bonus.monte_de_niveau;
+      }
+    } catch (err) { console.warn('Validation du parrainage', err); }
+  }
   return { ...resultatXp, streak_actuel: nouveauStreak, streak_du_jour: true };
 }
 
@@ -149,24 +165,21 @@ const DEFINITIONS_BADGES = [
     verifie: async (_env: any, _cid: string, _uid: string, user: any) => (user.streak_actuel ?? 0) >= jours,
   })),
   { cle: 'pilier_du_village', verifie: async (_env: any, _cid: string, _uid: string, user: any) => (user.niveau ?? 1) >= 5 },
-  {
-    cle: 'sentinelle',
-    verifie: async (env: any, commune_id: string, user_id: string) => {
-      const alertes = await supabaseSelect(env, 'alertes', {
-        select: 'id', commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`,
-      });
-      return alertes.length >= 5;
-    },
-  },
-  {
-    cle: 'voisin_solidaire',
-    verifie: async (env: any, commune_id: string, user_id: string) => {
-      const annonces = await supabaseSelect(env, 'coups_de_main', {
-        select: 'id', commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`,
-      });
-      return annonces.length >= 3;
-    },
-  },
+  { cle: 'sentinelle', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).alertes >= 5 },
+  { cle: 'voisin_solidaire', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).annonces >= 3 },
+  // 2026-11-30 : badges des modules qui n'en avaient pas (comptés dans les tables existantes).
+  { cle: 'voix_du_village', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).sondages_votes >= 10 },
+  { cle: 'citoyen_engage', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).lois_avis >= 10 },
+  { cle: 'gardien_memoire', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).souvenirs >= 1 },
+  { cle: 'conteur_village', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).souvenirs >= 5 },
+  { cle: 'toujours_partant', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).inscriptions_evenements >= 5 },
+  { cle: 'un_an_village', verifie: async (_e: any, _c: string, _u: string, user: any) => Boolean(user.created_at) && Date.now() - new Date(user.created_at).getTime() >= 365 * 24 * 3600 * 1000 },
+  // Parrainage (migration 126) : compteurs tenus à jour par lib/parrainage.ts à chaque validation.
+  { cle: 'ambassadeur', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_valides ?? 0) >= 1 },
+  { cle: 'grand_ambassadeur', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_valides ?? 0) >= 5 },
+  { cle: 'batisseur_village', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_valides ?? 0) >= 15 },
+  { cle: 'passeur_villages', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_communes ?? 0) >= 3 },
+  { cle: 'pionnier', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_pionniers ?? 0) >= 1 },
   // Progression longue sur les validations de "Photo du jour" — compteur permanent,
   // volontairement étalée (5 → 1000) pour récompenser un engagement dans la durée.
   { cle: 'premier_regard', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.validations_donnees ?? 0) >= 5 },
@@ -207,9 +220,26 @@ const DEFINITIONS_BADGES = [
   { cle: 'evenement_reussi', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.evenements_reussis ?? 0) >= 1 },
 ];
 
+// Compteurs tirés des tables (pas de colonne dédiée) : calculés une seule fois par vérification,
+// et seulement si un badge encore à gagner en a besoin. Aussi renvoyés par GET /profil.
+type Compteurs = () => Promise<Record<string, number>>;
+export async function compteursBadges(env: any, commune_id: string, user_id: string): Promise<Record<string, number>> {
+  const filtre = { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}` };
+  const [alertes, annonces, votes, lois_avis, souvenirs, inscriptions_evenements] = await Promise.all([
+    supabaseCount(env, 'alertes', filtre),
+    supabaseCount(env, 'coups_de_main', filtre),
+    supabaseSelect(env, 'votes', { select: 'sondage_id', ...filtre }), // une ligne par choix coché
+    supabaseCount(env, 'lois_votes', filtre),
+    supabaseCount(env, 'souvenirs', filtre),
+    supabaseCount(env, 'event_attendees', filtre),
+  ]);
+  return { alertes, annonces, sondages_votes: new Set(votes.map((v: any) => v.sondage_id)).size, lois_avis, souvenirs, inscriptions_evenements };
+}
+
 export async function verifierBadges(env: any, commune_id: string, user_id: string): Promise<string[]> {
   const [user] = await supabaseSelect(env, 'users', {
-    select: 'xp,niveau,streak_actuel,streak_record,validations_donnees,signalements_confirmes,enigmes_trouvees,etapes_chasse_validees,chasses_terminees,streak_exploration_actuel,streak_exploration_record,articles_lus,evenements_crees,evenements_reussis',
+    select: 'xp,niveau,streak_actuel,streak_record,validations_donnees,signalements_confirmes,enigmes_trouvees,etapes_chasse_validees,chasses_terminees,streak_exploration_actuel,streak_exploration_record,articles_lus,evenements_crees,evenements_reussis,'
+      + 'created_at,parrainages_valides,parrainages_communes,parrainages_pionniers',
     commune_id: `eq.${commune_id}`, id: `eq.${user_id}`,
   });
   if (!user) return [];
@@ -219,10 +249,12 @@ export async function verifierBadges(env: any, commune_id: string, user_id: stri
   });
   const clesDejaObtenues = new Set(dejaObtenus.map((b: any) => b.cle_badge));
 
+  let compteurs: Promise<Record<string, number>> | null = null;
+  const cpt: Compteurs = () => (compteurs ??= compteursBadges(env, commune_id, user_id));
   const nouveaux: string[] = [];
   for (const def of DEFINITIONS_BADGES) {
     if (clesDejaObtenues.has(def.cle)) continue;
-    if (await def.verifie(env, commune_id, user_id, user)) {
+    if (await def.verifie(env, commune_id, user_id, user, cpt)) {
       await supabaseInsert(env, 'badges_obtenus', { commune_id, user_id, cle_badge: def.cle });
       nouveaux.push(def.cle);
     }

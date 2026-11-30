@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { sign } from '@tsndr/cloudflare-worker-jwt';
 import { setCookie } from 'hono/cookie';
 import { supabaseSelect, supabaseInsert, supabaseUpdate } from '../db';
+import { FORMAT_CODE, communeDuCode, enregistrerParrainage } from '../lib/parrainage';
 import { distanceMetres } from '../lib/geo';
 import { hasherMotDePasse } from '../lib/password';
 import { OPTIONS_COOKIE } from '../lib/securite';
@@ -253,6 +254,19 @@ const demandeAccesSchema = z.object({
   consentement_rgpd: z.literal(true),
   // Piège à robots (honeypot), même principe que POST /:slug/auth/register.
   site_web: z.string().optional(),
+  // Lien d'invitation d'un proche (?ami=CODE, migration 126) : gardé avec la demande, résolu à la
+  // création du compte (lib/parrainage.ts).
+  code_ami: z.string().regex(FORMAT_CODE).optional(),
+});
+
+// GET /decouverte/parrainage/:code — page « rejoindre » ouverte avec ?ami=CODE : la commune du
+// proche qui invite, pour proposer « c'est aussi la mienne » en un toucher. Jamais son nom.
+app.get('/parrainage/:code', async (c) => {
+  const code = c.req.param('code').toUpperCase();
+  if (!FORMAT_CODE.test(code)) return c.json({ erreur: 'Code invalide' }, 400);
+  const commune = await communeDuCode(c.env, code);
+  if (!commune) return c.json({ erreur: 'Invitation introuvable' }, 404);
+  return c.json(commune);
 });
 
 // POST /decouverte/communes/:prospectId/demander-acces — le visiteur ne fait que renseigner son
@@ -292,6 +306,7 @@ app.post('/communes/:prospectId/demander-acces', async (c) => {
   const token = genererRefreshToken();
   await supabaseInsert(c.env, 'activations_libres', {
     commune_id: prospect.commune_id || null, prospect_id: prospect.id, email,
+    code_ami: data.code_ami ?? null,
     token_hash: await hasherToken(token),
     expires_at: new Date(Date.now() + DUREE_TOKEN_ACTIVATION_MS).toISOString(),
   });
@@ -344,7 +359,7 @@ app.post('/communes/activation/:token/creer-compte', async (c) => {
   if (data.site_web) return c.json({ ok: true, slug: '' }, 201); // honeypot
 
   const [activation] = await supabaseSelect(c.env, 'activations_libres', {
-    select: 'id,commune_id,prospect_id,email,expires_at,utilise_le',
+    select: 'id,commune_id,prospect_id,email,expires_at,utilise_le,code_ami',
     token_hash: `eq.${await hasherToken(token)}`,
   });
   if (!activation || activation.utilise_le || new Date(activation.expires_at) < new Date()) {
@@ -374,6 +389,8 @@ app.post('/communes/activation/:token/creer-compte', async (c) => {
   const userId = nouveauCompte.id;
 
   await supabaseUpdate(c.env, 'activations_libres', { utilise_le: new Date().toISOString() }, { id: `eq.${activation.id}` });
+  // Invitation d'un proche (migration 126) : parrainage « en attente », jamais bloquant.
+  await enregistrerParrainage(c.env, activation.code_ami, { id: userId, commune_id: communeId, email: activation.email });
 
   // Connexion automatique, même mécanisme que POST /:slug/auth/register.
   const accessToken = await sign(
