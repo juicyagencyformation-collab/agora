@@ -2363,3 +2363,16 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .volet-resolus > summary::after { content: '▾'; margin-left: auto; color: var(--eauM); }
 .volet-resolus[open] > summary::after { content: '▴'; }
 .volet-resolus > summary i { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 100px; background: #eef3ea; display: inline-grid; place-items: center; font-size: 11px; }
+
+/* ─── Actualités (2026-11-30, maquette validée) ─── */
+.outils-actus { margin: -2px 0 12px; align-items: center; }
+.outils-actus .filtre-source-articles { margin: 0; width: auto; padding: 6px 30px 6px 12px; border-radius: 100px; border: 1.5px dashed var(--eauL); font: 600 12.5px 'DM Sans', sans-serif; color: var(--eau); background-color: #fff; }
+.outils-actus #btn-toggle-archives-actu { margin: 0; }
+.entete-article-compact.ligne-actu { display: flex; align-items: center; gap: 11px; }
+.vignette-ligne-actu { width: 68px; height: 68px; flex: none; border-radius: 12px; object-fit: cover; }
+.date-article-banniere { font-family: 'DM Sans', sans-serif !important; }
+.outils-actus .filtre-source-articles { flex: 0 0 auto; width: auto !important; max-width: 170px; }
+.outils-actus { gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.outils-actus::-webkit-scrollbar { display: none; }
+.outils-actus .filtre-categorie-btn { padding: 6px 10px; font-size: 12px; flex: none; }
+.outils-actus .filtre-source-articles { max-width: 150px; padding: 6px 24px 6px 10px; font-size: 12px; }

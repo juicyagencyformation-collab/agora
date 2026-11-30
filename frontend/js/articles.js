@@ -35,7 +35,7 @@ async function chargerArticles(section = 'actualites', curseur = null) {
       ? `<p class="dechets-vide">Aucune actualité archivée.</p>`
       : `<p class="dechets-vide">Aucun article dans cette catégorie pour l'instant.</p>`;
   }
-  articles.forEach(renderArticle);
+  articles.forEach((a, i) => renderArticle(a, i === 0 && !modeArchivesActu));
 }
 
 function initToggleArchivesActu() {
@@ -43,7 +43,7 @@ function initToggleArchivesActu() {
   if (!btn) return;
   btn.addEventListener('click', () => {
     modeArchivesActu = !modeArchivesActu;
-    btn.textContent = modeArchivesActu ? '← Retour aux actualités' : '🗄️ Voir les archives';
+    btn.textContent = modeArchivesActu ? '← Actualités' : '🗄️ Archives';
     chargerArticles();
   });
 }
@@ -79,15 +79,19 @@ function initFiltresCategorieArticle() {
   const selectSource = document.createElement('select');
   selectSource.id = 'filtre-source-articles';
   selectSource.className = 'filtre-source-articles';
-  selectSource.innerHTML = `<option value="">Toutes les publications</option>
+  selectSource.innerHTML = `<option value="">Toutes sources</option>
     <option value="mairie">🏛️ La mairie</option>
     <option value="associations">🤝 Associations et commerces</option>
     <option value="autour">🗺️ Autour de nous (communes voisines)</option>`;
   selectSource.addEventListener('change', () => { filtreSourceActu = selectSource.value; chargerArticles(); });
-  zone.before(selectSource);
+  // Rangé dans la ligne d'outils, sous les catégories (2026-11-30).
+  const outils = document.getElementById('outils-actus');
+  if (outils) outils.prepend(selectSource); else zone.before(selectSource);
 }
 
-function renderArticle(article) {
+// enGrand : la première actualité (bannière photo) ; les suivantes en lignes compactes avec
+// vignette (2026-11-30, maquette validée) — on en voit 4 ou 5 par écran au lieu d'une et demie.
+function renderArticle(article, enGrand = false) {
   const conteneur = document.getElementById('liste-articles');
   const el = document.createElement('article');
   el.className = 'carte-article-compacte';
@@ -104,7 +108,7 @@ function renderArticle(article) {
       ? `<span class="badge-categorie-article badge-retire">🚫 Retiré : ${escapeAttr(article.motif_retrait)}</span>`
       : '<span class="badge-categorie-article badge-masque">⚠️ Masqué (signalé)</span>';
 
-  el.innerHTML = miniature ? `
+  el.innerHTML = miniature && enGrand ? `
     <button type="button" class="entete-article-compact entete-article-banniere">
       <img src="${miniature}" class="banniere-article-img" loading="lazy" alt="">
       <span class="badge-categorie-article badge-categorie-banniere">${libelleBadge}</span>
@@ -117,7 +121,8 @@ function renderArticle(article) {
     </button>
     <div class="contenu-article-deplie" hidden></div>
   ` : `
-    <button type="button" class="entete-article-compact">
+    <button type="button" class="entete-article-compact ligne-actu">
+      ${miniature ? `<img src="${escapeAttr(miniature)}" class="vignette-ligne-actu" loading="lazy" alt="">` : ''}
       <div class="texte-entete-article">
         <span class="badge-categorie-article ${article.association ? 'badge-association' : ''}">${libelleBadge}</span>${badgeMasque}
         <h3 class="titre-article-compact">${escapeAttr(article.titre)}</h3>
@@ -736,6 +741,7 @@ function ajouterBoutonHistoriqueActus() {
   if (!estGestionnaireModeration() || document.getElementById('btn-historique-moderation-actus')) return;
   const btn = boutonHistoriqueModeration();
   btn.id = 'btn-historique-moderation-actus';
-  btn.style.margin = '0 0 10px 12px';
+  btn.className = 'filtre-categorie-btn pastille-outil';
+  btn.textContent = '🛡️ Modération';
   document.getElementById('btn-toggle-archives-actu')?.after(btn);
 }
