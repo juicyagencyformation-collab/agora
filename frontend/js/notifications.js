@@ -21,8 +21,14 @@ function estIOS() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
 }
 
+// Appli ouverte depuis son icône. Pas seulement « standalone » : certains Android (Oppo, Realme,
+// Xiaomi…) ouvrent l'appli installée en « fullscreen » ou « minimal-ui » (vécu le 2026-12-01 :
+// la mission « Installer l'application » ne se cochait pas). Toute fenêtre qui n'est pas un onglet
+// de navigateur ordinaire compte comme installée ; une appli Android empaquetée (TWA) aussi.
 function estDejaInstallee() {
-  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (window.navigator.standalone === true) return true;
+  if (['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some((m) => window.matchMedia(`(display-mode: ${m})`).matches)) return true;
+  return document.referrer.startsWith('android-app://');
 }
 
 function urlBase64VersUint8Array(base64String) {
@@ -167,7 +173,18 @@ function initSectionInstallationProfil() {
   zone.innerHTML = `
     <p style="font-size:13px;color:var(--roseau);">Pour un accès rapide, comme une vraie application, directement depuis l'écran d'accueil de ton téléphone.</p>
     ${instructions}
+    <button type="button" id="btn-deja-installee" class="lien-deja-installee">Elle est déjà installée sur mon téléphone</button>
   `;
+
+  // Secours si le téléphone ne se signale pas comme « appli installée » : l'habitant le dit
+  // lui-même (ne compte que pour la mission de « Mes premiers pas », migration 132).
+  zone.querySelector('#btn-deja-installee')?.addEventListener('click', async () => {
+    const res = await appelApi(`/${window.COMMUNE_SLUG}/rituels/appli-installee`, { method: 'POST' }).catch(() => null);
+    if (res?.ok) {
+      try { localStorage.setItem('agora_appli_installee_notee', '1'); } catch { /* stockage indisponible */ }
+      zone.innerHTML = '<p style="font-size:13px;color:var(--prairie);">✅ C\'est noté, merci ! Vous la retrouvez sur votre écran d\'accueil.</p>';
+    } else afficherToastMessage('Impossible de l\'enregistrer pour le moment, réessayez.', 'erreur');
+  });
 
   zone.querySelector('#btn-installer-pwa-profil')?.addEventListener('click', async () => {
     if (!evenementInstallDiffere) {

@@ -2763,3 +2763,5 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .texte-question-repliee small { font-size: 12px; color: var(--prairie); font-weight: 600; }
 .ligne-question-repliee i { font-style: normal; color: var(--roseau); }
 .replier-question-jour { display: block; margin: 6px auto 0; border: none; background: none; color: var(--roseau); font: 600 12.5px 'DM Sans', sans-serif; cursor: pointer; }
+
+.lien-deja-installee { display: block; margin: 10px auto 0; border: none; background: none; color: var(--eau); font: 600 13px 'DM Sans', sans-serif; text-decoration: underline; cursor: pointer; }
