@@ -11,7 +11,7 @@ import { distanceMetres } from './geo';
 
 export const DUREE_CACHE_HEURES = 6;
 // Version du format en cache : l'augmenter rafraîchit tout de suite les caches existants.
-export const VERSION_CACHE = 5;
+export const VERSION_CACHE = 6;
 export const RAYONS_AUTORISES = [10, 20, 50];
 const HORIZON_JOURS = 45;
 const MAX_EVENEMENTS = 40;
@@ -101,24 +101,11 @@ async function interrogerDatatourisme(env: any, lat: number, lng: number, rayon:
   });
   if (!res.ok) throw new Error(`DATAtourisme ${res.status}`);
   const data: any = await res.json();
-  // DIAGNOSTIC TEMPORAIRE (2026-12-01) : comment obtenir les images ? À RETIRER.
-  const essai = async (extra: Record<string, string>) => {
-    const p2 = new URLSearchParams({ geo_distance: `${lat},${lng},${rayon}km`, start: aujourdhui, end: fin, lang: 'fr', page_size: '3', ...extra });
-    const r = await fetch(`https://api.datatourisme.fr/v1/entertainmentAndEvent?${p2}`, { headers: { 'X-API-Key': env.DATATOURISME_API_KEY, Accept: 'application/json' } });
-    if (!r.ok) return `HTTP ${r.status}`;
-    const j: any = await r.json();
-    const o = j?.objects ?? [];
-    return { cles: Object.keys(o[0] ?? {}), media: JSON.stringify(o.map((x: any) => x.hasMainRepresentation ?? x.hasRepresentation ?? null)).slice(0, 500) };
-  };
-  const enTest = String(env.SUPABASE_URL || '').includes('fake.supabase.test');
-  const diag = enTest ? null : { sansFields: await essai({}), main: await essai({ fields: 'uuid,hasMainRepresentation' }), rep: await essai({ fields: 'uuid,hasRepresentation' }) };
   return (data?.objects ?? [])
     .map((poi: any) => versEvenement(poi, { lat, lng }, aujourdhui))
     .filter(Boolean)
     .sort((a: any, b: any) => (a.en_cours === b.en_cours ? a.date_debut.localeCompare(b.date_debut) : a.en_cours ? 1 : -1))
-    .slice(0, MAX_EVENEMENTS)
-    // DIAGNOSTIC TEMPORAIRE (2026-12-01) : forme brute du champ image du 1er événement. À RETIRER.
-    .map((e: any, i: number) => (i === 0 ? { ...e, _diag_media: JSON.stringify(diag).slice(0, 2500) } : e));
+    .slice(0, MAX_EVENEMENTS);
 }
 
 // Événements touristiques autour d'une commune (par son slug), avec cache.

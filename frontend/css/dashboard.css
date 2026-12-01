@@ -2771,3 +2771,15 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .badge-tourisme { background: #fff3d6 !important; color: #7a5b0c !important; }
 .source-tourisme { font-size: 11.5px; color: var(--roseau); margin: 8px 2px 0; line-height: 1.45; }
 .source-tourisme a { color: var(--roseau); }
+/* « Autour de moi » : vignette date ou photo, description repliée (2026-12-01) */
+.ligne-evenement-autour { display: flex; gap: 11px; padding: 12px; align-items: flex-start; }
+.texte-evenement-autour { flex: 1; min-width: 0; }
+.vignette-autour { flex: none; width: 52px; height: 52px; border-radius: 12px; object-fit: cover; }
+.vignette-date-autour { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--eauXL); color: var(--eau); }
+.vignette-date-autour b { font: 800 19px/1 'DM Sans', sans-serif; }
+.vignette-date-autour span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.vignette-date-autour.tourisme { background: #fff3d6; color: #7a5b0c; }
+.vignette-date-autour.en-cours { background: #eef3ea; color: var(--prairie); }
+.vignette-date-autour.en-cours span { font-size: 9.5px; text-transform: none; }
+.description-evenement-autour { font-size: 13px; color: var(--boue); margin: 6px 0 0; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.description-evenement-autour.depliee { -webkit-line-clamp: unset; display: block; }

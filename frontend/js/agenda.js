@@ -176,16 +176,28 @@ function renderCarteEvenementAutour(e) {
     : (e.association_nom ? `${iconeFiche(e.association_categorie)} ${escapeAttr(e.association_nom)} · ` : '') + (e.commune_nationale
     ? `🇫🇷 ${escapeAttr(e.commune_nom)} · National`
     : `📍 ${escapeAttr(e.commune_nom)} · ${e.commune_distance_km} km`);
+  // Vignette : la photo si elle existe, sinon le jour et le mois (les offices de tourisme du secteur
+  // ne publient pas d'image avec leurs événements, constaté le 2026-12-01).
+  const debut = new Date(e.date_debut);
+  const vignette = e.photo_url
+    ? `<img src="${escapeAttr(e.photo_url)}" class="vignette-autour" alt="" loading="lazy">`
+    : e.en_cours
+      ? '<div class="vignette-autour vignette-date-autour en-cours"><b>⏳</b><span>en cours</span></div>'
+      : `<div class="vignette-autour vignette-date-autour ${tourisme ? 'tourisme' : ''}"><b>${debut.getDate()}</b><span>${debut.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}</span></div>`;
   el.innerHTML = `
-    <div style="padding:12px;">
-      ${tourisme && e.photo_url ? `<img src="${escapeAttr(e.photo_url)}" class="photo-evenement-tourisme" alt="" loading="lazy">` : ''}
-      <span class="badge-categorie-article ${tourisme ? 'badge-tourisme' : ''}">${badgeOrigine}</span>
-      <h3 class="titre-article-compact">${escapeAttr(e.titre)}</h3>
-      <p class="extrait-article-compact">${dateAffichee}${e.lieu ? ' · ' + escapeAttr(e.lieu) : ''}</p>
-      ${e.description ? `<p style="font-size:13px;color:var(--boue);margin-top:6px;">${texteAvecLiensCliquables(e.description)}</p>` : ''}
-      <div class="actions-moderation"></div>
+    <div class="ligne-evenement-autour">
+      ${vignette}
+      <div class="texte-evenement-autour">
+        <span class="badge-categorie-article ${tourisme ? 'badge-tourisme' : ''}">${badgeOrigine}</span>
+        <h3 class="titre-article-compact">${escapeAttr(e.titre)}</h3>
+        <p class="extrait-article-compact">${dateAffichee}${e.lieu ? ' · ' + escapeAttr(e.lieu) : ''}</p>
+        ${e.description ? `<p class="description-evenement-autour">${texteAvecLiensCliquables(e.description)}</p>` : ''}
+        <div class="actions-moderation"></div>
+      </div>
     </div>
   `;
+  // Description longue repliée sur 3 lignes ; un toucher la déplie.
+  el.querySelector('.description-evenement-autour')?.addEventListener('click', (ev) => ev.currentTarget.classList.toggle('depliee'));
   // La mairie peut masquer chez elle un événement partagé par une autre commune (migration 122).
   if (!tourisme && estGestionnaireModeration()) {
     el.querySelector('.actions-moderation').appendChild(boutonMasquerChezNous({ event_id: e.id }, chargerAutourDeMoi));
