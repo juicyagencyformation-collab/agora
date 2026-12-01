@@ -1242,6 +1242,26 @@ function backoffice() {
         if (this.vue === 'aujourdhui' && !document.hidden) this.chargerQuotaResend();
       }, 2 * 60 * 1000);
     },
+    // Carte complète du quota en haut d'« Aujourd'hui » seulement si un compteur passe à l'orange
+    // ou au rouge, ou si Resend a refusé un envoi ; sinon une ligne discrète en bas de page.
+    quotaEnAlerte() {
+      const q = this.quotaResend;
+      if (!q) return false;
+      if (q.refus) return true;
+      return [['jour', 'limite_jour'], ['mois', 'limite_mois']]
+        .some(([v, l]) => q[v] !== null && q[v] !== undefined && q[l] && this.niveauQuota(q[v], q[l]) !== 'vert');
+    },
+    // Rubriques d'« Aujourd'hui » sans rien à traiter : résumées en une ligne « ✓ À jour ».
+    rubriquesAJour() {
+      return [
+        [this.echeances.length + this.facturesEnAttente.length, 'facturation'],
+        [this.ajEmailsRecus.length, 'réponses reçues'],
+        [this.ajProspectsPerdusRelance.length, 'refus à relancer'],
+        [this.ajAnomalies.length, 'anomalies'],
+        [this.tachesVisibles().length, 'tâches'],
+        [this.onboardingSansContact.length, 'onboarding'],
+      ].filter(([n]) => n === 0).map(([, lib]) => lib);
+    },
     niveauQuota(utilise, limite) {
       const part = (utilise ?? 0) / limite;
       return part >= 0.9 ? 'rouge' : part >= 0.7 ? 'orange' : 'vert';
