@@ -95,7 +95,7 @@ function renderEveilVillage(e) {
       ${paliers.map((p) => `<b class="${e.habitants >= p.n ? 'atteint' : ''}" style="left:${pct(p.n)}%">${p.n}</b>`).join('')}
     </div>
     ${prochain ? `<p class="prochain-eveil">Encore <strong>${reste} habitant${reste > 1 ? 's' : ''}</strong> : ${escapeAttr(prochain.texte.charAt(0).toLowerCase() + prochain.texte.slice(1))}</p>` : ''}
-    <ul class="paliers-eveil">${paliers.map((p) => `<li class="${e.habitants >= p.n ? 'atteint' : ''}"><span>${e.habitants >= p.n ? '✓' : p.n}</span>${escapeAttr(p.texte)}</li>`).join('')}</ul>
+    ${paliers.length > 1 ? `<ul class="paliers-eveil">${paliers.map((p) => `<li class="${e.habitants >= p.n ? 'atteint' : ''}"><span>${e.habitants >= p.n ? '✓' : p.n}</span>${escapeAttr(p.texte)}</li>`).join('')}</ul>` : ''}
     <button type="button" class="btn-inviter-eveil">📣 Inviter des proches · +40 XP chacun</button>`;
   carte.querySelector('.btn-inviter-eveil').addEventListener('click', () => (typeof partagerLienInvitation === 'function' ? partagerLienInvitation('voisin') : null));
   return carte;
