@@ -10,6 +10,7 @@ import { attribuerXp, XP_ACTIONS } from '../lib/gamification';
 import { photoSuspecte } from '../lib/moderation-image';
 import { crediterSignalementResolu } from '../lib/points-citoyens';
 import { envoyerNotificationAUtilisateurs, utilisateursAbonnesA } from '../lib/push';
+import { badgePremierDuVillage } from '../lib/eveil-village';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -193,10 +194,14 @@ app.post('/', async (c) => {
         '/index.html?onglet=alertes',
       );
     })().catch(() => {}));
-    return c.json({ alerte_id: alerte.id }, 201);
+    const premier = await badgePremierDuVillage(c.env, commune_id, user_id, 'alertes');
+    return c.json({ alerte_id: alerte.id, nouveaux_badges: premier ? [premier] : [] }, 201);
   }
 
   const resultatXp = await attribuerXp(c.env, commune_id, user_id, XP_ACTIONS.signaler_alerte);
+  // Toute première alerte de la commune : badge « Premier du village » (migration 130).
+  const premier = await badgePremierDuVillage(c.env, commune_id, user_id, 'alertes');
+  if (premier) resultatXp.nouveaux_badges = [...(resultatXp.nouveaux_badges ?? []), premier];
 
   // Alerte publiée par la mairie avec « Prévenir tous les habitants » : notification aux habitants
   // abonnés aux alertes (préférence notif_vigilance, « Alertes de la mairie et vigilance météo »),

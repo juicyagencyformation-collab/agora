@@ -58,6 +58,9 @@ const LABELS_BADGES = {
   batisseur_village: { nom: 'Bâtisseur', icone: '🏗️', description: '15 proches ont rejoint Plateforme-Agora grâce à vous' },
   passeur_villages: { nom: 'Passeur de villages', icone: '🌍', description: 'Des proches inscrits dans 3 communes différentes' },
   pionnier: { nom: 'Pionnier', icone: '🌱', description: 'Un proche est devenu le premier habitant inscrit de sa commune' },
+  // Lot 3 (migration 130).
+  premier_du_village: { nom: 'Premier du village', icone: '🥇', description: 'Le tout premier signalement ou la toute première énigme de la commune' },
+  bien_arrive: { nom: 'Bien arrivé', icone: '🏡', description: 'Les 6 missions de « Mes premiers pas » accomplies' },
   // Rituels du jour (migration 129).
   curieux: { nom: 'Curieux', icone: '❓', description: 'Avoir répondu à 30 questions du jour' },
   tete_bien_faite: { nom: 'Tête bien faite', icone: '🧠', description: '10 quiz du village réussis sans faute' },
@@ -129,6 +132,8 @@ const REGLES_BADGES = {
   ambassadeur: ['ambassadeur', 'parrainages_valides', 1], grand_ambassadeur: ['ambassadeur', 'parrainages_valides', 5],
   batisseur_village: ['ambassadeur', 'parrainages_valides', 15],
   passeur_villages: ['ambassadeur', 'parrainages_communes', 3, 'Invitez des proches qui habitent dans 3 communes différentes.'],
+  premier_du_village: ['village', null, null, 'Soyez le premier de votre commune à publier une alerte (signalement, perdu ou trouvé) ou à créer une énigme photo. Il n\'y en a qu\'un par village !'],
+  bien_arrive: ['village', null, null, 'Accomplissez les 6 missions de « Mes premiers pas » sur l\'accueil (+30 XP de bonus).'],
   curieux: ['rituels', 'questions_repondues', 30], tete_bien_faite: ['rituels', 'quiz_sans_faute', 10],
   quiz_7_jours: ['rituels', 'quiz_serie', 7, 'Jouez au quiz du village 7 jours de suite (votre série 🔥 s\'affiche sur l\'accueil).'],
   messager: ['ambassadeur', 'parrainages_valides', 3], heraut: ['ambassadeur', 'parrainages_valides', 10],
@@ -142,7 +147,7 @@ const REGLES_BADGES = {
 const GAINS_XP = [
   ['🤝', 'Un proche invité qui utilise l\'appli 3 jours (+ bonus de palier jusqu\'à +1000)', 40], ['🏁', 'Terminer un parcours (chasse ou balade)', 50],
   ['🧭', 'Valider une étape de chasse au trésor', 20], ['🔍', 'Résoudre une énigme photo', 15], ['🧠', 'Le quiz du village (+1, puis +2 par bonne réponse)', 7],
-  ['🧩', 'Quelqu\'un trouve votre énigme photo', 3], ['❓', 'Répondre à la question du jour', 2],
+  ['🧩', 'Quelqu\'un trouve votre énigme photo', 3], ['❓', 'Répondre à la question du jour', 2], ['🏡', 'Terminer « Mes premiers pas » (une fois)', 30],
   ['🛡️', 'Un signalement confirmé par la mairie', 15], ['🎉', 'Votre événement réunit 10 inscrits', 15],
   ['🚨', 'Signaler un problème (Alertes)', 10], ['💬', 'Écrire sur le Mur des voisins (une fois par jour)', 10],
   ['📅', 'S\'inscrire à un événement', 5], ['📊', 'Voter à un sondage', 5], ['⚖️', 'Donner son avis sur une loi', 5],
@@ -375,6 +380,11 @@ async function chargerProfil() {
             ${data.parrainage.en_attente ? `<div><strong>${data.parrainage.en_attente}</strong><span>en attente</span></div>` : ''}
           </div>` : ''}
         <button type="button" id="btn-partager-commune" class="bouton-pilule-profil bouton-invitation-principal">📤 Partager mon lien d'invitation</button>
+        <div class="cibles-invitation"><span>Message tout prêt pour :</span>
+          <button type="button" data-cible-invitation="foyer">🏠 Mon foyer</button>
+          <button type="button" data-cible-invitation="voisin">🏡 Un voisin</button>
+          <button type="button" data-cible-invitation="commercant">🥖 Un commerçant</button>
+        </div>
         <button type="button" id="btn-qr-commune" class="bouton-pilule-profil" style="margin-top:8px;color:var(--eau);border-color:var(--eauL);">📱 Montrer mon QR code</button>
       </div>
     </div>
@@ -397,7 +407,8 @@ async function chargerProfil() {
   // Badges : fiche au toucher (obtenu ou à gagner), collection dépliable, familles dépliables.
   zone.querySelectorAll('[data-badge]').forEach((b) => b.addEventListener('click', () => ouvrirFicheBadge(b.dataset.badge, data)));
   zone.querySelector('.comment-gagner-points').addEventListener('click', ouvrirCommentGagnerPoints);
-  zone.querySelector('.cta-inviter-progression').addEventListener('click', partagerLienInvitation);
+  zone.querySelector('.cta-inviter-progression').addEventListener('click', () => partagerLienInvitation());
+  zone.querySelectorAll('[data-cible-invitation]').forEach((b) => b.addEventListener('click', () => partagerLienInvitation(b.dataset.cibleInvitation)));
   const btnCollection = zone.querySelector('.voir-collection-badges');
   btnCollection.addEventListener('click', () => {
     const collection = zone.querySelector('.collection-badges-profil');
@@ -454,19 +465,26 @@ function initInviterVoisins() {
     `;
   });
 
-  btnPartage?.addEventListener('click', partagerLienInvitation);
+  btnPartage?.addEventListener('click', () => partagerLienInvitation());
 }
 
 // Partage du lien personnel (aussi appelé par la célébration et « Invitez un proche »).
 let invitationProfil = null;
-async function partagerLienInvitation() {
+// Messages tout prêts selon la personne invitée (« Mes premiers pas », 2026-12-01).
+const TEXTES_INVITATION = {
+  general: 'Je t\'invite sur Plateforme-Agora, l\'application des villages : actualités de la mairie, entraide, agenda, balades… Choisis ta commune et crée ton compte :',
+  foyer: 'Je me suis inscrit sur l\'application de notre village : alertes, poubelles, agenda, quiz du jour… Inscris-toi aussi, ça prend une minute :',
+  voisin: 'Bonjour ! Notre village a son application (perdu/trouvé, entraide, agenda, alertes). Plus on est nombreux, plus elle est utile : rejoignez-nous !',
+  commercant: 'Bonjour ! Le village a son application et les habitants s\'y retrouvent chaque jour. Inscrivez-vous : votre commerce pourra y être visible.',
+};
+async function partagerLienInvitation(cible) {
+  const texte = TEXTES_INVITATION[typeof cible === 'string' ? cible : 'general'] || TEXTES_INVITATION.general;
   if (!invitationProfil) {
     const res = await appelApi(`/${window.COMMUNE_SLUG}/profil/invitation`);
     invitationProfil = res.ok ? await res.json() : null;
   }
   const inv = invitationProfil;
   if (!inv) { afficherToastMessage('Lien d\'invitation indisponible, réessayez.', 'erreur'); return; }
-  const texte = 'Je t\'invite sur Plateforme-Agora, l\'application des villages : actualités de la mairie, entraide, agenda, balades… Choisis ta commune et crée ton compte :';
   if (navigator.share) {
     try { await navigator.share({ title: 'Plateforme-Agora', text: texte, url: inv.lien }); }
     catch { /* partage annulé par l'utilisateur */ }

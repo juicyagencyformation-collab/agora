@@ -36,7 +36,7 @@ function renderListeEnigmes(enigmes) {
       ? `<p class="dechets-vide">Aucune énigme photo dans ce village pour l'instant.</p>`
       : window.EST_EXPLORATEUR
         ? `<p class="dechets-vide">Choisissez d'abord un village.</p>`
-        : `<p class="dechets-vide">Aucune énigme pour l'instant : prenez en photo un coin du village et lancez la première !</p>`;
+        : `<p class="dechets-vide">Aucune énigme pour l'instant : prenez en photo un coin du village et lancez la première ! Badge 🥇 Premier du village à la clé.</p>`;
   }
   enigmes.forEach((e) => conteneur.appendChild(renderCarteEnigmeCompacte(e)));
 }

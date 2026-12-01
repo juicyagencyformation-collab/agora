@@ -12,6 +12,7 @@ import { sign } from '@tsndr/cloudflare-worker-jwt';
 import { setCookie } from 'hono/cookie';
 import { supabaseSelect, supabaseInsert, supabaseUpdate } from '../db';
 import { FORMAT_CODE, communeDuCode, enregistrerParrainage } from '../lib/parrainage';
+import { verifierEveilVillage } from '../lib/eveil-village';
 import { distanceMetres } from '../lib/geo';
 import { hasherMotDePasse } from '../lib/password';
 import { OPTIONS_COOKIE } from '../lib/securite';
@@ -391,6 +392,8 @@ app.post('/communes/activation/:token/creer-compte', async (c) => {
   await supabaseUpdate(c.env, 'activations_libres', { utilise_le: new Date().toISOString() }, { id: `eq.${activation.id}` });
   // Invitation d'un proche (migration 126) : parrainage « en attente », jamais bloquant.
   await enregistrerParrainage(c.env, activation.code_ami, { id: userId, commune_id: communeId, email: activation.email });
+  // « Éveillez votre village » (migration 130) : paliers atteints grâce à ce nouvel habitant.
+  await verifierEveilVillage(c.env, communeId);
 
   // Connexion automatique, même mécanisme que POST /:slug/auth/register.
   const accessToken = await sign(

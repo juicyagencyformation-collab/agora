@@ -12,6 +12,7 @@ import { jwtMiddleware } from '../middleware/jwt';
 import { supabaseSelect, supabaseInsert, supabaseUpdate, supabaseCount } from '../db';
 import { attribuerXp, XP_ACTIONS } from '../lib/gamification';
 import { QUESTIONS_DU_JOUR, QUIZ } from '../lib/rituels-contenu';
+import { etatEveil } from '../lib/eveil-village';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -123,6 +124,47 @@ app.post('/quiz', async (c) => {
     village: await statsQuizVillage(c.env, commune_id, jour),
     ...xp,
   });
+});
+
+// GET /eveil — la jauge « Éveillez votre village » (migration 130).
+app.get('/eveil', async (c) => {
+  const etat = await etatEveil(c.env, c.get('commune_id'));
+  if (!etat) return c.json({ erreur: 'Commune introuvable' }, 404);
+  return c.json(etat);
+});
+
+// GET /premiers-pas — 6 missions pour bien démarrer ; toutes faites : +30 XP et le badge « Bien
+// arrivé », une seule fois (le badge sert de garde-fou anti-farming).
+app.get('/premiers-pas', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const f = { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}` };
+  const [invites, questions, quiz, alertes, enigmes, trouvees, appareils, [badge]] = await Promise.all([
+    supabaseCount(c.env, 'parrainages', { commune_id: `eq.${commune_id}`, parrain_id: `eq.${user_id}` }),
+    supabaseCount(c.env, 'reponses_question_jour', f),
+    supabaseCount(c.env, 'quiz_parties', f),
+    supabaseCount(c.env, 'alertes', f),
+    supabaseCount(c.env, 'photos_enigmes', f),
+    supabaseCount(c.env, 'enigme_reussites', f),
+    supabaseCount(c.env, 'push_subscriptions', f),
+    supabaseSelect(c.env, 'badges_obtenus', { select: 'id', ...f, cle_badge: 'eq.bien_arrive' }),
+  ]);
+  const missions = [
+    { cle: 'notifications', fait: appareils > 0 },
+    { cle: 'question', fait: questions > 0 },
+    { cle: 'quiz', fait: quiz > 0 },
+    { cle: 'inviter', fait: invites > 0 },
+    { cle: 'alerte', fait: alertes > 0 },
+    { cle: 'enigme', fait: enigmes + trouvees > 0 },
+  ];
+  const tout = missions.every((m) => m.fait);
+  let recompense = null;
+  if (tout && !badge) {
+    await supabaseInsert(c.env, 'badges_obtenus', { commune_id, user_id, cle_badge: 'bien_arrive' });
+    recompense = await attribuerXp(c.env, commune_id, user_id, XP_ACTIONS.premiers_pas_termines);
+    recompense.nouveaux_badges = ['bien_arrive', ...(recompense.nouveaux_badges ?? [])];
+  }
+  return c.json({ missions, termine: tout, deja_recompense: Boolean(badge), bonus_xp: XP_ACTIONS.premiers_pas_termines, ...(recompense ?? {}) });
 });
 
 export default app;

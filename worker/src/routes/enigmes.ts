@@ -9,6 +9,7 @@ import { attribuerXp, XP_ACTIONS, incrementerCompteurUtilisateur, gererStreakExp
 import { envoyerNotificationAUtilisateurs, utilisateursAbonnesA } from '../lib/push';
 import { distanceMetres } from '../lib/geo';
 import { COLONNES_NOM_PUBLIC, nomPublic } from '../lib/nom-public';
+import { badgePremierDuVillage } from '../lib/eveil-village';
 import { photoSuspecte } from '../lib/moderation-image';
 
 const app = new Hono();
@@ -125,7 +126,9 @@ app.post('/', async (c) => {
     );
   })());
 
-  return c.json({ enigme_id: enigme.id }, 201);
+  // Toute première énigme de la commune : badge « Premier du village » (migration 130).
+  const premier = await badgePremierDuVillage(c.env, commune_id, user_id, 'photos_enigmes');
+  return c.json({ enigme_id: enigme.id, nouveaux_badges: premier ? [premier] : [] }, 201);
 });
 
 export const validationEnigmeSchema = z.object({

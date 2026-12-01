@@ -24,6 +24,7 @@ export const XP_ACTIONS = {
   // Parrainage (migration 126) : versé quand le proche s'est servi de l'appli 3 jours différents.
   parrainage_parrain: 40, // + bonus de palier (PALIERS_PARRAINAGE, lib/parrainage.ts)
   parrainage_filleul: 20,
+  premiers_pas_termines: 30, // bonus unique quand les 6 missions de « Mes premiers pas » sont faites
   question_du_jour: 2, // une réponse par jour (migration 129)
   quiz_participation: 1, // + quiz_bonne_reponse par bonne réponse, un quiz par jour
   quiz_bonne_reponse: 2,

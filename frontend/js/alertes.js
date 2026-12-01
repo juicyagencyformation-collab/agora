@@ -128,7 +128,7 @@ function renderListeAlertes(alertes) {
   if (!conteneur) return;
   conteneur.innerHTML = '';
   if (!alertes.length) {
-    conteneur.innerHTML = `<p class="dechets-vide">Aucun signalement pour l'instant.</p>`;
+    conteneur.innerHTML = `<p class="dechets-vide">Aucune alerte pour l'instant. Un problème à signaler, un objet trouvé ? Soyez le premier du village : badge 🥇 à la clé.</p>`;
     return;
   }
   if (modeArchivesAlerte) { alertes.forEach((a) => conteneur.appendChild(renderCarteAlerteCompacte(a))); return; }

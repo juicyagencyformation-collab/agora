@@ -7,6 +7,7 @@ import { supabaseSelect, supabaseInsert, supabaseUpdate, supabaseDelete } from '
 import { jwtMiddleware } from './middleware/jwt';
 import { gererConnexionQuotidienne, verifierBadges } from './lib/gamification';
 import { celebrationsParrainage } from './lib/parrainage';
+import { verifierEveilVillage } from './lib/eveil-village';
 import { envoyerEmail } from './lib/email';
 import { hasherMotDePasse, verifierMotDePasse } from './lib/password';
 import { OPTIONS_COOKIE, connexionVerrouillee, enregistrerEchecConnexion, effacerEchecsConnexion, MESSAGE_TROP_DE_TENTATIVES } from './lib/securite';
@@ -119,6 +120,8 @@ app.post('/register', async (c) => {
   c.executionCtx.waitUntil(declencherBienvenuePremiereInscription(c.env, commune_id, user));
   // Espace de prospection sans département : rattrapé au premier vrai usage (vigilances, météo).
   c.executionCtx.waitUntil(completerLocalisationCommune(c.env, commune_id));
+  // « Éveillez votre village » (migration 130) : paliers atteints grâce à ce nouvel habitant.
+  c.executionCtx.waitUntil(verifierEveilVillage(c.env, commune_id));
 
   return c.json({ ok: true, role: 'citoyen' }, 201);
 });

@@ -6,13 +6,81 @@
 async function chargerRituelsAccueil() {
   const zone = document.getElementById('rituels-accueil');
   if (!zone || window.EST_EXPLORATEUR) return;
-  const [question, quiz] = await Promise.all([
-    appelApi(`/${window.COMMUNE_SLUG}/rituels/question`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    appelApi(`/${window.COMMUNE_SLUG}/rituels/quiz`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-  ]);
+  const lire = (chemin) => appelApi(`/${window.COMMUNE_SLUG}/rituels/${chemin}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [question, quiz, eveil, premiersPas] = await Promise.all([lire('question'), lire('quiz'), lire('eveil'), lire('premiers-pas')]);
   zone.innerHTML = '';
+  if (premiersPas) { const carte = renderPremiersPas(premiersPas); if (carte) zone.appendChild(carte); }
+  if (eveil) { const carte = renderEveilVillage(eveil); if (carte) zone.appendChild(carte); }
   if (question) zone.appendChild(renderQuestionDuJour(question));
   if (quiz) zone.appendChild(renderBandeauQuiz(quiz));
+}
+
+// ── « Éveillez votre village » (migration 130) : jauge commune à tous, paliers ──
+function renderEveilVillage(e) {
+  if (e.demo || e.habitants >= e.seuils.objectif) return null;
+  const officiel = e.espace_officiel;
+  const max = e.seuils.objectif;
+  const pct = (n) => Math.min(100, Math.round((n / max) * 100));
+  const finEssai = e.essai_mur?.jusqu_au ? new Date(`${e.essai_mur.jusqu_au}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : null;
+  const paliers = officiel
+    ? [{ n: max, texte: 'Village éveillé : 10 % des habitants sont là 🎉' }]
+    : [
+      { n: e.seuils.essai, texte: e.essai_mur ? `Mur des voisins ouvert à l'essai${finEssai && e.essai_mur.actif ? ` jusqu'au ${finEssai}` : ''}` : 'Le Mur des voisins s\'ouvre à l\'essai 30 jours' },
+      { n: e.seuils.mairie, texte: e.mairie_invitee ? 'Votre mairie va être invitée' : 'Nous présentons l\'application à votre mairie' },
+      { n: max, texte: 'Village éveillé 🎉' },
+    ];
+  const prochain = paliers.find((p) => e.habitants < p.n);
+  const reste = prochain ? prochain.n - e.habitants : 0;
+  const carte = document.createElement('div');
+  carte.className = 'carte-rituel carte-eveil-village';
+  carte.innerHTML = `
+    <p class="etiquette-rituel">🌅 Éveillez votre village <span>${e.habitants} inscrit${e.habitants > 1 ? 's' : ''}</span></p>
+    <div class="jauge-eveil"><i style="width:${pct(e.habitants)}%"></i>
+      ${paliers.map((p) => `<b class="${e.habitants >= p.n ? 'atteint' : ''}" style="left:${pct(p.n)}%">${p.n}</b>`).join('')}
+    </div>
+    ${prochain ? `<p class="prochain-eveil">Encore <strong>${reste} habitant${reste > 1 ? 's' : ''}</strong> : ${escapeAttr(prochain.texte.charAt(0).toLowerCase() + prochain.texte.slice(1))}</p>` : ''}
+    <ul class="paliers-eveil">${paliers.map((p) => `<li class="${e.habitants >= p.n ? 'atteint' : ''}"><span>${e.habitants >= p.n ? '✓' : p.n}</span>${escapeAttr(p.texte)}</li>`).join('')}</ul>
+    <button type="button" class="btn-inviter-eveil">📣 Inviter des proches · +40 XP chacun</button>`;
+  carte.querySelector('.btn-inviter-eveil').addEventListener('click', () => (typeof partagerLienInvitation === 'function' ? partagerLienInvitation('voisin') : null));
+  return carte;
+}
+
+// ── « Mes premiers pas » : 6 missions, bonus +30 XP et badge une fois tout fait ──
+const MISSIONS_PREMIERS_PAS = {
+  notifications: { texte: 'Activer les notifications', icone: '🔔', aller: () => activerOnglet('profil') },
+  question: { texte: 'Répondre à la question du jour', icone: '❓', aller: () => document.querySelector('.carte-question-jour')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) },
+  quiz: { texte: 'Jouer au quiz du village', icone: '🧠', aller: () => document.querySelector('.bandeau-quiz')?.click() },
+  inviter: { texte: 'Inviter quelqu\'un de votre foyer', icone: '🏠', aller: () => (typeof partagerLienInvitation === 'function' ? partagerLienInvitation('foyer') : null) },
+  alerte: { texte: 'Publier une alerte ou un perdu / trouvé', icone: '🚨', aller: () => activerOnglet('alertes') },
+  enigme: { texte: 'Créer ou trouver une énigme photo', icone: '🧭', aller: () => activerOnglet('chasse-tresor') },
+};
+function renderPremiersPas(d) {
+  if (d.xp_gagne || d.nouveaux_badges?.length) setTimeout(() => traiterRecompense(d), 600);
+  const cleMasquee = `agora_premiers_pas_masques_${window.COMMUNE_SLUG}`;
+  let masque = false;
+  try { masque = Boolean(localStorage.getItem(cleMasquee)); } catch { /* stockage indisponible */ }
+  if (d.deja_recompense || masque) return null;
+  const faites = d.missions.filter((m) => m.fait).length;
+  if (d.termine) return null;
+  const carte = document.createElement('details');
+  carte.className = 'carte-rituel carte-premiers-pas';
+  carte.open = faites < 3;
+  carte.innerHTML = `
+    <summary><span class="etiquette-rituel">🌱 Mes premiers pas <span>${faites}/${d.missions.length}</span></span>
+      <span class="jauge-premiers-pas"><i style="width:${Math.round((faites / d.missions.length) * 100)}%"></i></span>
+      <small>Tout faire : +${d.bonus_xp} XP et le badge 🏡 Bien arrivé</small></summary>
+    <ul class="missions-premiers-pas">${d.missions.map((m) => {
+      const info = MISSIONS_PREMIERS_PAS[m.cle];
+      return `<li class="${m.fait ? 'faite' : ''}"><button type="button" data-mission="${m.cle}" ${m.fait ? 'disabled' : ''}>
+        <span class="case-mission">${m.fait ? '✓' : info.icone}</span>${escapeAttr(info.texte)}${m.fait ? '' : '<i>›</i>'}</button></li>`;
+    }).join('')}</ul>
+    <button type="button" class="masquer-premiers-pas">Masquer</button>`;
+  carte.querySelectorAll('[data-mission]').forEach((b) => b.addEventListener('click', () => MISSIONS_PREMIERS_PAS[b.dataset.mission].aller()));
+  carte.querySelector('.masquer-premiers-pas').addEventListener('click', () => {
+    try { localStorage.setItem(cleMasquee, '1'); } catch { /* stockage indisponible */ }
+    carte.remove();
+  });
+  return carte;
 }
 
 // ── Question du jour ──
