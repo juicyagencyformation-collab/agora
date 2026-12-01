@@ -22,8 +22,8 @@ export const XP_ACTIONS = {
   voter_loi: 5,
   evenement_succes: 15,
   // Parrainage (migration 126) : versé quand le proche s'est servi de l'appli 3 jours différents.
-  parrainage_parrain: 30,
-  parrainage_filleul: 10,
+  parrainage_parrain: 40, // + bonus de palier (PALIERS_PARRAINAGE, lib/parrainage.ts)
+  parrainage_filleul: 20,
 };
 
 // Progression triangulaire : niveau n atteint à partir de 50*n*(n+1)/2 XP cumulés.
@@ -64,18 +64,19 @@ export async function incrementerCompteurUtilisateur(env: any, commune_id: strin
   await supabaseUpdate(env, 'users', { [colonne]: nouvelleValeur }, { id: `eq.${user_id}` });
 }
 
-export async function gererConnexionQuotidienne(env: any, commune_id: string, user_id: string): Promise<{ nouveaux_badges: string[]; niveau: number; monte_de_niveau: boolean; streak_actuel: number; streak_du_jour: boolean }> {
+export async function gererConnexionQuotidienne(env: any, commune_id: string, user_id: string): Promise<{ nouveaux_badges: string[]; niveau: number; monte_de_niveau: boolean; streak_actuel: number; streak_du_jour: boolean; parrainage_a_celebrer?: boolean }> {
   // streak_du_jour = true seulement quand la série vient d'être comptée sur CET appel (1re
   // ouverture du jour) → sert au client à afficher l'animation de série une fois par jour.
   const vide = { nouveaux_badges: [] as string[], niveau: 1, monte_de_niveau: false, streak_actuel: 0, streak_du_jour: false };
   const [user] = await supabaseSelect(env, 'users', {
-    select: 'streak_actuel,streak_record,derniere_connexion_streak,parrainage_en_attente',
+    select: 'streak_actuel,streak_record,derniere_connexion_streak,parrainage_en_attente,parrainage_a_celebrer',
     commune_id: `eq.${commune_id}`, id: `eq.${user_id}`,
   });
   if (!user) return vide;
 
   const aujourdhui = new Date().toISOString().slice(0, 10);
-  if (user.derniere_connexion_streak === aujourdhui) return { ...vide, streak_actuel: user.streak_actuel ?? 0 }; // déjà comptabilisée aujourd'hui
+  // parrainage_a_celebrer (migration 127) : GET /me ira chercher la célébration du parrainage.
+  if (user.derniere_connexion_streak === aujourdhui) return { ...vide, streak_actuel: user.streak_actuel ?? 0, parrainage_a_celebrer: Boolean(user.parrainage_a_celebrer) }; // déjà comptabilisée aujourd'hui
 
   let nouveauStreak = 1;
   if (user.derniere_connexion_streak) {
@@ -113,7 +114,7 @@ export async function gererConnexionQuotidienne(env: any, commune_id: string, us
       }
     } catch (err) { console.warn('Validation du parrainage', err); }
   }
-  return { ...resultatXp, streak_actuel: nouveauStreak, streak_du_jour: true };
+  return { ...resultatXp, streak_actuel: nouveauStreak, streak_du_jour: true, parrainage_a_celebrer: Boolean(user.parrainage_a_celebrer) };
 }
 
 // Série "exploration" : jours consécutifs avec au moins une action d'exploration
@@ -175,11 +176,15 @@ const DEFINITIONS_BADGES = [
   { cle: 'toujours_partant', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).inscriptions_evenements >= 5 },
   { cle: 'un_an_village', verifie: async (_e: any, _c: string, _u: string, user: any) => Boolean(user.created_at) && Date.now() - new Date(user.created_at).getTime() >= 365 * 24 * 3600 * 1000 },
   // Parrainage (migration 126) : compteurs tenus à jour par lib/parrainage.ts à chaque validation.
-  { cle: 'ambassadeur', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_valides ?? 0) >= 1 },
-  { cle: 'grand_ambassadeur', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_valides ?? 0) >= 5 },
-  { cle: 'batisseur_village', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_valides ?? 0) >= 15 },
+  // Paliers 1, 3, 5, 10, 15, 25, 50 (= PALIERS_PARRAINAGE, lib/parrainage.ts : bonus d'XP associés).
+  ...([['ambassadeur', 1], ['messager', 3], ['grand_ambassadeur', 5], ['heraut', 10], ['batisseur_village', 15],
+    ['phare_village', 25], ['fondateur_villages', 50]] as const).map(([cle, n]) => ({
+    cle, verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_valides ?? 0) >= n,
+  })),
   { cle: 'passeur_villages', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_communes ?? 0) >= 3 },
+  { cle: 'grand_passeur', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_communes ?? 0) >= 10 },
   { cle: 'pionnier', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_pionniers ?? 0) >= 1 },
+  { cle: 'defricheur', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.parrainages_pionniers ?? 0) >= 3 },
   // Progression longue sur les validations de "Photo du jour" — compteur permanent,
   // volontairement étalée (5 → 1000) pour récompenser un engagement dans la durée.
   { cle: 'premier_regard', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.validations_donnees ?? 0) >= 5 },

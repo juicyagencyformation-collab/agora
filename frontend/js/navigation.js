@@ -62,6 +62,13 @@ async function initUtilisateur() {
     // Série de connexion comptée ici (ouverture de l'app) : si des badges de palier / une montée
     // de niveau viennent d'être débloqués, on les met en attente de célébration (jouée à la fin
     // de initApp, comme les récompenses du login). On n'écrase pas celles déjà posées au login.
+    // Célébration du parrainage (migration 127) : déjà marquée « fêtée » côté serveur, donc jamais
+    // perdue même si la connexion a posé ses propres récompenses avant (on fusionne).
+    if (data.celebration_parrainage) {
+      let deja = {};
+      try { deja = JSON.parse(sessionStorage.getItem('agora_recompenses_connexion') || '{}'); } catch { deja = {}; }
+      sessionStorage.setItem('agora_recompenses_connexion', JSON.stringify({ ...deja, celebration_parrainage: data.celebration_parrainage }));
+    }
     if (((data.nouveaux_badges && data.nouveaux_badges.length) || data.monte_de_niveau || data.streak_du_jour)
         && !sessionStorage.getItem('agora_recompenses_connexion')) {
       sessionStorage.setItem('agora_recompenses_connexion', JSON.stringify({
@@ -408,5 +415,6 @@ function celebrerRecompensesConnexion() {
     if (recompenses.streak_du_jour) celebrerStreakConnexion(recompenses.streak_actuel);
     if (recompenses.monte_de_niveau) celebrerMonteeNiveau(recompenses.niveau);
     (recompenses.nouveaux_badges || []).forEach((cle) => mettreEnFileBadge(cle));
+    if (recompenses.celebration_parrainage) celebrerParrainage(recompenses.celebration_parrainage);
   }, 700);
 }

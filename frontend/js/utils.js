@@ -250,6 +250,76 @@ function traiterFileCelebrationsBadges() {
   });
 }
 
+// ── Célébration du parrainage (migration 127) : un proche invité vient de valider son 3e jour.
+// Plein écran, compteur d'XP qui défile, palier atteint, jauge vers le palier suivant et bouton
+// « Inviter encore » ; les badges de palier s'enchaînent ensuite (file des badges). Les paliers
+// viennent de profil.js (PALIERS_PARRAINAGE), toujours chargé avec l'appli.
+function celebrerParrainage(c) {
+  if (!c || !c.nouveaux) return;
+  const paliers = typeof PALIERS_PARRAINAGE !== 'undefined' ? PALIERS_PARRAINAGE : [];
+  const prochain = paliers.find((p) => p.n > c.total) || null;
+  const precedent = [...paliers].reverse().find((p) => p.n <= c.total)?.n ?? 0;
+  const pct = prochain ? Math.round(((c.total - precedent) / (prochain.n - precedent)) * 100) : 100;
+  const libelle = (cle) => (typeof LABELS_BADGES !== 'undefined' && LABELS_BADGES[cle]) || { nom: cle, icone: '🏅' };
+  const dernierPalier = c.paliers?.[c.paliers.length - 1];
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay-parrainage';
+  overlay.innerHTML = `
+    <div class="confettis"></div>
+    <div class="carte-parrainage">
+      <div class="halo-parrainage"><span>🤝</span></div>
+      <div class="titre-parrainage">${c.nouveaux > 1 ? `${c.nouveaux} proches vous ont rejoint !` : 'Un proche vous a rejoint !'}</div>
+      <div class="sous-titre-parrainage">Grâce à vous, Plateforme-Agora grandit 💚</div>
+      ${c.xp ? `<div class="xp-parrainage">+<span class="compteur-xp-parrainage">0</span> XP</div>` : ''}
+      ${dernierPalier ? `<div class="palier-atteint-parrainage">🎁 Palier ${dernierPalier.n} atteint : ${libelle(dernierPalier.badge).icone} ${escapeAttr(libelle(dernierPalier.badge).nom)} · +${dernierPalier.bonus} XP bonus</div>` : ''}
+      <div class="total-parrainage"><b>${c.total}</b> proche${c.total > 1 ? 's' : ''} inscrit${c.total > 1 ? 's' : ''} grâce à vous</div>
+      ${prochain ? `<div class="jauge-celebration-parrainage"><div class="barre-badge"><i style="width:0%" data-pct="${pct}"></i></div>
+        <small>Encore ${prochain.n - c.total} pour ${libelle(prochain.badge).icone} ${escapeAttr(libelle(prochain.badge).nom)} : +${prochain.bonus} XP bonus</small></div>` : ''}
+      <button type="button" class="btn-inviter-encore">📤 Inviter encore un proche</button>
+      <button type="button" class="btn-fermer-parrainage">Continuer</button>
+    </div>`;
+  const couleurs = ['#2C5F6E', '#E2C97E', '#5C7A4E', '#C0392B', '#d98a1c'];
+  const zone = overlay.querySelector('.confettis');
+  for (let i = 0; i < 44; i++) {
+    const confetti = document.createElement('span');
+    confetti.className = 'confetti';
+    confetti.style.left = `${Math.random() * 100}%`;
+    confetti.style.animationDelay = `${Math.random() * 0.8}s`;
+    confetti.style.background = couleurs[i % couleurs.length];
+    zone.appendChild(confetti);
+  }
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('visible'));
+
+  // Compteur d'XP qui défile, puis la jauge qui se remplit.
+  const compteur = overlay.querySelector('.compteur-xp-parrainage');
+  if (compteur) {
+    const debut = performance.now();
+    const duree = 1200;
+    const pas = (t) => {
+      const k = Math.min(1, (t - debut) / duree);
+      compteur.textContent = String(Math.round(c.xp * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) requestAnimationFrame(pas);
+    };
+    setTimeout(() => requestAnimationFrame(pas), 450);
+  }
+  const jauge = overlay.querySelector('.jauge-celebration-parrainage i');
+  if (jauge) setTimeout(() => { jauge.style.width = `${jauge.dataset.pct}%`; }, 1500);
+
+  const fermer = () => {
+    overlay.classList.remove('visible');
+    setTimeout(() => {
+      overlay.remove();
+      (c.paliers || []).forEach((p) => mettreEnFileBadge(p.badge));
+    }, 300);
+  };
+  overlay.querySelector('.btn-fermer-parrainage').addEventListener('click', fermer);
+  overlay.querySelector('.btn-inviter-encore').addEventListener('click', () => {
+    fermer();
+    if (typeof partagerLienInvitation === 'function') partagerLienInvitation();
+  });
+}
+
 // ── Célébration de montée de niveau : fusée qui décolle → explosion → feux d'artifice →
 // le nouveau niveau qui jaillit, rayons dorés tournants et pluie de confettis. Full écran,
 // pensé pour "en mettre plein la vue". Tout en CSS/JS vanilla, aucune dépendance. ──

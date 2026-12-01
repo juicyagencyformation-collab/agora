@@ -86,8 +86,8 @@ commune (`partages_masques`, aucune écriture chez l'autre). Décisions tracées
    invite un proche avec son lien personnel (`/rejoindre?ami=CODE`, code aléatoire, jamais l'id) ;
    le proche s'inscrit dans SA commune. Seul endroit où une inscription dans une commune crédite un
    compte d'une autre : le code est résolu côté serveur, seules écritures = la ligne `parrainages`,
-   les compteurs de parrainage et les XP du parrain ; le parrain ne voit que des nombres (jamais
-   nom ni commune du proche). Points (+30 / +10 XP) seulement au 3e jour de connexion du proche,
+   les compteurs de parrainage, les XP et une notification push du parrain ; le parrain ne voit que des nombres (jamais
+   nom ni commune du proche). Points progressifs (+40 XP par proche + bonus aux paliers 1/3/5/10/15/25/50, +20 XP au proche, migration 127) seulement au 3e jour de connexion du proche,
    une fois, jamais soi-même (même email), plafond 10 / 30 j, Explorateurs et démo exclus. Logique
    centralisée dans `worker/src/lib/parrainage.ts` ; tests `worker/test/parrainage.test.ts`. Ne pas
    réutiliser ce mécanisme ailleurs sans nouvelle validation.

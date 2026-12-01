@@ -6,6 +6,7 @@ import { sign, verify } from '@tsndr/cloudflare-worker-jwt';
 import { supabaseSelect, supabaseInsert, supabaseUpdate, supabaseDelete } from './db';
 import { jwtMiddleware } from './middleware/jwt';
 import { gererConnexionQuotidienne, verifierBadges } from './lib/gamification';
+import { celebrationsParrainage } from './lib/parrainage';
 import { envoyerEmail } from './lib/email';
 import { hasherMotDePasse, verifierMotDePasse } from './lib/password';
 import { OPTIONS_COOKIE, connexionVerrouillee, enregistrerEchecConnexion, effacerEchecsConnexion, MESSAGE_TROP_DE_TENTATIVES } from './lib/securite';
@@ -517,6 +518,9 @@ app.get('/me', jwtMiddleware, async (c) => {
   const user_id = c.get('user_id');
   const role = c.get('role');
   const resultatConnexion = await gererConnexionQuotidienne(c.env, commune_id, user_id);
+  // Un proche invité vient de valider son 3e jour (migration 127) : célébration plein écran.
+  const celebrationParrainage = resultatConnexion.parrainage_a_celebrer
+    ? await celebrationsParrainage(c.env, commune_id, user_id).catch(() => null) : null;
 
   // Accord de sous-traitance RGPD (art. 28) intégré aux CGU : chaque compte décideur doit avoir
   // accepté la version en vigueur, y compris les comptes dispensés en 2026-10 par la migration 080
@@ -537,6 +541,7 @@ app.get('/me', jwtMiddleware, async (c) => {
     monte_de_niveau: resultatConnexion.monte_de_niveau,
     streak_actuel: resultatConnexion.streak_actuel,
     streak_du_jour: resultatConnexion.streak_du_jour,
+    celebration_parrainage: celebrationParrainage,
     cgu_sous_traitance_a_accepter: cguSousTraitanceAAccepter,
   });
 });

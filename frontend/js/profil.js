@@ -58,6 +58,13 @@ const LABELS_BADGES = {
   batisseur_village: { nom: 'Bâtisseur', icone: '🏗️', description: '15 proches ont rejoint Plateforme-Agora grâce à vous' },
   passeur_villages: { nom: 'Passeur de villages', icone: '🌍', description: 'Des proches inscrits dans 3 communes différentes' },
   pionnier: { nom: 'Pionnier', icone: '🌱', description: 'Un proche est devenu le premier habitant inscrit de sa commune' },
+  // Paliers du parrainage (migration 127) et grands badges d'ambassadeur.
+  messager: { nom: 'Messager', icone: '💌', description: '3 proches ont rejoint Plateforme-Agora grâce à vous' },
+  heraut: { nom: 'Héraut du village', icone: '📯', description: '10 proches ont rejoint Plateforme-Agora grâce à vous' },
+  phare_village: { nom: 'Phare du village', icone: '🗼', description: '25 proches ont rejoint Plateforme-Agora grâce à vous' },
+  fondateur_villages: { nom: 'Fondateur de villages', icone: '👑', description: '50 proches ont rejoint Plateforme-Agora grâce à vous' },
+  grand_passeur: { nom: 'Grand passeur', icone: '🌐', description: 'Des proches inscrits dans 10 communes différentes' },
+  defricheur: { nom: 'Défricheur', icone: '🌾', description: '3 proches devenus le premier habitant inscrit de leur commune' },
 };
 
 // ── Familles et règles des badges (2026-11-30) ──
@@ -116,12 +123,16 @@ const REGLES_BADGES = {
   ambassadeur: ['ambassadeur', 'parrainages_valides', 1], grand_ambassadeur: ['ambassadeur', 'parrainages_valides', 5],
   batisseur_village: ['ambassadeur', 'parrainages_valides', 15],
   passeur_villages: ['ambassadeur', 'parrainages_communes', 3, 'Invitez des proches qui habitent dans 3 communes différentes.'],
+  messager: ['ambassadeur', 'parrainages_valides', 3], heraut: ['ambassadeur', 'parrainages_valides', 10],
+  phare_village: ['ambassadeur', 'parrainages_valides', 25], fondateur_villages: ['ambassadeur', 'parrainages_valides', 50],
+  grand_passeur: ['ambassadeur', 'parrainages_communes', 10, 'Invitez des proches qui habitent dans 10 communes différentes.'],
+  defricheur: ['ambassadeur', 'parrainages_pionniers', 3, 'Trois fois, invitez un proche dont la commune n\'avait encore aucun habitant inscrit.'],
   pionnier: ['ambassadeur', 'parrainages_pionniers', 1, 'Invitez un proche dont la commune n\'a encore aucun habitant inscrit : il ouvre la voie pour tout son village.'],
 };
 
 // « Comment gagner des points ? » : miroir de XP_ACTIONS (worker/src/lib/gamification.ts).
 const GAINS_XP = [
-  ['🤝', 'Un proche invité qui utilise l\'appli 3 jours', 30], ['🏁', 'Terminer un parcours (chasse ou balade)', 50],
+  ['🤝', 'Un proche invité qui utilise l\'appli 3 jours (+ bonus de palier jusqu\'à +1000)', 40], ['🏁', 'Terminer un parcours (chasse ou balade)', 50],
   ['🧭', 'Valider une étape de chasse au trésor', 20], ['🔍', 'Résoudre une énigme photo', 15],
   ['🛡️', 'Un signalement confirmé par la mairie', 15], ['🎉', 'Votre événement réunit 10 inscrits', 15],
   ['🚨', 'Signaler un problème (Alertes)', 10], ['💬', 'Écrire sur le Mur des voisins (une fois par jour)', 10],
@@ -314,6 +325,7 @@ async function chargerProfil() {
         </button>` : ''}
       ${derniersBadges.length ? `<p class="sous-titre-progression">Derniers badges obtenus</p>
         <div class="derniers-badges-profil">${derniersBadges.map((b) => `<button type="button" data-badge="${b.cle_badge}"><span>${LABELS_BADGES[b.cle_badge].icone}</span>${escapeAttr(LABELS_BADGES[b.cle_badge].nom)}</button>`).join('')}</div>` : ''}
+      <button type="button" class="cta-inviter-progression"><span>🤝</span><span><b>Invitez un proche : +${XP_PAR_PROCHE} XP</b><small>${escapeAttr(texteProchainPalier(data.parrainage?.valides ?? 0))}</small></span><i>›</i></button>
       <button type="button" class="comment-gagner-points">💡 Comment gagner des points ?</button>
       <button type="button" class="voir-collection-badges" aria-expanded="false">Voir tous mes badges (${data.badges.filter((b) => LABELS_BADGES[b.cle_badge]).length}/${nbBadgesTotal}) ▾</button>
       <div class="collection-badges-profil" hidden>
@@ -344,7 +356,8 @@ async function chargerProfil() {
       <div class="corps-categorie-profil" hidden>
         <!-- Parrainage (migration 126) : lien personnel, le proche choisit SA commune, où qu'elle soit. -->
         <p class="intro-invitation">Voisins, famille, amis d'un autre village : invitez-les avec <strong>votre lien personnel</strong>. Chacun s'inscrit dans <strong>sa propre commune</strong>, où qu'elle soit en France.</p>
-        <div class="gain-invitation"><span>🎁</span><p><b>+30 XP pour vous, +10 XP pour votre proche</b> dès qu'il s'est servi de l'application 3 jours différents. Et des badges : Ambassadeur, Passeur de villages, Pionnier…</p></div>
+        <div class="gain-invitation"><span>🎁</span><p><b>+${XP_PAR_PROCHE} XP par proche</b> (et +20 XP de bienvenue pour lui) dès qu'il s'est servi de l'application 3 jours différents. <b>Plus vous invitez, plus ça rapporte</b> : un bonus et un badge à chaque palier.</p></div>
+        ${htmlEchelleParrainage(data.parrainage?.valides ?? 0)}
         ${data.parrainage && (data.parrainage.valides || data.parrainage.en_attente) ? `
           <div class="stats-invitation">
             <div><strong>${data.parrainage.valides}</strong><span>proche${data.parrainage.valides > 1 ? 's' : ''} inscrit${data.parrainage.valides > 1 ? 's' : ''}</span></div>
@@ -375,6 +388,7 @@ async function chargerProfil() {
   // Badges : fiche au toucher (obtenu ou à gagner), collection dépliable, familles dépliables.
   zone.querySelectorAll('[data-badge]').forEach((b) => b.addEventListener('click', () => ouvrirFicheBadge(b.dataset.badge, data)));
   zone.querySelector('.comment-gagner-points').addEventListener('click', ouvrirCommentGagnerPoints);
+  zone.querySelector('.cta-inviter-progression').addEventListener('click', partagerLienInvitation);
   const btnCollection = zone.querySelector('.voir-collection-badges');
   btnCollection.addEventListener('click', () => {
     const collection = zone.querySelector('.collection-badges-profil');
@@ -431,22 +445,59 @@ function initInviterVoisins() {
     `;
   });
 
-  btnPartage?.addEventListener('click', async () => {
-    const inv = await chargerInvitation();
-    if (!inv) { afficherToastMessage('Lien d\'invitation indisponible, réessayez.', 'erreur'); return; }
-    const texte = 'Je t\'invite sur Plateforme-Agora, l\'application des villages : actualités de la mairie, entraide, agenda, balades… Choisis ta commune et crée ton compte :';
-    if (navigator.share) {
-      try { await navigator.share({ title: 'Plateforme-Agora', text: texte, url: inv.lien }); }
-      catch { /* partage annulé par l'utilisateur */ }
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(inv.lien);
-      afficherToastMessage('Lien copié : collez-le dans un message.', 'succes');
-    } catch {
-      afficherToastMessage(inv.lien, 'info');
-    }
-  });
+  btnPartage?.addEventListener('click', partagerLienInvitation);
+}
+
+// Partage du lien personnel (aussi appelé par la célébration et « Invitez un proche »).
+let invitationProfil = null;
+async function partagerLienInvitation() {
+  if (!invitationProfil) {
+    const res = await appelApi(`/${window.COMMUNE_SLUG}/profil/invitation`);
+    invitationProfil = res.ok ? await res.json() : null;
+  }
+  const inv = invitationProfil;
+  if (!inv) { afficherToastMessage('Lien d\'invitation indisponible, réessayez.', 'erreur'); return; }
+  const texte = 'Je t\'invite sur Plateforme-Agora, l\'application des villages : actualités de la mairie, entraide, agenda, balades… Choisis ta commune et crée ton compte :';
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Plateforme-Agora', text: texte, url: inv.lien }); }
+    catch { /* partage annulé par l'utilisateur */ }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(inv.lien);
+    afficherToastMessage('Lien copié : collez-le dans un message.', 'succes');
+  } catch {
+    afficherToastMessage(inv.lien, 'info');
+  }
+}
+
+// ── Paliers du parrainage (miroir de PALIERS_PARRAINAGE, worker/src/lib/parrainage.ts) ──
+const XP_PAR_PROCHE = 40;
+const PALIERS_PARRAINAGE = [
+  { n: 1, bonus: 20, badge: 'ambassadeur' }, { n: 3, bonus: 50, badge: 'messager' },
+  { n: 5, bonus: 100, badge: 'grand_ambassadeur' }, { n: 10, bonus: 200, badge: 'heraut' },
+  { n: 15, bonus: 300, badge: 'batisseur_village' }, { n: 25, bonus: 500, badge: 'phare_village' },
+  { n: 50, bonus: 1000, badge: 'fondateur_villages' },
+];
+const prochainPalierParrainage = (total) => PALIERS_PARRAINAGE.find((p) => p.n > total) || null;
+
+function texteProchainPalier(total) {
+  const p = prochainPalierParrainage(total);
+  if (!p) return 'Tous les paliers atteints : chaque proche rapporte encore +40 XP.';
+  const reste = p.n - total;
+  return `Encore ${reste} proche${reste > 1 ? 's' : ''} pour ${LABELS_BADGES[p.badge].icone} ${LABELS_BADGES[p.badge].nom} (+${p.bonus} XP bonus)`;
+}
+
+// Échelle des paliers : atteints en couleur, le prochain mis en avant avec sa jauge.
+function htmlEchelleParrainage(total) {
+  const prochain = prochainPalierParrainage(total);
+  const precedent = [...PALIERS_PARRAINAGE].reverse().find((p) => p.n <= total)?.n ?? 0;
+  const pct = prochain ? Math.round(((total - precedent) / (prochain.n - precedent)) * 100) : 100;
+  return `<div class="echelle-parrainage">
+      ${PALIERS_PARRAINAGE.map((p) => `<div class="palier-parrainage ${p.n <= total ? 'atteint' : ''} ${p === prochain ? 'prochain' : ''}">
+        <span class="icone-palier">${LABELS_BADGES[p.badge].icone}</span><b>${p.n}</b><small>+${p.bonus}</small></div>`).join('')}
+    </div>
+    <div class="jauge-palier-parrainage"><div class="barre-badge"><i style="width:${pct}%"></i></div><small>${escapeAttr(texteProchainPalier(total))}</small></div>`;
 }
 
 // ── Modifier son prénom / nom ──

@@ -4,7 +4,7 @@
 // jamais soi-même, jamais Explorateurs/démo, points seulement au 3e jour de connexion, une seule
 // fois, plafond mensuel, et rien d'autre que des nombres renvoyés au parrain.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { enregistrerParrainage, validerParrainageSiPret, statsParrainage, obtenirCodeParrainage, PLAFOND_PARRAINAGES_30J } from '../src/lib/parrainage';
+import { enregistrerParrainage, validerParrainageSiPret, statsParrainage, obtenirCodeParrainage, celebrationsParrainage, PLAFOND_PARRAINAGES_30J } from '../src/lib/parrainage';
 
 type Ligne = Record<string, any>;
 let db: Record<string, Ligne[]>;
@@ -132,12 +132,13 @@ describe('validerParrainageSiPret', () => {
     expect(user('parrain').xp).toBe(0);
   });
 
-  it('au 3e jour : validé, +30 XP au parrain (autre commune), +10 au proche, compteurs et badges', async () => {
+  it('au 3e jour : validé, +40 XP +20 de 1er palier au parrain (autre commune), +20 au proche, compteurs et badges', async () => {
     connexions('ami', B, 3);
     await validerParrainageSiPret(ENV, B, 'ami');
-    expect(db.parrainages[0]).toMatchObject({ statut: 'valide', xp_attribue: true });
-    expect(user('parrain').xp).toBe(30);
-    expect(user('ami').xp).toBe(10);
+    expect(db.parrainages[0]).toMatchObject({ statut: 'valide', xp_attribue: true, rang: 1, xp_parrain: 60 });
+    expect(user('parrain').xp).toBe(60);
+    expect(user('parrain').parrainage_a_celebrer).toBe(true);
+    expect(user('ami').xp).toBe(20);
     expect(user('ami').parrainage_en_attente).toBe(false);
     expect(user('parrain')).toMatchObject({ parrainages_valides: 1, parrainages_communes: 1, parrainages_pionniers: 1 });
     const badges = db.badges_obtenus.filter((b) => b.user_id === 'parrain').map((b) => b.cle_badge);
@@ -149,7 +150,38 @@ describe('validerParrainageSiPret', () => {
     connexions('ami', B, 3);
     await validerParrainageSiPret(ENV, B, 'ami');
     await validerParrainageSiPret(ENV, B, 'ami');
-    expect(user('parrain').xp).toBe(30);
+    expect(user('parrain').xp).toBe(60);
+  });
+
+  it('points progressifs : le 3e proche rapporte +40 et le bonus de palier +50, avec le badge Messager', async () => {
+    for (let i = 0; i < 2; i++) {
+      db.parrainages.push({ id: `v${i}`, commune_id: A, parrain_id: 'parrain', filleul_id: `f${i}`, filleul_commune_id: B, statut: 'valide', xp_attribue: true, valide_le: '2026-01-01T00:00:00Z' });
+    }
+    connexions('ami', B, 3);
+    await validerParrainageSiPret(ENV, B, 'ami');
+    expect(db.parrainages.find((x) => x.filleul_id === 'ami')).toMatchObject({ rang: 3, xp_parrain: 90 });
+    expect(user('parrain').xp).toBe(90);
+    expect(db.badges_obtenus.map((b) => b.cle_badge)).toContain('messager');
+  });
+
+  it('le 4e proche (hors palier) rapporte les +40 de base', async () => {
+    for (let i = 0; i < 3; i++) {
+      db.parrainages.push({ id: `v${i}`, commune_id: A, parrain_id: 'parrain', filleul_id: `f${i}`, filleul_commune_id: B, statut: 'valide', xp_attribue: true, valide_le: '2026-01-01T00:00:00Z' });
+    }
+    connexions('ami', B, 3);
+    await validerParrainageSiPret(ENV, B, 'ami');
+    expect(user('parrain').xp).toBe(40);
+  });
+
+  it("célébration montrée une seule fois au parrain, à l'ouverture de son appli", async () => {
+    connexions('ami', B, 3);
+    await validerParrainageSiPret(ENV, B, 'ami');
+    const fete = await celebrationsParrainage(ENV, A, 'parrain');
+    expect(fete).toMatchObject({ nouveaux: 1, xp: 60, total: 1 });
+    expect(fete!.paliers.map((p: any) => p.badge)).toEqual(['ambassadeur']);
+    expect(user('parrain').parrainage_a_celebrer).toBe(false);
+    expect(await celebrationsParrainage(ENV, A, 'parrain')).toBeNull();
+    expect(await celebrationsParrainage(ENV, B, 'parrain')).toBeNull(); // jamais depuis une autre commune
   });
 
   it('plafond : au-delà de 10 parrainages payés en 30 jours, validé mais sans points', async () => {

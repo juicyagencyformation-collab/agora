@@ -12,6 +12,7 @@
 // Tests : worker/test/parrainage.test.ts. Ne pas réutiliser ce mécanisme pour autre chose.
 import { supabaseSelect, supabaseInsert, supabaseUpdate, supabaseCount } from '../db';
 import { attribuerXp, XP_ACTIONS } from './gamification';
+import { envoyerNotificationAUtilisateurs } from './push';
 import { SLUG_EXPLORATEURS } from '../middleware/explorateurs';
 
 export const JOURS_POUR_VALIDER = 3;          // jours de connexion différents du proche
@@ -128,16 +129,57 @@ export async function validerParrainageSiPret(env: any, commune_id: string, user
   const tous = await supabaseSelect(env, 'parrainages', {
     select: 'filleul_commune_id,premier_habitant', parrain_id: `eq.${parrain.id}`, statut: 'eq.valide',
   });
+  // Points progressifs (migration 127) : +40 par proche, bonus au palier atteint (1, 3, 5, 10…).
+  const rang = tous.length;
+  const palier = PALIERS_PARRAINAGE.find((p) => p.n === rang);
+  const xpParrain = avecPoints ? XP_ACTIONS.parrainage_parrain + (palier?.bonus ?? 0) : 0;
+  await supabaseUpdate(env, 'parrainages', { xp_parrain: xpParrain, rang }, { id: `eq.${parrainage.id}` });
   await supabaseUpdate(env, 'users', {
     parrainages_valides: tous.length,
     parrainages_communes: new Set(tous.map((p: any) => p.filleul_commune_id)).size,
     parrainages_pionniers: tous.filter((p: any) => p.premier_habitant).length,
+    parrainage_a_celebrer: true, // célébration plein écran à sa prochaine ouverture de l'appli
   }, { id: `eq.${parrain.id}`, commune_id: `eq.${parrainage.commune_id}` });
 
   // attribuerXp avec 0 point vérifie quand même les badges (plafond atteint).
-  await attribuerXp(env, parrainage.commune_id, parrain.id, avecPoints ? XP_ACTIONS.parrainage_parrain : 0);
+  await attribuerXp(env, parrainage.commune_id, parrain.id, xpParrain);
+  // Le parrain est prévenu tout de suite sur son téléphone (jamais le nom du proche).
+  await envoyerNotificationAUtilisateurs(env, parrainage.commune_id, [parrain.id],
+    '🎉 Un proche vous a rejoint !',
+    xpParrain ? `Il utilise Plateforme-Agora grâce à vous : +${xpParrain} XP${palier ? ` et un nouveau badge` : ''}. Ouvrez l'appli pour fêter ça.`
+      : 'Il utilise Plateforme-Agora grâce à vous. Ouvrez l\'appli pour voir votre progression.',
+    '/index.html?onglet=profil').catch(() => {});
   if (avecPoints) return attribuerXp(env, commune_id, user_id, XP_ACTIONS.parrainage_filleul);
   return null;
+}
+
+// Paliers du parrainage : bonus d'XP et badge (mêmes clés que DEFINITIONS_BADGES, gamification.ts).
+// Miroir côté navigateur : PALIERS_PARRAINAGE dans frontend/js/profil.js.
+export const PALIERS_PARRAINAGE = [
+  { n: 1, bonus: 20, badge: 'ambassadeur' },
+  { n: 3, bonus: 50, badge: 'messager' },
+  { n: 5, bonus: 100, badge: 'grand_ambassadeur' },
+  { n: 10, bonus: 200, badge: 'heraut' },
+  { n: 15, bonus: 300, badge: 'batisseur_village' },
+  { n: 25, bonus: 500, badge: 'phare_village' },
+  { n: 50, bonus: 1000, badge: 'fondateur_villages' },
+];
+
+// À l'ouverture de l'appli du parrain (GET /me) : les parrainages validés pas encore fêtés, marqués
+// comme fêtés (une seule célébration par parrainage, même sur plusieurs appareils).
+export async function celebrationsParrainage(env: any, commune_id: string, user_id: string) {
+  await supabaseUpdate(env, 'users', { parrainage_a_celebrer: false }, { id: `eq.${user_id}`, commune_id: `eq.${commune_id}` });
+  const lignes = await supabaseUpdate(env, 'parrainages', { celebre_le: new Date().toISOString() }, {
+    parrain_id: `eq.${user_id}`, commune_id: `eq.${commune_id}`, statut: 'eq.valide', celebre_le: 'is.null',
+  });
+  if (!lignes.length) return null;
+  const [user] = await supabaseSelect(env, 'users', { select: 'parrainages_valides', id: `eq.${user_id}`, commune_id: `eq.${commune_id}` });
+  return {
+    nouveaux: lignes.length,
+    xp: lignes.reduce((s: number, l: any) => s + (l.xp_parrain ?? 0), 0),
+    total: user?.parrainages_valides ?? lignes.length,
+    paliers: lignes.map((l: any) => PALIERS_PARRAINAGE.find((p) => p.n === l.rang)).filter(Boolean),
+  };
 }
 
 // Ce que le parrain voit dans son profil : des nombres, jamais d'identité ni de commune.
