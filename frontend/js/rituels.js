@@ -7,12 +7,59 @@ async function chargerRituelsAccueil() {
   const zone = document.getElementById('rituels-accueil');
   if (!zone || window.EST_EXPLORATEUR) return;
   const lire = (chemin) => appelApi(`/${window.COMMUNE_SLUG}/rituels/${chemin}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [question, quiz, eveil, premiersPas] = await Promise.all([lire('question'), lire('quiz'), lire('eveil'), lire('premiers-pas')]);
+  const [question, quiz, eveil, premiersPas, decouvrir] = await Promise.all([lire('question'), lire('quiz'), lire('eveil'), lire('premiers-pas'), lire('decouvrir')]);
   zone.innerHTML = '';
   if (premiersPas) { const carte = renderPremiersPas(premiersPas); if (carte) zone.appendChild(carte); }
   if (eveil) { const carte = renderEveilVillage(eveil); if (carte) zone.appendChild(carte); }
   if (question) zone.appendChild(renderQuestionDuJour(question));
   if (quiz) zone.appendChild(renderBandeauQuiz(quiz));
+  if (decouvrir && (decouvrir.wikipedia || decouvrir.monuments?.length)) zone.appendChild(renderBandeauDecouvrir(decouvrir));
+}
+
+// ── « Découvrir ma commune » (migration 131) : Wikipédia + monuments historiques ──
+function renderBandeauDecouvrir(d) {
+  const nom = window.COMMUNE_NOM || d.wikipedia?.titre || 'la commune';
+  const n = d.monuments?.length || 0;
+  const bandeau = document.createElement('button');
+  bandeau.type = 'button';
+  bandeau.className = 'carte-rituel bandeau-decouvrir';
+  bandeau.innerHTML = `
+    ${d.wikipedia?.image ? `<img src="${escapeAttr(d.wikipedia.image)}" alt="" loading="lazy">` : '<span class="icone-decouvrir">📍</span>'}
+    <span class="texte-quiz"><b>Découvrir ${escapeAttr(nom)}</b>
+      <small>${[d.wikipedia?.histoire ? 'Son histoire' : d.wikipedia ? 'Son portrait' : '', n ? `${n} monument${n > 1 ? 's' : ''} historique${n > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')}</small></span>
+    <span class="chevron-decouvrir">›</span>`;
+  bandeau.addEventListener('click', () => ouvrirDecouvrir(d, nom));
+  return bandeau;
+}
+
+function ouvrirDecouvrir(d, nom) {
+  const w = d.wikipedia;
+  // « §Titre » (lib/decouvrir-commune.ts) : intertitre d'une sous-section de l'histoire.
+  const paragraphes = (t) => t.split(/\n+/).filter(Boolean)
+    .map((p) => (p.startsWith('§') ? `<p class="intertitre-decouvrir">${escapeAttr(p.slice(1))}</p>` : `<p>${escapeAttr(p)}</p>`)).join('');
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay-quiz overlay-decouvrir';
+  overlay.innerHTML = `<div class="carte-quiz carte-decouvrir">
+    <div class="tete-quiz"><span>📍 Découvrir</span><span></span><button type="button" class="fermer-quiz" aria-label="Fermer">✕</button></div>
+    ${w?.image ? `<img class="photo-decouvrir" src="${escapeAttr(w.image)}" alt="">` : ''}
+    <h3 class="question-quiz">${escapeAttr(nom)}</h3>
+    ${w?.intro ? `<div class="texte-decouvrir">${paragraphes(w.intro)}</div>` : ''}
+    ${w?.histoire ? `<p class="titre-section-decouvrir">📜 Un peu d'histoire</p><div class="texte-decouvrir">${paragraphes(w.histoire)}</div>` : ''}
+    ${w?.url ? `<a class="lien-suite-decouvrir" href="${escapeAttr(w.url)}" target="_blank" rel="noopener">Lire la suite sur Wikipédia ↗</a>` : ''}
+    ${d.monuments?.length ? `<p class="titre-section-decouvrir">🏛️ Monuments historiques <i>${d.monuments.length}</i></p>
+      <div class="monuments-decouvrir">${d.monuments.map((m) => `<div class="monument-decouvrir">
+        <div><b>${escapeAttr(m.titre)}</b><small>${[m.siecle, m.protection ? `${m.protection} monument historique` : ''].filter(Boolean).map(escapeAttr).join(' · ')}</small></div>
+        ${m.lat ? `<a href="https://www.geoportail.gouv.fr/carte?c=${m.lng},${m.lat}&z=17&l0=ORTHOIMAGERY.ORTHOPHOTOS::GEOPORTAIL:OGC:WMTS(1)&permalink=yes" target="_blank" rel="noopener" aria-label="Voir sur la carte">🗺️</a>` : ''}
+      </div>`).join('')}</div>
+      <button type="button" class="btn-enigme-decouvrir">🧭 Photographiez un de ces lieux : créez une énigme photo</button>` : ''}
+    <p class="source-decouvrir">Sources : ${w ? '<a href="https://fr.wikipedia.org" target="_blank" rel="noopener">Wikipédia</a> (texte sous licence CC BY-SA 4.0, photo Wikimedia Commons)' : ''}${w && d.monuments?.length ? ' · ' : ''}${d.monuments?.length ? 'base Mérimée, ministère de la Culture (Licence Ouverte)' : ''}.</p>
+  </div>`;
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('visible'));
+  const fermer = () => { overlay.classList.remove('visible'); setTimeout(() => overlay.remove(), 250); };
+  overlay.querySelector('.fermer-quiz').addEventListener('click', fermer);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) fermer(); });
+  overlay.querySelector('.btn-enigme-decouvrir')?.addEventListener('click', () => { fermer(); activerOnglet('chasse-tresor'); });
 }
 
 // ── « Éveillez votre village » (migration 130) : jauge commune à tous, paliers ──

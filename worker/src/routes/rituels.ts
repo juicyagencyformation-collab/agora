@@ -13,6 +13,7 @@ import { supabaseSelect, supabaseInsert, supabaseUpdate, supabaseCount } from '.
 import { attribuerXp, XP_ACTIONS } from '../lib/gamification';
 import { QUESTIONS_DU_JOUR, QUIZ } from '../lib/rituels-contenu';
 import { etatEveil } from '../lib/eveil-village';
+import { decouvrirCommune } from '../lib/decouvrir-commune';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -131,6 +132,12 @@ app.get('/eveil', async (c) => {
   const etat = await etatEveil(c.env, c.get('commune_id'));
   if (!etat) return c.json({ erreur: 'Commune introuvable' }, 404);
   return c.json(etat);
+});
+
+// GET /decouvrir — « Découvrir ma commune » (migration 131) : Wikipédia + monuments historiques,
+// contenu public mis en cache 30 jours.
+app.get('/decouvrir', async (c) => {
+  return c.json(await decouvrirCommune(c.env, c.get('commune_id')));
 });
 
 // GET /premiers-pas — 6 missions pour bien démarrer ; toutes faites : +30 XP et le badge « Bien
