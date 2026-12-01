@@ -63,6 +63,16 @@ describe('conversion d\'un événement DATAtourisme', () => {
     expect(e.toute_la_journee).toBe(true);
   });
 
+  it('titre débarrassé des étiquettes entre accolades', () => {
+    const e = versEvenement({ ...POI, label: '{Noël} {Famille} Casse noisette' }, { lat: 50, lng: 1 }, '2026-12-01')!;
+    expect(e.titre).toBe('Casse noisette');
+  });
+
+  it('image sans extension acceptée sous « locator »', () => {
+    expect(premiereImage({ hasRelatedResource: [{ locator: ['https://medias.office.fr/image/12345'] }] })).toBe('https://medias.office.fr/image/12345');
+    expect(premiereImage({ url: 'https://office.fr/page' })).toBeNull();
+  });
+
   it('textes multilingues et images en http refusées', () => {
     expect(texte([{ fr: 'Bonjour' }])).toBe('Bonjour');
     expect(premiereImage({ a: 'http://non-securise.fr/x.jpg' })).toBeNull();
@@ -79,6 +89,13 @@ describe('appel et cache', () => {
     expect(appelsDatatourisme[0].url).toContain(encodeURIComponent('50.06,1.88,20km'));
     await evenementsTourisme(ENV, 'eaucourt', 20);
     expect(appelsDatatourisme).toHaveLength(1); // servi par le cache
+  });
+
+  it('cache d\'un ancien format : rafraîchi tout de suite', async () => {
+    db.evenements_tourisme_cache.push({ commune_id: 'c1', rayon_km: 20, evenements: [{ id: 'dt-old', titre: '{Noël} Vieux' }], maj_le: new Date().toISOString() });
+    const r = await evenementsTourisme(ENV, 'eaucourt', 20);
+    expect(appelsDatatourisme).toHaveLength(1);
+    expect(r[0].titre).toBe('Marché de Noël');
   });
 
   it('rayon hors liste ramené à 20 km ; sans clé ou commune inconnue : rien', async () => {

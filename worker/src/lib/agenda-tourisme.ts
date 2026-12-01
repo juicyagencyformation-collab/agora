@@ -10,6 +10,8 @@ import { supabaseSelect, supabaseInsert, supabaseUpdate } from '../db';
 import { distanceMetres } from './geo';
 
 export const DUREE_CACHE_HEURES = 6;
+// Version du format en cache : l'augmenter rafraîchit tout de suite les caches existants.
+export const VERSION_CACHE = 2;
 export const RAYONS_AUTORISES = [10, 20, 50];
 const HORIZON_JOURS = 45;
 const MAX_EVENEMENTS = 40;
@@ -24,17 +26,27 @@ export function texte(v: any): string {
 }
 
 // Première image trouvée dans la représentation principale (structure variable selon les sources).
-export function premiereImage(v: any): string | null {
+// Une adresse sous une clé « locator » est une image même sans extension (serveurs de médias des
+// offices de tourisme) ; ailleurs, on exige une extension d'image. Jamais d'http non sécurisé.
+export function premiereImage(v: any, cle = ''): string | null {
   if (!v) return null;
-  if (typeof v === 'string') return /^https:\/\/.+\.(jpe?g|png|webp)(\?.*)?$/i.test(v) ? v : null;
-  if (Array.isArray(v)) { for (const x of v) { const u = premiereImage(x); if (u) return u; } return null; }
-  if (typeof v === 'object') { for (const x of Object.values(v)) { const u = premiereImage(x); if (u) return u; } }
+  if (typeof v === 'string') {
+    if (!/^https:\/\//i.test(v)) return null;
+    return /locator/i.test(cle) || /\.(jpe?g|png|webp)(\?.*)?$/i.test(v) ? v : null;
+  }
+  if (Array.isArray(v)) { for (const x of v) { const u = premiereImage(x, cle); if (u) return u; } return null; }
+  if (typeof v === 'object') { for (const [k, x] of Object.entries(v)) { const u = premiereImage(x, k); if (u) return u; } }
   return null;
+}
+
+// « {Noël} Casse noisette » → « Casse noisette » : étiquettes de classement de certaines sources.
+export function nettoyerTitre(titre: string): string {
+  return titre.replace(/^\s*(\{[^}]*\}\s*)+/, '').replace(/\s+/g, ' ').trim();
 }
 
 // Un « POI » DATAtourisme → événement au format de « Autour de moi » (ou null si inexploitable).
 export function versEvenement(poi: any, origine: { lat: number; lng: number }, aujourdhui: string) {
-  const titre = texte(poi?.label).trim();
+  const titre = nettoyerTitre(texte(poi?.label));
   if (!titre || !poi?.uuid) return null;
   // La période en cours ou à venir la plus proche.
   const periodes = (Array.isArray(poi.takesPlaceAt) ? poi.takesPlaceAt : [])
@@ -57,6 +69,7 @@ export function versEvenement(poi: any, origine: { lat: number; lng: number }, a
 
   return {
     id: `dt-${poi.uuid}`,
+    version: VERSION_CACHE,
     source: 'datatourisme',
     titre,
     description: description.length > 400 ? `${description.slice(0, 397).trimEnd()}…` : description || null,
@@ -77,7 +90,9 @@ async function interrogerDatatourisme(env: any, lat: number, lng: number, rayon:
   const fin = new Date(Date.now() + HORIZON_JOURS * 86400000).toISOString().slice(0, 10);
   const params = new URLSearchParams({
     geo_distance: `${lat},${lng},${rayon}km`, start: aujourdhui, end: fin, lang: 'fr', page_size: '100',
-    fields: 'uuid,label,takesPlaceAt,isLocatedAt.geo,isLocatedAt.address,hasDescription,hasMainRepresentation',
+    // Les sous-champs doivent être demandés explicitement (sinon l'API ne renvoie que le premier niveau).
+    fields: 'uuid,label,takesPlaceAt,isLocatedAt.geo,isLocatedAt.address,hasDescription.shortDescription,'
+      + 'hasMainRepresentation.hasRelatedResource.locator,hasMainRepresentation',
   });
   const res = await fetch(`https://api.datatourisme.fr/v1/entertainmentAndEvent?${params}`, {
     headers: { 'X-API-Key': env.DATATOURISME_API_KEY, Accept: 'application/json' },
@@ -101,7 +116,8 @@ export async function evenementsTourisme(env: any, slug: string | undefined, ray
   const [cache] = await supabaseSelect(env, 'evenements_tourisme_cache', {
     select: 'evenements,maj_le', commune_id: `eq.${commune.id}`, rayon_km: `eq.${rayon}`,
   }).catch(() => []);
-  if (cache && Date.now() - new Date(cache.maj_le).getTime() < DUREE_CACHE_HEURES * 3600000) return cache.evenements ?? [];
+  const cacheAJour = cache && (cache.evenements?.length ? cache.evenements[0]?.version === VERSION_CACHE : true);
+  if (cacheAJour && Date.now() - new Date(cache.maj_le).getTime() < DUREE_CACHE_HEURES * 3600000) return cache.evenements ?? [];
 
   try {
     const evenements = await interrogerDatatourisme(env, commune.lat, commune.lng, rayon);
