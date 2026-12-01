@@ -1,6 +1,8 @@
 // frontend/backoffice/js/affiche-mairie.js — rend l'affiche recto-verso personnalisée d'une commune
 // (affiche-mairie.html). Données : GET /api/backoffice/plaquette (nom, logo, couleur, code INSEE,
 // offre fondatrice). Toute valeur venant de la base est échappée avant d'entrer dans le HTML.
+const INSTAGRAM_PLATEFORME = 'https://www.instagram.com/plateforme.agora/';
+
 (async function () {
   const params = new URLSearchParams(location.search);
   const zone = document.getElementById('affiche');
@@ -120,7 +122,10 @@
     <div class="vedette">${iconeAppli()}<div><b>Votre logo devient l'icône de l'application</b><small>Sur le téléphone de chaque habitant, à la place de celle de Plateforme-Agora.</small></div></div>
     <div class="puces">${puce('🏷️', 'Votre nom')}${puce('🛡️', 'Votre logo ou blason')}${puce('🎨', 'Vos couleurs')}</div>
     <p class="note">Logo, couleurs et icône : avec la version complète. Votre nom figure dans toutes les versions, même gratuite.</p>
-    <div class="bas-verso">${marquePA}${contacts}</div>
+    <div class="bas-verso">
+      <div class="bloc-marque-verso">${marquePA}${contacts}</div>
+      <div class="instagram-verso"><div class="qr-instagram" data-qr-instagram></div><p><b>Suivez-nous sur Instagram</b>@plateforme.agora</p></div>
+    </div>
   </section>`;
 
   zone.innerHTML = recto + verso;
@@ -133,5 +138,10 @@
     qr.addData(cibleQr);
     qr.make();
     document.querySelectorAll('[data-qr]').forEach((el) => { el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); });
+    // Verso : compte Instagram de Plateforme-Agora (demandé par Léandre le 2026-12-01).
+    const qrInsta = qrcode(0, 'M');
+    qrInsta.addData(INSTAGRAM_PLATEFORME);
+    qrInsta.make();
+    document.querySelectorAll('[data-qr-instagram]').forEach((el) => { el.innerHTML = qrInsta.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); });
   }
 })();
