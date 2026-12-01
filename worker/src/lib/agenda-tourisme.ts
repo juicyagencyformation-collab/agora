@@ -11,7 +11,7 @@ import { distanceMetres } from './geo';
 
 export const DUREE_CACHE_HEURES = 6;
 // Version du format en cache : l'augmenter rafraîchit tout de suite les caches existants.
-export const VERSION_CACHE = 2;
+export const VERSION_CACHE = 3;
 export const RAYONS_AUTORISES = [10, 20, 50];
 const HORIZON_JOURS = 45;
 const MAX_EVENEMENTS = 40;
@@ -27,12 +27,14 @@ export function texte(v: any): string {
 
 // Première image trouvée dans la représentation principale (structure variable selon les sources).
 // Une adresse sous une clé « locator » est une image même sans extension (serveurs de médias des
-// offices de tourisme) ; ailleurs, on exige une extension d'image. Jamais d'http non sécurisé.
+// offices de tourisme) ; ailleurs, on exige une extension d'image. Une adresse http est passée en https.
 export function premiereImage(v: any, cle = ''): string | null {
   if (!v) return null;
   if (typeof v === 'string') {
-    if (!/^https:\/\//i.test(v)) return null;
-    return /locator/i.test(cle) || /\.(jpe?g|png|webp)(\?.*)?$/i.test(v) ? v : null;
+    if (!/^https?:\/\//i.test(v)) return null;
+    // Adresse en http : passée en https (sinon bloquée par le téléphone dans une page sécurisée).
+    const url = v.replace(/^http:\/\//i, 'https://');
+    return /locator/i.test(cle) || /\.(jpe?g|png|webp)(\?.*)?$/i.test(url) ? url : null;
   }
   if (Array.isArray(v)) { for (const x of v) { const u = premiereImage(x, cle); if (u) return u; } return null; }
   if (typeof v === 'object') { for (const [k, x] of Object.entries(v)) { const u = premiereImage(x, k); if (u) return u; } }
@@ -103,7 +105,9 @@ async function interrogerDatatourisme(env: any, lat: number, lng: number, rayon:
     .map((poi: any) => versEvenement(poi, { lat, lng }, aujourdhui))
     .filter(Boolean)
     .sort((a: any, b: any) => (a.en_cours === b.en_cours ? a.date_debut.localeCompare(b.date_debut) : a.en_cours ? 1 : -1))
-    .slice(0, MAX_EVENEMENTS);
+    .slice(0, MAX_EVENEMENTS)
+    // DIAGNOSTIC TEMPORAIRE (2026-12-01) : forme brute du champ image du 1er événement. À RETIRER.
+    .map((e: any, i: number) => (i === 0 ? { ...e, _diag_media: JSON.stringify((data?.objects ?? [])[0]?.hasMainRepresentation ?? null).slice(0, 400) } : e));
 }
 
 // Événements touristiques autour d'une commune (par son slug), avec cache.

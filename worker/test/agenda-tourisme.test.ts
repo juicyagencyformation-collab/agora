@@ -73,9 +73,9 @@ describe('conversion d\'un événement DATAtourisme', () => {
     expect(premiereImage({ url: 'https://office.fr/page' })).toBeNull();
   });
 
-  it('textes multilingues et images en http refusées', () => {
+  it('textes multilingues ; image en http passée en https', () => {
     expect(texte([{ fr: 'Bonjour' }])).toBe('Bonjour');
-    expect(premiereImage({ a: 'http://non-securise.fr/x.jpg' })).toBeNull();
+    expect(premiereImage({ a: 'http://non-securise.fr/x.jpg' })).toBe('https://non-securise.fr/x.jpg');
   });
 });
 
