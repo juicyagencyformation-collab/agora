@@ -91,6 +91,10 @@ commune (`partages_masques`, aucune écriture chez l'autre). Décisions tracées
    une fois, jamais soi-même (même email), plafond 10 / 30 j, Explorateurs et démo exclus. Logique
    centralisée dans `worker/src/lib/parrainage.ts` ; tests `worker/test/parrainage.test.ts`. Ne pas
    réutiliser ce mécanisme ailleurs sans nouvelle validation.
+   **Question du jour, résultat « toute la France » (validé par Léandre le 2026-12-01, migration 129) :**
+   `worker/src/routes/rituels.ts` compte les réponses de TOUTES les communes à la question du jour
+   (lecture seule, un total anonyme par choix, jamais une ligne ni un nom). Aucune autre lecture
+   inter-communes dans ce fichier ; ne pas étendre à d'autres données.
    **Espace Explorateurs (validé par Léandre le 2026-11-05, migration 098) :** les gens de passage
    (touristes, camping-caristes) s'inscrivent dans la commune spéciale `explorateurs`
    (niveau_national=true, aucun contenu de village) puis jouent partout via cette même exception.
