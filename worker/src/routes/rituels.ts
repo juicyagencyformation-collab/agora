@@ -140,17 +140,26 @@ app.get('/decouvrir', async (c) => {
   return c.json(await decouvrirCommune(c.env, c.get('commune_id')));
 });
 
+// POST /appli-installee — l'appli a été ouverte depuis l'écran d'accueil (migration 132). Déclaratif
+// (détecté par le navigateur), noté une seule fois ; ne compte que pour « Mes premiers pas ».
+app.post('/appli-installee', async (c) => {
+  await supabaseUpdate(c.env, 'users', { appli_installee_le: new Date().toISOString() }, {
+    id: `eq.${c.get('user_id')}`, commune_id: `eq.${c.get('commune_id')}`, appli_installee_le: 'is.null',
+  });
+  return c.json({ ok: true });
+});
+
 // GET /premiers-pas — 6 missions pour bien démarrer ; toutes faites : +30 XP et le badge « Bien
 // arrivé », une seule fois (le badge sert de garde-fou anti-farming).
 app.get('/premiers-pas', async (c) => {
   const commune_id = c.get('commune_id');
   const user_id = c.get('user_id');
   const f = { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}` };
-  const [invites, questions, quiz, alertes, enigmes, trouvees, appareils, [badge]] = await Promise.all([
+  const [invites, questions, quiz, [user], enigmes, trouvees, appareils, [badge]] = await Promise.all([
     supabaseCount(c.env, 'parrainages', { commune_id: `eq.${commune_id}`, parrain_id: `eq.${user_id}` }),
     supabaseCount(c.env, 'reponses_question_jour', f),
     supabaseCount(c.env, 'quiz_parties', f),
-    supabaseCount(c.env, 'alertes', f),
+    supabaseSelect(c.env, 'users', { select: 'appli_installee_le', id: `eq.${user_id}`, commune_id: `eq.${commune_id}` }),
     supabaseCount(c.env, 'photos_enigmes', f),
     supabaseCount(c.env, 'enigme_reussites', f),
     supabaseCount(c.env, 'push_subscriptions', f),
@@ -161,7 +170,8 @@ app.get('/premiers-pas', async (c) => {
     { cle: 'question', fait: questions > 0 },
     { cle: 'quiz', fait: quiz > 0 },
     { cle: 'inviter', fait: invites > 0 },
-    { cle: 'alerte', fait: alertes > 0 },
+    // « Publier une alerte » retiré le 2026-12-01 (poussait aux faux signalements) : installer l'appli.
+    { cle: 'installer', fait: Boolean(user?.appli_installee_le) },
     { cle: 'enigme', fait: enigmes + trouvees > 0 },
   ];
   const tout = missions.every((m) => m.fait);

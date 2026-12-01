@@ -90,6 +90,17 @@ describe('question du jour', () => {
   });
 });
 
+describe('Mes premiers pas', () => {
+  it('« Installer l\'application » remplace « Publier une alerte » et se coche à l\'ouverture depuis l\'icône', async () => {
+    const avant = await (await req('/premiers-pas')).json() as any;
+    expect(avant.missions.map((m: any) => m.cle)).not.toContain('alerte');
+    expect(avant.missions.find((m: any) => m.cle === 'installer').fait).toBe(false);
+    expect((await req('/appli-installee', { method: 'POST' })).status).toBe(200);
+    const apres = await (await req('/premiers-pas')).json() as any;
+    expect(apres.missions.find((m: any) => m.cle === 'installer').fait).toBe(true);
+  });
+});
+
 describe('quiz du village', () => {
   it('ne révèle pas les bonnes réponses avant d\'avoir joué', async () => {
     const vue = await (await req('/quiz')).json() as any;

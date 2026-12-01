@@ -6,6 +6,15 @@
 async function chargerRituelsAccueil() {
   const zone = document.getElementById('rituels-accueil');
   if (!zone || window.EST_EXPLORATEUR) return;
+  // Appli ouverte depuis l'écran d'accueil : noté une fois (mission « Installer l'application »).
+  if (typeof estDejaInstallee === 'function' && estDejaInstallee()) {
+    let deja = false;
+    try { deja = Boolean(localStorage.getItem('agora_appli_installee_notee')); } catch { /* stockage indisponible */ }
+    if (!deja) {
+      const res = await appelApi(`/${window.COMMUNE_SLUG}/rituels/appli-installee`, { method: 'POST' }).catch(() => null);
+      if (res?.ok) { try { localStorage.setItem('agora_appli_installee_notee', '1'); } catch { /* stockage indisponible */ } }
+    }
+  }
   const lire = (chemin) => appelApi(`/${window.COMMUNE_SLUG}/rituels/${chemin}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const [question, quiz, eveil, premiersPas, decouvrir] = await Promise.all([lire('question'), lire('quiz'), lire('eveil'), lire('premiers-pas'), lire('decouvrir')]);
   zone.innerHTML = '';
@@ -98,9 +107,21 @@ const MISSIONS_PREMIERS_PAS = {
   question: { texte: 'Répondre à la question du jour', icone: '❓', aller: () => document.querySelector('.carte-question-jour')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) },
   quiz: { texte: 'Jouer au quiz du village', icone: '🧠', aller: () => document.querySelector('.bandeau-quiz')?.click() },
   inviter: { texte: 'Inviter quelqu\'un de votre foyer', icone: '🏠', aller: () => (typeof partagerLienInvitation === 'function' ? partagerLienInvitation('foyer') : null) },
-  alerte: { texte: 'Publier une alerte ou un perdu / trouvé', icone: '🚨', aller: () => activerOnglet('alertes') },
+  installer: { texte: 'Installer l\'application sur l\'écran d\'accueil', icone: '📲', aller: () => ouvrirAideInstallation() },
   enigme: { texte: 'Créer ou trouver une énigme photo', icone: '🧭', aller: () => activerOnglet('chasse-tresor') },
 };
+// Ouvre le volet « Installer l'application » du profil (mode d'emploi selon le téléphone).
+function ouvrirAideInstallation() {
+  activerOnglet('profil');
+  setTimeout(() => {
+    const section = document.getElementById('section-installation-profil');
+    if (!section) { afficherToastMessage('L\'application est déjà installée sur cet appareil 👍', 'succes'); return; }
+    section.hidden = false;
+    section.closest('.carte-categorie-profil')?.querySelector('.chevron')?.replaceChildren('▲');
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 400);
+}
+
 function renderPremiersPas(d) {
   if (d.xp_gagne || d.nouveaux_badges?.length) setTimeout(() => traiterRecompense(d), 600);
   const cleMasquee = `agora_premiers_pas_masques_${window.COMMUNE_SLUG}`;
