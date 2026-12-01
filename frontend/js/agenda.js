@@ -138,17 +138,26 @@ async function chargerAutourDeMoi() {
     }
 
     zoneListe.innerHTML = '';
-    if (!data.evenements.length) {
+    // Fêtes et manifestations des offices de tourisme (DATAtourisme, migration 133), mêlées par date.
+    const tourisme = data.evenements_tourisme || [];
+    const tous = [...data.evenements, ...tourisme].sort((a, b) => String(a.date_debut).localeCompare(String(b.date_debut)));
+    if (!tous.length) {
       zoneMessage.textContent = data.communes_participantes
         ? `${data.communes_participantes} commune(s) partenaire(s) à moins de ${rayonAutourDeMoi} km, mais rien de prévu pour l'instant.`
-        : `Aucune commune partenaire dans un rayon de ${rayonAutourDeMoi} km pour l'instant.`;
+        : `Aucun événement dans un rayon de ${rayonAutourDeMoi} km pour l'instant.`;
       afficherEvenementsAutourSurCarte([]);
       return;
     }
 
-    zoneMessage.textContent = `${data.evenements.length} événement(s) dans ${data.communes_participantes} commune(s)`;
-    data.evenements.forEach((e) => zoneListe.appendChild(renderCarteEvenementAutour(e)));
-    afficherEvenementsAutourSurCarte(data.evenements);
+    zoneMessage.textContent = [
+      data.evenements.length ? `${data.evenements.length} événement${data.evenements.length > 1 ? 's' : ''} des communes voisines` : '',
+      tourisme.length ? `${tourisme.length} des offices de tourisme` : '',
+    ].filter(Boolean).join(' · ');
+    tous.forEach((e) => zoneListe.appendChild(renderCarteEvenementAutour(e)));
+    if (tourisme.length) {
+      zoneListe.insertAdjacentHTML('beforeend', '<p class="source-tourisme">Événements des offices de tourisme : <a href="https://www.datatourisme.fr" target="_blank" rel="noopener">DATAtourisme</a> (Licence Ouverte). Horaires et tarifs à confirmer auprès de l\'organisateur.</p>');
+    }
+    afficherEvenementsAutourSurCarte(tous);
   } catch {
     zoneMessage.textContent = 'Erreur lors de la recherche.';
   }
@@ -157,13 +166,20 @@ async function chargerAutourDeMoi() {
 function renderCarteEvenementAutour(e) {
   const el = document.createElement('article');
   el.className = 'carte-article-compacte';
-  const dateAffichee = new Date(e.date_debut).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const badgeOrigine = (e.association_nom ? `${iconeFiche(e.association_categorie)} ${escapeAttr(e.association_nom)} · ` : '') + (e.commune_nationale
+  const tourisme = e.source === 'datatourisme';
+  const jourCourt = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const dateAffichee = e.en_cours ? `En cours · jusqu'au ${jourCourt(e.date_fin)}`
+    : e.toute_la_journee ? jourCourt(e.date_debut)
+      : new Date(e.date_debut).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const badgeOrigine = tourisme
+    ? `🧭 Office de tourisme · ${escapeAttr(e.commune_nom)}${e.commune_distance_km !== null && e.commune_distance_km !== undefined ? ` · ${String(e.commune_distance_km).replace('.', ',')} km` : ''}`
+    : (e.association_nom ? `${iconeFiche(e.association_categorie)} ${escapeAttr(e.association_nom)} · ` : '') + (e.commune_nationale
     ? `🇫🇷 ${escapeAttr(e.commune_nom)} · National`
     : `📍 ${escapeAttr(e.commune_nom)} · ${e.commune_distance_km} km`);
   el.innerHTML = `
     <div style="padding:12px;">
-      <span class="badge-categorie-article">${badgeOrigine}</span>
+      ${tourisme && e.photo_url ? `<img src="${escapeAttr(e.photo_url)}" class="photo-evenement-tourisme" alt="" loading="lazy">` : ''}
+      <span class="badge-categorie-article ${tourisme ? 'badge-tourisme' : ''}">${badgeOrigine}</span>
       <h3 class="titre-article-compact">${escapeAttr(e.titre)}</h3>
       <p class="extrait-article-compact">${dateAffichee}${e.lieu ? ' · ' + escapeAttr(e.lieu) : ''}</p>
       ${e.description ? `<p style="font-size:13px;color:var(--boue);margin-top:6px;">${texteAvecLiensCliquables(e.description)}</p>` : ''}
@@ -171,7 +187,7 @@ function renderCarteEvenementAutour(e) {
     </div>
   `;
   // La mairie peut masquer chez elle un événement partagé par une autre commune (migration 122).
-  if (estGestionnaireModeration()) {
+  if (!tourisme && estGestionnaireModeration()) {
     el.querySelector('.actions-moderation').appendChild(boutonMasquerChezNous({ event_id: e.id }, chargerAutourDeMoi));
   }
   return el;
@@ -267,7 +283,8 @@ function afficherEvenementsAutourSurCarte(events) {
       html: e.commune_nationale ? '🇫🇷' : '📍',
       iconSize: [26, 26],
     });
-    const dateAffichee = new Date(e.date_debut).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const dateAffichee = e.en_cours ? `jusqu'au ${new Date(e.date_fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
+      : new Date(e.date_debut).toLocaleString('fr-FR', e.toute_la_journee ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     L.marker([e.lat, e.lng], { icon: icone }).addTo(carteAutourDeMoi).bindPopup(
       `<strong>${escapeAttr(e.titre)}</strong><br>${escapeAttr(e.commune_nom)}${e.commune_distance_km != null ? ` · ${e.commune_distance_km} km` : ''}<br>${dateAffichee}`,
     );

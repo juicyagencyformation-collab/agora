@@ -13,6 +13,7 @@ import { setCookie } from 'hono/cookie';
 import { supabaseSelect, supabaseInsert, supabaseUpdate } from '../db';
 import { FORMAT_CODE, communeDuCode, enregistrerParrainage } from '../lib/parrainage';
 import { verifierEveilVillage } from '../lib/eveil-village';
+import { evenementsTourisme } from '../lib/agenda-tourisme';
 import { distanceMetres } from '../lib/geo';
 import { hasherMotDePasse } from '../lib/password';
 import { OPTIONS_COOKIE } from '../lib/securite';
@@ -127,9 +128,14 @@ app.get('/evenements', async (c) => {
   if (isNaN(lat) || isNaN(lng)) return c.json({ erreur: 'Position (lat, lng) requise' }, 400);
 
   try {
+    // Fêtes et manifestations des offices de tourisme (DATAtourisme, migration 133) : autour de la
+    // commune appelante, avec cache ; jamais bloquant.
+    const promesseTourisme = evenementsTourisme(c.env, exclureSlug, rayonKm).catch(() => []);
     // Communes "nationales" toujours (sans distance), communes locales dans le rayon — voir communesAutour.
     const communesProches = await communesAutour(c.env, lat, lng, rayonKm, exclureSlug, true);
-    if (!communesProches.length) return c.json({ evenements: [], communes_participantes: 0 });
+    if (!communesProches.length) {
+      return c.json({ evenements: [], communes_participantes: 0, evenements_tourisme: await promesseTourisme });
+    }
 
     const idsCommunes = communesProches.map((commune: any) => commune.id);
     const masques = await masquesPour(c.env, exclureSlug);
@@ -164,7 +170,7 @@ app.get('/evenements', async (c) => {
       };
     });
 
-    return c.json({ evenements: result, communes_participantes: communesProches.length });
+    return c.json({ evenements: result, communes_participantes: communesProches.length, evenements_tourisme: await promesseTourisme });
   } catch (err) {
     console.error('Erreur /decouverte/evenements :', err);
     return c.json({ erreur: 'Impossible de charger les événements pour le moment.' }, 500);
