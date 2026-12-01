@@ -8,7 +8,7 @@
   <title>Backoffice Plateforme-Agora</title>
   <link rel="icon" href="/backoffice/logo.png?v=20260818-1" />
   <link rel="stylesheet" href="/backoffice/vendor/leaflet.css?v=20260818-1" />
-  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261122-1" />
+  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261201-1" />
 </head>
 <body>
   <div class="bo-app" x-data="backoffice()"
@@ -201,6 +201,29 @@
             </div>
           </template>
 
+          <!-- « 🌅 Mairie à présenter » (GET /prospection/villages-eveilles, migration 130) : espaces ouverts
+               par les habitants qui ont atteint 5 % de la population, partout en France. -->
+          <div class="bo-carte bo-villages-eveilles" style="margin-bottom:20px" x-show="ajVillagesEveilles.length > 0">
+            <div class="bo-appels__entete">
+              <strong>🌅 Mairie à présenter<span class="bo-tiroir__compte" x-text="' — ' + ajVillagesEveilles.length"></span></strong>
+              <span class="bo-info" style="font-size:12.5px">des habitants attendent l'appli officielle</span>
+            </div>
+            <template x-for="v in ajVillagesEveilles" :key="v.commune_id">
+              <div class="bo-appel" @click="v.prospect_id && ouvrirProspectPourAppel(v.prospect_id)">
+                <div class="bo-appel__commune">
+                  <div><span class="bo-nom-commune" x-text="v.nom"></span>
+                    <span class="bo-badge-eveil" x-text="'🌅 ' + v.habitants + ' habitant' + (v.habitants > 1 ? 's' : '') + (v.population ? ' sur ' + v.population.toLocaleString('fr-FR') : '')"></span></div>
+                  <div class="bo-info" style="font-size:12px"
+                       x-text="(v.departement ? 'Dép. ' + v.departement + ' · ' : '') + 'palier atteint le ' + formatDate(String(v.depuis).slice(0, 10)) + (v.statut ? ' · ' + libelleStatut(v.statut) : ' · pas encore dans la prospection')"></div>
+                </div>
+                <template x-if="v.contact_telephone">
+                  <a class="bo-btn bo-btn--compact bo-appel__tel" :href="lienTel(v.contact_telephone)" @click.stop x-text="'📞 ' + v.contact_telephone"></a>
+                </template>
+                <template x-if="!v.contact_telephone"><span class="bo-info">Pas de numéro</span></template>
+              </div>
+            </template>
+          </div>
+
           <!-- Appels du jour (GET /prospection/appels-du-jour) : en tête, en liste (pas en tableau)
                pour rester lisible sur téléphone. 15 affichés, le reste derrière « Voir la suite ». -->
           <div class="bo-carte" style="margin-bottom:20px">
@@ -218,12 +241,12 @@
               <div class="bo-vide" style="padding:16px 18px">Aucun appel prévu dans ce rayon aujourd'hui.</div>
             </template>
             <div class="bo-info" style="padding:8px 18px 0; font-size:12.5px" x-show="ajAppels.length > 0">
-              Dans l'ordre : mairie ouverte maintenant, puis 🔑 quelqu'un s'est déjà connecté, puis les plus proches.
+              Dans l'ordre : 🌅 des habitants attendent l'appli, puis mairie ouverte maintenant, puis 🔑 quelqu'un s'est déjà connecté, puis les plus proches.
             </div>
             <template x-for="p in appelsAffiches()" :key="p.id">
               <div class="bo-appel" @click="ouvrirProspectPourAppel(p.id)">
                 <div class="bo-appel__commune">
-                  <div><span class="bo-nom-commune" x-text="p.nom"></span><span x-show="p.maire_connecte" title="Quelqu'un à la mairie s'est déjà connecté"> 🔑</span></div>
+                  <div><span class="bo-nom-commune" x-text="p.nom"></span><span x-show="p.maire_connecte" title="Quelqu'un à la mairie s'est déjà connecté"> 🔑</span><span x-show="p.village_eveille" class="bo-badge-eveil" title="Des habitants ont atteint 5 % de la population : mairie à présenter">🌅 habitants inscrits</span></div>
                   <div class="bo-info" style="font-size:12px"
                        x-text="p.distance_km + ' km · ' + libelleStatut(p.statut) + ' · ' + (!p.prochaine_relance_le ? 'jamais appelée' : p.prochaine_relance_le === ajDateAujourdhui ? 'prévu aujourd\'hui' : 'en retard depuis le ' + formatDate(p.prochaine_relance_le)) + (p.prochaine_relance_heure ? ' à ' + p.prochaine_relance_heure : '')"></div>
                   <div style="font-size:13px; margin-top:2px" :style="p.ouverture?.ouvert ? { color: 'var(--bo-vert)', fontWeight: 600 } : {}"
@@ -4949,7 +4972,7 @@
   <script src="/backoffice/vendor/leaflet.js?v=20260818-1"></script>
   <script src="/backoffice/vendor/qrcode.min.js?v=20260818-1"></script>
   <script src="/backoffice/js/api.js?v=20261120-1"></script>
-  <script src="/backoffice/js/app.js?v=20261125-3"></script>
+  <script src="/backoffice/js/app.js?v=20261201-1"></script>
   <script src="/backoffice/vendor/alpine.min.js?v=20261016-1" defer></script>
 </body>
 </html>

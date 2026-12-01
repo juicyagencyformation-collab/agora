@@ -311,6 +311,7 @@ function backoffice() {
     ajAppelsRayon: (() => { try { return Number(localStorage.getItem('bo_rayon_appels')) || 30; } catch { return 30; } })(),
     ajAppelsTous: false,
     ajAppelsErreur: '',
+    ajVillagesEveilles: [], // « 🌅 Mairie à présenter » — GET /prospection/villages-eveilles (migration 130)
     menuMobile: false, // menu de navigation replié sur téléphone
     ajProspectsPerdusRelance: [], // refus dus aujourd'hui — voir GET /prospects-perdus-a-relancer
     ajDateAujourdhui: '',
@@ -1316,8 +1317,12 @@ function backoffice() {
     // À part : une file d'appels indisponible ne doit pas vider le reste du tableau de bord.
     async chargerAppelsDuJour() {
       try {
-        const r = await boFetch('/prospection/appels-du-jour?rayon_km=' + this.ajAppelsRayon);
+        const [r, v] = await Promise.all([
+          boFetch('/prospection/appels-du-jour?rayon_km=' + this.ajAppelsRayon),
+          boFetch('/prospection/villages-eveilles').catch(() => ({ villages: [] })),
+        ]);
         this.ajAppels = r.appels;
+        this.ajVillagesEveilles = v.villages || [];
         this.ajAppelsErreur = '';
       } catch (e) {
         this.ajAppelsErreur = e.message || 'File d\'appels indisponible';
@@ -1336,7 +1341,7 @@ function backoffice() {
     // emails rejetés (bounces des mêmes envois, ~200) — prospection par téléphone depuis le
     // 2026-11-19 ; les deux blocs restent affichés dans « Aujourd'hui », juste hors du compteur.
     totalAujourdhui() {
-      return Math.min(this.ajAppels.length, 15) + this.ajProspectsPerdusRelance.length + this.ajEmailsRecus.length + this.echeances.length
+      return Math.min(this.ajAppels.length, 15) + this.ajVillagesEveilles.length + this.ajProspectsPerdusRelance.length + this.ajEmailsRecus.length + this.echeances.length
         + this.facturesEnAttente.length + this.onboardingSansContact.length + this.ajAnomalies.length
         + this.tachesVisibles().length;
     },

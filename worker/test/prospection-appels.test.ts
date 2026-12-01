@@ -89,6 +89,14 @@ describe('ordre de la file d\'appels', () => {
     ].sort(trierFileAppels);
     expect(file.map((p) => p.nom)).toEqual(['ouverte', 'cle', 'proche', 'loin', 'sans-tel']);
   });
+
+  it('🌅 village éveillé (des habitants attendent l\'appli) en tout premier', () => {
+    const file = [
+      { nom: 'ouverte', contact_telephone: '03', ouverture: { ouvert: true }, maire_connecte: true, distance_km: 1 },
+      { nom: 'eveille', village_eveille: true, contact_telephone: null, ouverture: null, maire_connecte: false, distance_km: 80 },
+    ].sort(trierFileAppels);
+    expect(file[0].nom).toBe('eveille');
+  });
 });
 
 // — Route —

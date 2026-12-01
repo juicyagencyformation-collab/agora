@@ -510,3 +510,6 @@ select { width: 100%; padding: 11px 12px; background: var(--bo-bg); border: 1px 
 .bo-quota__val { font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 600; }
 .bo-quota__note { grid-column: 2 / 4; font-size: 11.5px; }
 .bo-quota__note:empty { display: none; }
+/* « 🌅 Mairie à présenter » (migration 130, 2026-12-01) */
+.bo-villages-eveilles { border: 1.5px solid #f1dfae; background: linear-gradient(160deg, #fff8e6, #fff 60%); }
+.bo-badge-eveil { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #fff3d6; color: #7a5b0c; font-size: 11.5px; font-weight: 700; vertical-align: 1px; }

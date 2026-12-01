@@ -19,6 +19,7 @@ import { envoyerEmailSuivi, adresseDesinscrite, avecPiedDesinscription } from '.
 import { construireEml } from '../lib/eml';
 import { fabriquerPdfDocuments, documentDisponible, DOCUMENTS_PDF, ErreurPdf } from './documents-pdf';
 import { distanceMetres } from '../lib/geo';
+import { compterHabitants } from '../lib/eveil-village';
 import { chargerBareme, calculerPrixAutonomie, calculerPrixAccompagne, calculerPrixFondateur, estSurDevis } from './tarification';
 import {
   type HorairesMairie, parserPlagesOuverture, etatOuverture, resumerHoraires, prochaineOuverture,
@@ -534,7 +535,7 @@ app.get('/appels-du-jour', async (c) => {
   const { lat, lng } = POINT_DEPART_APPELS;
   const dLat = rayon / 111.32;
   const dLng = rayon / (111.32 * Math.cos((lat * Math.PI) / 180));
-  const [prospects, communesConnectees] = await Promise.all([
+  const [prospects, communesConnectees, eveillees] = await Promise.all([
     supabaseSelect(c.env, 'prospects', {
       select: 'id,code_insee,nom,statut,prochaine_relance_le,prochaine_relance_heure,contact_telephone,horaires_ouverture,horaires_verifies_le,lat,lng,commune_id',
       statut: 'in.(a_contacter,contacte,relance,rdv)',
@@ -543,7 +544,10 @@ app.get('/appels-du-jour', async (c) => {
       limit: '1000',
     }),
     chargerCommunesConnectees(c.env),
+    // « Éveillez votre village » (migration 130) : des habitants attendent l'appli officielle.
+    supabaseSelect(c.env, 'communes', { select: 'id', mairie_a_presenter_le: 'not.is.null', espace_officiel: 'eq.false' }).catch(() => []),
   ]);
+  const idsEveillees = new Set(eveillees.map((x: any) => x.id));
   const proches = prospects
     .map((p: any) => ({ ...p, distance: distanceMetres(lat, lng, p.lat, p.lng) / 1000 }))
     .filter((p: any) => p.distance <= rayon)
@@ -557,20 +561,48 @@ app.get('/appels-du-jour', async (c) => {
     contact_telephone: p.contact_telephone,
     ouverture: etatOuverture(p.horaires_ouverture, maintenant),
     maire_connecte: !!(p.commune_id && communesConnectees.has(p.commune_id)),
+    village_eveille: !!(p.commune_id && idsEveillees.has(p.commune_id)),
     distance_km: Math.round(p.distance),
   })).sort(trierFileAppels);
   return c.json({ appels, rayon_km: rayon, aujourdhui });
 });
 
-// Ordre de la file d'appels : joignable (téléphone connu) → mairie ouverte maintenant → 🔑
-// quelqu'un s'est déjà connecté → la plus proche d'Eaucourt → la relance la plus ancienne.
+// Ordre de la file d'appels : 🌅 village éveillé (des habitants attendent l'appli, migration 130)
+// → joignable (téléphone connu) → mairie ouverte maintenant → 🔑 quelqu'un s'est déjà connecté
+// → la plus proche d'Eaucourt → la relance la plus ancienne.
 export function trierFileAppels(a: any, b: any): number {
-  return (Number(!!b.contact_telephone) - Number(!!a.contact_telephone))
+  return (Number(!!b.village_eveille) - Number(!!a.village_eveille))
+    || (Number(!!b.contact_telephone) - Number(!!a.contact_telephone))
     || (Number(!!b.ouverture?.ouvert) - Number(!!a.ouverture?.ouvert))
     || (Number(b.maire_connecte) - Number(a.maire_connecte))
     || ((a.distance_km ?? Infinity) - (b.distance_km ?? Infinity))
     || String(a.prochaine_relance_le).localeCompare(String(b.prochaine_relance_le));
 }
+
+// GET /villages-eveilles — « 🌅 Mairie à présenter » (migration 130, demandé par Léandre le
+// 2026-12-01) : espaces ouverts par les habitants qui ont atteint 5 % de la population, PARTOUT en
+// France (pas seulement autour d'Eaucourt). Hors communes déjà équipées et prospects gagnés.
+app.get('/villages-eveilles', async (c) => {
+  const communes = await supabaseSelect(c.env, 'communes', {
+    select: 'id,nom,slug,population,mairie_a_presenter_le',
+    mairie_a_presenter_le: 'not.is.null', espace_officiel: 'eq.false', order: 'mairie_a_presenter_le.desc', limit: '100',
+  });
+  if (!communes.length) return c.json({ villages: [] });
+  const prospects = await supabaseSelect(c.env, 'prospects', {
+    select: 'id,commune_id,statut,contact_telephone,departement', commune_id: `in.(${communes.map((x: any) => x.id).join(',')})`,
+  });
+  const villages = (await Promise.all(communes.map(async (commune: any) => {
+    const prospect = prospects.find((p: any) => p.commune_id === commune.id);
+    if (prospect?.statut === 'gagne') return null;
+    return {
+      commune_id: commune.id, nom: commune.nom, slug: commune.slug, population: commune.population,
+      depuis: commune.mairie_a_presenter_le, habitants: await compterHabitants(c.env, commune.id),
+      prospect_id: prospect?.id ?? null, statut: prospect?.statut ?? null,
+      contact_telephone: prospect?.contact_telephone ?? null, departement: prospect?.departement ?? null,
+    };
+  }))).filter(Boolean);
+  return c.json({ villages });
+});
 
 // GET /prospects-perdus — pipeline de relance des refus ("tièdes"), demandé par Léandre le
 // 2026-09-03 : un prospect passé en "Perdu" ne doit pas sortir purement et simplement du radar,
