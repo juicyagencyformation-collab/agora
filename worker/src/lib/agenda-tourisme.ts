@@ -11,7 +11,7 @@ import { distanceMetres } from './geo';
 
 export const DUREE_CACHE_HEURES = 6;
 // Version du format en cache : l'augmenter rafraîchit tout de suite les caches existants.
-export const VERSION_CACHE = 3;
+export const VERSION_CACHE = 4;
 export const RAYONS_AUTORISES = [10, 20, 50];
 const HORIZON_JOURS = 45;
 const MAX_EVENEMENTS = 40;
@@ -107,7 +107,7 @@ async function interrogerDatatourisme(env: any, lat: number, lng: number, rayon:
     .sort((a: any, b: any) => (a.en_cours === b.en_cours ? a.date_debut.localeCompare(b.date_debut) : a.en_cours ? 1 : -1))
     .slice(0, MAX_EVENEMENTS)
     // DIAGNOSTIC TEMPORAIRE (2026-12-01) : forme brute du champ image du 1er événement. À RETIRER.
-    .map((e: any, i: number) => (i === 0 ? { ...e, _diag_media: JSON.stringify((data?.objects ?? [])[0]?.hasMainRepresentation ?? null).slice(0, 400) } : e));
+    .map((e: any, i: number) => (i === 0 ? { ...e, _diag_media: JSON.stringify({ cles: Object.keys((data?.objects ?? [])[0] ?? {}), avecMedia: (data?.objects ?? []).filter((o: any) => o.hasMainRepresentation).length, exemple: (data?.objects ?? []).find((o: any) => o.hasMainRepresentation)?.hasMainRepresentation ?? null }).slice(0, 600) } : e));
 }
 
 // Événements touristiques autour d'une commune (par son slug), avec cache.
