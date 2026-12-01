@@ -9,6 +9,7 @@ import { gardeEspaceExplorateurs } from './middleware/explorateurs';
 import { nettoyerCoupsDeMainExpires, purgerPhotosDuJour, purgerEnigmes, purgerMur, cloturerActionsCiviques, purgerOrphelinsMemoire, relancerEcheancesFacturation, corrigerEmailsProspectsInvalides, verifierVariantesProspection, verifierRelancesInactiviteProspection, verifierSequenceOnboardingCommunes, synchroniserEmailsRecusProspection, rafraichirContenuDemoBonvivre, envoyerBilansMensuelsCommunes, purgerTentativesConnexion, purgerExplorateursInactifs, purgerEchangesProspection, fermerOngletsOfferts, purgerJournalActivite, purgerDecisionsModeration } from './cron';
 import { synchroniserVigilanceMeteoFrance } from './lib/vigilance-meteofrance';
 import { envoyerResumeMeteoMatinal } from './lib/notification-meteo';
+import { envoyerRappelsDechets } from './lib/rappel-dechets';
 import { purgerHabitantsInactifs } from './lib/comptes-inactifs';
 import { purgerDoubleAuthentification } from './lib/double-authentification';
 
@@ -217,7 +218,8 @@ export default {
     } else if (event.cron === '0 * * * *') {
       // Purges des Explorateurs et des habitants inactifs (3 ans, lib/comptes-inactifs.ts) ici plutôt
       // qu'à 4 h, créneau déjà chargé : petits lots, une quinzaine de requêtes chacune au plus.
-      await executerIsolement(env, [synchroniserVigilanceMeteoFrance, purgerExplorateursInactifs, purgerHabitantsInactifs]);
+      // envoyerRappelsDechets n'agit qu'à 19 h heure de Paris (rappel des poubelles, migration 128).
+      await executerIsolement(env, [synchroniserVigilanceMeteoFrance, purgerExplorateursInactifs, purgerHabitantsInactifs, envoyerRappelsDechets]);
     } else if (event.cron === '0 3 1 * *') {
       await executerIsolement(env, [purgerEchangesProspection, purgerDecisionsModeration, nettoyerCoupsDeMainExpires, envoyerBilansMensuelsCommunes]);
     } else {

@@ -5,6 +5,12 @@ let alertesCache = [];
 let modeArchivesAlerte = false;
 
 const LABELS_STATUT_ALERTE = { ouverte: 'Ouverte', en_cours: 'En cours', resolue: 'Résolu' };
+// Avis « perdu / trouvé » (migration 128) : visibles de tous, l'auteur les clôt quand c'est réglé.
+const NATURES_AVIS = {
+  perdu: { badge: '🔎 Perdu', titre: 'J\'ai perdu…', placeholder: 'Ex. : Chat roux « Caramel », collier bleu', aide: 'Décrivez-le (couleur, signes distinctifs), où et quand, et comment vous joindre.' },
+  trouve: { badge: '🙌 Trouvé', titre: 'J\'ai trouvé…', placeholder: 'Ex. : Trousseau de clés avec un porte-clés vélo', aide: 'Décrivez-le, où vous l\'avez trouvé et comment vous joindre (sans tout dévoiler : le propriétaire précisera).' },
+};
+const estAvisPerdu = (a) => a.nature === 'perdu' || a.nature === 'trouve';
 
 function estGestionnaireAlerte() {
   return ['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
@@ -127,7 +133,12 @@ function renderListeAlertes(alertes) {
   }
   if (modeArchivesAlerte) { alertes.forEach((a) => conteneur.appendChild(renderCarteAlerteCompacte(a))); return; }
   // « En cours » d'abord (l'urgent en tête), « Résolus » repliés en bas (2026-11-30).
-  const enCours = alertes.filter((a) => a.statut !== 'resolue')
+  const avis = alertes.filter((a) => estAvisPerdu(a) && a.statut !== 'resolue');
+  if (avis.length) {
+    conteneur.insertAdjacentHTML('beforeend', `<p class="titre-groupe-sondages">🔎 Perdus & trouvés <i>${avis.length}</i></p>`);
+    avis.forEach((a) => conteneur.appendChild(renderCarteAlerteCompacte(a)));
+  }
+  const enCours = alertes.filter((a) => !estAvisPerdu(a) && a.statut !== 'resolue')
     .sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || new Date(b.created_at) - new Date(a.created_at));
   const resolus = alertes.filter((a) => a.statut === 'resolue');
   conteneur.insertAdjacentHTML('beforeend', `<p class="titre-groupe-sondages">En cours <i>${enCours.length}</i></p>`);
@@ -145,7 +156,7 @@ function renderListeAlertes(alertes) {
 function renderCarteAlerteCompacte(alerte) {
   const el = document.createElement('article');
   // Outline colorée selon le statut : ouverte (rouge), en cours (or), résolu (vert).
-  el.className = `carte-article-compacte carte-alerte-${alerte.statut}`;
+  el.className = `carte-article-compacte carte-alerte-${alerte.statut}${estAvisPerdu(alerte) ? ` carte-avis-${alerte.nature}` : ''}`;
   const dateAffichee = new Date(alerte.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
   const miniature = alerte.images?.[0]
@@ -160,7 +171,9 @@ function renderCarteAlerteCompacte(alerte) {
       <div class="texte-entete-article">
         <div class="badges-event-compact">
           ${alerte.urgent ? '<span class="badge-categorie-article badge-urgent-alerte" style="margin:0;">Urgent</span>' : ''}
-          <span class="badge-statut-alerte badge-statut-${alerte.statut}">${LABELS_STATUT_ALERTE[alerte.statut] ?? alerte.statut}</span>
+          ${estAvisPerdu(alerte)
+            ? `<span class="badge-avis-perdu badge-avis-${alerte.nature}">${alerte.statut === 'resolue' ? '✅ Réglé' : NATURES_AVIS[alerte.nature].badge}</span>`
+            : `<span class="badge-statut-alerte badge-statut-${alerte.statut}">${LABELS_STATUT_ALERTE[alerte.statut] ?? alerte.statut}</span>`}
           ${alerte.soutiens ? `<span class="badge-categorie-article">👍 ${alerte.soutiens}</span>` : ''}
         </div>
         <h3 class="titre-article-compact">${escapeAttr(alerte.titre)}</h3>
@@ -198,11 +211,13 @@ function remplirDetailAlerte(zone, alerte) {
         <p>${texteAvecLiensCliquables(alerte.reponse_officielle)}</p>
       </div>` : ''}
 
+    ${estAvisPerdu(alerte) ? (estAuteur && alerte.statut !== 'resolue'
+      ? `<button type="button" class="btn-avis-regle">🎉 C'est réglé (${alerte.nature === 'perdu' ? 'retrouvé' : 'rendu à son propriétaire'})</button>` : '') : `
     <div class="ligne-soutien-alerte">
       ${estAuteur
         ? `<span class="info-soutien">👍 ${alerte.soutiens} soutien${alerte.soutiens > 1 ? 's' : ''}</span>`
         : `<button type="button" class="btn-soutenir ${alerte.je_soutiens ? 'soutenu' : ''}">👍 <span class="txt-soutien">${alerte.je_soutiens ? 'Soutenu' : 'Soutenir'}</span> · <span class="compteur-soutien">${alerte.soutiens}</span></button>`}
-    </div>
+    </div>`}
 
     ${estGestionnaire ? `
       <div class="actions-gestion-alerte">
@@ -223,6 +238,13 @@ function remplirDetailAlerte(zone, alerte) {
         <button class="btn-supprimer-alerte-liste">🗑️ Supprimer</button>
       </div>` : ''}
   `;
+
+  zone.querySelector('.btn-avis-regle')?.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const res = await appelApi(`/${window.COMMUNE_SLUG}/alertes/${alerte.id}/retrouve`, { method: 'PATCH' });
+    if (res.ok) { afficherToastMessage('Super nouvelle ! L\'avis est clos. 🎉', 'succes'); chargerAlertes(); }
+    else afficherToastMessage('Impossible de clore l\'avis, réessayez.', 'erreur');
+  });
 
   const zoneImages = zone.querySelector('.images-alerte-liste');
   alerte.images.forEach((url) => {
@@ -356,15 +378,23 @@ function ouvrirModaleEditionAlerte(alerte) {
 // ── Formulaire de création (bouton "🚨 Signaler un problème") ──
 
 function initFormulaireAlerte() {
+  document.getElementById('btn-perdu-trouve-alerte')?.addEventListener('click', () => ouvrirModaleCreationAlerte('perdu'));
   const btn = document.getElementById('btn-ouvrir-creation-alerte');
   if (!btn) return;
   btn.addEventListener('click', () => ouvrirModaleCreationAlerte());
 }
 
-function ouvrirModaleCreationAlerte() {
+function ouvrirModaleCreationAlerte(natureInitiale = 'signalement') {
   positionSelectionneeAlerte = null;
   const html = `
     <form id="form-modale-alerte">
+      <!-- Migration 128 : un problème pour la mairie, ou un avis « perdu / trouvé » pour tout le village. -->
+      <div class="choix-nature-alerte" role="radiogroup" aria-label="Type d'alerte">
+        <button type="button" data-nature="signalement">🚨 Un problème</button>
+        <button type="button" data-nature="perdu">🔎 J'ai perdu</button>
+        <button type="button" data-nature="trouve">🙌 J'ai trouvé</button>
+      </div>
+      <p class="aide-nature-alerte" id="aide-nature-alerte"></p>
       <input type="text" id="titre-alerte-modale" placeholder="Titre du signalement" maxlength="150" required>
       <textarea id="description-alerte-modale" placeholder="Décrivez le problème" required></textarea>
 
@@ -372,12 +402,12 @@ function ouvrirModaleCreationAlerte() {
       <button type="button" id="btn-position-alerte">📍 Utiliser ma position actuelle</button>
       <p id="position-choisie-alerte" style="font-size:12px;color:var(--roseau);">Sans position, le signalement reste dans la liste mais n'apparaît pas sur la carte.</p>
 
-      <label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13.5px;">
+      <label class="option-signalement-seul" style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13.5px;">
         <input type="checkbox" id="urgent-alerte-modale" style="width:auto;margin:0;">
         🚨 Signalement urgent (danger immédiat)
       </label>
       ${['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE) ? `
-      <label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13.5px;">
+      <label class="option-signalement-seul" style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13.5px;">
         <input type="checkbox" id="notifier-habitants-alerte-modale" style="width:auto;margin:0;">
         📢 Prévenir tous les habitants par notification (coupure d'eau, route fermée…)
       </label>` : ''}
@@ -385,11 +415,24 @@ function ouvrirModaleCreationAlerte() {
       <label class="label-champ-edition">Photo (optionnel)</label>
       <input type="file" id="image-alerte-modale" accept="image/jpeg,image/png,image/webp">
 
-      <button type="submit" style="margin-top:12px;">Signaler</button>
+      <button type="submit" id="btn-envoyer-alerte" style="margin-top:12px;">Signaler</button>
     </form>
   `;
-  const overlay = ouvrirModaleFormulaire('Signaler un problème', html);
+  const overlay = ouvrirModaleFormulaire(natureInitiale === 'signalement' ? 'Signaler un problème' : 'Perdu ou trouvé', html);
   const corps = overlay.querySelector('.corps-modale-formulaire');
+
+  let nature = natureInitiale;
+  const appliquerNature = () => {
+    corps.querySelectorAll('[data-nature]').forEach((b) => b.classList.toggle('actif', b.dataset.nature === nature));
+    const avis = NATURES_AVIS[nature];
+    corps.querySelector('#titre-alerte-modale').placeholder = avis ? avis.placeholder : 'Titre du signalement';
+    corps.querySelector('#description-alerte-modale').placeholder = avis ? 'Description, lieu, date, comment vous joindre…' : 'Décrivez le problème';
+    corps.querySelector('#aide-nature-alerte').textContent = avis ? `${avis.aide} Les habitants qui le souhaitent sont prévenus.` : 'La mairie est prévenue et suit le traitement.';
+    corps.querySelectorAll('.option-signalement-seul').forEach((o) => { o.hidden = Boolean(avis); });
+    corps.querySelector('#btn-envoyer-alerte').textContent = avis ? 'Publier l\'avis' : 'Signaler';
+  };
+  corps.querySelectorAll('[data-nature]').forEach((b) => b.addEventListener('click', () => { nature = b.dataset.nature; appliquerNature(); }));
+  appliquerNature();
 
   corps.querySelector('#btn-position-alerte').addEventListener('click', () => {
     if (!navigator.geolocation) { afficherToastMessage('Géolocalisation indisponible.', 'erreur'); return; }
@@ -429,7 +472,7 @@ function ouvrirModaleCreationAlerte() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        titre, description, urgent, notifier_habitants,
+        titre, description, nature, urgent: nature === 'signalement' && urgent, notifier_habitants: nature === 'signalement' && notifier_habitants,
         ...(positionSelectionneeAlerte ? { lat: positionSelectionneeAlerte.lat, lng: positionSelectionneeAlerte.lng } : {}),
         image_r2_keys,
       }),

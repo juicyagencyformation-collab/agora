@@ -8,6 +8,7 @@ import { uploaderFichier, deleteObject } from '../storage';
 import { attribuerXp, XP_ACTIONS, incrementerCompteurUtilisateur, gererStreakExploration } from '../lib/gamification';
 import { envoyerNotificationAUtilisateurs, utilisateursAbonnesA } from '../lib/push';
 import { distanceMetres } from '../lib/geo';
+import { COLONNES_NOM_PUBLIC, nomPublic } from '../lib/nom-public';
 import { photoSuspecte } from '../lib/moderation-image';
 
 const app = new Hono();
@@ -173,6 +174,26 @@ export async function validerEnigme(c: any, commune_id: string, commune_joueur: 
   await incrementerCompteurUtilisateur(c.env, commune_joueur, user_id, 'enigmes_trouvees');
   await gererStreakExploration(c.env, commune_joueur, user_id);
   const resultatXp = await attribuerXp(c.env, commune_joueur, user_id, XP_ACTIONS.trouver_enigme);
+
+  // L'auteur est prévenu (préférence notif_enigmes) et gagne un peu d'XP : créer de bonnes énigmes
+  // fait revenir (migration 128). Une seule fois par joueur et par énigme (réussite enregistrée une
+  // fois ci-dessus), jamais pour soi-même (refusé plus haut). Jamais bloquant pour le joueur.
+  const prevenirAuteur = (async () => {
+    const [auteur] = await supabaseSelect(c.env, 'users', {
+      select: 'id,notif_enigmes', commune_id: `eq.${commune_id}`, id: `eq.${enigme.user_id}`, compte_supprime_le: 'is.null',
+    });
+    if (!auteur) return;
+    await attribuerXp(c.env, commune_id, auteur.id, XP_ACTIONS.enigme_trouvee_par_autre);
+    if (!auteur.notif_enigmes) return;
+    const [joueur] = await supabaseSelect(c.env, 'users', { select: COLONNES_NOM_PUBLIC, id: `eq.${user_id}`, commune_id: `eq.${commune_joueur}` });
+    const n = joueur ? nomPublic(joueur) : null;
+    const nom = n ? [n.prenom, n.nom].filter(Boolean).join(' ') : '';
+    await envoyerNotificationAUtilisateurs(c.env, commune_id, [auteur.id],
+      '🎉 Votre énigme a été trouvée !',
+      `${nom || 'Un joueur'} a retrouvé le lieu de votre photo : +${XP_ACTIONS.enigme_trouvee_par_autre} XP pour vous !`,
+      `/index.html?onglet=chasse-tresor&type=enigme&id=${enigme_id}`);
+  })().catch(() => {});
+  try { c.executionCtx.waitUntil(prevenirAuteur); } catch { /* hors Worker (tests) : la promesse tourne quand même */ }
 
   return c.json({
     ok: true, reussi: true, distance_metres: Math.round(distance),

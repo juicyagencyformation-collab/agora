@@ -380,7 +380,7 @@ async function initReglagesNotificationsProfil() {
     preferences: {
       notif_articles: true, notif_chasses: true, notif_enigmes: true, notif_mur: true,
       notif_thermo: true, notif_agenda: true, notif_entraide: true, notif_meteo: false,
-      notif_vigilance: true, notif_signalements: true,
+      notif_vigilance: true, notif_signalements: true, notif_dechets: true, notif_perdus: true,
     },
   };
   const estGestionnaireProfil = ['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
@@ -417,6 +417,12 @@ async function initReglagesNotificationsProfil() {
     <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;">
       <input type="checkbox" id="pref-notif-vigilance" style="width:auto;margin:0;" ${preferences.notif_vigilance ? 'checked' : ''}> ⚠️ Alertes de la mairie et vigilance météo
     </label>
+    <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;">
+      <input type="checkbox" id="pref-notif-dechets" style="width:auto;margin:0;" ${preferences.notif_dechets !== false ? 'checked' : ''}> 🗑️ Rappel des poubelles la veille au soir (19 h)
+    </label>
+    <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;">
+      <input type="checkbox" id="pref-notif-perdus" style="width:auto;margin:0;" ${preferences.notif_perdus !== false ? 'checked' : ''}> 🔎 Animaux et objets perdus ou trouvés
+    </label>
     ${estGestionnaireProfil ? `
     <label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px;">
       <input type="checkbox" id="pref-notif-signalements" style="width:auto;margin:0;" ${preferences.notif_signalements ? 'checked' : ''}> 🔔 Nouveaux signalements citoyens
@@ -449,7 +455,7 @@ async function initReglagesNotificationsProfil() {
     if (ok) { afficherToastMessage('Notifications activées ! 🔔', 'succes'); initReglagesNotificationsProfil(); }
   });
 
-  const clesPreferences = ['articles', 'chasses', 'enigmes', 'mur', 'thermo', 'agenda', 'entraide', 'meteo', 'vigilance'];
+  const clesPreferences = ['articles', 'chasses', 'enigmes', 'mur', 'thermo', 'agenda', 'entraide', 'meteo', 'vigilance', 'dechets', 'perdus'];
   if (estGestionnaireProfil) clesPreferences.push('signalements');
   clesPreferences.forEach((cle) => {
     zone.querySelector(`#pref-notif-${cle}`).addEventListener('change', async (e) => {

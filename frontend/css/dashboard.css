@@ -2626,3 +2626,17 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .btn-inviter-encore { width: 100%; padding: 13px; border: none; border-radius: 100px; background: var(--eau); color: #fff; font: 700 15px 'DM Sans', sans-serif; cursor: pointer; }
 .btn-fermer-parrainage { width: 100%; margin-top: 6px; padding: 10px; border: none; background: none; color: var(--roseau); font: 600 14px 'DM Sans', sans-serif; cursor: pointer; }
 .overlay-parrainage .confetti { animation: chute-confetti-niveau 3.4s linear forwards; }
+
+/* ─── Alertes : perdu / trouvé (2026-12-01, migration 128) ─── */
+.pastille-perdu-trouve { border: 1.5px solid #e9b949 !important; background: #fff8e6 !important; color: #8a6510 !important; font-weight: 700 !important; }
+.choix-nature-alerte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
+.choix-nature-alerte button { margin: 0; padding: 10px 4px; border-radius: 12px; border: 1.5px solid var(--eauL); background: #fff; color: var(--boue); font: 600 12.5px 'DM Sans', sans-serif; }
+.choix-nature-alerte button.actif { border-color: var(--eau); background: var(--eauXL); color: var(--eau); }
+.aide-nature-alerte { font-size: 12.5px; color: var(--roseau); margin: 0 0 10px; }
+.option-signalement-seul[hidden] { display: none !important; }
+.badge-avis-perdu { display: inline-block; padding: 2px 9px; border-radius: 100px; font-size: 11px; font-weight: 700; }
+.badge-avis-perdu.badge-avis-perdu { background: #fff1d6; color: #8a6510; }
+.badge-avis-trouve { background: #e6f3ea !important; color: var(--prairie) !important; }
+.carte-avis-perdu, .carte-avis-trouve { border-left: 4px solid #e9b949 !important; }
+.carte-avis-trouve { border-left-color: var(--prairie) !important; }
+.btn-avis-regle { width: 100%; margin: 6px 0 4px; padding: 11px; border-radius: 100px; border: none; background: var(--prairie); color: #fff; font: 700 14px 'DM Sans', sans-serif; cursor: pointer; }

@@ -15,6 +15,9 @@ const app = new Hono();
 app.use('*', jwtMiddleware);
 
 const STATUTS_VALIDES = ['ouverte', 'en_cours', 'resolue'] as const;
+const NATURES_ALERTE = ['signalement', 'perdu', 'trouve'] as const;
+// Avis « perdu / trouvé » qui déclenchent une notification aux habitants : 3 par auteur sur 24 h.
+const PLAFOND_AVIS_PERDUS_24H = 3;
 
 const creationSchema = z.object({
   titre: z.string().min(1).max(150),
@@ -28,6 +31,9 @@ const creationSchema = z.object({
   // Case « Prévenir tous les habitants » (2026-11-29) : n'a d'effet que pour la mairie
   // (gestionnaires) ; ignorée pour un habitant, dont le signalement va seulement à la mairie.
   notifier_habitants: z.boolean().default(false),
+  // Migration 128 : « perdu » / « trouvé » (animal ou objet) = avis visible de tous, qui prévient les
+  // habitants abonnés (notif_perdus) ; « signalement » (défaut) = problème transmis à la mairie.
+  nature: z.enum(NATURES_ALERTE).default('signalement'),
 });
 
 app.get('/', async (c) => {
@@ -36,7 +42,7 @@ app.get('/', async (c) => {
   const statut = c.req.query('statut');
 
   const filtres: Record<string, string> = {
-    select: 'id,user_id,titre,description,lat,lng,statut,urgent,created_at,reponse_officielle,reponse_par,reponse_le,archive',
+    select: 'id,user_id,titre,description,lat,lng,statut,urgent,created_at,reponse_officielle,reponse_par,reponse_le,archive,nature',
     commune_id: `eq.${commune_id}`,
     order: 'urgent.desc,created_at.desc',
   };
@@ -159,7 +165,8 @@ app.post('/', async (c) => {
 
   const [alerte] = await supabaseInsert(c.env, 'alertes', {
     commune_id, user_id, titre: data.titre, description: data.description,
-    lat: data.lat ?? null, lng: data.lng ?? null, statut: 'ouverte', urgent: data.urgent,
+    lat: data.lat ?? null, lng: data.lng ?? null, statut: 'ouverte',
+    urgent: data.nature === 'signalement' && data.urgent, nature: data.nature,
   });
 
   if (data.image_r2_keys?.length) {
@@ -167,6 +174,26 @@ app.post('/', async (c) => {
       commune_id, alerte_id: alerte.id, r2_key: key,
       url: `${c.env.R2_PUBLIC_BASE}/${key}`, ordre: i,
     })));
+  }
+
+  // Avis « perdu / trouvé » : pas d'XP (on pourrait en créer et supprimer en boucle), habitants
+  // abonnés prévenus (jamais l'auteur), au plus 3 avis notifiés par auteur sur 24 h.
+  if (data.nature !== 'signalement') {
+    c.executionCtx.waitUntil((async () => {
+      const depuis = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const recents = await supabaseSelect(c.env, 'alertes', {
+        select: 'id', commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`, nature: 'neq.signalement', created_at: `gte.${depuis}`,
+      });
+      if (recents.length > PLAFOND_AVIS_PERDUS_24H) return;
+      const abonnes = await utilisateursAbonnesA(c.env, commune_id, 'notif_perdus');
+      await envoyerNotificationAUtilisateurs(
+        c.env, commune_id, abonnes.filter((id: string) => id !== user_id),
+        data.nature === 'perdu' ? `🔎 Perdu : ${data.titre}` : `🙌 Trouvé : ${data.titre}`,
+        data.nature === 'perdu' ? 'Ouvrez l\'œil ! Touchez pour voir la description.' : 'Quelqu\'un l\'a trouvé près de chez vous. Touchez pour voir.',
+        '/index.html?onglet=alertes',
+      );
+    })().catch(() => {}));
+    return c.json({ alerte_id: alerte.id }, 201);
   }
 
   const resultatXp = await attribuerXp(c.env, commune_id, user_id, XP_ACTIONS.signaler_alerte);
@@ -230,6 +257,19 @@ app.patch('/:id/statut', async (c) => {
     if (alerte) await crediterSignalementResolu(c.env, commune_id, alerte);
   }
 
+  return c.json({ ok: true });
+});
+
+// PATCH /:id/retrouve — l'auteur d'un avis « perdu / trouvé » le clôt quand c'est réglé (animal
+// retrouvé, objet rendu). Jamais pour un signalement à la mairie, dont le statut reste à la mairie.
+app.patch('/:id/retrouve', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const alerte_id = c.req.param('id');
+  const modifiees = await supabaseUpdate(c.env, 'alertes', { statut: 'resolue' }, {
+    id: `eq.${alerte_id}`, commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`, nature: 'neq.signalement',
+  });
+  if (!modifiees.length) return c.json({ erreur: 'Avis introuvable' }, 404);
   return c.json({ ok: true });
 });
 

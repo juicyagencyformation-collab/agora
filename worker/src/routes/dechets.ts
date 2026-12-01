@@ -18,7 +18,7 @@ function numeroSemaineISO(date: Date): number {
   return Math.ceil(((d.getTime() - debutAnnee.getTime()) / 86400000 + 1) / 7);
 }
 
-function frequenceCorrespond(date: Date, frequence: string): boolean {
+export function frequenceCorrespond(date: Date, frequence: string): boolean {
   if (frequence === 'chaque_semaine') return true;
   const paire = numeroSemaineISO(date) % 2 === 0;
   return frequence === 'semaines_paires' ? paire : !paire;

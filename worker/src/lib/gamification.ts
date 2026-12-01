@@ -24,6 +24,7 @@ export const XP_ACTIONS = {
   // Parrainage (migration 126) : versé quand le proche s'est servi de l'appli 3 jours différents.
   parrainage_parrain: 40, // + bonus de palier (PALIERS_PARRAINAGE, lib/parrainage.ts)
   parrainage_filleul: 20,
+  enigme_trouvee_par_autre: 3, // l'auteur d'une énigme, une fois par joueur qui la trouve (migration 128)
 };
 
 // Progression triangulaire : niveau n atteint à partir de 50*n*(n+1)/2 XP cumulés.
