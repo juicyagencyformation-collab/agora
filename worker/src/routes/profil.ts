@@ -39,7 +39,7 @@ app.get('/', async (c) => {
       + 'photo_profil_url,banniere_url,affichage_nom,etapes_chasse_validees,enigmes_trouvees,'
       // Compteurs des badges (2026-11-30) : la fiche d'un badge à gagner montre où l'on en est.
       + 'validations_donnees,signalements_confirmes,chasses_terminees,streak_exploration_actuel,'
-      + 'articles_lus,evenements_crees,evenements_reussis,parrainages_valides,parrainages_communes,parrainages_pionniers',
+      + 'articles_lus,evenements_crees,evenements_reussis,parrainages_valides,parrainages_communes,parrainages_pionniers,quiz_serie',
     commune_id: `eq.${commune_id}`, id: `eq.${user_id}`,
   });
   if (!user) return c.json({ erreur: 'Utilisateur introuvable' }, 404);

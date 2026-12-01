@@ -58,6 +58,10 @@ const LABELS_BADGES = {
   batisseur_village: { nom: 'Bâtisseur', icone: '🏗️', description: '15 proches ont rejoint Plateforme-Agora grâce à vous' },
   passeur_villages: { nom: 'Passeur de villages', icone: '🌍', description: 'Des proches inscrits dans 3 communes différentes' },
   pionnier: { nom: 'Pionnier', icone: '🌱', description: 'Un proche est devenu le premier habitant inscrit de sa commune' },
+  // Rituels du jour (migration 129).
+  curieux: { nom: 'Curieux', icone: '❓', description: 'Avoir répondu à 30 questions du jour' },
+  tete_bien_faite: { nom: 'Tête bien faite', icone: '🧠', description: '10 quiz du village réussis sans faute' },
+  quiz_7_jours: { nom: 'Fidèle au quiz', icone: '📆', description: 'Avoir joué au quiz du village 7 jours d\'affilée' },
   // Paliers du parrainage (migration 127) et grands badges d'ambassadeur.
   messager: { nom: 'Messager', icone: '💌', description: '3 proches ont rejoint Plateforme-Agora grâce à vous' },
   heraut: { nom: 'Héraut du village', icone: '📯', description: '10 proches ont rejoint Plateforme-Agora grâce à vous' },
@@ -75,6 +79,7 @@ const FAMILLES_BADGES = [
   { cle: 'fidelite', nom: 'Fidélité', icone: '🔥', comment: 'Ouvrez l\'application chaque jour : votre série 🔥 grimpe d\'un jour à chaque visite. Un jour sans visite, et elle repart de zéro.' },
   { cle: 'ambassadeur', nom: 'Ambassadeur', icone: '📣', comment: 'Invitez vos proches avec votre lien personnel (Profil → Inviter des proches). Ils s\'inscrivent dans leur propre commune, où qu\'elle soit ; le badge compte quand ils se sont servis de l\'application 3 jours différents.' },
   { cle: 'village', nom: 'Vie du village', icone: '🏡' },
+  { cle: 'rituels', nom: 'Rituels du jour', icone: '☀️', comment: 'Chaque jour sur l\'accueil : la question du jour (un toucher) et le quiz du village (3 questions, un essai par jour).' },
   { cle: 'memoire', nom: 'Mémoire du village', icone: '📖', comment: 'Racontez un souvenir dans la Mémoire du village : l\'école d\'autrefois, une fête, un commerce d\'antan, un ancêtre…' },
   { cle: 'lecture', nom: 'Lecture', icone: '📰', comment: 'Lisez les actualités de la commune : chaque article ouvert compte, une fois.' },
   { cle: 'exploration', nom: 'Exploration', icone: '🧭' },
@@ -89,6 +94,7 @@ const UNITES_COMPTEURS = {
   sondages_votes: 'sondages votés', lois_avis: 'avis sur des lois', souvenirs: 'souvenirs racontés',
   inscriptions_evenements: 'inscriptions', anciennete_jours: 'jours', parrainages_valides: 'proches inscrits',
   parrainages_communes: 'communes différentes', parrainages_pionniers: 'premier habitant',
+  questions_repondues: 'questions du jour', quiz_sans_faute: 'quiz sans faute', quiz_serie: 'jours d\'affilée',
 };
 const ENIGMES = 'Résolvez des énigmes photo dans Explorer : retrouvez le lieu photographié et validez sur place.';
 const ETAPES = 'Validez des étapes de chasse au trésor ou de balade dans Explorer, sur place.';
@@ -123,6 +129,8 @@ const REGLES_BADGES = {
   ambassadeur: ['ambassadeur', 'parrainages_valides', 1], grand_ambassadeur: ['ambassadeur', 'parrainages_valides', 5],
   batisseur_village: ['ambassadeur', 'parrainages_valides', 15],
   passeur_villages: ['ambassadeur', 'parrainages_communes', 3, 'Invitez des proches qui habitent dans 3 communes différentes.'],
+  curieux: ['rituels', 'questions_repondues', 30], tete_bien_faite: ['rituels', 'quiz_sans_faute', 10],
+  quiz_7_jours: ['rituels', 'quiz_serie', 7, 'Jouez au quiz du village 7 jours de suite (votre série 🔥 s\'affiche sur l\'accueil).'],
   messager: ['ambassadeur', 'parrainages_valides', 3], heraut: ['ambassadeur', 'parrainages_valides', 10],
   phare_village: ['ambassadeur', 'parrainages_valides', 25], fondateur_villages: ['ambassadeur', 'parrainages_valides', 50],
   grand_passeur: ['ambassadeur', 'parrainages_communes', 10, 'Invitez des proches qui habitent dans 10 communes différentes.'],
@@ -133,7 +141,8 @@ const REGLES_BADGES = {
 // « Comment gagner des points ? » : miroir de XP_ACTIONS (worker/src/lib/gamification.ts).
 const GAINS_XP = [
   ['🤝', 'Un proche invité qui utilise l\'appli 3 jours (+ bonus de palier jusqu\'à +1000)', 40], ['🏁', 'Terminer un parcours (chasse ou balade)', 50],
-  ['🧭', 'Valider une étape de chasse au trésor', 20], ['🔍', 'Résoudre une énigme photo', 15],
+  ['🧭', 'Valider une étape de chasse au trésor', 20], ['🔍', 'Résoudre une énigme photo', 15], ['🧠', 'Le quiz du village (+1, puis +2 par bonne réponse)', 7],
+  ['🧩', 'Quelqu\'un trouve votre énigme photo', 3], ['❓', 'Répondre à la question du jour', 2],
   ['🛡️', 'Un signalement confirmé par la mairie', 15], ['🎉', 'Votre événement réunit 10 inscrits', 15],
   ['🚨', 'Signaler un problème (Alertes)', 10], ['💬', 'Écrire sur le Mur des voisins (une fois par jour)', 10],
   ['📅', 'S\'inscrire à un événement', 5], ['📊', 'Voter à un sondage', 5], ['⚖️', 'Donner son avis sur une loi', 5],
@@ -272,7 +281,7 @@ async function chargerProfil() {
     streak_exploration_actuel: data.streak_exploration_actuel, articles_lus: data.articles_lus,
     evenements_crees: data.evenements_crees, evenements_reussis: data.evenements_reussis,
     parrainages_valides: data.parrainages_valides, parrainages_communes: data.parrainages_communes,
-    parrainages_pionniers: data.parrainages_pionniers,
+    parrainages_pionniers: data.parrainages_pionniers, quiz_serie: data.quiz_serie,
     anciennete_jours: Math.floor((Date.now() - new Date(data.created_at).getTime()) / 86400000),
     ...(data.compteurs || {}),
   };

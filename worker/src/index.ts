@@ -28,6 +28,7 @@ import dechets from './routes/dechets';
 import messagesMairie from './routes/messages_mairie';
 import annoncesPlateforme from './routes/annonces_plateforme';
 import profil from './routes/profil';
+import rituels from './routes/rituels';
 import push from './routes/push';
 import enigmes from './routes/enigmes';
 import jeuxAilleurs from './routes/jeux_ailleurs';
@@ -138,6 +139,9 @@ app.route('/:slug/annonces-plateforme', annoncesPlateforme);
 // Mon profil (statistiques gamification)
 app.use('/:slug/profil/*', jwtMiddleware, requireOngletActif('profil'));
 app.route('/:slug/profil', profil);
+
+// Rituels de l'accueil (question du jour, quiz du village — migration 129) : gratuits, pas d'onglet.
+app.route('/:slug/rituels', rituels);
 
 // Notifications push — pas de gating par onglet, l'utilisateur doit toujours pouvoir gérer ses abonnements
 app.route('/:slug/push', push);

@@ -24,6 +24,9 @@ export const XP_ACTIONS = {
   // Parrainage (migration 126) : versé quand le proche s'est servi de l'appli 3 jours différents.
   parrainage_parrain: 40, // + bonus de palier (PALIERS_PARRAINAGE, lib/parrainage.ts)
   parrainage_filleul: 20,
+  question_du_jour: 2, // une réponse par jour (migration 129)
+  quiz_participation: 1, // + quiz_bonne_reponse par bonne réponse, un quiz par jour
+  quiz_bonne_reponse: 2,
   enigme_trouvee_par_autre: 3, // l'auteur d'une énigme, une fois par joueur qui la trouve (migration 128)
 };
 
@@ -175,6 +178,10 @@ const DEFINITIONS_BADGES = [
   { cle: 'gardien_memoire', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).souvenirs >= 1 },
   { cle: 'conteur_village', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).souvenirs >= 5 },
   { cle: 'toujours_partant', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).inscriptions_evenements >= 5 },
+  // Rituels du jour (migration 129).
+  { cle: 'curieux', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).questions_repondues >= 30 },
+  { cle: 'tete_bien_faite', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).quiz_sans_faute >= 10 },
+  { cle: 'quiz_7_jours', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.quiz_serie ?? 0) >= 7 },
   { cle: 'un_an_village', verifie: async (_e: any, _c: string, _u: string, user: any) => Boolean(user.created_at) && Date.now() - new Date(user.created_at).getTime() >= 365 * 24 * 3600 * 1000 },
   // Parrainage (migration 126) : compteurs tenus à jour par lib/parrainage.ts à chaque validation.
   // Paliers 1, 3, 5, 10, 15, 25, 50 (= PALIERS_PARRAINAGE, lib/parrainage.ts : bonus d'XP associés).
@@ -231,21 +238,23 @@ const DEFINITIONS_BADGES = [
 type Compteurs = () => Promise<Record<string, number>>;
 export async function compteursBadges(env: any, commune_id: string, user_id: string): Promise<Record<string, number>> {
   const filtre = { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}` };
-  const [alertes, annonces, votes, lois_avis, souvenirs, inscriptions_evenements] = await Promise.all([
+  const [alertes, annonces, votes, lois_avis, souvenirs, inscriptions_evenements, questions_repondues, quiz_sans_faute] = await Promise.all([
     supabaseCount(env, 'alertes', filtre),
     supabaseCount(env, 'coups_de_main', filtre),
     supabaseSelect(env, 'votes', { select: 'sondage_id', ...filtre }), // une ligne par choix coché
     supabaseCount(env, 'lois_votes', filtre),
     supabaseCount(env, 'souvenirs', filtre),
     supabaseCount(env, 'event_attendees', filtre),
+    supabaseCount(env, 'reponses_question_jour', filtre),
+    supabaseCount(env, 'quiz_parties', { ...filtre, score: 'eq.3' }),
   ]);
-  return { alertes, annonces, sondages_votes: new Set(votes.map((v: any) => v.sondage_id)).size, lois_avis, souvenirs, inscriptions_evenements };
+  return { alertes, annonces, sondages_votes: new Set(votes.map((v: any) => v.sondage_id)).size, lois_avis, souvenirs, inscriptions_evenements, questions_repondues, quiz_sans_faute };
 }
 
 export async function verifierBadges(env: any, commune_id: string, user_id: string): Promise<string[]> {
   const [user] = await supabaseSelect(env, 'users', {
     select: 'xp,niveau,streak_actuel,streak_record,validations_donnees,signalements_confirmes,enigmes_trouvees,etapes_chasse_validees,chasses_terminees,streak_exploration_actuel,streak_exploration_record,articles_lus,evenements_crees,evenements_reussis,'
-      + 'created_at,parrainages_valides,parrainages_communes,parrainages_pionniers',
+      + 'created_at,parrainages_valides,parrainages_communes,parrainages_pionniers,quiz_serie',
     commune_id: `eq.${commune_id}`, id: `eq.${user_id}`,
   });
   if (!user) return [];

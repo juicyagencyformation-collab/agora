@@ -60,6 +60,7 @@ async function chargerDashboard() {
   chargerMessagesMairieAccueil();
   chargerAnnoncePlateformeAccueil();
   initActionsRapidesAccueil();
+  if (typeof chargerRituelsAccueil === 'function') chargerRituelsAccueil();
   chargerChecklistOnboarding();
   chargerMeteoAccueil();
   chargerDechetsDashboard(promesseDechets);
