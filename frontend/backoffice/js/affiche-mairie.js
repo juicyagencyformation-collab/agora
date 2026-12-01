@@ -2,6 +2,16 @@
 // (affiche-mairie.html). Données : GET /api/backoffice/plaquette (nom, logo, couleur, code INSEE,
 // offre fondatrice). Toute valeur venant de la base est échappée avant d'entrer dans le HTML.
 const INSTAGRAM_PLATEFORME = 'https://www.instagram.com/plateforme.agora/';
+// Glyphe Instagram (appareil photo blanc sur le dégradé de la marque), dessiné en SVG en ligne.
+const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-label="Instagram" role="img">
+  <defs><radialGradient id="degrade-instagram" cx="30%" cy="107%" r="150%">
+    <stop offset="0" stop-color="#fdf497"/><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/>
+    <stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285AEB"/></radialGradient></defs>
+  <rect width="48" height="48" rx="12" fill="url(#degrade-instagram)"/>
+  <rect x="10" y="10" width="28" height="28" rx="8" fill="none" stroke="#fff" stroke-width="3.2"/>
+  <circle cx="24" cy="24" r="6.6" fill="none" stroke="#fff" stroke-width="3.2"/>
+  <circle cx="32.6" cy="15.4" r="2" fill="#fff"/>
+</svg>`;
 
 (async function () {
   const params = new URLSearchParams(location.search);
@@ -124,7 +134,7 @@ const INSTAGRAM_PLATEFORME = 'https://www.instagram.com/plateforme.agora/';
     <p class="note">Logo, couleurs et icône : avec la version complète. Votre nom figure dans toutes les versions, même gratuite.</p>
     <div class="bas-verso">
       <div class="bloc-marque-verso">${marquePA}${contacts}</div>
-      <div class="instagram-verso"><div class="qr-instagram" data-qr-instagram></div><p><b>Suivez-nous sur Instagram</b>@plateforme.agora</p></div>
+      <div class="instagram-verso"><div class="qr-instagram" data-qr-instagram></div>${logoInstagram}<p><b>Suivez-nous sur Instagram</b>@plateforme.agora</p></div>
     </div>
   </section>`;
 
