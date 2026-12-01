@@ -2754,3 +2754,12 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .source-decouvrir { margin: 12px 0 0; font-size: 11px; color: var(--roseau); line-height: 1.45; }
 .source-decouvrir a { color: var(--roseau); }
 .texte-decouvrir .intertitre-decouvrir { margin: 12px 0 4px; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--eau); }
+/* Question du jour repliée une fois répondue (2026-12-01) */
+.carte-question-jour.repliee { padding: 0; }
+.ligne-question-repliee { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 11px 14px; border: none; background: none; text-align: left; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--boue); }
+.ic-question-repliee { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #eef3ea; font-size: 17px; }
+.texte-question-repliee { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.texte-question-repliee b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.texte-question-repliee small { font-size: 12px; color: var(--prairie); font-weight: 600; }
+.ligne-question-repliee i { font-style: normal; color: var(--roseau); }
+.replier-question-jour { display: block; margin: 6px auto 0; border: none; background: none; color: var(--roseau); font: 600 12.5px 'DM Sans', sans-serif; cursor: pointer; }

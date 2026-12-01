@@ -134,11 +134,24 @@ function renderPremiersPas(d) {
 function renderQuestionDuJour(d) {
   const carte = document.createElement('div');
   carte.className = 'carte-rituel carte-question-jour';
+  // Déjà répondu en arrivant sur l'accueil : carte repliée sur une ligne (2026-12-01). Juste après
+  // avoir répondu, les résultats restent dépliés ; « Replier » / un toucher bascule.
+  let deplie = d.ma_reponse === null || d.ma_reponse === undefined;
   const dessiner = () => {
     const repondu = d.ma_reponse !== null && d.ma_reponse !== undefined;
     const totalVillage = repondu ? d.village.reduce((a, b) => a + b, 0) : 0;
     const totalFrance = repondu ? d.france.reduce((a, b) => a + b, 0) : 0;
     const pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
+    carte.classList.toggle('repliee', repondu && !deplie);
+    if (repondu && !deplie) {
+      carte.innerHTML = `<button type="button" class="ligne-question-repliee" aria-expanded="false">
+        <span class="ic-question-repliee">❓</span>
+        <span class="texte-question-repliee"><b>${escapeAttr(d.question)}</b>
+          <small>✓ ${escapeAttr(d.choix[d.ma_reponse])} · ${pct(d.village[d.ma_reponse], totalVillage)} % d'accord ici</small></span>
+        <i>▾</i></button>`;
+      carte.querySelector('.ligne-question-repliee').addEventListener('click', () => { deplie = true; dessiner(); });
+      return;
+    }
     carte.innerHTML = `
       <p class="etiquette-rituel">❓ La question du jour ${repondu ? '<span class="fait">✓ Répondu</span>' : '<span>+2 XP</span>'}</p>
       <h4>${escapeAttr(d.question)}</h4>
@@ -150,8 +163,10 @@ function renderQuestionDuJour(d) {
             <small>France : ${pct(d.france[i], totalFrance)} %</small>
           </div>`).join('')}
         </div>
-        <p class="pied-rituel">${totalVillage} habitant${totalVillage > 1 ? 's' : ''} d'ici ${totalVillage > 1 ? 'ont' : 'a'} répondu · ${totalFrance.toLocaleString('fr-FR')} en France · nouvelle question demain</p>`
+        <p class="pied-rituel">${totalVillage} habitant${totalVillage > 1 ? 's' : ''} d'ici ${totalVillage > 1 ? 'ont' : 'a'} répondu · ${totalFrance.toLocaleString('fr-FR')} en France · nouvelle question demain</p>
+        <button type="button" class="replier-question-jour">Replier ▴</button>`
         : `<div class="choix-question-jour">${d.choix.map((c, i) => `<button type="button" data-choix="${i}">${escapeAttr(c)}</button>`).join('')}</div>`}`;
+    carte.querySelector('.replier-question-jour')?.addEventListener('click', () => { deplie = false; dessiner(); });
     carte.querySelectorAll('[data-choix]').forEach((b) => b.addEventListener('click', async () => {
       carte.querySelectorAll('[data-choix]').forEach((x) => { x.disabled = true; });
       b.classList.add('choisi');
