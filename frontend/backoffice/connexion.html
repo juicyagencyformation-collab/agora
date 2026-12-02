@@ -9,14 +9,24 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Backoffice Plateforme-Agora — Connexion</title>
   <link rel="icon" href="/backoffice/logo.png?v=20260818-1" />
-  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261122-1" />
+  <!-- Polices de la marque (comme frontend/accueil.html) : Fraunces (titres) + Inter (texte). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Thème choisi (bo_theme = light | dark ; absent = suit l'appareil) posé AVANT l'affichage, sans
+       flash : voir basculerTheme() dans js/app.js et les variables en tête de css/backoffice.css. -->
+  <script>try { var t = localStorage.getItem('bo_theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261202-5" />
   <style>[x-cloak] { display: none !important; }</style>
 </head>
 <body>
   <div class="bo-login" x-data="connexionBackoffice()">
     <form class="bo-login__carte" @submit.prevent="connecter()" x-show="etape === 'identifiants'">
-      <div class="bo-login__titre">Plateforme-Agora <span style="color:var(--bo-accent)">·</span> Backoffice</div>
-      <div class="bo-login__sous">Espace interne Plateforme-Agora</div>
+      <div class="bo-login__marque">
+        <img src="/backoffice/logo.png?v=20260818-1" alt="" class="bo-login__logo" onerror="this.remove()" />
+        <div><div class="bo-login__titre">Plateforme-Agora</div><div class="bo-login__etiquette">Backoffice</div></div>
+      </div>
+      <div class="bo-login__sous">Espace interne : réservé à l’équipe Plateforme-Agora.</div>
 
       <label for="email">Email</label>
       <input id="email" type="email" x-model="email" autocomplete="username" required />
@@ -29,7 +39,10 @@
     </form>
 
     <form class="bo-login__carte" @submit.prevent="validerCode()" x-show="etape === 'code'" x-cloak>
-      <div class="bo-login__titre">Code du jour</div>
+      <div class="bo-login__marque">
+        <img src="/backoffice/logo.png?v=20260818-1" alt="" class="bo-login__logo" onerror="this.remove()" />
+        <div><div class="bo-login__titre">Code du jour</div><div class="bo-login__etiquette">Double authentification</div></div>
+      </div>
       <div class="bo-login__sous" x-text="'Envoyé à ' + emailMasque + '. Une fois saisi, plus de code jusqu’à demain 5 h.'"></div>
 
       <label for="code">Code à 6 chiffres</label>

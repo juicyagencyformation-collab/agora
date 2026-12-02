@@ -52,6 +52,9 @@ function backoffice() {
     erreurChargement: '',
     favoris: [], // prospects et communes étoilés, panneau de gauche — voir GET /prospection/favoris
     menuMobile: false, // menu de navigation replié sur téléphone
+    // Thème (2026-12-02) : 'auto' suit l'appareil, 'light' / 'dark' imposés — mémorisé dans
+    // localStorage (bo_theme) et appliqué avant l'affichage par le script en tête de index.html.
+    theme: (() => { try { const t = localStorage.getItem('bo_theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; } })(),
 
     // ── Fonctions communes ──
     async init() {
@@ -254,6 +257,19 @@ function backoffice() {
       return j <= 0 ? 'bo-note--basse' : j <= 60 ? 'bo-note--moyenne' : '';
     },
 
+    // Automatique → clair → sombre → automatique…
+    basculerTheme() {
+      this.theme = { auto: 'light', light: 'dark', dark: 'auto' }[this.theme] || 'auto';
+      if (this.theme === 'auto') delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = this.theme;
+      try {
+        if (this.theme === 'auto') localStorage.removeItem('bo_theme');
+        else localStorage.setItem('bo_theme', this.theme);
+      } catch { /* navigation privée : le choix vaut pour cette visite */ }
+    },
+    libelleTheme() {
+      return { auto: '🖥️ Thème : automatique', light: '☀️ Thème : clair', dark: '🌙 Thème : sombre' }[this.theme];
+    },
     libelleRole(r) {
       return { citoyen: 'Citoyen', admin: 'Admin', elu: 'Élu', maire: 'Maire', superadmin: 'Superadmin' }[r] || r;
     },

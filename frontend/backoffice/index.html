@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- frontend/backoffice/index.html — tableau de bord du backoffice interne Juicy Solutions -->
+<!-- frontend/backoffice/index.html — coquille du backoffice interne de Plateforme-Agora (écrans dans vues/) -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
@@ -8,7 +8,14 @@
   <title>Backoffice Plateforme-Agora</title>
   <link rel="icon" href="/backoffice/logo.png?v=20260818-1" />
   <link rel="stylesheet" href="/backoffice/vendor/leaflet.css?v=20260818-1" />
-  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261202-3" />
+  <!-- Polices de la marque (comme frontend/accueil.html) : Fraunces (titres) + Inter (texte). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Thème choisi (bo_theme = light | dark ; absent = suit l'appareil) posé AVANT l'affichage, sans
+       flash : voir basculerTheme() dans js/app.js et les variables en tête de css/backoffice.css. -->
+  <script>try { var t = localStorage.getItem('bo_theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261202-5" />
 </head>
 <body>
   <div class="bo-app" x-data="backoffice()"
@@ -18,7 +25,7 @@
          le reste se déplie au clic et se replie dès qu'on choisit une destination. -->
     <nav class="bo-nav" :class="{ 'bo-nav--ouvert': menuMobile }"
          @click="if ($event.target.closest('.bo-nav__lien, .bo-nav__favori')) menuMobile = false">
-      <div class="bo-nav__marque"><img src="/backoffice/logo.png?v=20260818-1" class="bo-nav__logo" alt="" onerror="this.remove()" />Plateforme-Agora <span>Backoffice</span></div>
+      <div class="bo-nav__marque"><img src="/backoffice/logo.png?v=20260818-1" class="bo-nav__logo" alt="" onerror="this.remove()" /><div class="bo-nav__marque-texte"><b>Plateforme-Agora</b><small>Backoffice</small></div></div>
       <div class="bo-nav__lien bo-nav__lien--fixe" :class="{ actif: vue === 'aujourdhui' }" @click="allerAujourdhui()">🎯 Aujourd'hui<span class="bo-tiroir__compte" x-show="totalAujourdhui()" x-text="' ' + totalAujourdhui()"></span></div>
       <button type="button" class="bo-nav__burger" @click.stop="menuMobile = !menuMobile" :aria-expanded="menuMobile"
               x-text="menuMobile ? '✕ Fermer' : '☰ Menu'"></button>
@@ -35,7 +42,7 @@
       <div class="bo-nav__lien" x-show="estAdmin()" :class="{ actif: vue === 'facturation_libre' }" @click="allerFacturationLibre()">🧾 Facturation libre</div>
       <div class="bo-nav__groupe">Communication</div>
       <div class="bo-nav__lien" :class="{ actif: vue === 'annonces' }" @click="allerAnnonces()">📣 Annonces</div>
-      <a class="bo-nav__lien" href="/backoffice/stickers" target="_blank" rel="noopener" style="text-decoration:none; color:inherit">🏷 Stickers</a>
+      <a class="bo-nav__lien" href="/backoffice/stickers" target="_blank" rel="noopener">🏷 Stickers</a>
       <div class="bo-nav__groupe">Configuration</div>
       <div class="bo-nav__lien" :class="{ actif: vue === 'reglages' }" @click="allerReglages()">⚙️ Réglages</div>
       <div class="bo-nav__lien" @click="ouvrirPalette()" title="Ctrl/Cmd+K">🔍 Rechercher <span class="bo-nav__raccourci" style="margin-left:auto; opacity:.5; font-size:11px">⌘K</span></div>
@@ -49,8 +56,10 @@
         </template>
       </div>
       <div class="bo-nav__pied">
-        <div x-text="staff.nom"></div>
-        <div style="margin-top:8px"><a @click.prevent="deconnexion()" href="#">Se déconnecter</a></div>
+        <button type="button" class="bo-theme" @click="basculerTheme()" :title="'Changer le thème (actuel : ' + libelleTheme() + ')'"
+                x-text="libelleTheme()"></button>
+        <div class="bo-nav__staff" x-text="staff.nom"></div>
+        <a @click.prevent="deconnexion()" href="#">Se déconnecter</a>
       </div>
     </nav>
 
@@ -209,7 +218,7 @@
   <script src="/backoffice/js/espaces/tarifs.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/modeles-email.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/reglages.js?v=20261202-3"></script>
-  <script src="/backoffice/js/app.js?v=20261202-3"></script>
+  <script src="/backoffice/js/app.js?v=20261202-4"></script>
   <!-- Écrans dans vues/*.html (2026-12-02) : js/vues.js insère chaque <div data-inclure> puis charge Alpine
        (alpine.min.js n'est donc plus appelé directement ici). Retouche d'un fichier de vues/ : changer ce ?v=. -->
   <script src="/backoffice/js/vues.js?v=20261202-3"></script>

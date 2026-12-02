@@ -30,6 +30,12 @@ const RACINE = path.resolve(process.env.BO_RACINE || path.join(__dirname, '../..
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const CAPTURES = process.argv.includes('--captures');
 const INSTANTANE = (process.argv.find((a) => a.startsWith('--instantane=')) || '').split('=')[1] || null;
+// Captures : --theme=clair|sombre (sinon thème de l'appareil simulé : clair), --mobile (390 px de large).
+const THEME = ({ clair: 'light', sombre: 'dark' })[(process.argv.find((a) => a.startsWith('--theme=')) || '').split('=')[1]] || null;
+const MOBILE = process.argv.includes('--mobile');
+// Seules les polices de la marque (Google Fonts) peuvent sortir, et seulement pour les captures :
+// le rendu doit être fidèle. Tout le reste (tuiles de carte, API…) reste bloqué ou simulé.
+const POLICES = /^https:\/\/fonts\.(googleapis|gstatic)\.com$/;
 const HOTE = 'https://bo.test';
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.json': 'application/json' };
@@ -118,7 +124,11 @@ const ECRANS = [
 
 async function preparerPage(navigateur, erreurs) {
   const page = await navigateur.newPage();
-  await page.setViewport({ width: 1280, height: 900 });
+  await page.setViewport(MOBILE ? { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { width: 1280, height: 900 });
+  if (THEME) {
+    await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: THEME }]);
+    await page.evaluateOnNewDocument((t) => { try { localStorage.setItem('bo_theme', t); } catch {} }, THEME);
+  }
   await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
   page.on('dialog', (d) => { erreurs.push('Fenêtre « ' + d.message().slice(0, 120) + ' »'); d.dismiss(); });
@@ -130,6 +140,7 @@ async function preparerPage(navigateur, erreurs) {
   });
   page.on('request', (r) => {
     const u = new URL(r.url());
+    if (CAPTURES && POLICES.test(u.origin)) return r.continue();
     if (u.origin !== HOTE) return r.respond({ status: 204, body: '' }); // tuiles de carte, polices : rien ne sort
     if (u.pathname.startsWith('/api/backoffice')) {
       const chemin = u.pathname.slice('/api/backoffice'.length) + u.search;
@@ -227,7 +238,11 @@ function controlesStatiques() {
     for (const r of etat.reperes) erreurs.push(`repère non remplacé : ${r}`);
     for (const t of etat.echecs) erreurs.push(t);
     instantane[nom] = etat.texte;
-    if (CAPTURES) await page.screenshot({ path: path.join(__dirname, 'captures', nom.replace(/[^\p{L}\p{N}]+/gu, '-') + '.png'), fullPage: true });
+    if (CAPTURES) {
+      await page.evaluate(() => document.fonts && document.fonts.ready);
+      const suffixe = (THEME ? '-' + THEME : '') + (MOBILE ? '-mobile' : '');
+      await page.screenshot({ path: path.join(__dirname, 'captures', nom.replace(/[^\p{L}\p{N}]+/gu, '-') + suffixe + '.png'), fullPage: true });
+    }
     const uniques = [...new Set(erreurs)];
     total += uniques.length;
     console.log(`${uniques.length ? '✗' : '✓'} ${nom} (vue « ${visible} »)${avant ? ` — dont ${avant} au démarrage` : ''}`);
