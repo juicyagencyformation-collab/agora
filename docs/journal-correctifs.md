@@ -28,6 +28,8 @@ Nouvel écran du filet `outils/verifier-backoffice/verifier.cjs` : il clique sur
 Après un renommage de vue, chercher toutes les affectations `vue = '…'` ; le filet sait maintenant vérifier
 la vue obtenue après un clic.
 
+---
+
 ## 2026-12-02 — Backoffice : message de signature affiché au mauvais endroit (Réglages)
 
 **Gravité :** faible (message trompeur, aucune donnée touchée)
