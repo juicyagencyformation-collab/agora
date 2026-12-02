@@ -1219,6 +1219,9 @@ td[data-label="Échéance"] span, .bo-td-montant { white-space: nowrap; }
 .bo-fil__icone--mur, .bo-fil__icone--entraide { --c: var(--bo-orange); }
 .bo-fil__icone--agenda, .bo-fil__icone--sondage { --c: var(--bo-violet); }
 .bo-fil__icone--memoire, .bo-fil__icone--photo { --c: var(--bo-rose); }
+.bo-fil__icone--perdu { --c: var(--bo-jaune); }
+.bo-fil__icone--enigme, .bo-fil__icone--chasse, .bo-fil__icone--rituel { --c: var(--bo-accent-fort); }
+.bo-fil__icone--annuaire, .bo-fil__icone--parrainage { --c: var(--bo-bleu); }
 .bo-fil__corps { flex: 1; min-width: 0; }
 .bo-fil__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14.5px; }
 .bo-fil__type { font-size: 12.5px; color: var(--bo-text-faible); }
@@ -1289,3 +1292,13 @@ td[data-label="Échéance"] span, .bo-td-montant { white-space: nowrap; }
 .bo-vie-prevenu { flex-shrink: 0; font-size: 12.5px; color: var(--bo-text-faible); white-space: nowrap; }
 .bo-vie-prevenu--oui { color: var(--bo-vert); font-weight: 600; }
 .bo-vie-pastilles { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px; border-bottom: 1px solid var(--bo-border); }
+
+/* Filtre des types du fil d'Activité (2026-12-02, point 4c) : menu déroulant ouvert vers la droite,
+   cases à cocher regroupées par familles. */
+.bo-menu__liste--gauche { left: 0; right: auto; }
+.bo-types-activite { min-width: 260px; max-height: min(70vh, 520px); overflow-y: auto; }
+.bo-types-activite > button.actif { font-weight: 700; color: var(--bo-accent); }
+.bo-types-activite__groupe { padding: 10px 12px 4px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--bo-text-faible); }
+.bo-types-activite__type { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--bo-text); cursor: pointer; }
+.bo-types-activite__type:hover { background: var(--bo-surface-2); }
+.bo-types-activite__type input { width: auto; margin: 0; }

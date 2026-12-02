@@ -2211,10 +2211,38 @@ export function planifierPalierGratuit(ajoutes: string[], retires: string[], com
 // zéro changement, donc zéro risque, sur les routes existantes (auth, actus, mur, agenda...) —
 // le coût est plusieurs requêtes ici, largement acceptable pour un tableau de bord interne
 // consulté occasionnellement, pas un flux temps réel à fort trafic.
-const TYPES_ACTIVITE = ['compte', 'article', 'alerte', 'mur', 'agenda', 'entraide', 'memoire', 'photo', 'sondage'] as const;
+// Complété le 2026-12-02 (état des lieux, point 4c) : perdu/trouvé (alertes de nature perdu/trouve,
+// migration 128), énigmes photo, chasses au trésor, fiches d'annuaire, parrainages (le parrain, jamais
+// le proche), rituels du jour (question + quiz, regroupés par commune et par jour). Les délibérations
+// sont déjà là : actus de la section « conseil » (badge).
+export const TYPES_ACTIVITE = ['compte', 'article', 'alerte', 'perdu', 'mur', 'agenda', 'entraide', 'memoire', 'photo', 'sondage',
+  'enigme', 'chasse', 'annuaire', 'parrainage', 'rituel'] as const;
+// Ni des publications ni des contenus : exclus des compteurs « Publications » et « Auteurs distincts ».
+const TYPES_HORS_PUBLICATION = ['compte', 'parrainage', 'rituel'];
 // Fenêtre de temps déjà bornée (depuis/jours) : une limite par source, pas une pagination
 // complète, suffit largement pour de petites communes — ce n'est pas un export exhaustif.
 const LIMITE_PAR_SOURCE = '300';
+// Rituels : une ligne par réponse, regroupées ensuite par commune et par jour — plafond plus haut.
+const LIMITE_RITUELS = '3000';
+
+// Réponses à la question du jour et parties de quiz → une ligne par commune et par jour, pour ne pas
+// noyer le fil sous des centaines de réponses individuelles (et ne nommer personne).
+export function regrouperRituels(reponses: any[], parties: any[]) {
+  const groupes = new Map<string, { commune_id: string; jour: string; questions: number; quiz: number; created_at: string }>();
+  const ajouter = (l: any, champ: 'questions' | 'quiz') => {
+    const cle = `${l.commune_id}|${l.jour}`;
+    const g = groupes.get(cle) ?? { commune_id: l.commune_id, jour: l.jour, questions: 0, quiz: 0, created_at: l.created_at };
+    g[champ] += 1;
+    if (l.created_at > g.created_at) g.created_at = l.created_at;
+    groupes.set(cle, g);
+  };
+  reponses.forEach((l) => ajouter(l, 'questions'));
+  parties.forEach((l) => ajouter(l, 'quiz'));
+  return [...groupes.values()].map((g) => ({
+    commune_id: g.commune_id, created_at: g.created_at,
+    titre: [g.questions ? `${g.questions} réponse(s) à la question du jour` : '', g.quiz ? `${g.quiz} partie(s) de quiz` : ''].filter(Boolean).join(' · '),
+  }));
+}
 
 app.get('/activite', async (c) => {
   const communeId = c.req.query('commune_id');
@@ -2235,13 +2263,31 @@ app.get('/activite', async (c) => {
   // inscriptions/publications sous du bruit.
   if (types.includes('compte')) requetes.compte = supabaseSelect(c.env, 'users', { ...filtreBase, select: 'id,commune_id,prenom,nom,role,created_at', compte_provisionne: 'neq.true' });
   if (types.includes('article')) requetes.article = supabaseSelect(c.env, 'articles', { ...filtreBase, select: 'id,commune_id,auteur_id,titre,section,created_at' });
-  if (types.includes('alerte')) requetes.alerte = supabaseSelect(c.env, 'alertes', { ...filtreBase, select: 'id,commune_id,user_id,titre,urgent,created_at' });
+  // Alertes : signalements (type alerte) et avis perdu/trouvé (type perdu) viennent de la même table.
+  const alertes = types.includes('alerte') || types.includes('perdu')
+    ? supabaseSelect(c.env, 'alertes', { ...filtreBase, select: 'id,commune_id,user_id,titre,urgent,nature,created_at' })
+    : Promise.resolve([] as any[]);
+  if (types.includes('alerte')) requetes.alerte = alertes.then((l) => l.filter((a: any) => !a.nature || a.nature === 'signalement'));
+  if (types.includes('perdu')) requetes.perdu = alertes.then((l) => l.filter((a: any) => a.nature === 'perdu' || a.nature === 'trouve'));
   if (types.includes('mur')) requetes.mur = supabaseSelect(c.env, 'posts', { ...filtreBase, select: 'id,commune_id,user_id,contenu,created_at' });
   if (types.includes('agenda')) requetes.agenda = supabaseSelect(c.env, 'events', { ...filtreBase, select: 'id,commune_id,user_id,titre,created_at' });
   if (types.includes('entraide')) requetes.entraide = supabaseSelect(c.env, 'coups_de_main', { ...filtreBase, select: 'id,commune_id,user_id,titre,type,created_at' });
   if (types.includes('memoire')) requetes.memoire = supabaseSelect(c.env, 'souvenirs', { ...filtreBase, select: 'id,commune_id,user_id,titre,created_at' }).catch(() => []);
   if (types.includes('photo')) requetes.photo = supabaseSelect(c.env, 'photos_du_jour', { ...filtreBase, select: 'id,commune_id,user_id,created_at' });
   if (types.includes('sondage')) requetes.sondage = supabaseSelect(c.env, 'sondages', { ...filtreBase, select: 'id,commune_id,user_id,question,created_at' });
+  // photos_enigmes et annuaire : tables créées hors migrations — une source qui échoue ne vide pas le fil.
+  if (types.includes('enigme')) requetes.enigme = supabaseSelect(c.env, 'photos_enigmes', { ...filtreBase, select: 'id,commune_id,user_id,indice,created_at' }).catch(() => []);
+  if (types.includes('chasse')) requetes.chasse = supabaseSelect(c.env, 'chasses_tresor', { ...filtreBase, select: 'id,commune_id,user_id,titre,brouillon,created_at' }).catch(() => []);
+  if (types.includes('annuaire')) requetes.annuaire = supabaseSelect(c.env, 'annuaire', { ...filtreBase, select: 'id,commune_id,user_id,nom,categorie,created_at' }).catch(() => []);
+  // Parrainages : commune et nom du PARRAIN seulement (jamais le proche, règle 2 / migration 126).
+  if (types.includes('parrainage')) requetes.parrainage = supabaseSelect(c.env, 'parrainages', { ...filtreBase, select: 'commune_id,parrain_id,meme_commune,statut,created_at' }).catch(() => []);
+  if (types.includes('rituel')) {
+    const filtreRituels = { ...filtreBase, select: 'commune_id,jour,created_at', limit: LIMITE_RITUELS };
+    requetes.rituel = Promise.all([
+      supabaseSelect(c.env, 'reponses_question_jour', filtreRituels).catch(() => []),
+      supabaseSelect(c.env, 'quiz_parties', filtreRituels).catch(() => []),
+    ]).then(([reponses, parties]) => regrouperRituels(reponses, parties));
+  }
 
   const cles = Object.keys(requetes);
   const resultats = await Promise.all(Object.values(requetes));
@@ -2252,13 +2298,21 @@ app.get('/activite', async (c) => {
       evenements.push({
         type,
         commune_id: ligne.commune_id,
-        auteur_id: type === 'compte' ? null : (ligne.user_id ?? ligne.auteur_id ?? null),
+        auteur_id: type === 'compte' ? null : (ligne.user_id ?? ligne.auteur_id ?? ligne.parrain_id ?? null),
         auteur_nom_direct: type === 'compte' ? `${ligne.prenom} ${ligne.nom}` : null,
-        titre: type === 'compte' ? null : (ligne.titre ?? ligne.question ?? (type === 'mur' ? (ligne.contenu || '').slice(0, 80) : null)),
+        titre: type === 'compte' ? null
+          : type === 'parrainage' ? (ligne.statut === 'valide' ? 'Parrainage validé (3e jour de connexion du proche)' : ligne.statut === 'annule' ? 'Parrainage annulé' : 'Un proche a rejoint l’appli (en attente du 3e jour)')
+          : type === 'enigme' ? (ligne.indice ? `Indice : ${String(ligne.indice).slice(0, 80)}` : 'Nouvelle énigme photo')
+          : type === 'annuaire' ? ligne.nom
+          : (ligne.titre ?? ligne.question ?? (type === 'mur' ? (ligne.contenu || '').slice(0, 80) : null)),
         badge: type === 'compte' ? ligne.role
           : type === 'article' ? (ligne.section === 'conseil' ? 'conseil' : 'actualité')
           : type === 'alerte' ? (ligne.urgent ? 'urgent' : null)
+          : type === 'perdu' ? (ligne.nature === 'trouve' ? 'trouvé' : 'perdu')
           : type === 'entraide' ? ligne.type
+          : type === 'chasse' ? (ligne.brouillon ? 'brouillon' : null)
+          : type === 'annuaire' ? ligne.categorie
+          : type === 'parrainage' ? (ligne.meme_commune ? 'même commune' : 'autre commune')
           : null,
         created_at: ligne.created_at,
       });
@@ -2268,20 +2322,21 @@ app.get('/activite', async (c) => {
 
   // Compteurs pour les cartes de résumé, dérivés des mêmes données (pas de requête en plus).
   const il7 = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+  const estPublication = (e: any) => !TYPES_HORS_PUBLICATION.includes(e.type);
   const comptesPeriode = evenements.filter((e) => e.type === 'compte').length;
-  const publicationsPeriode = evenements.filter((e) => e.type !== 'compte').length;
+  const publicationsPeriode = evenements.filter(estPublication).length;
   // Deux signaux qu'un simple total ne montre pas : la BASE (combien de communes différentes
   // contribuent, pas juste une ou deux qui gonflent le chiffre) et la PROFONDEUR (combien de
   // personnes différentes publient, vs un seul auteur très actif) — un total élevé peut cacher
   // une activité très concentrée, ce qui change complètement l'interprétation.
   const communesActives = new Set(evenements.map((e) => e.commune_id).filter(Boolean)).size;
-  const auteursDistincts = new Set(evenements.filter((e) => e.type !== 'compte').map((e) => e.auteur_id).filter(Boolean)).size;
+  const auteursDistincts = new Set(evenements.filter(estPublication).map((e) => e.auteur_id).filter(Boolean)).size;
   // Total = communes suivies hors démo/test (même définition que « Communes clientes »), pas les ~35 000 espaces.
   const totalCommunesClientes = communeId ? null : (await chargerCommunesSuivies(c.env)).filter((x: any) => !x.technique).length;
   const resume = {
     comptes_7j: evenements.filter((e) => e.type === 'compte' && e.created_at >= il7).length,
     comptes_30j: comptesPeriode,
-    publications_7j: evenements.filter((e) => e.type !== 'compte' && e.created_at >= il7).length,
+    publications_7j: evenements.filter((e) => estPublication(e) && e.created_at >= il7).length,
     publications_30j: publicationsPeriode,
     communes_actives: communesActives,
     total_communes_clientes: totalCommunesClientes,

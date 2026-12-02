@@ -174,7 +174,7 @@ Un seul composant Alpine (`x-data="backoffice()"`), réparti en fichiers :
 - Cache : retouche d'un `js/**/*.js` → son `?v=` dans index.html ; retouche d'un `vues/**/*.html`
   → le `?v=` de `js/vues.js` dans index.html (il sert de version à tous les morceaux).
 - **Avant ET après toute retouche** : `cd outils/verifier-backoffice && node verifier.cjs` (une
-  fois `npm install`) — ouvre les 34 écrans avec une API simulée (aucune donnée réelle, aucun
+  fois `npm install`) — ouvre les 35 écrans avec une API simulée (aucune donnée réelle, aucun
   identifiant), refuse doublons / morceaux orphelins / scripts manquants ; `--instantane=x.json`
   enregistre le texte de chaque écran pour comparer avant/après un remaniement ; `--captures`
   (+ `--theme=clair|sombre`, `--mobile`) photographie chaque écran dans `captures/`.

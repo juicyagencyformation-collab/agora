@@ -43,12 +43,25 @@
               <option :value="90">90 derniers jours</option>
               <option :value="365">12 derniers mois</option>
             </select>
-            <template x-for="t in ['compte','article','alerte','mur','agenda','entraide','memoire','photo','sondage']" :key="t">
-              <label class="bo-filtre-pastille" :class="{ actif: filtreActiviteTypes.includes(t) }">
-                <input type="checkbox" :checked="filtreActiviteTypes.includes(t)" @change="basculerTypeActivite(t)">
-                <span x-text="iconeTypeActivite(t) + ' ' + libelleTypeActivite(t)"></span>
-              </label>
-            </template>
+            <!-- Types en menu déroulant par familles (15 types depuis le 2026-12-02, point 4c de l'état des lieux). -->
+            <div class="bo-menu" x-data="{ ouvert: false }" @click.outside="ouvert = false" @keydown.escape.window="ouvert = false">
+              <button type="button" class="bo-filtre-pastille" :class="{ actif: filtreActiviteTypes.length }" @click="ouvert = !ouvert" :aria-expanded="ouvert"
+                      x-text="'🏷 ' + libelleFiltreTypesActivite() + ' ▾'"></button>
+              <div class="bo-menu__liste bo-menu__liste--gauche bo-types-activite" x-show="ouvert" x-transition.opacity x-cloak>
+                <button type="button" @click="toutesLesActivites()" :class="{ actif: !filtreActiviteTypes.length }">✓ Tout afficher</button>
+                <template x-for="[groupe, liste] in GROUPES_TYPES_ACTIVITE" :key="groupe">
+                  <div>
+                    <div class="bo-types-activite__groupe" x-text="groupe"></div>
+                    <template x-for="t in liste" :key="t">
+                      <label class="bo-types-activite__type">
+                        <input type="checkbox" :checked="filtreActiviteTypes.includes(t)" @change="basculerTypeActivite(t)">
+                        <span x-text="iconeTypeActivite(t) + ' ' + libelleTypeActivite(t)"></span>
+                      </label>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </div>
           </div>
 
           <div class="bo-fil">
@@ -61,7 +74,7 @@
                       <span class="bo-fil__icone" :class="'bo-fil__icone--' + e.type" :title="libelleTypeActivite(e.type)" x-text="iconeTypeActivite(e.type)"></span>
                       <div class="bo-fil__corps">
                         <div class="bo-fil__ligne">
-                          <b x-text="e.auteur_nom || '—'"></b>
+                          <b x-text="e.auteur_nom || (e.type === 'rituel' ? 'Les habitants' : '—')"></b>
                           <span class="bo-fil__type" x-text="libelleTypeActivite(e.type)"></span>
                           <template x-if="e.badge"><span class="bo-badge" x-text="e.badge"></span></template>
                         </div>

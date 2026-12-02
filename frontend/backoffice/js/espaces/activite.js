@@ -85,18 +85,37 @@ function espaceActivite() {
     },
     libelleTypeActivite(type) {
       const labels = {
-        compte: 'Nouveau compte', article: 'Actu publiée', alerte: 'Signalement/alerte',
+        compte: 'Nouveau compte', article: 'Actu publiée', alerte: 'Signalement/alerte', perdu: 'Perdu / trouvé',
         mur: 'Post mur des voisins', agenda: 'Événement agenda', entraide: 'Coup de main',
         memoire: 'Mémoire du village', photo: 'Photo du jour', sondage: 'Sondage',
+        enigme: 'Énigme photo', chasse: 'Chasse au trésor', annuaire: 'Fiche d’annuaire',
+        parrainage: 'Parrainage', rituel: 'Rituels du jour',
       };
       return labels[type] || type;
     },
     iconeTypeActivite(type) {
       const icones = {
-        compte: '🆕', article: '📰', alerte: '🚨', mur: '💬', agenda: '📅',
+        compte: '🆕', article: '📰', alerte: '🚨', perdu: '🔎', mur: '💬', agenda: '📅',
         entraide: '🤝', memoire: '📖', photo: '📷', sondage: '📊',
+        enigme: '🧩', chasse: '🗺', annuaire: '📇', parrainage: '💌', rituel: '☀️',
       };
       return icones[type] || '•';
+    },
+    // Filtre des types, rangé dans un menu déroulant par familles (15 types : trop pour des pastilles
+    // à plat). Complété le 2026-12-02 (état des lieux, point 4c) — même liste que TYPES_ACTIVITE côté Worker.
+    GROUPES_TYPES_ACTIVITE: [
+      ['Publications', ['article', 'alerte', 'perdu', 'mur', 'agenda', 'entraide', 'sondage', 'memoire', 'photo']],
+      ['Jeux et rituels', ['enigme', 'chasse', 'rituel']],
+      ['Communauté', ['compte', 'annuaire', 'parrainage']],
+    ],
+    libelleFiltreTypesActivite() {
+      const n = this.filtreActiviteTypes.length;
+      if (!n) return 'Tous les types';
+      return n === 1 ? this.libelleTypeActivite(this.filtreActiviteTypes[0]) : n + ' types';
+    },
+    toutesLesActivites() {
+      this.filtreActiviteTypes = [];
+      this.appliquerFiltresActivite();
     },
 
     async chargerJournal() {
