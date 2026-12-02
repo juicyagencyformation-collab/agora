@@ -625,7 +625,7 @@ app.get('/prospects-perdus', async (c) => {
 
 // GET /prospects-perdus-a-relancer — sous-ensemble de la liste ci-dessus dû aujourd'hui ou en
 // retard, pour le rappel dans le tableau de bord "Aujourd'hui" (voir chargerAujourdhui côté
-// frontend). Volontairement PAS mélangé à /prospects-a-relancer ni à relancer-lot : un refus se
+// frontend). Volontairement PAS mélangé à /prospects-a-relancer : un refus se
 // retravaille à la main, personnalisé — jamais par un email en lot comme les prospects chauds.
 app.get('/prospects-perdus-a-relancer', async (c) => {
   const aujourdhui = new Date().toISOString().slice(0, 10);
@@ -1138,7 +1138,7 @@ async function relancerCommuneActivee(env: any, staffId: string, prospect: any):
   // Même garde que prospecterUn — manquait ici jusqu'au 2026-09-08 (une commune déjà activée
   // passait directement par cette fonction, sans jamais repasser par le contrôle de prospecterUn,
   // pour un prospect gagné/perdu/à ne plus contacter). Portée ici plutôt que dupliquée dans
-  // chaque appelant (POST /prospects/:id/relancer, traiterLotRelance) : source de vérité unique.
+  // chaque appelant (POST /prospects/:id/relancer) : source de vérité unique.
   if (prospect.statut === 'gagne' || prospect.statut === 'perdu' || prospect.statut === 'ne_plus_contacter') return { email: null };
 
   const [commune] = await supabaseSelect(env, 'communes', { select: 'nom,slug', id: `eq.${prospect.commune_id}` });
@@ -1226,47 +1226,6 @@ app.post('/prospecter-lot', async (c) => {
   });
 
   const r = await traiterLot(c.env, c.get('staff_id'), prospects);
-  return c.json({ ok: true, ...r });
-});
-
-// Même bascule intelligente que POST /prospects/:id/relancer (présentation si jamais activé,
-// relance J+3 sinon), appliquée à toute une sélection — voir relancerCommuneActivee plus haut.
-// Isolé prospect par prospect comme traiterLot, mêmes raisons.
-async function traiterLotRelance(env: any, staffId: string, prospects: any[]): Promise<{ envoyes: number; sans_email: number; ignores: number; erreurs: number }> {
-  let envoyes = 0, sans_email = 0, ignores = 0, erreurs = 0;
-  for (const prospect of prospects) {
-    try {
-      if (prospect.commune_id) {
-        const r = await relancerCommuneActivee(env, staffId, prospect);
-        if (r.email) envoyes += 1; else sans_email += 1;
-        continue;
-      }
-      const r = await prospecterUn(env, staffId, prospect);
-      if (r.resultat === 'envoye') envoyes += 1;
-      else if (r.resultat === 'sans_email') sans_email += 1;
-      else ignores += 1;
-    } catch (err) {
-      console.error(`traiterLotRelance a échoué pour le prospect ${prospect.id} (${prospect.nom}) :`, err);
-      erreurs += 1;
-    }
-  }
-  return { envoyes, sans_email, ignores, erreurs };
-}
-
-// POST /prospects/relancer-lot — bouton « Tout traiter » du tableau de bord Aujourd'hui (section
-// « Prospects à relancer »). Même plafond que /prospecter-lot (40, limites Resend/sous-requêtes/
-// délivrabilité) : au-delà, le frontend n'envoie que les 40 premiers ids et invite à recliquer
-// pour la suite plutôt que de tout tenter d'un coup.
-app.post('/prospects/relancer-lot', async (c) => {
-  const body = lotSchema.safeParse(await c.req.json());
-  if (!body.success) return c.json({ erreur: 'Sélection invalide (1 à 40 prospects par envoi).' }, 400);
-
-  const prospects = await supabaseSelect(c.env, 'prospects', {
-    select: 'id,nom,code_insee,contact_email,email_invalide,statut,population,lat,lng,departement,commune_id,nom_maire,prenom_maire,maire_civilite',
-    id: `in.(${body.data.ids.join(',')})`,
-  });
-
-  const r = await traiterLotRelance(c.env, c.get('staff_id'), prospects);
   return c.json({ ok: true, ...r });
 });
 
