@@ -80,8 +80,8 @@ function reponseApi(chemin) {
     { ...COMMUNE, id: 'c2', nom: 'Saint-Valery-les-Prés', slug: 'saint-valery-les-pres', population: 2840, nb_citoyens: 87, nb_admin: 2, nb_elu: 4, forfait: 'Fondateur', note_moyenne: 4.9, nb_avis: 14, prochaine_echeance: new Date(Date.now() + 25 * 86400000).toISOString().slice(0, 10) },
     { ...COMMUNE, id: 'c3', nom: 'Bourg-Éveillé', slug: 'bourg-eveille', population: 640, nb_citoyens: 33, nb_admin: 0, nb_elu: 0, forfait: 'Gratuit', note_moyenne: null, nb_avis: 0, espace_officiel: false },
     { ...COMMUNE, id: 'c4', nom: 'Les Hameaux-sur-Somme', slug: 'les-hameaux', population: 1250, nb_citoyens: 41, nb_admin: 1, nb_elu: 1, forfait: 'Complet', statut_client: 'suspendue', note_moyenne: 3.2, nb_avis: 3 },
-  ] };
-  if (p === '/administration/apercu') return { nb_communes: 4, nb_citoyens: 173, note_moyenne: 4.5, nb_avis: 22 };
+    { ...COMMUNE, id: 'c5', nom: 'Bonvivre', slug: 'bonvivre', population: 900, nb_citoyens: 15, nb_admin: 1, nb_elu: 1, forfait: 'Gratuit', technique: true, note_moyenne: null, nb_avis: 0 },
+  ], apercu: { nb_communes: 4, nb_citoyens: 173, note_moyenne: 4.5, nb_avis: 22 } };
   if (p === '/quota-resend') return { jour: 34, limite_jour: 100, mois: 610, limite_mois: 3000, maj_le: IL_Y_A(0), remise_a_zero: IL_Y_A(0), refus: null };
   if (p === '/administration/parametres-entreprise') return { parametres: {} };
   // Argent : douze mois d'encaissements, une incohérence, un churn ; factures et devis variés.

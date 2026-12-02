@@ -22,6 +22,7 @@ import {
 } from './email-commune';
 import { uploaderFichier, deleteObject, urlLogoVersionnee } from '../storage';
 import { versCsv } from '../lib/csv';
+import { SLUGS_COMMUNES_TEST } from '../lib/communes-test';
 import { chargerBareme, CLES_OFFRES_TEXTE, chargerOffresTexte, enregistrerOffreTexte } from './tarification';
 import { avecAvoirs } from './avoirs';
 import { CLES_CONTENU_TEXTE, chargerContenuTexte, enregistrerContenuTexte } from './contenu-texte';
@@ -86,34 +87,22 @@ async function calculerStockageR2(env: any, commune_id: string): Promise<{ octet
   return { octets, nb_fichiers };
 }
 
-// GET /communes — liste des communes clientes avec quelques indicateurs de suivi.
-// La commune "nationale" (niveau_national=true) n'est pas une cliente : on l'exclut.
-app.get('/communes', async (c) => {
-  // Pagination complète (pas un simple limit élevé, qui NE marche PAS : Supabase plafonne
-  // chaque réponse à 1000 lignes côté serveur quel que soit le `limit` demandé côté client —
-  // piège découvert le 2026-08-18, la liste et les comptages par commune étaient tronqués dès
-  // que le total dépassait 1000, voir supabaseSelectTout dans db.ts).
-  const communes = await supabaseSelectTout(c.env, 'communes', {
-    select: 'id,slug,nom,population,logo_url,contact_email,forfait,quota_go,statut_client,prochaine_echeance,email_invalide,created_at',
-    niveau_national: 'not.is.true', // exclut seulement la commune nationale (garde false ET null)
-    order: 'nom.asc',
-  });
-
-  // Deux lectures agrégées côté Worker plutôt qu'une requête par commune (N+1).
-  // On lit tous les rôles pour calculer "citoyens" = citoyen + admin + elu (un admin/élu est une
-  // vraie personne, souvent un citoyen promu par le maire — demandé par Léandre le 2026-08-19
-  // pour que ces comptes comptent dans les calculs d'engagement, pas seulement dans les colonnes
-  // Admin/Élu dédiées ci-dessous). Superadmin reste hors de "citoyens".
-  // compte_supprime_le: is.null — même raison que sur la fiche : un compte anonymisé garde son
-  // ancien rôle mais ne doit plus être compté (sinon désaccord avec "Gérer les utilisateurs").
-  // compte_provisionne: neq.true — le compte générique auto-créé à l'activation (role='admin'
-  // depuis le 2026-10-06, voir activerCommuneGratuite/migration 073) n'est pas une vraie
-  // personne : sans ce filtre, chaque commune activée par la prospection afficherait "1 admin"
-  // fantôme.
-  const ROLES_CITOYENS = ['citoyen', 'admin', 'elu'];
-  const users = await supabaseSelectTout(c.env, 'users', { select: 'commune_id,role', compte_supprime_le: 'is.null', compte_provisionne: 'neq.true' });
-  const avis = await supabaseSelectTout(c.env, 'avis_application', { select: 'commune_id,note' }).catch(() => []);
-
+// Communes « suivies » du backoffice (état des lieux du 2026-12-02) : celles qui ont de vrais
+// utilisateurs (citoyen/admin/élu, hors comptes provisionnés et anonymisés) ou un forfait payant /
+// Fondateur — jamais les ~35 000 espaces ouverts depuis le 2026-11-06 et restés vides. On lit d'abord
+// les comptes (pour savoir quelles communes en ont), puis SEULEMENT ces communes, par paquets d'id
+// (une URL avec des milliers d'id serait trop longue). La commune nationale reste exclue.
+// `technique` = démo (acces_libre) ou commune de test (SLUGS_COMMUNES_TEST) : visible et ouvrable dans
+// la liste, mais exclue de tous les chiffres (aperçu, Activité). Partagée par GET /communes et
+// GET /activite : une seule définition de « commune suivie ».
+const ROLES_CITOYENS = ['citoyen', 'admin', 'elu'];
+const TAILLE_PAQUET_IDS = 150;
+export async function chargerCommunesSuivies(env: any) {
+  // compte_supprime_le: is.null — un compte anonymisé garde son ancien rôle mais ne doit plus être
+  // compté ; compte_provisionne: neq.true — le compte générique auto-créé à l'activation (migration
+  // 073) n'est pas une vraie personne. Admin et élu comptent comme citoyens (vraies personnes,
+  // demandé par Léandre le 2026-08-19) ; superadmin non.
+  const users = await supabaseSelectTout(env, 'users', { select: 'commune_id,role', compte_supprime_le: 'is.null', compte_provisionne: 'neq.true' });
   const nbCitoyens = new Map<string, number>();
   const nbAdmin = new Map<string, number>();
   const nbElu = new Map<string, number>();
@@ -123,6 +112,19 @@ app.get('/communes', async (c) => {
     else if (u.role === 'elu') nbElu.set(u.commune_id, (nbElu.get(u.commune_id) ?? 0) + 1);
   }
 
+  const select = 'id,slug,nom,population,logo_url,contact_email,forfait,quota_go,statut_client,prochaine_echeance,prix_annuel_ttc,duree_engagement_mois,email_invalide,created_at,acces_libre';
+  const ids = [...nbCitoyens.keys()].filter(Boolean);
+  const paquets: string[][] = [];
+  for (let k = 0; k < ids.length; k += TAILLE_PAQUET_IDS) paquets.push(ids.slice(k, k + TAILLE_PAQUET_IDS));
+  const [payantes, ...avecUtilisateurs] = await Promise.all([
+    // forfait NOT IN (Gratuit) écarte aussi les forfaits vides (NULL) : mêmes communes qu'avant côté page.
+    supabaseSelectTout(env, 'communes', { select, forfait: 'not.in.(Gratuit)', niveau_national: 'not.is.true' }),
+    ...paquets.map((paquet) => supabaseSelect(env, 'communes', { select, id: `in.(${paquet.join(',')})`, niveau_national: 'not.is.true' })),
+  ]);
+  const parId = new Map<string, any>();
+  for (const commune of [...payantes, ...avecUtilisateurs.flat()]) parId.set(commune.id, commune);
+
+  const avis = await supabaseSelectTout(env, 'avis_application', { select: 'commune_id,note' }).catch(() => []);
   const cumulAvis = new Map<string, { total: number; n: number }>();
   for (const a of avis) {
     const e = cumulAvis.get(a.commune_id) ?? { total: 0, n: 0 };
@@ -130,29 +132,50 @@ app.get('/communes', async (c) => {
     cumulAvis.set(a.commune_id, e);
   }
 
-  const liste = communes.map((commune: any) => {
-    const av = cumulAvis.get(commune.id);
-    return {
-      ...commune,
-      nb_citoyens: nbCitoyens.get(commune.id) ?? 0,
-      nb_admin: nbAdmin.get(commune.id) ?? 0,
-      nb_elu: nbElu.get(commune.id) ?? 0,
-      note_moyenne: av ? Math.round((av.total / av.n) * 10) / 10 : null,
-      nb_avis: av ? av.n : 0,
-    };
-  });
+  return [...parId.values()]
+    .sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'))
+    .map((commune: any) => {
+      const av = cumulAvis.get(commune.id);
+      const { acces_libre, ...reste } = commune;
+      return {
+        ...reste,
+        technique: !!acces_libre || SLUGS_COMMUNES_TEST.includes(commune.slug),
+        nb_citoyens: nbCitoyens.get(commune.id) ?? 0,
+        nb_admin: nbAdmin.get(commune.id) ?? 0,
+        nb_elu: nbElu.get(commune.id) ?? 0,
+        note_moyenne: av ? Math.round((av.total / av.n) * 10) / 10 : null,
+        nb_avis: av ? av.n : 0,
+        somme_notes: av ? av.total : 0,
+      };
+    });
+}
 
-  return c.json({ communes: liste });
+// Chiffres d'en-tête de « Communes clientes », calculés sur les communes suivies hors démo/test.
+export function apercuCommunes(liste: any[]) {
+  const reelles = liste.filter((c) => !c.technique);
+  const nbAvis = reelles.reduce((s, c) => s + c.nb_avis, 0);
+  const sommeNotes = reelles.reduce((s, c) => s + c.somme_notes, 0);
+  return {
+    nb_communes: reelles.length,
+    nb_citoyens: reelles.reduce((s, c) => s + c.nb_citoyens, 0),
+    note_moyenne: nbAvis ? Math.round((sommeNotes / nbAvis) * 10) / 10 : null,
+    nb_avis: nbAvis,
+  };
+}
+
+// GET /communes — communes suivies (voir chargerCommunesSuivies) + chiffres d'aperçu, en un seul
+// chargement (l'ancien GET /apercu, qui comptait TOUTES les communes de France, est retiré).
+app.get('/communes', async (c) => {
+  const communes = await chargerCommunesSuivies(c.env);
+  return c.json({ communes, apercu: apercuCommunes(communes) });
 });
 
 // GET /communes-export.csv — export brut, pour sauvegarde/analyse externe (aucun export natif
 // n'existait jusqu'ici en dehors d'une requête directe sur Supabase).
 app.get('/communes-export.csv', async (c) => {
-  // Export = tout, donc pagination complète (voir supabaseSelectTout dans db.ts).
-  const communes = await supabaseSelectTout(c.env, 'communes', {
-    select: 'nom,slug,statut_client,population,forfait,prix_annuel_ttc,duree_engagement_mois,prochaine_echeance,contact_email,created_at',
-    niveau_national: 'not.is.true', order: 'nom.asc',
-  });
+  // Mêmes communes que l'écran « Communes clientes » (communes suivies, état des lieux du 2026-12-02),
+  // pas les ~35 000 espaces ouverts et vides ; démo et communes de test signalées dans une colonne.
+  const communes = (await chargerCommunesSuivies(c.env)).map((x: any) => ({ ...x, technique: x.technique ? 'oui' : '' }));
   const csv = versCsv(communes, [
     { cle: 'nom', titre: 'Commune' }, { cle: 'slug', titre: 'Slug' },
     { cle: 'statut_client', titre: 'Statut' }, { cle: 'population', titre: 'Population' },
@@ -160,6 +183,7 @@ app.get('/communes-export.csv', async (c) => {
     { cle: 'duree_engagement_mois', titre: 'Engagement (mois)' },
     { cle: 'prochaine_echeance', titre: 'Prochaine échéance' },
     { cle: 'contact_email', titre: 'Contact' }, { cle: 'created_at', titre: 'Cliente depuis' },
+    { cle: 'nb_citoyens', titre: 'Citoyens inscrits' }, { cle: 'technique', titre: 'Démo / test' },
   ]);
   return new Response(csv, {
     headers: {
@@ -2252,7 +2276,8 @@ app.get('/activite', async (c) => {
   // une activité très concentrée, ce qui change complètement l'interprétation.
   const communesActives = new Set(evenements.map((e) => e.commune_id).filter(Boolean)).size;
   const auteursDistincts = new Set(evenements.filter((e) => e.type !== 'compte').map((e) => e.auteur_id).filter(Boolean)).size;
-  const totalCommunesClientes = communeId ? null : await supabaseCount(c.env, 'communes', { niveau_national: 'not.is.true' });
+  // Total = communes suivies hors démo/test (même définition que « Communes clientes »), pas les ~35 000 espaces.
+  const totalCommunesClientes = communeId ? null : (await chargerCommunesSuivies(c.env)).filter((x: any) => !x.technique).length;
   const resume = {
     comptes_7j: evenements.filter((e) => e.type === 'compte' && e.created_at >= il7).length,
     comptes_30j: comptesPeriode,
@@ -2289,34 +2314,6 @@ app.get('/activite', async (c) => {
   });
 
   return c.json({ evenements: enrichis, page, taille, total, resume });
-});
-
-// GET /apercu — indicateurs globaux pour la page d'accueil du backoffice.
-app.get('/apercu', async (c) => {
-  // Comptages exacts (Prefer: count=exact) plutôt qu'un .length sur les lignes chargées :
-  // Supabase plafonne chaque réponse à 1000 lignes quel que soit le `limit` demandé, donc un
-  // .length "mentait" silencieusement dès que communes/users dépassait 1000 (piège découvert le
-  // 2026-08-18 — les chiffres semblaient "bloqués" à 1000).
-  // role: in.(citoyen,admin,elu) sur nb_citoyens, admin/elu comptant comme citoyens (une vraie
-  // personne) depuis le 2026-08-19. compte_provisionne: neq.true — sinon chaque compte générique
-  // provisionné automatiquement à l'activation (des milliers, voir migration 073) se compte
-  // comme "citoyen inscrit" et gonfle massivement ce chiffre. compte_supprime_le: is.null — un
-  // compte anonymisé (RGPD) garde son rôle mais ne doit plus compter (même raison que sur la
-  // fiche commune et le tableau Communes clientes).
-  const [nb_communes, nb_citoyens, nb_avis] = await Promise.all([
-    supabaseCount(c.env, 'communes', { niveau_national: 'not.is.true' }),
-    supabaseCount(c.env, 'users', { role: 'in.(citoyen,admin,elu)', compte_supprime_le: 'is.null', compte_provisionne: 'neq.true' }),
-    supabaseCount(c.env, 'avis_application', {}),
-  ]);
-
-  // La moyenne, elle, a besoin des notes elles-mêmes : peu de risque de dépasser 1000 avis avant
-  // longtemps, donc un simple select limité suffit ici (résilient si la table n'existe pas encore).
-  const avis = await supabaseSelect(c.env, 'avis_application', { select: 'note', limit: '5000' }).catch(() => []);
-  const note_moyenne = avis.length
-    ? Math.round((avis.reduce((s: number, a: any) => s + a.note, 0) / avis.length) * 10) / 10
-    : null;
-
-  return c.json({ nb_communes, nb_citoyens, note_moyenne, nb_avis });
 });
 
 // — Comptes staff (Léandre & co) — AUCUN endpoint de création ici, volontairement : les comptes

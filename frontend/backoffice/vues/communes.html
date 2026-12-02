@@ -14,8 +14,8 @@
           <div class="bo-erreur" x-show="erreurChargement" x-text="erreurChargement" style="margin-bottom:16px"></div>
 
           <div class="bo-grille-stats">
-            <div class="bo-stat"><div class="bo-stat__val" x-text="apercu.nb_communes ?? '—'"></div><div class="bo-stat__lib">Communes</div></div>
-            <div class="bo-stat" title="Citoyens + admin + élu (comptes réels) — hors maire, quasi toujours auto-créé à l'activation"><div class="bo-stat__val" x-text="apercu.nb_citoyens ?? '—'"></div><div class="bo-stat__lib">Citoyens inscrits</div></div>
+            <div class="bo-stat" title="Communes avec de vrais utilisateurs ou un forfait payant / Fondateur, hors démo et test"><div class="bo-stat__val" x-text="apercu.nb_communes ?? '—'"></div><div class="bo-stat__lib">Communes suivies</div></div>
+            <div class="bo-stat" title="Citoyens + admin + élu (comptes réels) des communes suivies, hors démo et test — hors maire, quasi toujours auto-créé à l'activation"><div class="bo-stat__val" x-text="apercu.nb_citoyens ?? '—'"></div><div class="bo-stat__lib">Citoyens inscrits</div></div>
             <div class="bo-stat"><div class="bo-stat__val" x-text="apercu.note_moyenne ?? '—'"></div><div class="bo-stat__lib">Note moyenne app</div></div>
             <div class="bo-stat"><div class="bo-stat__val" x-text="apercu.nb_avis ?? '—'"></div><div class="bo-stat__lib">Avis déposés</div></div>
           </div>
@@ -152,7 +152,10 @@
                     <td class="bo-td-titre">
                       <div class="bo-commune-cellule">
                         <span class="bo-commune-cellule__avatar" x-text="String(c.nom || '?').split(/[\s'’-]+/).filter(Boolean).slice(0, 2).map((m) => m[0]).join('').toUpperCase()"></span>
-                        <div><div class="bo-nom-commune" x-text="c.nom"></div><div class="bo-info" style="font-size:12px" x-show="c.slug" x-text="'/' + c.slug"></div></div>
+                        <div><div class="bo-nom-commune"><span x-text="c.nom"></span>
+                          <span class="bo-statut bo-statut--a_contacter bo-statut--sans-point" style="margin-left:6px" x-show="c.technique"
+                                title="Démo ou commune de test : visible ici, mais exclue de tous les chiffres" x-text="c.slug === 'eaucourt-sur-somme' || c.slug === 'test' ? '🧪 Test' : '🧪 Démo'"></span></div>
+                          <div class="bo-info" style="font-size:12px" x-show="c.slug" x-text="'/' + c.slug"></div></div>
                       </div>
                     </td>
                     <td data-label="Statut"><span class="bo-statut" :class="'bo-statut--' + (c.statut_client || 'active')" x-text="libelleStatutClient(c.statut_client)"></span></td>

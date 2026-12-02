@@ -28,11 +28,10 @@ function espaceCommunes() {
       this.chargement = true;
       this.erreurChargement = '';
       try {
-        const [apercu, liste] = await Promise.all([
-          boFetch('/administration/apercu'),
-          boFetch('/administration/communes'),
-        ]);
-        this.apercu = apercu;
+        // Communes suivies seulement (vrais utilisateurs ou forfait payant/Fondateur) + chiffres
+        // d'aperçu hors démo/test, en un seul appel (état des lieux du 2026-12-02).
+        const liste = await boFetch('/administration/communes');
+        this.apercu = liste.apercu || {};
         this.communes = liste.communes;
         try { this.emailsRejetes = (await boFetch('/administration/emails-rejetes')).emails; } catch {}
         try {
