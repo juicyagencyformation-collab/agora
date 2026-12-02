@@ -43,6 +43,8 @@ const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': '
 // ── Données fictives ─────────────────────────────────────────────────────────────────────────
 const AUJ = new Date().toISOString().slice(0, 10);
 const IL_Y_A = (j) => new Date(Date.now() - j * 86400000).toISOString();
+// Date à heure fixe (j jours avant aujourd'hui, à h:m UTC) : l'instantané ne varie pas d'une minute à l'autre.
+const A_HEURE = (j, hm) => new Date(new Date(AUJ + 'T' + hm + ':00Z').getTime() - j * 86400000).toISOString();
 const COMMUNE = {
   id: 'c1', nom: 'Village-Test', slug: 'village-test', code_insee: '80999', population: 420, departement: '80',
   statut_client: 'active', formule: 'autonomie', forfait: '', quota_go: 1, espace_officiel: true, niveau_national: false,
@@ -104,7 +106,13 @@ function reponseApi(chemin) {
     { id: 'd2', numero: 'D-2026-0011', nom_destinataire: 'Gîte des Prés', objet: 'Photos et textes', montant_ttc: 360, statut: 'envoye', bon_commande_recu_le: null, facture_id: null },
   ] };
   if (p === '/administration/activite') return {
-    evenements: [], total: 0, taille: 50,
+    total: 5, taille: 50, evenements: [
+      { type: 'article', auteur_nom: 'Dominique Mairie', titre: 'Marché de Noël samedi', commune_id: 'c1', commune_nom: 'Village-Test', created_at: A_HEURE(0, '09:12') },
+      { type: 'compte', auteur_nom: 'Camille Habitant', commune_id: 'c1', commune_nom: 'Village-Test', created_at: A_HEURE(0, '08:05'), badge: 'Nouveau' },
+      { type: 'alerte', auteur_nom: 'Lou Martin', titre: 'Lampadaire éteint rue de l’Église', commune_id: 'c2', commune_nom: 'Saint-Valery-les-Prés', created_at: A_HEURE(1, '17:40') },
+      { type: 'mur', auteur_nom: 'Alex Conseiller', titre: 'Qui a perdu un chat roux ?', commune_id: 'c3', commune_nom: 'Bourg-Éveillé', created_at: A_HEURE(1, '11:20') },
+      { type: 'sondage', auteur_nom: 'Dominique Mairie', titre: 'Horaires de la bibliothèque', commune_id: null, commune_nom: null, created_at: A_HEURE(3, '14:03') },
+    ],
     resume: { comptes_7j: 0, comptes_30j: 0, publications_7j: 0, publications_30j: 0, communes_actives: 0, total_communes_clientes: 1, auteurs_distincts: 0, publications_par_nouveau_compte: null, comptes_par_jour: 0 },
   };
   if (p === '/suivi/communes/c1/demarrage') return { faites: 3, total: 7, parcours: { libelle: 'Prise en main', prochaine_action: 'Aider la mairie à publier sa première actualité', onglet: 'echanges' }, etapes: [
@@ -172,12 +180,36 @@ function reponseApi(chemin) {
   if (p === '/prospection/prospects-perdus-a-relancer') return { prospects: [{ id: 'p5', nom: 'Grand-Champ', raison_perdu: 'Déjà équipés d’une autre application, à revoir après les municipales', prochaine_relance_le: AUJ }] };
   if (p === '/administration/onboarding-drip/a-traiter') return { communes: [{ id: 'c7', nom: 'Sans-Contact-sur-Mer' }] };
   if (p === '/prospection/prospects-a-relancer') return { aujourdhui: AUJ, prospects: [] };
+  // Lot 7 : utilisateurs variés (rôles, bloqué, superadmin), comptes liés, avis notés, activité sur
+  // plusieurs jours, annonces en cours et terminées, journal du staff.
+  const PERSONNES = [
+    UTILISATEUR,
+    { ...UTILISATEUR, id: 'u2', prenom: 'Dominique', nom: 'Mairie', email: 'secretariat@village-test.example', role: 'admin', niveau: 4 },
+    { ...UTILISATEUR, id: 'u3', prenom: 'Alex', nom: 'Conseiller', email: 'alex@exemple.example', role: 'elu', niveau: 3 },
+    { ...UTILISATEUR, id: 'u4', prenom: 'Sacha', nom: 'Bloqué', email: 'sacha@exemple.example', bloque_le: IL_Y_A(4), bloque_motif: 'Messages injurieux', derniere_connexion_streak: null },
+    { ...UTILISATEUR, id: 'u5', prenom: 'Équipe', nom: 'Plateforme', email: 'equipe@exemple.example', role: 'superadmin', commune_nom: 'Plateforme-Agora' },
+  ];
+  if (p === '/administration/utilisateurs') return { utilisateurs: PERSONNES, total: PERSONNES.length, stats: { total: 1873, nouveaux_7j: 46, actifs_30j: 612 } };
+  if (p.endsWith('/lies')) return { comptes: [{ user_id: 'u9', commune_nom: 'Saint-Valery-les-Prés', email: 'camille@exemple.example', role: 'admin' }] };
+  if (p.startsWith('/administration/communes/c1/utilisateurs')) return { ...vide(), utilisateurs: PERSONNES.slice(0, 4), total: 4 };
+  if (p === '/administration/avis') return { total: 3, avis: [
+    { id: 'a1', note: 5, commune_nom: 'Village-Test', commentaire: 'Enfin une appli simple pour savoir ce qui se passe au village. Les rappels de poubelles sont top !', created_at: IL_Y_A(1), updated_at: IL_Y_A(1), auteur: { id: 'u1', prenom: 'Camille', nom: 'Habitant', commune_id: 'c1' } },
+    { id: 'a2', note: 3, commune_nom: 'Saint-Valery-les-Prés', commentaire: '', created_at: IL_Y_A(6), updated_at: IL_Y_A(6), auteur: { id: 'u7', prenom: 'Lou', nom: 'Martin', compte_supprime_le: null } },
+    { id: 'a3', note: 1, commune_nom: 'Bourg-Éveillé', commentaire: 'Je ne reçois pas les notifications.', created_at: IL_Y_A(12), updated_at: IL_Y_A(3), auteur: { id: 'u8', compte_supprime_le: IL_Y_A(2) } },
+  ], stats: { total: 22, moyenne: 4.5, repartition: { 5: 15, 4: 4, 3: 1, 2: 1, 1: 1 } } };
+  if (p === '/annonces-plateforme') return { annonces: [
+    { id: 'n1', type: 'nouveaute', texte: 'Nouveau : la question du jour et le quiz du village sont arrivés sur l’accueil !', action: 'partager', fin_le: IL_Y_A(-10), cible: 'toutes', nb_lues: 214 },
+    { id: 'n2', type: 'maintenance', texte: 'Maintenance dimanche de 7 h à 8 h.', action: 'aucune', fin_le: IL_Y_A(15), cible: 'toutes', nb_lues: 380 },
+  ] };
+  if (p === '/annonces-plateforme/cibles') return { communes: [{ id: 'c1', nom: 'Village-Test', region: 'Hauts-de-France' }, { id: 'c2', nom: 'Saint-Valery-les-Prés', region: 'Hauts-de-France' }], regions: ['Hauts-de-France'] };
+  if (p === '/administration/journal-activite') return { entrees: [{ id: 'j1', staff_nom: 'Démo', action: 'Facture soldée', details: 'F-2026-0005', created_at: IL_Y_A(2) }] };
   if (p.startsWith('/utilisateurs') || p.includes('/utilisateurs')) return { ...vide(), utilisateurs: [UTILISATEUR], total: 1 };
   return vide();
 }
 
 // ── Écrans à ouvrir ──────────────────────────────────────────────────────────────────────────
-// Chaque écran = une petite fonction exécutée dans la page avec `app` (l'état Alpine).
+// Chaque écran = une petite fonction exécutée dans la page avec `app` (l'état Alpine), et en option la
+// vue attendue après l'action (sinon : erreur).
 const ECRANS = [
   ['Aujourd’hui', 'app.allerAujourdhui()'],
   ['Aujourd’hui (rien à faire)', "app.allerAujourdhui().then(() => Object.assign(app, { ajAppels: [], ajVillagesEveilles: [], ajAnomalies: [], suivi: { communes: [], staff: [] }, echeances: [], facturesEnAttente: [], ajEmailsRecus: [], ajProspectsPerdusRelance: [], onboardingSansContact: [] }))"],
@@ -203,7 +235,11 @@ const ECRANS = [
   ...['ensemble', 'echanges', 'dossier', 'configuration', 'utilisateurs'].map((o) =>
     [`Fiche commune — ${o}`, `app.ouvrirFicheUnifiee({ communeId: 'c1', onglet: '${o}' })`]),
   ['Utilisateurs d’une commune', "app.ouvrirFicheUnifiee({ communeId: 'c1' }).then(() => app.ouvrirUtilisateurs())"],
+  // Le bouton « ← Retour à la commune » doit rouvrir la fiche (il menait à une vue disparue, corrigé le 2026-12-02).
+  ['Retour à la commune depuis ses utilisateurs', "app.ouvrirFicheUnifiee({ communeId: 'c1' }).then(() => app.ouvrirUtilisateurs()).then(() => new Promise((ok) => setTimeout(ok, 400))).then(() => document.querySelector('.bo-retour').click())", 'fiche_unifiee'],
   ['Fiche utilisateur', 'app.allerUtilisateursGlobal().then(() => app.ouvrirUtilisateurGlobal(' + JSON.stringify(UTILISATEUR) + '))'],
+  ['Fiche utilisateur bloqué', "app.allerUtilisateursGlobal().then(() => app.ouvrirUtilisateurGlobal(app.utilisateursGlobal.find((u) => u.bloque_le)))"],
+  ['Annonces (saisie)', "app.allerAnnonces().then(() => Object.assign(app.annonceForm, { type: 'nouveaute', action: 'avis', texte: 'Donnez votre avis sur l’application en 30 secondes !' }))"],
 ];
 
 async function preparerPage(navigateur, erreurs) {
@@ -300,7 +336,7 @@ function controlesStatiques() {
   if (CAPTURES) fs.mkdirSync(path.join(__dirname, 'captures'), { recursive: true });
   let total = statiques.length;
   const instantane = {};
-  for (const [nom, action] of ECRANS) {
+  for (const [nom, action, vueAttendue] of ECRANS) {
     const erreurs = [];
     const page = await preparerPage(navigateur, erreurs);
     await page.goto(HOTE + '/backoffice/', { waitUntil: 'domcontentloaded' });
@@ -319,6 +355,7 @@ function controlesStatiques() {
         + (document.querySelector('.bo-main')?.textContent || '').replace(/\s+/g, ' ').trim(),
     }));
     const visible = etat.vue;
+    if (vueAttendue && visible !== vueAttendue) erreurs.push(`vue « ${visible} » au lieu de « ${vueAttendue} »`);
     for (const r of etat.reperes) erreurs.push(`repère non remplacé : ${r}`);
     for (const t of etat.echecs) erreurs.push(t);
     instantane[nom] = etat.texte.replace(/\b(Bonjour|Bonsoir)\b/g, 'Salutation'); // l'heure ne doit pas faire varier l'instantané

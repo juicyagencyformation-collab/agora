@@ -1,69 +1,72 @@
 <!-- frontend/backoffice/vues/avis.html — écran « ⭐ Avis ». Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/avis.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
-      <!-- Vue : avis déposés depuis l'application (toutes communes) -->
+      <!-- Vue : avis déposés depuis l'application (toutes communes). Refonte lot 7 (2026-12-02) : note
+           moyenne en grand avec étoiles, répartition en barres cliquables (filtrent sur la note), filtres
+           sur une ligne, chaque avis en carte (note colorée, commune, auteur, commentaire en citation). -->
       <template x-if="!chargement && vue === 'avis'">
         <div>
           <div class="bo-entete">
             <div>
-              <div class="bo-titre">Avis sur l'application</div>
+              <div class="bo-titre">⭐ Avis sur l'application</div>
               <div class="bo-sous" x-text="totalAvisGlobal.toLocaleString('fr-FR') + ' avis correspondant aux filtres'"></div>
             </div>
           </div>
           <div class="bo-erreur" x-show="erreurChargement" x-text="erreurChargement" style="margin-bottom:16px"></div>
 
-          <div class="bo-carte" x-show="statsAvis && statsAvis.total" style="padding:14px 18px; margin-bottom:14px; display:flex; gap:28px; flex-wrap:wrap; align-items:center">
-            <div>
-              <div style="font-size:28px; font-weight:800" x-text="'★ ' + (statsAvis?.moyenne ?? '—')"></div>
+          <section class="bo-carte bo-avis-resume" x-show="statsAvis && statsAvis.total">
+            <div class="bo-avis-resume__moyenne">
+              <div class="bo-avis-resume__note" x-text="statsAvis?.moyenne ?? '—'"></div>
+              <div class="bo-avis-resume__etoiles" x-text="etoiles(statsAvis?.moyenne)"></div>
               <div class="bo-info" x-text="(statsAvis?.total ?? 0) + ' avis au total'"></div>
             </div>
-            <div style="flex:1; min-width:220px">
+            <div class="bo-avis-resume__repartition">
               <template x-for="n in [5,4,3,2,1]" :key="n">
-                <div style="display:flex; align-items:center; gap:8px; font-size:12px; margin:2px 0">
-                  <span style="width:28px" x-text="n + ' ★'"></span>
-                  <div style="flex:1; height:8px; background:rgba(127,127,127,.18); border-radius:4px; overflow:hidden">
-                    <div style="height:100%; background:#f59e0b" :style="'width:' + pctNote(n) + '%'"></div>
-                  </div>
-                  <span style="width:28px; text-align:right" x-text="statsAvis?.repartition[n] ?? 0"></span>
-                </div>
+                <button type="button" class="bo-avis-barre" :class="{ actif: filtresAvis.note === String(n) }"
+                        @click="filtresAvis.note = filtresAvis.note === String(n) ? '' : String(n); appliquerFiltresAvis()" :title="'Filtrer sur ' + n + ' étoile(s)'">
+                  <span class="bo-avis-barre__lib" x-text="n + ' ★'"></span>
+                  <span class="bo-avis-barre__fond"><span :class="'bo-avis-barre__rempli bo-avis-barre__rempli--' + n" :style="'width:' + pctNote(n) + '%'"></span></span>
+                  <span class="bo-avis-barre__nb" x-text="statsAvis?.repartition[n] ?? 0"></span>
+                </button>
               </template>
             </div>
-          </div>
+          </section>
 
-          <div class="bo-outils" style="flex-wrap:wrap">
-            <select x-model="filtresAvis.commune_id" @change="appliquerFiltresAvis()">
+          <div class="bo-filtres">
+            <select x-model="filtresAvis.commune_id" @change="appliquerFiltresAvis()" aria-label="Commune">
               <option value="">Toutes les communes</option>
               <template x-for="cm in communesAvecInscrits()" :key="cm.id"><option :value="cm.id" x-text="cm.nom"></option></template>
             </select>
-            <select x-model="filtresAvis.note" @change="appliquerFiltresAvis()">
+            <select x-model="filtresAvis.note" @change="appliquerFiltresAvis()" aria-label="Note">
               <option value="">Toutes les notes</option>
               <template x-for="n in ['5','4','3','2','1']" :key="n"><option :value="n" x-text="n + ' étoile' + (n === '1' ? '' : 's')"></option></template>
             </select>
-            <label class="bo-info" style="display:flex; align-items:center; gap:6px; margin:0">
-              <input type="checkbox" x-model="filtresAvis.commentaire" @change="appliquerFiltresAvis()" style="width:auto" />
+            <label class="bo-filtre-pastille" :class="{ actif: filtresAvis.commentaire }">
+              <input type="checkbox" x-model="filtresAvis.commentaire" @change="appliquerFiltresAvis()" />
               Avec commentaire uniquement
             </label>
           </div>
 
-          <div class="bo-carte" style="padding:0 18px">
+          <div class="bo-avis-liste">
             <template x-for="a in avisGlobal" :key="a.id">
-              <div class="bo-avis-item">
-                <div class="bo-avis-item__tete" style="flex-wrap:wrap; gap:8px">
-                  <span class="bo-note" :class="classeNote(a.note)" x-text="'★ ' + a.note + '/5'"></span>
-                  <strong x-text="a.commune_nom"></strong>
-                  <span x-show="a.auteur" @click="ouvrirAuteurAvis(a)"
-                        :style="auteurAvisCliquable(a) ? 'cursor:pointer; text-decoration:underline' : ''"
+              <article class="bo-carte bo-avis-carte">
+                <header class="bo-avis-carte__tete">
+                  <span class="bo-avis-carte__note" :class="classeNote(a.note)">
+                    <b x-text="a.note"></b><span x-text="etoiles(a.note)"></span>
+                  </span>
+                  <span class="bo-nom-commune" x-text="a.commune_nom"></span>
+                  <span x-show="a.auteur" class="bo-avis-carte__auteur" :class="{ 'bo-lien': auteurAvisCliquable(a) }" @click="ouvrirAuteurAvis(a)"
                         :title="auteurAvisCliquable(a) ? 'Ouvrir la fiche' : ''"
                         x-text="a.auteur ? (a.auteur.compte_supprime_le ? 'Compte supprimé' : a.auteur.prenom + ' ' + a.auteur.nom) : ''"></span>
                   <span class="bo-avis-item__date" x-text="formatDate(a.created_at) + (a.updated_at && a.updated_at.slice(0,16) !== a.created_at.slice(0,16) ? ' · modifié le ' + formatDate(a.updated_at) : '')"></span>
-                </div>
-                <div x-text="a.commentaire || '(sans commentaire)'" :class="{ 'bo-vide': !a.commentaire }"></div>
-              </div>
+                </header>
+                <blockquote class="bo-avis-carte__texte" :class="{ 'bo-vide': !a.commentaire }" x-text="a.commentaire || '(sans commentaire)'"></blockquote>
+              </article>
             </template>
             <template x-if="avisGlobal.length === 0">
-              <div class="bo-avis-item bo-vide">Aucun avis.</div>
+              <div class="bo-carte"><div class="bo-vide-bloc" style="justify-content:center"><span>⭐</span><div>Aucun avis.</div></div></div>
             </template>
           </div>
 
-          <div class="bo-outils" x-show="totalAvisGlobal > 100" style="justify-content:space-between; margin-top:14px">
+          <div class="bo-pagination" x-show="totalAvisGlobal > 100">
             <span class="bo-info" x-text="'page ' + pageAvisGlobal + ' sur ' + nbPagesAvis()"></span>
             <div style="display:flex; gap:8px">
               <button class="bo-btn bo-btn--sec bo-btn--compact" @click="allerPageAvis(-1)" :disabled="pageAvisGlobal <= 1">← Précédent</button>

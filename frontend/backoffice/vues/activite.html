@@ -1,43 +1,16 @@
 <!-- frontend/backoffice/vues/activite.html — écran « 📈 Activité ». Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/activite.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
-      <!-- Vue : Activité (flux CRM cross-communes — inscriptions + publications) -->
+      <!-- Vue : Activité (flux CRM cross-communes — inscriptions + publications). Refonte lot 7
+           (2026-12-02) : chiffres, période + types en pastilles, fil groupé par jour (activiteParJour)
+           avec une icône par type, journal du staff replié en bas. -->
       <template x-if="!chargement && vue === 'activite'">
         <div>
           <div class="bo-entete">
             <div>
-              <div class="bo-titre">Activité</div>
+              <div class="bo-titre">📈 Activité</div>
               <div class="bo-sous">Inscriptions et publications citoyennes, toutes communes confondues.</div>
             </div>
           </div>
           <div class="bo-erreur" x-show="erreurChargement" x-text="erreurChargement" style="margin-bottom:16px"></div>
-
-          <div class="bo-tiroir" style="margin-bottom:20px">
-            <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('journal')">
-              <span>📜 Journal des actions du staff</span>
-              <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.journal}">▸</span>
-            </button>
-            <div class="bo-tiroir__corps bo-tiroir__corps--table" x-show="tiroirsOuverts.journal" x-init="chargerJournal()">
-              <div style="padding:14px 18px 4px" class="bo-info">
-                Uniquement les actions à fort impact (version gratuite, tarifs, statut d'une commune, signatures, documents,
-                anonymisation RGPD, comptes staff, facture soldée) — pas un journal exhaustif de toute activité.
-              </div>
-              <table>
-                <thead><tr><th>Qui</th><th>Action</th><th>Détail</th><th>Quand</th></tr></thead>
-                <tbody>
-                  <template x-for="e in journalActivite" :key="e.id">
-                    <tr style="cursor:default">
-                      <td x-text="e.staff_nom"></td>
-                      <td x-text="e.action"></td>
-                      <td><span :class="{ 'bo-vide': !e.details }" x-text="e.details || '—'"></span></td>
-                      <td x-text="formatDateHeure(e.created_at)"></td>
-                    </tr>
-                  </template>
-                  <template x-if="journalActivite.length === 0">
-                    <tr><td colspan="4" class="bo-vide" style="text-align:center">Aucune activité enregistrée.</td></tr>
-                  </template>
-                </tbody>
-              </table>
-            </div>
-          </div>
 
           <div class="bo-grille-stats">
             <div class="bo-stat"><div class="bo-stat__val" x-text="resumeActivite.comptes_7j"></div><div class="bo-stat__lib">Nouveaux comptes (7j)</div></div>
@@ -62,8 +35,8 @@
             </div>
           </div>
 
-          <div class="bo-outils">
-            <select x-model.number="filtreActiviteDepuis" @change="appliquerFiltresActivite()">
+          <div class="bo-filtres">
+            <select x-model.number="filtreActiviteDepuis" @change="appliquerFiltresActivite()" aria-label="Période">
               <option :value="1">Aujourd'hui</option>
               <option :value="7">7 derniers jours</option>
               <option :value="30">30 derniers jours</option>
@@ -71,39 +44,76 @@
               <option :value="365">12 derniers mois</option>
             </select>
             <template x-for="t in ['compte','article','alerte','mur','agenda','entraide','memoire','photo','sondage']" :key="t">
-              <label style="display:flex; align-items:center; gap:5px; white-space:nowrap; font-size:13px">
+              <label class="bo-filtre-pastille" :class="{ actif: filtreActiviteTypes.includes(t) }">
                 <input type="checkbox" :checked="filtreActiviteTypes.includes(t)" @change="basculerTypeActivite(t)">
                 <span x-text="iconeTypeActivite(t) + ' ' + libelleTypeActivite(t)"></span>
               </label>
             </template>
           </div>
 
-          <div class="bo-carte" style="padding:6px 18px">
-            <template x-for="e in activite" :key="e.type + e.created_at + (e.auteur_nom || '')">
-              <div class="bo-timeline-item">
-                <span class="bo-timeline__type"><span class="bo-badge" x-text="iconeTypeActivite(e.type) + ' ' + libelleTypeActivite(e.type)"></span></span>
-                <div class="bo-timeline__corps">
-                  <div>
-                    <span x-text="e.auteur_nom || '—'"></span>
-                    <template x-if="e.titre"><span> — <span x-text="e.titre"></span></span></template>
-                    <template x-if="e.badge"><span class="bo-badge" style="margin-left:6px" x-text="e.badge"></span></template>
-                  </div>
-                  <div class="bo-timeline__meta">
-                    <span x-text="e.commune_nom || '—'" style="cursor:pointer; text-decoration:underline" @click="e.commune_id ? ouvrirFiche(e.commune_id) : null"></span>
-                    · <span x-text="formatDateHeure(e.created_at)"></span>
-                  </div>
+          <div class="bo-fil">
+            <template x-for="g in activiteParJour()" :key="g.jour">
+              <section class="bo-fil__jour">
+                <h3 class="bo-fil__date" x-text="g.libelle"></h3>
+                <div class="bo-carte">
+                  <template x-for="e in g.evenements" :key="e.type + e.created_at + (e.auteur_nom || '')">
+                    <div class="bo-fil__evenement">
+                      <span class="bo-fil__icone" :class="'bo-fil__icone--' + e.type" :title="libelleTypeActivite(e.type)" x-text="iconeTypeActivite(e.type)"></span>
+                      <div class="bo-fil__corps">
+                        <div class="bo-fil__ligne">
+                          <b x-text="e.auteur_nom || '—'"></b>
+                          <span class="bo-fil__type" x-text="libelleTypeActivite(e.type)"></span>
+                          <template x-if="e.badge"><span class="bo-badge" x-text="e.badge"></span></template>
+                        </div>
+                        <div class="bo-fil__titre" x-show="e.titre" x-text="e.titre"></div>
+                        <div class="bo-fil__meta">
+                          <button type="button" class="bo-lien" x-text="'🏛 ' + (e.commune_nom || '—')" @click="e.commune_id ? ouvrirFiche(e.commune_id) : null" :disabled="!e.commune_id"></button>
+                        </div>
+                      </div>
+                      <span class="bo-fil__heure" x-text="heureCourte(e.created_at)"></span>
+                    </div>
+                  </template>
                 </div>
-              </div>
+              </section>
             </template>
             <template x-if="activite.length === 0">
-              <div class="bo-vide" style="text-align:center; padding:24px 0">Aucune activité sur cette période.</div>
+              <div class="bo-carte"><div class="bo-vide-bloc" style="justify-content:center"><span>🌙</span><div>Aucune activité sur cette période.</div></div></div>
             </template>
           </div>
-          <div class="bo-outils" x-show="activite.length > 0" style="justify-content:space-between; margin-top:14px">
+          <div class="bo-pagination" x-show="activite.length > 0">
             <span class="bo-info" x-text="totalActivite.toLocaleString('fr-FR') + ' événement(s) · page ' + pageActivite + ' sur ' + nbPagesActivite()"></span>
             <div style="display:flex; gap:8px">
               <button class="bo-btn bo-btn--sec bo-btn--compact" @click="allerPageActivite(-1)" :disabled="pageActivite <= 1">← Précédent</button>
               <button class="bo-btn bo-btn--sec bo-btn--compact" @click="allerPageActivite(1)" :disabled="pageActivite >= nbPagesActivite()">Suivant →</button>
+            </div>
+          </div>
+
+          <div class="bo-tiroir bo-bloc" style="margin-top:24px">
+            <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('journal')">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone">📜</span>Journal des actions du staff</span>
+              <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.journal}">▸</span>
+            </button>
+            <div class="bo-tiroir__corps bo-tiroir__corps--table" x-show="tiroirsOuverts.journal" x-init="chargerJournal()">
+              <div class="bo-bloc__aide">
+                Uniquement les actions à fort impact (version gratuite, tarifs, statut d'une commune, signatures, documents,
+                anonymisation RGPD, comptes staff, facture soldée) — pas un journal exhaustif de toute activité.
+              </div>
+              <table>
+                <thead><tr><th>Qui</th><th>Action</th><th>Détail</th><th>Quand</th></tr></thead>
+                <tbody>
+                  <template x-for="e in journalActivite" :key="e.id">
+                    <tr style="cursor:default">
+                      <td x-text="e.staff_nom"></td>
+                      <td x-text="e.action"></td>
+                      <td><span :class="{ 'bo-vide': !e.details }" x-text="e.details || '—'"></span></td>
+                      <td x-text="formatDateHeure(e.created_at)"></td>
+                    </tr>
+                  </template>
+                  <template x-if="journalActivite.length === 0">
+                    <tr><td colspan="4" class="bo-vide" style="text-align:center">Aucune activité enregistrée.</td></tr>
+                  </template>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>

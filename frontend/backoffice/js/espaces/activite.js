@@ -20,6 +20,28 @@ function espaceActivite() {
     journalActivite: [],
 
     // ── Fonctions ──
+    // Journal d'activité groupé par jour (refonte lot 7) : « Aujourd'hui », « Hier », puis la date.
+    activiteParJour() {
+      const jourDe = (iso) => new Date(iso).toLocaleDateString('fr-CA'); // AAAA-MM-JJ, heure locale
+      const aujourdhui = jourDe(Date.now());
+      const hier = jourDe(Date.now() - 86400000);
+      const groupes = [];
+      for (const e of this.activite) {
+        const jour = jourDe(e.created_at);
+        let g = groupes[groupes.length - 1];
+        if (!g || g.jour !== jour) {
+          const libelle = jour === aujourdhui ? 'Aujourd’hui' : jour === hier ? 'Hier'
+            : new Date(e.created_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+          g = { jour, libelle: libelle.charAt(0).toUpperCase() + libelle.slice(1), evenements: [] };
+          groupes.push(g);
+        }
+        g.evenements.push(e);
+      }
+      return groupes;
+    },
+    heureCourte(iso) {
+      return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    },
     // — Activité (flux CRM cross-communes) —
     async allerActivite() {
       this.vue = 'activite';

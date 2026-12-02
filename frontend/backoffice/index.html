@@ -15,7 +15,7 @@
   <!-- Thème choisi (bo_theme = light | dark ; absent = suit l'appareil) posé AVANT l'affichage, sans
        flash : voir basculerTheme() dans js/app.js et les variables en tête de css/backoffice.css. -->
   <script>try { var t = localStorage.getItem('bo_theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
-  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261202-12" />
+  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261202-13" />
 </head>
 <body>
   <div class="bo-app" x-data="backoffice()"
@@ -211,16 +211,16 @@
   <script src="/backoffice/js/espaces/dossier.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/prospection.js?v=20261202-5"></script>
   <script src="/backoffice/js/espaces/utilisateurs.js?v=20261202-3"></script>
-  <script src="/backoffice/js/espaces/activite.js?v=20261202-3"></script>
+  <script src="/backoffice/js/espaces/activite.js?v=20261202-4"></script>
   <script src="/backoffice/js/espaces/avis.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/argent.js?v=20261202-4"></script>
   <script src="/backoffice/js/espaces/annonces.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/tarifs.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/modeles-email.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/reglages.js?v=20261202-3"></script>
-  <script src="/backoffice/js/app.js?v=20261202-4"></script>
+  <script src="/backoffice/js/app.js?v=20261202-5"></script>
   <!-- Écrans dans vues/*.html (2026-12-02) : js/vues.js insère chaque <div data-inclure> puis charge Alpine
        (alpine.min.js n'est donc plus appelé directement ici). Retouche d'un fichier de vues/ : changer ce ?v=. -->
-  <script src="/backoffice/js/vues.js?v=20261202-10"></script>
+  <script src="/backoffice/js/vues.js?v=20261202-11"></script>
 </body>
 </html>

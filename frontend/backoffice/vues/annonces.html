@@ -1,5 +1,9 @@
 <!-- frontend/backoffice/vues/annonces.html — écran « 📣 Annonces ». Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/annonces.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
-      <!-- Vue : annonces de la plateforme (bandeau sur l'accueil de l'app, voir backoffice/annonces-plateforme.ts) -->
+      <!-- Vue : annonces de la plateforme (bandeau sur l'accueil de l'app, voir backoffice/annonces-plateforme.ts).
+           Refonte lot 7 (2026-12-02) : formulaire + APERÇU du bandeau tel que l'app l'affiche
+           (même gabarit et mêmes couleurs par type que .annonce-plateforme de frontend/css/dashboard.css,
+           en-têtes et boutons de frontend/js/dashboard.js, aux couleurs par défaut de l'app) ;
+           annonces publiées en lignes, « En cours » / « Terminée » en pastille. -->
       <template x-if="!chargement && vue === 'annonces'">
         <div>
           <div class="bo-entete">
@@ -9,93 +13,115 @@
             </div>
           </div>
 
-          <div class="bo-carte" style="padding:16px 18px; display:flex; flex-direction:column; gap:12px">
-            <div style="display:flex; gap:12px; flex-wrap:wrap">
-              <div class="bo-champ-inline">
-                <label style="margin-top:0">Type</label>
-                <select x-model="annonceForm.type" style="width:auto">
-                  <option value="astuce">💡 Le saviez-vous ?</option>
-                  <option value="nouveaute">✨ Nouveauté</option>
-                  <option value="info">ℹ️ Information</option>
-                  <option value="maintenance">🔧 Maintenance</option>
-                </select>
-              </div>
-              <div class="bo-champ-inline">
-                <label style="margin-top:0">Bouton d'action</label>
-                <select x-model="annonceForm.action" style="width:auto">
-                  <option value="aucune">Aucun</option>
-                  <option value="partager">📤 Partager l'application</option>
-                  <option value="avis">⭐ Donner mon avis</option>
-                </select>
-              </div>
-              <div class="bo-champ-inline">
-                <label style="margin-top:0">Destinataires</label>
-                <select x-model="annonceForm.destinataires" style="width:auto">
-                  <option value="tous">Tout le monde</option>
-                  <option value="gestionnaires">Seulement les mairies (admins, élus, maires)</option>
-                </select>
-              </div>
-              <div class="bo-champ-inline">
-                <label style="margin-top:0">Afficher jusqu'au (inclus)</label>
-                <input type="date" x-model="annonceForm.fin" />
-              </div>
-            </div>
+          <section class="bo-carte bo-bloc bo-bloc--espace">
+            <header class="bo-bloc__entete">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--orange">✍️</span>Nouvelle annonce</span>
+            </header>
+            <div class="bo-annonce-editeur">
+              <div class="bo-annonce-editeur__formulaire">
+                <div class="bo-grille-formulaire">
+                  <div>
+                    <label style="margin-top:0">Type</label>
+                    <select x-model="annonceForm.type">
+                      <option value="astuce">💡 Le saviez-vous ?</option>
+                      <option value="nouveaute">✨ Nouveauté</option>
+                      <option value="info">ℹ️ Information</option>
+                      <option value="maintenance">🔧 Maintenance</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="margin-top:0">Bouton d'action</label>
+                    <select x-model="annonceForm.action">
+                      <option value="aucune">Aucun</option>
+                      <option value="partager">📤 Partager l'application</option>
+                      <option value="avis">⭐ Donner mon avis</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="margin-top:0">Destinataires</label>
+                    <select x-model="annonceForm.destinataires">
+                      <option value="tous">Tout le monde</option>
+                      <option value="gestionnaires">Seulement les mairies (admins, élus, maires)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="margin-top:0">Afficher jusqu'au (inclus)</label>
+                    <input type="date" x-model="annonceForm.fin" />
+                  </div>
+                </div>
 
-            <div class="bo-champ-inline" style="width:100%">
-              <label style="margin-top:0">Texte <span class="bo-info" x-text="'(' + annonceForm.texte.length + ' / 300)'"></span></label>
-              <textarea x-model="annonceForm.texte" maxlength="300" rows="3" style="width:100%" placeholder="Ex. : Vous pouvez inviter un voisin ou un membre de votre foyer à rejoindre l'application de la commune."></textarea>
-            </div>
+                <label>Texte <span class="bo-info" x-text="'(' + annonceForm.texte.length + ' / 300)'"></span></label>
+                <textarea x-model="annonceForm.texte" maxlength="300" rows="3" placeholder="Ex. : Vous pouvez inviter un voisin ou un membre de votre foyer à rejoindre l'application de la commune."></textarea>
 
-            <div>
-              <label style="margin-top:0">Cibler</label>
-              <div style="display:flex; gap:16px; flex-wrap:wrap; margin:4px 0 8px">
-                <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0"><input type="radio" value="toutes" x-model="annonceForm.cible" style="width:auto"> Toutes les communes</label>
-                <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0"><input type="radio" value="communes" x-model="annonceForm.cible" style="width:auto"> Certaines communes</label>
-                <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0"><input type="radio" value="regions" x-model="annonceForm.cible" style="width:auto"> Certaines régions</label>
-              </div>
-              <template x-if="annonceForm.cible === 'communes'">
-                <div style="max-height:180px; overflow-y:auto; border:1px solid var(--bo-border); border-radius:8px; padding:8px 12px; display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:4px 12px">
-                  <template x-for="cm in annoncesCibles.communes" :key="cm.id">
-                    <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0"><input type="checkbox" :value="cm.id" x-model="annonceForm.communes_ids" style="width:auto"> <span x-text="cm.nom + (cm.region ? ' · ' + cm.region : '')"></span></label>
+                <label>Cibler</label>
+                <div class="bo-segments" role="radiogroup" style="margin:2px 0 10px">
+                  <template x-for="c in [['toutes', 'Toutes les communes'], ['communes', 'Certaines communes'], ['regions', 'Certaines régions']]" :key="c[0]">
+                    <button type="button" role="radio" :aria-checked="annonceForm.cible === c[0]" :class="{ actif: annonceForm.cible === c[0] }" @click="annonceForm.cible = c[0]" x-text="c[1]"></button>
                   </template>
                 </div>
-              </template>
-              <template x-if="annonceForm.cible === 'regions'">
-                <div style="display:flex; flex-wrap:wrap; gap:6px 16px">
-                  <template x-for="r in annoncesCibles.regions" :key="r">
-                    <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0"><input type="checkbox" :value="r" x-model="annonceForm.regions" style="width:auto"> <span x-text="r + ' (' + annoncesCibles.communes.filter(cm => cm.region === r).length + ')'"></span></label>
-                  </template>
+                <template x-if="annonceForm.cible === 'communes'">
+                  <div class="bo-choix-multiple">
+                    <template x-for="cm in annoncesCibles.communes" :key="cm.id">
+                      <label><input type="checkbox" :value="cm.id" x-model="annonceForm.communes_ids"> <span x-text="cm.nom + (cm.region ? ' · ' + cm.region : '')"></span></label>
+                    </template>
+                  </div>
+                </template>
+                <template x-if="annonceForm.cible === 'regions'">
+                  <div class="bo-choix-multiple">
+                    <template x-for="r in annoncesCibles.regions" :key="r">
+                      <label><input type="checkbox" :value="r" x-model="annonceForm.regions"> <span x-text="r + ' (' + annoncesCibles.communes.filter(cm => cm.region === r).length + ')'"></span></label>
+                    </template>
+                  </div>
+                </template>
+                <div class="bo-info" style="margin-top:6px" x-text="'Seules les ' + annoncesCibles.communes.length + ' communes ayant de vrais utilisateurs (ou un forfait payant) sont proposées.'"></div>
+
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px">
+                  <button class="bo-btn bo-btn--compact" @click="publierAnnonce()" :disabled="annonceEnCours || !annonceForm.texte.trim() || !annonceForm.fin">📣 Publier l'annonce</button>
+                  <span class="bo-info" x-text="annonceMsg"></span>
                 </div>
-              </template>
-              <div class="bo-info" style="margin-top:6px" x-text="'Seules les ' + annoncesCibles.communes.length + ' communes ayant de vrais utilisateurs (ou un forfait payant) sont proposées.'"></div>
-            </div>
+              </div>
 
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
-              <button class="bo-btn bo-btn--compact" @click="publierAnnonce()" :disabled="annonceEnCours || !annonceForm.texte.trim() || !annonceForm.fin">Publier l'annonce</button>
-              <span class="bo-info" x-text="annonceMsg"></span>
+              <!-- Aperçu du bandeau dans l'app (accueil), mis à jour pendant la saisie. -->
+              <div class="bo-annonce-editeur__apercu">
+                <div class="bo-apercu-titre">Aperçu dans l'app</div>
+                <div class="bo-apercu-telephone">
+                  <div class="apercu-annonce" :class="'apercu-annonce--' + annonceForm.type">
+                    <div class="apercu-annonce__texte">
+                      <strong x-text="({ astuce: '💡 Le saviez-vous ?', nouveaute: '✨ Nouveauté', info: 'ℹ️ Information', maintenance: '🔧 Maintenance' })[annonceForm.type] || 'Information'"></strong>
+                      <p x-text="annonceForm.texte.trim() || 'Votre texte apparaîtra ici.'" :class="{ 'apercu-annonce__vide': !annonceForm.texte.trim() }"></p>
+                      <span class="apercu-annonce__action" x-show="annonceForm.action !== 'aucune'"
+                            x-text="({ partager: '📤 Partager l\'application', avis: '⭐ Donner mon avis' })[annonceForm.action]"></span>
+                    </div>
+                    <span class="apercu-annonce__fermer" aria-hidden="true">✕</span>
+                  </div>
+                  <div class="bo-apercu-telephone__suite"></div>
+                  <div class="bo-apercu-telephone__suite bo-apercu-telephone__suite--courte"></div>
+                </div>
+                <div class="bo-info" style="margin-top:8px; font-size:12px" x-text="annonceForm.destinataires === 'gestionnaires' ? 'Vue seulement par les admins, élus et maires.' : 'Vue par tous les inscrits des communes ciblées.'"></div>
+              </div>
             </div>
-          </div>
+          </section>
 
-          <div class="bo-section-titre">Annonces publiées</div>
-          <div class="bo-carte">
-            <table>
-              <thead><tr><th>Type</th><th>Texte</th><th>Cible</th><th>Jusqu'au</th><th>Lue par</th><th></th></tr></thead>
-              <tbody>
-                <template x-for="a in annonces" :key="a.id">
-                  <tr style="cursor:default" :style="new Date(a.fin_le) < new Date() ? 'opacity:.55' : ''">
-                    <td x-text="libelleTypeAnnonce(a.type)"></td>
-                    <td style="max-width:360px; white-space:normal" x-text="a.texte + (a.action !== 'aucune' ? ' [bouton : ' + (a.action === 'partager' ? 'Partager' : 'Avis') + ']' : '')"></td>
-                    <td style="white-space:normal" x-text="resumeCibleAnnonce(a)"></td>
-                    <td x-text="formatDate(a.fin_le) + (new Date(a.fin_le) < new Date() ? ' (terminée)' : '')"></td>
-                    <td x-text="a.nb_lues + ' pers.'"></td>
-                    <td><button class="bo-btn bo-btn--sec bo-btn--compact" @click="retirerAnnonce(a)">Retirer</button></td>
-                  </tr>
-                </template>
-                <template x-if="annonces.length === 0">
-                  <tr><td colspan="6" class="bo-vide" style="text-align:center">Aucune annonce pour l'instant.</td></tr>
-                </template>
-              </tbody>
-            </table>
-          </div>
+          <section class="bo-carte bo-bloc">
+            <header class="bo-bloc__entete">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--bleu">📋</span>Annonces publiées<span class="bo-bloc__compte" x-text="annonces.length"></span></span>
+            </header>
+            <template x-for="a in annonces" :key="a.id">
+              <div class="bo-ligne" :class="{ 'bo-ligne--terminee': new Date(a.fin_le) < new Date() }">
+                <div class="bo-ligne__corps">
+                  <div class="bo-ligne__titre">
+                    <span class="bo-statut bo-statut--sans-point" :class="'bo-statut--' + ({ astuce: 'relance', nouveaute: 'gagne', info: 'contacte', maintenance: 'perdu' })[a.type]" x-text="libelleTypeAnnonce(a.type)"></span>
+                    <span class="bo-statut" :class="new Date(a.fin_le) < new Date() ? 'bo-statut--a_contacter' : 'bo-statut--active'" x-text="new Date(a.fin_le) < new Date() ? 'Terminée' : 'En cours'"></span>
+                  </div>
+                  <div class="bo-ligne__citation" style="font-style:normal; color:var(--bo-text)" x-text="a.texte + (a.action !== 'aucune' ? ' [bouton : ' + (a.action === 'partager' ? 'Partager' : 'Avis') + ']' : '')"></div>
+                  <div class="bo-ligne__meta" x-text="resumeCibleAnnonce(a) + ' · jusqu’au ' + formatDate(a.fin_le) + ' · lue par ' + a.nb_lues + ' pers.'"></div>
+                </div>
+                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="retirerAnnonce(a)">Retirer</button>
+              </div>
+            </template>
+            <template x-if="annonces.length === 0">
+              <div class="bo-vide-bloc"><span>📭</span><div>Aucune annonce pour l'instant.</div></div>
+            </template>
+          </section>
         </div>
       </template>

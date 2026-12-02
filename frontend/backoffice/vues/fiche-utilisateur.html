@@ -1,85 +1,128 @@
 <!-- frontend/backoffice/vues/fiche-utilisateur.html — écran fiche d’un utilisateur. Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche-utilisateur.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
-      <!-- Vue : fiche d'un utilisateur -->
+      <!-- Vue : fiche d'un utilisateur. Refonte lot 7 (2026-12-02) : en-tête comme la fiche commune
+           (initiales, rôle, commune, inscription, état bloqué), sections en blocs, zone sensible
+           encadrée de rouge avec boutons .bo-btn--attention / .bo-btn--danger. -->
       <template x-if="!chargement && vue === 'utilisateur' && utilisateurEdite">
         <div>
           <div class="bo-retour" @click="retourListeUtilisateurs()">← Retour aux utilisateurs</div>
-          <div class="bo-titre" x-text="utilisateurEdite.prenom + ' ' + utilisateurEdite.nom"></div>
-          <div class="bo-sous" style="margin-bottom:18px" x-text="communeActiveNom + ' · inscrit le ' + formatDate(utilisateurEdite.created_at)"></div>
-          <div class="bo-carte" x-show="utilisateurEdite.bloque_le" style="padding:12px 18px; margin-bottom:14px; border-color:#f87171">
-            <strong style="color:#b91c1c">Compte bloqué</strong>
-            <span class="bo-info" x-text="' depuis le ' + formatDate(utilisateurEdite.bloque_le) + (utilisateurEdite.bloque_motif ? ' — ' + utilisateurEdite.bloque_motif : '')"></span>
+
+          <section class="bo-fiche-hero">
+            <div class="bo-fiche-hero__logo bo-fiche-hero__logo--initiales" x-text="initiales(utilisateurEdite.prenom + ' ' + utilisateurEdite.nom)"></div>
+            <div class="bo-fiche-hero__identite">
+              <div class="bo-fiche-hero__surtitre">Utilisateur</div>
+              <h1 class="bo-fiche-hero__nom" x-text="utilisateurEdite.prenom + ' ' + utilisateurEdite.nom"></h1>
+              <div class="bo-fiche-hero__liens">
+                <a :href="'mailto:' + utilisateurEdite.email" x-text="'✉️ ' + utilisateurEdite.email"></a>
+              </div>
+              <div class="bo-fiche-hero__pastilles">
+                <span class="bo-statut" :class="'bo-statut--' + utilisateurEdite.role" x-text="libelleRole(utilisateurEdite.role)"></span>
+                <span class="bo-fiche-hero__info" x-text="'🏛 ' + communeActiveNom"></span>
+                <span class="bo-fiche-hero__info" x-text="'Inscrit le ' + formatDate(utilisateurEdite.created_at)"></span>
+                <span class="bo-statut bo-statut--perdu" x-show="utilisateurEdite.bloque_le">Compte bloqué</span>
+              </div>
+            </div>
+          </section>
+
+          <div class="bo-alerte bo-alerte--rouge" x-show="utilisateurEdite.bloque_le">
+            <strong>⛔ Compte bloqué</strong>
+            <span class="bo-info" x-text="'Depuis le ' + formatDate(utilisateurEdite.bloque_le) + (utilisateurEdite.bloque_motif ? ' — ' + utilisateurEdite.bloque_motif : '')"></span>
           </div>
 
-          <div class="bo-carte" style="padding:16px 18px; max-width:480px">
-            <label style="margin-top:0">Prénom</label>
-            <input type="text" x-model="utilisateurEdite.prenom" />
-            <label>Nom</label>
-            <input type="text" x-model="utilisateurEdite.nom" />
-            <label>Email</label>
-            <input type="email" x-model="utilisateurEdite.email" />
-            <label>Rôle</label>
-            <select x-model="utilisateurEdite.role">
-              <template x-for="r in rolesGerables" :key="r"><option :value="r" :selected="r === utilisateurEdite.role" x-text="libelleRole(r)"></option></template>
-            </select>
-            <div style="display:flex; align-items:center; gap:12px; margin-top:14px">
-              <button class="bo-btn bo-btn--compact" @click="enregistrerUtilisateur()" :disabled="utilisateurEnCours">Enregistrer</button>
-              <span class="bo-info" x-text="msgUtilisateurs"></span>
+          <section class="bo-carte bo-bloc bo-bloc--espace">
+            <header class="bo-bloc__entete">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--bleu">🪪</span>Identité et rôle</span>
+            </header>
+            <div class="bo-outil__corps">
+              <div class="bo-grille-formulaire">
+                <div><label style="margin-top:0">Prénom</label><input type="text" x-model="utilisateurEdite.prenom" /></div>
+                <div><label style="margin-top:0">Nom</label><input type="text" x-model="utilisateurEdite.nom" /></div>
+                <div><label style="margin-top:0">Email</label><input type="email" x-model="utilisateurEdite.email" /></div>
+                <div>
+                  <label style="margin-top:0">Rôle</label>
+                  <select x-model="utilisateurEdite.role">
+                    <template x-for="r in rolesGerables" :key="r"><option :value="r" :selected="r === utilisateurEdite.role" x-text="libelleRole(r)"></option></template>
+                  </select>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px; margin-top:16px">
+                <button class="bo-btn bo-btn--compact" @click="enregistrerUtilisateur()" :disabled="utilisateurEnCours">Enregistrer</button>
+                <span class="bo-info" x-text="msgUtilisateurs"></span>
+              </div>
             </div>
-          </div>
+          </section>
 
-          <div class="bo-section-titre">Accès</div>
-          <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
-            <div class="bo-info">Régénère un mot de passe temporaire, affiché une fois pour que tu le communiques.</div>
-            <button class="bo-btn bo-btn--sec bo-btn--compact" @click="reinitialiserMdpUtilisateur()" :disabled="utilisateurEnCours">Réinitialiser le mot de passe</button>
-          </div>
-          <div class="bo-carte" style="padding:14px 18px; margin-top:10px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
-            <div class="bo-info">Envoie un lien de connexion sans mot de passe (valable 24 h) à son adresse. Tu ne vois jamais le lien.</div>
-            <button class="bo-btn bo-btn--sec bo-btn--compact" @click="envoyerLienConnexionUtilisateur()" :disabled="utilisateurEnCours || !!utilisateurEdite.bloque_le">Envoyer un lien de connexion</button>
-          </div>
-          <div class="bo-info" x-show="msgAccesUtilisateur" x-text="msgAccesUtilisateur" style="margin-top:6px"></div>
-          <div class="bo-carte" x-show="resetMdpResultat" style="padding:14px 18px; margin-top:10px">
-            <div style="font-weight:600; margin-bottom:6px">Nouveau mot de passe (affiché une seule fois)</div>
-            <div x-text="resetMdpResultat"></div>
-          </div>
+          <section class="bo-carte bo-bloc bo-bloc--espace">
+            <header class="bo-bloc__entete">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--vert">🔑</span>Accès</span>
+            </header>
+            <div class="bo-ligne">
+              <div class="bo-ligne__corps"><div class="bo-ligne__titre">Mot de passe temporaire</div>
+                <div class="bo-ligne__meta">Régénère un mot de passe temporaire, affiché une fois pour que tu le communiques.</div></div>
+              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="reinitialiserMdpUtilisateur()" :disabled="utilisateurEnCours">Réinitialiser le mot de passe</button>
+            </div>
+            <div class="bo-ligne">
+              <div class="bo-ligne__corps"><div class="bo-ligne__titre">Lien de connexion</div>
+                <div class="bo-ligne__meta">Envoie un lien de connexion sans mot de passe (valable 24 h) à son adresse. Tu ne vois jamais le lien.</div></div>
+              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="envoyerLienConnexionUtilisateur()" :disabled="utilisateurEnCours || !!utilisateurEdite.bloque_le">Envoyer un lien de connexion</button>
+            </div>
+            <div class="bo-bloc__aide" x-show="msgAccesUtilisateur" x-text="msgAccesUtilisateur" style="border-top:1px solid var(--bo-border); border-bottom:none"></div>
+            <div class="bo-mot-de-passe" x-show="resetMdpResultat">
+              <div class="bo-info" style="font-weight:600">Nouveau mot de passe (affiché une seule fois)</div>
+              <code x-text="resetMdpResultat"></code>
+            </div>
+          </section>
 
-          <div class="bo-section-titre">Comptes liés</div>
-          <div class="bo-info" style="margin-bottom:8px">Pour une secrétaire administrant plusieurs communes : attribue-lui une ou plusieurs autres communes, avec le même email que ce compte — elle pourra basculer d'un clic entre toutes, sans ressaisir de mot de passe. Si elle n'a pas encore de compte sur une commune choisie, il est créé automatiquement (mot de passe aléatoire, jamais utilisé).</div>
-          <template x-for="cl in comptesLies" :key="cl.user_id">
-            <div class="bo-carte" style="padding:12px 18px; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
-              <div><strong x-text="cl.commune_nom"></strong> — <span x-text="cl.email"></span> <span class="bo-statut" :class="'bo-statut--' + cl.role" x-text="libelleRole(cl.role)" style="margin-left:6px"></span></div>
-              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="delierCompte(cl)" :disabled="utilisateurEnCours">Délier</button>
+          <section class="bo-carte bo-bloc bo-bloc--espace">
+            <header class="bo-bloc__entete">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--violet">🔗</span>Comptes liés<span class="bo-bloc__compte" x-text="comptesLies.length"></span></span>
+            </header>
+            <div class="bo-bloc__aide">Pour une secrétaire administrant plusieurs communes : attribue-lui une ou plusieurs autres communes, avec le même email que ce compte — elle pourra basculer d'un clic entre toutes, sans ressaisir de mot de passe. Si elle n'a pas encore de compte sur une commune choisie, il est créé automatiquement (mot de passe aléatoire, jamais utilisé).</div>
+            <template x-for="cl in comptesLies" :key="cl.user_id">
+              <div class="bo-ligne">
+                <div class="bo-ligne__corps">
+                  <div class="bo-ligne__titre"><span class="bo-nom-commune" x-text="cl.commune_nom"></span><span class="bo-statut" :class="'bo-statut--' + cl.role" x-text="libelleRole(cl.role)"></span></div>
+                  <div class="bo-ligne__meta" x-text="cl.email"></div>
+                </div>
+                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="delierCompte(cl)" :disabled="utilisateurEnCours">Délier</button>
+              </div>
+            </template>
+            <div class="bo-outil__corps bo-comptes-lies">
+              <div style="flex:1; min-width:200px">
+                <label style="margin-top:0">Commune(s) à attribuer (⌘/Ctrl-clic pour en choisir plusieurs)</label>
+                <select x-model="lienCommuneIds" multiple size="4" style="width:100%">
+                  <template x-for="c in communes.filter(c => c.id !== communeActiveId)" :key="c.id">
+                    <option :value="c.id" x-text="c.nom"></option>
+                  </template>
+                </select>
+              </div>
+              <div style="min-width:160px">
+                <label style="margin-top:0">Rôle (si compte à créer)</label>
+                <select x-model="lienRole">
+                  <option value="">— Choisir —</option>
+                  <template x-for="r in rolesGerables" :key="r"><option :value="r" :selected="r === lienRole" x-text="libelleRole(r)"></option></template>
+                </select>
+                <button class="bo-btn bo-btn--compact" style="margin-top:8px; width:100%" @click="lierCompte()" :disabled="utilisateurEnCours || !lienCommuneIds.length || !lienRole">🔗 Lier</button>
+              </div>
             </div>
-          </template>
-          <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:flex-start; gap:10px; flex-wrap:wrap">
-            <div style="flex:1; min-width:200px">
-              <label style="margin-top:0">Commune(s) à attribuer (⌘/Ctrl-clic pour en choisir plusieurs)</label>
-              <select x-model="lienCommuneIds" multiple size="4" style="width:100%">
-                <template x-for="c in communes.filter(c => c.id !== communeActiveId)" :key="c.id">
-                  <option :value="c.id" x-text="c.nom"></option>
-                </template>
-              </select>
-            </div>
-            <div style="min-width:140px">
-              <label style="margin-top:0">Rôle (si compte à créer)</label>
-              <select x-model="lienRole">
-                <option value="">— Choisir —</option>
-                <template x-for="r in rolesGerables" :key="r"><option :value="r" :selected="r === lienRole" x-text="libelleRole(r)"></option></template>
-              </select>
-              <button class="bo-btn bo-btn--sec bo-btn--compact" style="margin-top:8px; width:100%" @click="lierCompte()" :disabled="utilisateurEnCours || !lienCommuneIds.length || !lienRole">Lier</button>
-            </div>
-          </div>
-          <div class="bo-info" style="margin-top:4px">Le rôle choisi ne compte que si un nouveau compte doit être créé — sans effet si le compte existe déjà là-bas.</div>
-          <div class="bo-info" x-show="msgLienCompte" x-text="msgLienCompte" style="margin-top:6px"></div>
+            <div class="bo-bloc__aide" style="border-top:1px solid var(--bo-border); border-bottom:none">Le rôle choisi ne compte que si un nouveau compte doit être créé — sans effet si le compte existe déjà là-bas.
+              <span x-show="msgLienCompte" x-text="' ' + msgLienCompte" style="font-weight:600"></span></div>
+          </section>
 
-          <div class="bo-section-titre">Zone sensible</div>
-          <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
-            <div class="bo-info" x-text="utilisateurEdite.bloque_le ? 'Le compte est bloqué : il ne peut plus se connecter.' : 'Bloque le compte : plus aucune connexion possible, sessions coupées. Réversible.'"></div>
-            <button x-show="!utilisateurEdite.bloque_le" class="bo-btn bo-btn--sec bo-btn--compact" style="border-color:#f59e0b; color:#b45309" @click="bloquerUtilisateur()" :disabled="utilisateurEnCours">⛔ Bloquer le compte</button>
-            <button x-show="utilisateurEdite.bloque_le" class="bo-btn bo-btn--sec bo-btn--compact" @click="debloquerUtilisateur()" :disabled="utilisateurEnCours">Débloquer le compte</button>
-          </div>
-          <div class="bo-carte" style="padding:14px 18px; margin-top:10px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
-            <div class="bo-info">Supprime le compte (anonymisation RGPD — le contenu déjà publié reste, sans identité).</div>
-            <button class="bo-btn bo-btn--sec bo-btn--compact" style="border-color:#f87171; color:#f87171" @click="supprimerUtilisateur()" :disabled="utilisateurEnCours">🗑 Supprimer le compte</button>
-          </div>
+          <section class="bo-carte bo-bloc bo-bloc--danger">
+            <header class="bo-bloc__entete">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--rouge">⚠</span>Zone sensible</span>
+            </header>
+            <div class="bo-ligne">
+              <div class="bo-ligne__corps"><div class="bo-ligne__titre" x-text="utilisateurEdite.bloque_le ? 'Débloquer' : 'Bloquer le compte'"></div>
+                <div class="bo-ligne__meta" x-text="utilisateurEdite.bloque_le ? 'Le compte est bloqué : il ne peut plus se connecter.' : 'Bloque le compte : plus aucune connexion possible, sessions coupées. Réversible.'"></div></div>
+              <button x-show="!utilisateurEdite.bloque_le" class="bo-btn bo-btn--sec bo-btn--compact bo-btn--attention" @click="bloquerUtilisateur()" :disabled="utilisateurEnCours">⛔ Bloquer le compte</button>
+              <button x-show="utilisateurEdite.bloque_le" class="bo-btn bo-btn--sec bo-btn--compact" @click="debloquerUtilisateur()" :disabled="utilisateurEnCours">Débloquer le compte</button>
+            </div>
+            <div class="bo-ligne">
+              <div class="bo-ligne__corps"><div class="bo-ligne__titre">Supprimer le compte</div>
+                <div class="bo-ligne__meta">Supprime le compte (anonymisation RGPD — le contenu déjà publié reste, sans identité).</div></div>
+              <button class="bo-btn bo-btn--sec bo-btn--compact bo-btn--danger" @click="supprimerUtilisateur()" :disabled="utilisateurEnCours">🗑 Supprimer le compte</button>
+            </div>
+          </section>
         </div>
       </template>

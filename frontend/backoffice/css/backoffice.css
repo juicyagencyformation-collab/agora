@@ -1188,3 +1188,92 @@ td[data-label="Échéance"] span, .bo-td-montant { white-space: nowrap; }
 @media (max-width: 720px) { .bo-filtres__recherche { flex: 1 1 100% !important; } }
 .bo-table-dense .bo-btn--compact { padding: 7px 11px; font-size: 13.5px; }
 .bo-table-dense .bo-select-statut { max-width: 186px; padding-right: 22px; background-position: right 6px center; }
+
+/* ═══ Utilisateurs, Activité, Avis, Annonces — refonte lot 7 (2026-12-02) ═════════════════════ */
+.bo-avatar-personne { background: linear-gradient(135deg, #F4A529, #E8623A); border-radius: 50%; }
+.bo-td-email { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bo-text-faible); }
+.bo-tr-lecture-seule { cursor: default !important; opacity: .65; }
+.bo-niveau { font-size: 12.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--bo-surface-2); }
+.bo-bloc--espace { margin-bottom: 16px; }
+.bo-bloc--danger { border-color: color-mix(in srgb, var(--bo-rouge) 40%, transparent); }
+.bo-bloc--danger .bo-bloc__entete { background: color-mix(in srgb, var(--bo-rouge) 6%, transparent); }
+.bo-grille-formulaire { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px 16px; }
+.bo-mot-de-passe { margin: 0 18px 16px; padding: 12px 14px; border-radius: 12px; background: var(--bo-accent-doux); }
+.bo-mot-de-passe code { display: block; margin-top: 4px; font-size: 18px; font-weight: 700; letter-spacing: .04em; color: var(--bo-accent); user-select: all; }
+.bo-comptes-lies { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; border-top: 1px solid var(--bo-border); }
+.bo-btn--attention { border-color: color-mix(in srgb, var(--bo-orange) 70%, transparent) !important; color: var(--bo-jaune) !important; }
+.bo-btn--danger { border-color: color-mix(in srgb, var(--bo-rouge) 60%, transparent) !important; color: var(--bo-rouge) !important; }
+.bo-btn--danger:hover { background: color-mix(in srgb, var(--bo-rouge) 10%, var(--bo-surface)) !important; }
+.bo-lien { border: none; background: none; padding: 0; font: inherit; color: var(--bo-accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.bo-lien:disabled { color: var(--bo-text-faible); cursor: default; text-decoration: none; }
+
+/* Fil d'activité groupé par jour. */
+.bo-fil__jour { margin-bottom: 16px; }
+.bo-fil__date { margin: 0 0 8px 2px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--bo-text-faible); }
+.bo-fil__evenement { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--bo-border); }
+.bo-fil__evenement:last-child { border-bottom: none; }
+.bo-fil__icone { --c: var(--bo-text-faible); flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; font-size: 17px; background: color-mix(in srgb, var(--c) 15%, transparent); }
+.bo-fil__icone--compte { --c: var(--bo-vert); }
+.bo-fil__icone--article { --c: var(--bo-bleu); }
+.bo-fil__icone--alerte { --c: var(--bo-rouge); }
+.bo-fil__icone--mur, .bo-fil__icone--entraide { --c: var(--bo-orange); }
+.bo-fil__icone--agenda, .bo-fil__icone--sondage { --c: var(--bo-violet); }
+.bo-fil__icone--memoire, .bo-fil__icone--photo { --c: var(--bo-rose); }
+.bo-fil__corps { flex: 1; min-width: 0; }
+.bo-fil__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14.5px; }
+.bo-fil__type { font-size: 12.5px; color: var(--bo-text-faible); }
+.bo-fil__titre { margin-top: 2px; font-size: 14px; }
+.bo-fil__meta { margin-top: 4px; font-size: 12.5px; }
+.bo-fil__heure { flex-shrink: 0; font-size: 12.5px; font-weight: 600; color: var(--bo-text-faible); font-variant-numeric: tabular-nums; }
+
+/* Avis : résumé (moyenne + répartition cliquable) et cartes. */
+.bo-avis-resume { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 36px; padding: 20px 22px; margin-bottom: 16px; }
+.bo-avis-resume__moyenne { text-align: center; min-width: 140px; }
+.bo-avis-resume__note { font-family: var(--bo-titre); font-size: 52px; font-weight: 700; line-height: 1; }
+.bo-avis-resume__etoiles { margin: 6px 0 4px; font-size: 20px; letter-spacing: 2px; color: #e7a20b; }
+.bo-avis-resume__repartition { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px; }
+.bo-avis-barre { display: grid; grid-template-columns: 38px 1fr 34px; align-items: center; gap: 10px; padding: 3px 6px; border: none; border-radius: 8px; background: none; color: var(--bo-text); font: inherit; font-size: 13px; cursor: pointer; }
+.bo-avis-barre:hover, .bo-avis-barre.actif { background: var(--bo-surface-2); }
+.bo-avis-barre__fond { height: 10px; border-radius: 99px; background: var(--bo-surface-2); overflow: hidden; }
+.bo-avis-barre.actif .bo-avis-barre__fond { background: var(--bo-border); }
+.bo-avis-barre__rempli { display: block; height: 100%; border-radius: 99px; background: var(--bo-vert); }
+.bo-avis-barre__rempli--3 { background: var(--bo-orange); }
+.bo-avis-barre__rempli--2, .bo-avis-barre__rempli--1 { background: var(--bo-rouge); }
+.bo-avis-barre__nb { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bo-avis-liste { display: flex; flex-direction: column; gap: 10px; }
+.bo-avis-carte { padding: 14px 18px; }
+.bo-avis-carte__tete { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.bo-avis-carte__note { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); font-size: 13px; letter-spacing: 1px; }
+.bo-avis-carte__note b { font-size: 14px; letter-spacing: 0; }
+.bo-avis-carte__auteur { font-size: 13.5px; color: var(--bo-text-faible); }
+.bo-avis-carte .bo-avis-item__date { margin-left: auto; }
+.bo-avis-carte__texte { margin: 10px 0 0; padding: 4px 0 4px 14px; border-left: 3px solid var(--bo-border-fort); font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; }
+
+/* Annonces : formulaire + aperçu du bandeau de l'app. */
+.bo-annonce-editeur { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; padding: 18px; }
+.bo-apercu-titre { margin-bottom: 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--bo-text-faible); }
+.bo-apercu-telephone { padding: 16px 12px; border-radius: 26px; background: #FAFAF8; border: 8px solid #1B2A4A; box-shadow: var(--bo-ombre); }
+.bo-apercu-telephone__suite { height: 54px; margin-top: 10px; border-radius: 12px; background: #fff; border: 1px solid #ece7dc; }
+.bo-apercu-telephone__suite--courte { height: 34px; width: 70%; }
+.bo-choix-multiple { max-height: 180px; overflow-y: auto; padding: 8px 12px; border: 1px solid var(--bo-border); border-radius: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 12px; }
+.bo-choix-multiple label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; color: var(--bo-text); font-size: 13.5px; }
+.bo-ligne--terminee { opacity: .6; }
+/* Copie du bandeau .annonce-plateforme de frontend/css/dashboard.css (couleurs par défaut de l'app). */
+.apercu-annonce { display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 10px 12px; background: #F6F1E3; border: 1px solid #E8DCB8; border-left: 4px solid #E2C97E; color: #3D3530; font-family: 'DM Sans', var(--bo-texte); }
+.apercu-annonce--nouveaute { background: #EEF5EA; border-color: #D3E4CB; border-left-color: #5C7A4E; }
+.apercu-annonce--info { background: #EAF4F7; border-color: #C8DDE4; border-left-color: #4A8FA0; }
+.apercu-annonce--maintenance { background: #FCEBDD; border-color: #F2C9A5; border-left-color: #D9772B; }
+.apercu-annonce__texte { flex: 1; min-width: 0; }
+.apercu-annonce__texte strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.apercu-annonce__texte p { margin: 2px 0 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.apercu-annonce__vide { opacity: .5; font-style: italic; }
+.apercu-annonce__action { display: inline-block; margin-top: 8px; border-radius: 100px; padding: 6px 12px; background: #2C5F6E; color: #fff; font-size: 12.5px; font-weight: 600; }
+.apercu-annonce__fermer { flex-shrink: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .7); color: #8B7355; font-size: 13px; }
+
+@media (max-width: 900px) { .bo-annonce-editeur { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  .bo-fil__evenement { padding: 12px; }
+  .bo-avis-resume { justify-content: center; }
+  .bo-avis-carte .bo-avis-item__date { margin-left: 0; flex-basis: 100%; }
+  .bo-td-email { max-width: 62vw; }
+}

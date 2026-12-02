@@ -5,6 +5,29 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-02 — Backoffice : « ← Retour à la commune » menait à un écran vide
+
+**Gravité :** faible (navigation, aucune donnée touchée)
+**Fichiers :** `frontend/backoffice/vues/utilisateurs-commune.html`
+
+### Symptôme
+Depuis la liste des utilisateurs d'une commune, le lien « ← Retour à la commune » affichait une page vide.
+
+### Cause
+Il renvoyait vers la vue `fiche`, renommée `fiche_unifiee` lors de l'unification de la fiche commune/prospect :
+plus aucun écran ne correspondait à `fiche`.
+
+### Correction
+Le lien rouvre la fiche (`fiche_unifiee`), directement sur l'onglet Utilisateurs.
+
+### Vérification
+Nouvel écran du filet `outils/verifier-backoffice/verifier.cjs` : il clique sur le lien et exige la vue
+`fiche_unifiee` (option « vue attendue » ajoutée au filet) — en échec sur l'ancienne version, vert sur la nouvelle.
+
+### À retenir
+Après un renommage de vue, chercher toutes les affectations `vue = '…'` ; le filet sait maintenant vérifier
+la vue obtenue après un clic.
+
 ## 2026-12-02 — Backoffice : message de signature affiché au mauvais endroit (Réglages)
 
 **Gravité :** faible (message trompeur, aucune donnée touchée)

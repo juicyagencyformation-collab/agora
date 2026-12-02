@@ -270,6 +270,15 @@ function backoffice() {
     libelleTheme() {
       return { auto: '🖥️ Thème : automatique', light: '☀️ Thème : clair', dark: '🌙 Thème : sombre' }[this.theme];
     },
+    // Initiales d'un nom (avatars des listes et fiches, refonte lot 7) : « Saint-Valery » → « SV ».
+    initiales(texte) {
+      return String(texte || '?').split(/[\s'’-]+/).filter(Boolean).slice(0, 2).map((m) => m[0]).join('').toUpperCase() || '?';
+    },
+    // Note sur 5 en étoiles pleines / vides (avis).
+    etoiles(note) {
+      const n = Math.max(0, Math.min(5, Math.round(Number(note) || 0)));
+      return '★'.repeat(n) + '☆'.repeat(5 - n);
+    },
     libelleRole(r) {
       return { citoyen: 'Citoyen', admin: 'Admin', elu: 'Élu', maire: 'Maire', superadmin: 'Superadmin' }[r] || r;
     },
