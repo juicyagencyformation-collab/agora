@@ -1,0 +1,154 @@
+<!-- frontend/backoffice/vues/rituels.html — écran « ☀️ Rituels du jour ». Morceau de index.html, inséré par js/vues.js à la place de <div data-inclure="vues/rituels.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+      <!-- Vue : question du jour et quiz, les mêmes partout en France le même jour (migration 134, 2026-12-02).
+           Aujourd'hui (verrouillé) et demain en tête, puis les deux listes dans l'ordre de passage, avec
+           recherche, filtre et actions dans un menu ··· (voir js/espaces/rituels.js). -->
+      <template x-if="!chargement && vue === 'rituels'">
+        <div>
+          <div class="bo-entete">
+            <div>
+              <div class="bo-titre">☀️ Rituels du jour</div>
+              <div class="bo-sous">Question du jour et quiz du village : les mêmes partout en France le même jour.</div>
+            </div>
+          </div>
+          <div class="bo-erreur" x-show="erreurChargement" x-text="erreurChargement" style="margin-bottom:16px"></div>
+
+          <template x-if="rit">
+            <div>
+              <div class="bo-alerte bo-alerte--orange" x-show="rit.source === 'code'">
+                <strong>La migration 134 n’est pas encore lancée</strong>
+                L’app lit encore les questions écrites dans le code : rien n’est modifiable ici tant que <code>db/migrations/134_rituels_contenu.sql</code> n’a pas été exécutée dans Supabase.
+              </div>
+
+              <!-- Aujourd'hui / demain -->
+              <div class="bo-rit-jours">
+                <template x-for="[cle, titre, jourAffiche] in [['aujourdhui', '🔒 Aujourd’hui', rit.jour], ['demain', '🌅 Demain', rit.demain.jour]]" :key="cle">
+                  <section class="bo-carte bo-bloc">
+                    <header class="bo-bloc__entete">
+                      <span class="bo-bloc__titre" x-text="titre"></span>
+                      <span class="bo-bloc__note" x-text="dateLongue(jourAffiche) + (cle === 'demain' ? ' · aperçu, peut encore changer' : ' · verrouillé')"></span>
+                    </header>
+                    <div class="bo-rit-jour">
+                      <div class="bo-rit-jour__etiquette">❓ Question du jour</div>
+                      <div class="bo-rit-jour__question" x-text="rit[cle].question.q"></div>
+                      <div class="bo-ligne__meta" x-text="rit[cle].question.choix.join(' · ')"></div>
+                      <div class="bo-rit-jour__etiquette" style="margin-top:14px">🧠 Quiz</div>
+                      <ol class="bo-rit-jour__quiz">
+                        <template x-for="(q, i) in rit[cle].quiz" :key="i">
+                          <li><span x-text="q.q"></span> <b class="bo-rit-bonne" x-text="'→ ' + q.choix[q.bonne]"></b></li>
+                        </template>
+                      </ol>
+                    </div>
+                  </section>
+                </template>
+              </div>
+
+              <div class="bo-info" style="margin:0 0 18px"
+                   x-text="rit.cycle.questions + ' questions du jour actives : la liste revient dans ' + rit.cycle.questions + ' jours. ' + rit.cycle.quiz + ' jeux de quiz (3 questions par jour) : retour dans ' + rit.cycle.quiz + ' jours.'"></div>
+
+              <!-- Onglets + outils -->
+              <div class="bo-rit-outils">
+                <div class="bo-segments" role="tablist" style="margin:0">
+                  <button type="button" role="tab" :aria-selected="ritOnglet === 'questions'" :class="{ actif: ritOnglet === 'questions' }" @click="changerOngletRituels('questions')">❓ Questions du jour<span class="bo-segments__compte" x-text="rit.questions.length"></span></button>
+                  <button type="button" role="tab" :aria-selected="ritOnglet === 'quiz'" :class="{ actif: ritOnglet === 'quiz' }" @click="changerOngletRituels('quiz')">🧠 Quiz<span class="bo-segments__compte" x-text="rit.quiz.length"></span></button>
+                </div>
+                <input type="search" class="bo-rit-outils__recherche" x-model="ritRecherche" @input="ritLimite = 50" placeholder="🔍 Rechercher une question" aria-label="Rechercher une question" />
+                <select x-model="ritFiltre" @change="ritLimite = 50" aria-label="Filtrer">
+                  <option value="toutes">Toutes</option>
+                  <option value="actives">Actives</option>
+                  <option value="jamais">Jamais posées</option>
+                  <option value="masquees">Masquées</option>
+                </select>
+                <button type="button" class="bo-btn bo-btn--compact" x-show="ritModifiable()" @click="ouvrirAjoutRituel()"
+                        x-text="ritOnglet === 'quiz' ? '+ Ajouter une question de quiz' : '+ Ajouter une question du jour'"></button>
+              </div>
+
+              <!-- Formulaire (ajout ou modification) -->
+              <template x-if="ritForm">
+                <section id="rit-formulaire" class="bo-carte bo-bloc bo-rit-form">
+                  <header class="bo-bloc__entete">
+                    <span class="bo-bloc__titre" x-text="(ritForm.id ? '✏️ Modifier ' : '➕ Nouvelle ') + (ritForm.type === 'quiz' ? 'question de quiz' : 'question du jour')"></span>
+                    <span class="bo-bloc__note" x-show="ritForm.type === 'questions'">une opinion, jamais de bonne réponse · 2 à 4 choix</span>
+                    <span class="bo-bloc__note" x-show="ritForm.type === 'quiz'">3 choix, une bonne réponse, une explication qui apprend quelque chose</span>
+                  </header>
+                  <div class="bo-rit-form__corps">
+                    <div class="bo-alerte bo-alerte--orange" x-show="ritForm.dejaPosee" style="margin:0 0 6px">
+                      Déjà posée le <span x-text="formatDate(ritForm.dejaPosee)"></span> : les réponses de ce jour-là restent rattachées à la <b>position</b> des choix. Corrigez le texte, mais évitez de changer l’ordre des choix.
+                    </div>
+                    <label for="rit-question">Question</label>
+                    <input id="rit-question" type="text" maxlength="200" x-model="ritForm.question" placeholder="Ex. : Vous irez à la fête du village ?" />
+                    <label>Choix <span class="bo-info" x-show="ritForm.type === 'quiz'">— cochez la bonne réponse</span></label>
+                    <template x-for="(c, i) in ritForm.choix" :key="i">
+                      <div class="bo-rit-form__choix">
+                        <input type="radio" name="rit-bonne" x-show="ritForm.type === 'quiz'" :value="i" :checked="Number(ritForm.bonne) === i" @change="ritForm.bonne = i" :aria-label="'Bonne réponse : choix ' + (i + 1)" />
+                        <input type="text" maxlength="80" x-model="ritForm.choix[i]" :placeholder="'Choix ' + (i + 1)" :aria-label="'Choix ' + (i + 1)" />
+                        <button type="button" class="bo-btn bo-btn--sec bo-btn--compact" x-show="ritForm.type === 'questions' && ritForm.choix.length > 2"
+                                @click="ritForm.choix.splice(i, 1)" aria-label="Retirer ce choix">✕</button>
+                      </div>
+                    </template>
+                    <button type="button" class="bo-btn bo-btn--sec bo-btn--compact" style="align-self:flex-start"
+                            x-show="ritForm.type === 'questions' && ritForm.choix.length < 4" @click="ritForm.choix.push('')">+ Un choix</button>
+                    <template x-if="ritForm.type === 'quiz'">
+                      <div>
+                        <label for="rit-info">Explication (affichée après la réponse)</label>
+                        <textarea id="rit-info" rows="2" maxlength="300" x-model="ritForm.info" placeholder="Ex. : La Somme se jette dans la Manche par une baie célèbre pour ses phoques."></textarea>
+                      </div>
+                    </template>
+                    <template x-if="!ritForm.id">
+                      <div>
+                        <label for="rit-position">Quand la poser ?</label>
+                        <select id="rit-position" x-model="ritForm.position">
+                          <option value="fin">À son tour, en fin de liste</option>
+                          <option value="prochain">En prochain : dès demain (question d’actualité)</option>
+                        </select>
+                      </div>
+                    </template>
+                    <div class="bo-erreur" x-show="ritErreur" x-text="ritErreur"></div>
+                    <div class="bo-rit-form__actions">
+                      <button type="button" class="bo-btn" :disabled="ritEnCours" @click="enregistrerRituel()" x-text="ritEnCours ? 'Enregistrement…' : 'Enregistrer'"></button>
+                      <button type="button" class="bo-btn bo-btn--sec" @click="ritForm = null">Annuler</button>
+                    </div>
+                  </div>
+                </section>
+              </template>
+
+              <!-- Liste -->
+              <section class="bo-carte bo-bloc">
+                <template x-for="l in ritListeAffichee()" :key="l.id">
+                  <div class="bo-ligne bo-rit-ligne" :class="{ 'bo-rit-ligne--masquee': l.masquee }">
+                    <span class="bo-ligne__rang" :class="{ 'bo-ligne__rang--premier': l.aujourdhui }" x-text="l.numero"></span>
+                    <div class="bo-ligne__corps">
+                      <div class="bo-ligne__titre"><span x-text="l.question"></span>
+                        <span class="bo-statut bo-statut--active bo-statut--sans-point" x-show="l.aujourdhui">🔒 Aujourd’hui</span>
+                        <span class="bo-statut bo-statut--a_contacter bo-statut--sans-point" x-show="l.masquee">⏸ Masquée</span>
+                      </div>
+                      <div class="bo-ligne__meta">
+                        <template x-for="(c, i) in l.choix" :key="i">
+                          <span><span x-show="i" class="bo-rit-sep"> · </span><span :class="{ 'bo-rit-bonne': ritOnglet === 'quiz' && i === l.bonne }" x-text="(ritOnglet === 'quiz' && i === l.bonne ? '✓ ' : '') + c"></span></span>
+                        </template>
+                      </div>
+                      <div class="bo-ligne__citation" x-show="l.info" x-text="l.info"></div>
+                      <div class="bo-ligne__meta" x-text="libellePassage(l)"></div>
+                    </div>
+                    <div class="bo-menu" x-show="ritModifiable() && !l.aujourdhui" x-data="{ ouvert: false }" @click.outside="ouvert = false" @keydown.escape.window="ouvert = false">
+                      <button type="button" class="bo-btn bo-btn--sec bo-btn--compact bo-menu__bouton" @click="ouvert = !ouvert" :aria-expanded="ouvert" aria-label="Actions" title="Actions">···</button>
+                      <div class="bo-menu__liste" x-show="ouvert" x-transition.opacity x-cloak @click="ouvert = false">
+                        <button type="button" @click="modifierRituel(l)">✏️ Modifier</button>
+                        <button type="button" @click="actionRituel(l, 'prochain')">⏭ Poser dès demain</button>
+                        <button type="button" x-show="!l.masquee" @click="actionRituel(l, 'masquer')">⏸ Masquer</button>
+                        <button type="button" x-show="l.masquee" @click="actionRituel(l, 'afficher')">▶ Réafficher</button>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+                <template x-if="!ritListe().length">
+                  <div class="bo-vide-bloc"><span>🔍</span><div>Aucune question ne correspond.</div></div>
+                </template>
+                <div class="bo-bloc__pied" x-show="ritListe().length > ritLimite">
+                  <button type="button" class="bo-btn bo-btn--sec bo-btn--compact" @click="ritLimite += 50"
+                          x-text="'Afficher 50 de plus (' + (ritListe().length - ritLimite) + ' restantes)'"></button>
+                </div>
+              </section>
+            </div>
+          </template>
+        </div>
+      </template>

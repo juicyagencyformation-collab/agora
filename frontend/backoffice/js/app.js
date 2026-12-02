@@ -293,6 +293,7 @@ function backoffice() {
     ...espaceActivite(),
     ...espaceAvis(),
     ...espaceViePlateforme(),
+    ...espaceRituels(),
     ...espaceArgent(),
     ...espaceAnnonces(),
     ...espaceTarifs(),

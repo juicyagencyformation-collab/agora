@@ -82,6 +82,28 @@ function reponseApi(chemin) {
     { ...COMMUNE, id: 'c4', nom: 'Les Hameaux-sur-Somme', slug: 'les-hameaux', population: 1250, nb_citoyens: 41, nb_admin: 1, nb_elu: 1, forfait: 'Complet', statut_client: 'suspendue', note_moyenne: 3.2, nb_avis: 3 },
     { ...COMMUNE, id: 'c5', nom: 'Bonvivre', slug: 'bonvivre', population: 900, nb_citoyens: 15, nb_admin: 1, nb_elu: 1, forfait: 'Gratuit', technique: true, note_moyenne: null, nb_avis: 0 },
   ], apercu: { nb_communes: 4, nb_citoyens: 173, note_moyenne: 4.5, nb_avis: 22 } };
+  if (p === '/rituels') {
+    const q = (id, question, choix, extra = {}) => ({ id, rang: Number(id.slice(1)), question, choix, masquee: false, servie_le: null, aujourdhui: false, ...extra });
+    return {
+      source: 'base', jour: AUJ,
+      aujourdhui: { question: { id: 'q2', q: 'Vous avez un potager ?', choix: ['Oui', 'Un petit coin', 'Pas encore', 'Non merci'] },
+        quiz: [{ id: 'z3', q: 'Quel fleuve traverse Paris ?', choix: ['La Loire', 'La Seine', 'Le Rhône'], bonne: 1, info: 'La Seine.' }, { id: 'z4', q: 'Combien de pattes a une araignée ?', choix: ['6', '8', '10'], bonne: 1, info: 'Huit.' }, { id: 'z5', q: 'Quel est le plus grand océan ?', choix: ['L’Atlantique', 'L’océan Indien', 'Le Pacifique'], bonne: 2, info: 'Le Pacifique.' }] },
+      demain: { jour: IL_Y_A(-1).slice(0, 10), question: { id: 'q3', q: 'Chat ou chien ?', choix: ['Chat', 'Chien', 'Les deux', 'Aucun'] },
+        quiz: [{ id: 'z6', q: 'Quel arbre produit les glands ?', choix: ['Le hêtre', 'Le chêne', 'Le châtaignier'], bonne: 1, info: 'Le chêne.' }, { id: 'z7', q: 'Qui élit le maire ?', choix: ['Les habitants', 'Le conseil municipal', 'Le préfet'], bonne: 1, info: 'Le conseil.' }, { id: 'z8', q: 'Combien de départements ?', choix: ['95', '101', '120'], bonne: 1, info: '101.' }] },
+      questions: [
+        q('q1', 'Plutôt marché du dimanche ou supermarché ?', ['Marché', 'Supermarché', 'Les deux'], { servie_le: IL_Y_A(1).slice(0, 10) }),
+        q('q2', 'Vous avez un potager ?', ['Oui', 'Un petit coin', 'Pas encore', 'Non merci'], { servie_le: AUJ, aujourdhui: true }),
+        q('q3', 'Chat ou chien ?', ['Chat', 'Chien', 'Les deux', 'Aucun']),
+        q('q4', 'Vous lisez le bulletin municipal ?', ['En entier', 'En diagonale', 'Rarement'], { masquee: true }),
+      ],
+      quiz: [
+        q('z3', 'Quel fleuve traverse Paris ?', ['La Loire', 'La Seine', 'Le Rhône'], { bonne: 1, info: 'La Seine prend sa source sur le plateau de Langres.', servie_le: AUJ, aujourdhui: true }),
+        q('z6', 'Quel arbre produit les glands ?', ['Le hêtre', 'Le chêne', 'Le châtaignier'], { bonne: 1, info: 'Le chêne ; le hêtre donne des faînes.' }),
+        q('z9', 'Quel fleuve a donné son nom au département dont Amiens est la préfecture ?', ['La Somme', 'L’Oise', 'L’Authie'], { bonne: 0, info: 'La Somme, qui se jette dans la Manche par une baie célèbre pour ses phoques.', masquee: true }),
+      ],
+      cycle: { questions: 3, quiz: 1 }, minimum: { questions: 7, quiz: 21 },
+    };
+  }
   if (p === '/vie-plateforme') return {
     parrainages: { total: 31, en_attente: 4, valides: 26, annules: 1, crees_30j: 14, valides_30j: 11, entre_communes: 9, premiers_habitants: 2, sans_points: 1, plafond_30j: 10,
       plus_actifs: [
@@ -263,6 +285,9 @@ const ECRANS = [
   ['Activité (menu des types)', "app.allerActivite().then(() => new Promise((ok) => setTimeout(ok, 200))).then(() => document.querySelector('.bo-filtres .bo-menu > button').click())"],
   ['Avis', 'app.allerAvis()'],
   ['Vie de la plateforme', 'app.allerViePlateforme()', 'vie_plateforme'],
+  ['Rituels du jour', 'app.allerRituels()', 'rituels'],
+  ['Rituels du jour (quiz + ajout)', "app.allerRituels().then(() => { app.changerOngletRituels('quiz'); app.ouvrirAjoutRituel(); })"],
+  ['Rituels du jour (modification d’une question déjà posée)', "app.allerRituels().then(() => app.modifierRituel(app.ritListe()[0]))"],
   ['Vie de la plateforme (tout déplié)', "app.allerViePlateforme().then(() => { app.vieDecisionsToutes = true; app.vieNotificationsToutes = true; })"],
   ['Vie de la plateforme (rien encore)', "app.allerViePlateforme().then(() => { app.vie = { parrainages: { total: 0, en_attente: 0, valides: 0, annules: 0, crees_30j: 0, valides_30j: 0, entre_communes: 0, premiers_habitants: 0, sans_points: 0, plafond_30j: 10, plus_actifs: [] }, moderation: { par_type_30j: {}, par_motif_30j: [], suspendues: [], recentes: [] }, fiches: { responsables_actifs: 0, fiches_tenues: 0, par_categorie: {}, demandes_en_attente: 0, publications_30j: 0, masquees_a_revoir: 0, par_commune: [] }, notifications: { appareils: 0, personnes: 0, par_commune: [] }, explorateurs: null }; })"],
   ['Chiffre d’affaires', 'app.allerChiffreAffaires()'],

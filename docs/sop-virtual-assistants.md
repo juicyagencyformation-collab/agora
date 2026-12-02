@@ -167,7 +167,7 @@ Actions disponibles : **"✉️ Répondre"** (réponse threadée, apparaît comm
 
 ## 5. Séquence d'onboarding automatique — à connaître, jamais à casser
 
-> ⚠️ **Relances automatiques désactivées depuis le 5 novembre 2026** (décision de Léandre, pour protéger la réputation du domaine) : la relance d'inactivité et la séquence J+3 / J+7 / encouragement / proposition payante ne partent plus. Seul l'email de **Bienvenue** (1er habitant inscrit) part encore. Quand une mairie se connecte, **Léandre l'appelle** : aucune relance par email, ni automatique ni en lot. Le bouton « Lancer la séquence maintenant » reste à ne jamais utiliser.
+> ⚠️ **Relances automatiques désactivées depuis le 5 novembre 2026** (décision de Léandre, pour protéger la réputation du domaine) : la relance d'inactivité et la séquence J+3 / J+7 / encouragement / proposition payante ne partent plus, et l'email de **Bienvenue** (1er habitant inscrit) est coupé aussi depuis le 2 décembre 2026 : la 1re inscription est seulement notée (pastille 🔥 en Prospection + note dans l'historique du prospect, à évoquer au prochain appel). Quand une mairie se connecte, **Léandre l'appelle** : aucune relance par email, ni automatique ni en lot. Il n'existe plus aucun bouton pour relancer la séquence.
 
 Pour mémoire, la séquence (à l'arrêt) prévoyait jusqu'à 5 emails par commune gratuite active éligible :
 
@@ -178,7 +178,7 @@ Pour mémoire, la séquence (à l'arrêt) prévoyait jusqu'à 5 emails par commu
 5. **Encouragement J+7** — 7 jours, au moins une activité détectée.
 6. **Upsell** — **règle dure : jamais sur un critère de date**, uniquement quand la commune a réalisé 3 types d'événements distincts (article + calendrier déchets + clic module verrouillé). Jamais envoyé à un simple citoyen.
 
-⚠️ Le bouton **"▶ Lancer la séquence maintenant"** (sur une fiche commune) traite **toutes** les communes éligibles à cet instant, pas seulement celle affichée — de vrais emails partent. **Ne jamais l'utiliser en dehors d'un test avec une commune de test dédiée**, sauf instruction explicite de Léandre.
+(L'ancien bouton « ▶ Lancer la séquence maintenant » a été retiré le 2 décembre 2026.)
 
 ---
 
@@ -329,7 +329,9 @@ Entrée « 📣 Annonces » du menu : un bandeau en haut de l'accueil de l'app p
 
 ## 7. Suivi commercial (lecture seule pour un VA sauf instruction contraire)
 
-- **Activité** : flux de toutes les inscriptions/publications citoyennes, toutes communes confondues.
+- **Activité** : flux de toutes les inscriptions/publications citoyennes, toutes communes confondues (15 types depuis le 2 décembre 2026, dont perdu/trouvé, énigmes, chasses, annuaire, parrainages et rituels du jour ; filtre « 🏷 Tous les types ▾ »).
+- **🌱 Vie de la plateforme** : ce qui se passe entre les communes — parrainages (un parrain au plafond de 10 en 30 jours est signalé), décisions de modération des mairies, associations et commerces tenus par des habitants (demandes en attente, publications masquées à revoir), abonnés aux notifications par commune, comptes Explorateurs. Lecture seule, uniquement des chiffres.
+- **☀️ Rituels du jour** (menu Communication) : la question du jour et le quiz, **les mêmes partout en France le même jour**. En tête, ce qui est posé aujourd'hui (🔒 verrouillé) et l'aperçu de demain. ❌ **Ajouter, modifier ou masquer : compte administrateur uniquement (Léandre)** — un VA consulte seulement. Règles : on ne supprime jamais (on masque : des réponses d'habitants y sont rattachées) ; ce qui est posé aujourd'hui ne bouge pas avant demain ; une question déjà posée se corrige sans changer l'ordre de ses choix ; « Poser dès demain » sert aux questions d'actualité.
 - **Chiffre d'affaires** : distingue strictement le **Réel encaissé** (factures payées) de la **Projection** (abonnements actifs théoriques) — jamais additionnés. Le **Churn** ne suit que les vraies pertes (communes qui payaient avant).
 - **🧾 Facturation libre** : ❌ **Usage personnel de Léandre uniquement** — sert à facturer des prestations sans rapport avec Agora sous sa même entité (EI). Ne jamais y créer de devis/facture sans instruction explicite.
 

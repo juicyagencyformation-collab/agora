@@ -11,38 +11,21 @@ import { z } from 'zod';
 import { jwtMiddleware } from '../middleware/jwt';
 import { supabaseSelect, supabaseInsert, supabaseUpdate, supabaseCount } from '../db';
 import { attribuerXp, XP_ACTIONS } from '../lib/gamification';
-import { QUESTIONS_DU_JOUR, QUIZ } from '../lib/rituels-contenu';
+import { contenuDuJour, questionDuCode, quizDuCode, jourParis } from '../lib/rituels-jour';
 import { etatEveil } from '../lib/eveil-village';
 import { decouvrirCommune } from '../lib/decouvrir-commune';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
 
-// Jour en heure de Paris (AAAA-MM-JJ) et rang du jour depuis une date fixe : même contenu partout.
-export function jourParis(date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
-}
-function rangDuJour(jour: string): number {
-  return Math.floor((Date.parse(`${jour}T00:00:00Z`) - Date.parse('2026-01-01T00:00:00Z')) / 86400000);
-}
-const modulo = (n: number, m: number) => ((n % m) + m) % m;
-// Rotation ancrée (2026-12-02, état des lieux point 4d). Avant, « rang du jour modulo taille de la
-// liste » : ajouter une question ou un jeu changeait le contenu DU JOUR, alors que des habitants y avaient
-// déjà répondu (réponses et scores comparés à d'autres questions). Désormais, le jour d'ancrage affiche
-// ce qu'affichait l'ancienne formule (question 56, jeu 5), puis on avance d'un cran par jour dans l'ordre
-// des listes avant de reboucler : un ajout en fin de liste ne change rien au jour même ni aux suivants.
-export const JOUR_ANCRE = '2026-12-02';
-const QUESTION_ANCRE = 56; // = rang 335 modulo 93 questions (ancienne formule)
-const JEU_ANCRE = 5;       // = rang 335 modulo 30 jeux (ancienne formule)
-const joursDepuisAncre = (jour: string) => rangDuJour(jour) - rangDuJour(JOUR_ANCRE);
-export function questionDuJour(jour: string) {
-  return QUESTIONS_DU_JOUR[modulo(QUESTION_ANCRE + joursDepuisAncre(jour), QUESTIONS_DU_JOUR.length)];
-}
-export function quizDuJour(jour: string) {
-  const nbJeux = Math.floor(QUIZ.length / 3);
-  const debut = modulo(JEU_ANCRE + joursDepuisAncre(jour), nbJeux) * 3;
-  return QUIZ.slice(debut, debut + 3);
-}
+// Jour en heure de Paris (AAAA-MM-JJ) : même contenu partout — défini dans lib/rituels-jour.ts.
+export { jourParis } from '../lib/rituels-jour';
+// Contenu du jour : en base depuis la migration 134 (géré dans le backoffice, figé au premier
+// affichage), liste du code en secours — voir lib/rituels-jour.ts. Ces deux fonctions donnent la
+// rotation du CODE (secours, et point de départ du premier jour géré en base).
+export { JOUR_ANCRE } from '../lib/rituels-jour';
+export const questionDuJour = (jour: string) => questionDuCode(jour);
+export const quizDuJour = (jour: string) => quizDuCode(jour);
 
 async function resultatsQuestion(env: any, commune_id: string, jour: string, nbChoix: number) {
   const village = await supabaseSelect(env, 'reponses_question_jour', { select: 'choix', commune_id: `eq.${commune_id}`, jour: `eq.${jour}` });
@@ -59,7 +42,7 @@ app.get('/question', async (c) => {
   const commune_id = c.get('commune_id');
   const user_id = c.get('user_id');
   const jour = jourParis();
-  const question = questionDuJour(jour);
+  const { question } = await contenuDuJour(c.env, jour);
   const [mienne] = await supabaseSelect(c.env, 'reponses_question_jour', { select: 'choix', user_id: `eq.${user_id}`, jour: `eq.${jour}` });
   return c.json({
     jour, question: question.q, choix: question.choix, ma_reponse: mienne?.choix ?? null,
@@ -71,7 +54,7 @@ app.post('/question', async (c) => {
   const commune_id = c.get('commune_id');
   const user_id = c.get('user_id');
   const jour = jourParis();
-  const question = questionDuJour(jour);
+  const { question } = await contenuDuJour(c.env, jour);
   const body = z.object({ choix: z.number().int().min(0).max(question.choix.length - 1) }).safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ erreur: 'Réponse invalide' }, 400);
   try {
@@ -94,7 +77,7 @@ app.get('/quiz', async (c) => {
   const commune_id = c.get('commune_id');
   const user_id = c.get('user_id');
   const jour = jourParis();
-  const quiz = quizDuJour(jour);
+  const { quiz } = await contenuDuJour(c.env, jour);
   const [[partie], [user]] = await Promise.all([
     supabaseSelect(c.env, 'quiz_parties', { select: 'reponses,score', user_id: `eq.${user_id}`, jour: `eq.${jour}` }),
     supabaseSelect(c.env, 'users', { select: 'quiz_serie,quiz_dernier_jour', id: `eq.${user_id}`, commune_id: `eq.${commune_id}` }),
@@ -112,7 +95,7 @@ app.post('/quiz', async (c) => {
   const commune_id = c.get('commune_id');
   const user_id = c.get('user_id');
   const jour = jourParis();
-  const quiz = quizDuJour(jour);
+  const { quiz } = await contenuDuJour(c.env, jour);
   const body = z.object({ reponses: z.array(z.number().int().min(0).max(5)).length(quiz.length) }).safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ erreur: 'Réponses invalides' }, 400);
   const score = quiz.reduce((s, q, i) => s + (body.data.reponses[i] === q.bonne ? 1 : 0), 0);

@@ -62,7 +62,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('contenu', () => {
   it('même contenu partout le même jour, 3 questions de quiz valides', () => {
-    expect(questionDuJour('2026-12-01')).toBe(questionDuJour('2026-12-01'));
+    expect(questionDuJour('2026-12-01')).toEqual(questionDuJour('2026-12-01'));
     expect(quizDuJour('2026-12-01')).toHaveLength(3);
     for (const q of QUIZ) expect(q.bonne).toBeLessThan(q.choix.length);
     for (const q of QUESTIONS_DU_JOUR) expect(q.choix.length).toBeGreaterThanOrEqual(2);
@@ -80,8 +80,8 @@ describe('banque de contenu et rotation', () => {
     for (let n = 0; n <= 24; n++) {
       const jour = plusJours(JOUR_ANCRE, n);
       const debut = (rang(jour) % 30) * 3;
-      expect(quizDuJour(jour)).toEqual(QUIZ.slice(0, 90).slice(debut, debut + 3));
-      expect(questionDuJour(jour)).toBe(QUESTIONS_DU_JOUR[rang(jour) % 93]);
+      expect(quizDuJour(jour)).toEqual(QUIZ.slice(0, 90).slice(debut, debut + 3).map((q) => ({ id: null, ...q })));
+      expect(questionDuJour(jour)).toEqual({ id: null, ...QUESTIONS_DU_JOUR[rang(jour) % 93] });
     }
   });
 

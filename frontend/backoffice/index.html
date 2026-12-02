@@ -15,7 +15,7 @@
   <!-- Thème choisi (bo_theme = light | dark ; absent = suit l'appareil) posé AVANT l'affichage, sans
        flash : voir basculerTheme() dans js/app.js et les variables en tête de css/backoffice.css. -->
   <script>try { var t = localStorage.getItem('bo_theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
-  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261202-16" />
+  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261203-1" />
 </head>
 <body>
   <div class="bo-app" x-data="backoffice()"
@@ -43,6 +43,7 @@
       <div class="bo-nav__lien" x-show="estAdmin()" :class="{ actif: vue === 'facturation_libre' }" @click="allerFacturationLibre()">🧾 Facturation libre</div>
       <div class="bo-nav__groupe">Communication</div>
       <div class="bo-nav__lien" :class="{ actif: vue === 'annonces' }" @click="allerAnnonces()">📣 Annonces</div>
+      <div class="bo-nav__lien" :class="{ actif: vue === 'rituels' }" @click="allerRituels()">☀️ Rituels du jour</div>
       <a class="bo-nav__lien" href="/backoffice/stickers" target="_blank" rel="noopener">🏷 Stickers</a>
       <div class="bo-nav__groupe">Configuration</div>
       <div class="bo-nav__lien" :class="{ actif: vue === 'reglages' }" @click="allerReglages()">⚙️ Réglages</div>
@@ -197,6 +198,8 @@
 
       <div data-inclure="vues/vie-plateforme.html"></div>
 
+      <div data-inclure="vues/rituels.html"></div>
+
       <div data-inclure="vues/utilisateurs.html"></div>
 
       <div data-inclure="vues/fiche-utilisateur.html"></div>
@@ -217,14 +220,15 @@
   <script src="/backoffice/js/espaces/activite.js?v=20261202-5"></script>
   <script src="/backoffice/js/espaces/avis.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/vie-plateforme.js?v=20261202-1"></script>
+  <script src="/backoffice/js/espaces/rituels.js?v=20261203-1"></script>
   <script src="/backoffice/js/espaces/argent.js?v=20261202-4"></script>
   <script src="/backoffice/js/espaces/annonces.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/tarifs.js?v=20261202-4"></script>
   <script src="/backoffice/js/espaces/modeles-email.js?v=20261202-5"></script>
   <script src="/backoffice/js/espaces/reglages.js?v=20261202-4"></script>
-  <script src="/backoffice/js/app.js?v=20261202-6"></script>
+  <script src="/backoffice/js/app.js?v=20261203-1"></script>
   <!-- Écrans dans vues/*.html (2026-12-02) : js/vues.js insère chaque <div data-inclure> puis charge Alpine
        (alpine.min.js n'est donc plus appelé directement ici). Retouche d'un fichier de vues/ : changer ce ?v=. -->
-  <script src="/backoffice/js/vues.js?v=20261202-17"></script>
+  <script src="/backoffice/js/vues.js?v=20261203-1"></script>
 </body>
 </html>

@@ -1,9 +1,10 @@
 // worker/src/lib/rituels-contenu.ts
 // Contenu des rituels quotidiens (migration 129, 2026-12-01) : la même question et le même quiz
 // partout en France le même jour (comparaison « votre village / toute la France »).
-// Pour en ajouter : TOUJOURS à la fin des listes, jamais au milieu ni en réordonnant, et le quiz par
-// groupes de 3 (un jeu). La rotation est ancrée (routes/rituels.ts, JOUR_ANCRE) : un ajout en fin de
-// liste ne change ni le contenu du jour, déjà répondu par des habitants, ni l'ordre à venir.
+// DEPUIS LA MIGRATION 134 (2026-12-02), le contenu se gère dans le backoffice (« ☀️ Rituels du jour »,
+// tables rituels_questions / rituels_quiz) : NE PLUS AJOUTER ICI, ce serait sans effet. Ces listes ont
+// servi à remplir la base et restent le SECOURS si la base est injoignable (voir lib/rituels-jour.ts) ;
+// ne pas les réordonner (la rotation de secours en dépend).
 
 // Question du jour : une opinion, jamais de bonne réponse. 2 à 4 choix courts.
 export const QUESTIONS_DU_JOUR: { q: string; choix: string[] }[] = [
