@@ -4,56 +4,50 @@
             <div x-show="!fiche || ongletFiche === 'echanges'">
               <div class="bo-section-titre" x-show="fiche" style="margin-top:0">📞 Prospection</div>
 
-              <!-- Barre d'appel, sur téléphone seulement : appeler et noter l'appel sans faire défiler
-                   les boutons d'emails et d'affiches. -->
-              <template x-if="prospect.statut !== 'ne_plus_contacter'">
-                <div class="bo-carte bo-barre-appel bo-mobile-seul">
+              <!-- Barre du prospect (refonte lot 3, 2026-12-02), sur ordinateur comme au téléphone : l'appel
+                   d'abord (gros bouton, ouverture de la mairie, « Noter l'appel »), puis favori, emails, et les
+                   7 documents personnalisés rangés dans « 🗂 Documents » au lieu d'une rangée de boutons. -->
+              <div class="bo-carte bo-barre-prospect">
+                <div class="bo-barre-prospect__appel" x-show="prospect.statut !== 'ne_plus_contacter'">
                   <template x-if="prospect.contact_telephone">
-                    <a class="bo-btn bo-appel__tel" :href="lienTel(prospect.contact_telephone)" x-text="'📞 Appeler ' + prospect.contact_telephone"></a>
+                    <a class="bo-btn bo-barre-prospect__tel" :href="lienTel(prospect.contact_telephone)" x-text="'📞 Appeler ' + prospect.contact_telephone"></a>
                   </template>
-                  <div style="font-size:13px" :style="prospect.ouverture?.ouvert ? { color: 'var(--bo-vert)', fontWeight: 600 } : {}"
-                       x-text="prospect.ouverture ? (prospect.ouverture.ouvert ? '🟢 ' : '🔴 ') + prospect.ouverture.libelle : 'Horaires non publiés'"></div>
+                  <template x-if="!prospect.contact_telephone"><span class="bo-ligne__sans-numero">Pas de numéro connu</span></template>
+                  <span class="bo-ouverture" :class="prospect.ouverture ? (prospect.ouverture.ouvert ? 'bo-ouverture--ouverte' : 'bo-ouverture--fermee') : 'bo-ouverture--inconnue'"
+                        x-text="prospect.ouverture ? (prospect.ouverture.ouvert ? '🟢 ' : '🔴 ') + prospect.ouverture.libelle : 'Horaires non publiés'"></span>
                   <button class="bo-btn bo-btn--sec bo-btn--compact" @click="document.getElementById('bloc-appel')?.scrollIntoView({ behavior: 'smooth' })">✍️ Noter l'appel</button>
                 </div>
-              </template>
-
-              <div class="bo-fiche-entete" style="justify-content:space-between; align-items:flex-start">
-                <div>
-                  <div style="margin-top:0" title="Favori">
+                <div class="bo-barre-prospect__gestes">
+                  <div class="bo-etoiles" title="Favori">
                     <template x-for="n in [1,2,3,4,5]" :key="n">
-                      <span style="cursor:pointer; font-size:18px; color:#f0b400" @click="definirEtoiles(n)"
-                            x-text="n <= (prospect?.etoiles || 0) ? '★' : '☆'"></span>
+                      <button type="button" :aria-label="n + ' étoile(s)'" @click="definirEtoiles(n)" x-text="n <= (prospect?.etoiles || 0) ? '★' : '☆'"></button>
                     </template>
                   </div>
-                </div>
-                <div style="text-align:right">
                   <!-- Brouillon Outlook (2026-11-25) : l'email s'ouvre dans Outlook, prêt à envoyer, pièces jointes au choix -->
                   <button class="bo-btn bo-btn--compact" @click="outlook.ouvert = !outlook.ouvert; outlook.msg = ''">📝 Préparer dans Outlook</button>
-                  <button class="bo-btn bo-btn--sec bo-btn--compact" @click="prospecter()" :disabled="prospEnCours" style="margin-left:8px"
+                  <button class="bo-btn bo-btn--sec bo-btn--compact" @click="prospecter()" :disabled="prospEnCours"
                           title="Envoi direct depuis le backoffice (sans passer par Outlook)"
                           x-text="prospEnCours ? 'Envoi…' : '✉ Envoyer la présentation'"></button>
-                  <button class="bo-btn bo-btn--sec bo-btn--compact" @click="emailLibre.ouvert = !emailLibre.ouvert" style="margin-left:8px">✍️ Email libre</button>
-                  <a class="bo-btn bo-btn--sec bo-btn--compact" x-show="prospect.commune_slug"
-                     :href="lienFiche(prospect.commune_slug, prospect.nom)" target="_blank" style="margin-left:8px">🖨 Fiche + QR</a>
-                  <!-- Kit de lancement : affiche pour les habitants + dossier pour le conseil municipal
-                       (version « Commune fondatrice », −35 % à vie). -->
-                  <a class="bo-btn bo-btn--sec bo-btn--compact" x-show="prospect.commune_slug"
-                     :href="'/backoffice/affiche-citoyens?slug=' + encodeURIComponent(prospect.commune_slug || '')" target="_blank" rel="noopener" style="margin-left:8px; text-decoration:none; display:inline-block">🪧 Affiche habitants</a>
-                  <a class="bo-btn bo-btn--sec bo-btn--compact" x-show="prospect.commune_slug"
-                     :href="'/backoffice/stickers?type=jeux&n=1&slug=' + encodeURIComponent(prospect.commune_slug || '')" target="_blank" rel="noopener" style="margin-left:8px; text-decoration:none; display:inline-block">🗺️ Affiche « Explorez le village »</a>
-                  <a class="bo-btn bo-btn--sec bo-btn--compact" x-show="prospect.commune_slug"
-                     :href="'/backoffice/stickers?slug=' + encodeURIComponent(prospect.commune_slug || '')" target="_blank" rel="noopener" style="margin-left:8px; text-decoration:none; display:inline-block">🏷 Stickers</a>
-                  <a class="bo-btn bo-btn--sec bo-btn--compact" x-show="prospect.commune_slug"
-                     :href="'/backoffice/dossier-conseil?programme=fondatrice&slug=' + encodeURIComponent(prospect.commune_slug || '')" target="_blank" style="margin-left:8px">📜 Dossier conseil</a>
-                  <!-- Plaquette personnalisée (4 pages, prix de la commune d'après le barème) : backoffice/plaquette.html -->
-                  <a class="bo-btn bo-btn--sec bo-btn--compact" x-show="prospect.id"
-                     :href="'/backoffice/plaquette?prospect=' + encodeURIComponent(prospect.id || '')" target="_blank" rel="noopener" style="margin-left:8px; text-decoration:none; display:inline-block">📘 Plaquette</a>
-                  <!-- Affiche recto-verso à son nom, logo, couleur, QR code vers son formulaire : backoffice/affiche-mairie.html -->
-                  <a class="bo-btn bo-btn--sec bo-btn--compact" x-show="prospect.id"
-                     :href="'/backoffice/affiche-mairie?prospect=' + encodeURIComponent(prospect.id || '')" target="_blank" rel="noopener" style="margin-left:8px; text-decoration:none; display:inline-block">🪧 Affiche mairie</a>
-                  <div class="bo-info" style="margin-top:6px" x-text="prospMsg"></div>
-                  <div class="bo-info" style="margin-top:4px" x-show="!prospect.commune_slug">Fiche, affiches et stickers personnalisés : disponibles quand la commune a son espace (ouvert par la mairie ou par des habitants).</div>
+                  <button class="bo-btn bo-btn--sec bo-btn--compact" @click="emailLibre.ouvert = !emailLibre.ouvert">✍️ Email libre</button>
+                  <div class="bo-menu" x-data="{ ouvert: false }" @click.outside="ouvert = false" @keydown.escape.window="ouvert = false">
+                    <button type="button" class="bo-btn bo-btn--sec bo-btn--compact" @click="ouvert = !ouvert" :aria-expanded="ouvert">🗂 Documents</button>
+                    <div class="bo-menu__liste" x-show="ouvert" x-transition.opacity x-cloak @click="ouvert = false">
+                      <!-- Plaquette personnalisée (4 pages, prix de la commune d'après le barème) : backoffice/plaquette.html -->
+                      <a x-show="prospect.id" :href="'/backoffice/plaquette?prospect=' + encodeURIComponent(prospect.id || '')" target="_blank" rel="noopener">📘 Plaquette</a>
+                      <!-- Affiche recto-verso à son nom, logo, couleur, QR code vers son formulaire : backoffice/affiche-mairie.html -->
+                      <a x-show="prospect.id" :href="'/backoffice/affiche-mairie?prospect=' + encodeURIComponent(prospect.id || '')" target="_blank" rel="noopener">🪧 Affiche mairie</a>
+                      <!-- Kit de lancement : affiche pour les habitants + dossier pour le conseil municipal
+                           (version « Commune fondatrice », −35 % à vie). Seulement quand la commune a son espace. -->
+                      <a x-show="prospect.commune_slug" :href="lienFiche(prospect.commune_slug, prospect.nom)" target="_blank">🖨 Fiche + QR</a>
+                      <a x-show="prospect.commune_slug" :href="'/backoffice/affiche-citoyens?slug=' + encodeURIComponent(prospect.commune_slug || '')" target="_blank" rel="noopener">🪧 Affiche habitants</a>
+                      <a x-show="prospect.commune_slug" :href="'/backoffice/stickers?type=jeux&n=1&slug=' + encodeURIComponent(prospect.commune_slug || '')" target="_blank" rel="noopener">🗺️ Affiche « Explorez le village »</a>
+                      <a x-show="prospect.commune_slug" :href="'/backoffice/stickers?slug=' + encodeURIComponent(prospect.commune_slug || '')" target="_blank" rel="noopener">🏷 Stickers</a>
+                      <a x-show="prospect.commune_slug" :href="'/backoffice/dossier-conseil?programme=fondatrice&slug=' + encodeURIComponent(prospect.commune_slug || '')" target="_blank">📜 Dossier conseil</a>
+                      <div class="bo-menu__note" x-show="!prospect.commune_slug">Fiche, affiches et stickers personnalisés : disponibles quand la commune a son espace (ouvert par la mairie ou par des habitants).</div>
+                    </div>
+                  </div>
                 </div>
+                <div class="bo-info bo-barre-prospect__msg" x-show="prospMsg" x-text="prospMsg"></div>
               </div>
 
               <!-- Brouillon Outlook : POST /prospection/prospects/:id/brouillon-outlook renvoie un fichier .eml

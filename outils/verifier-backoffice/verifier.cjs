@@ -103,7 +103,21 @@ function reponseApi(chemin) {
   };
   if (p.startsWith('/administration/communes/c1/rgpd')) return { ...vide() };
   if (p.startsWith('/prospection/prospects/p1')) return { ...vide(), prospect: PROSPECT, interactions: [] };
-  if (p === '/prospection/prospects') return { ...vide(), prospects: [PROSPECT], total: 1 };
+  // Prospection : prospects variés (statuts, signaux 🔥/🔑, email rejeté, relance en retard).
+  if (p === '/prospection/prospects') return { ...vide(), total: 6, taille: 100, total_inscrits: 1, total_maires_connectes: 1, prospects: [
+    PROSPECT,
+    { ...PROSPECT, id: 'p2', nom: 'Bourg-Éveillé', statut: 'a_contacter', inscrit: true, nom_maire: 'Dupont', population: 640, prochaine_relance_le: null },
+    { ...PROSPECT, id: 'p3', nom: 'Les Hameaux-sur-Somme', statut: 'relance', maire_connecte: true, population: 1250, prochaine_relance_le: '2026-11-20' },
+    { ...PROSPECT, id: 'p4', nom: 'Petit-Moulin', statut: 'rdv', population: 210, contact_email: null, nom_maire: null },
+    { ...PROSPECT, id: 'p5', nom: 'Grand-Champ', statut: 'perdu', email_invalide: true, contact_email: 'ancienne@grand-champ.example' },
+    { ...PROSPECT, id: 'p6', nom: 'Saint-Valery-les-Prés', statut: 'gagne', population: 2840, prochaine_relance_le: null },
+  ] };
+  if (p === '/prospection/apercu') return { total: 6, par_statut: { a_contacter: 1, contacte: 1, relance: 1, rdv: 1, gagne: 1, perdu: 1 }, a_relancer: 2, contactes_avec_commune: 14, contactes_sans_commune: 3, perdus_a_relancer: 1 };
+  if (p === '/prospection/prospects-perdus') return { prospects: [{ id: 'p5', nom: 'Grand-Champ', departement: '80', perdu_le: '2026-10-02', raison_perdu: 'Déjà équipés d’une autre application', prochaine_relance_le: '2027-08-02' }] };
+  if (p === '/prospection/stats-variantes') return { variantes: [
+    { nom: 'A — sobre', premier_envoi_le: '2026-08-04', dernier_envoi_le: '2026-08-20', envoyes: 412, ouverts: 160, envoyes_matures: 412, taux_ouverture_mature: 39, cliques: 31, rejetes: 22, connectes: 9 },
+    { nom: 'B — chaleureuse', premier_envoi_le: '2026-08-21', dernier_envoi_le: '2026-08-31', envoyes: 388, ouverts: 171, envoyes_matures: 388, taux_ouverture_mature: 44, cliques: 40, rejetes: 19, connectes: 14 },
+  ] };
   // « Aujourd'hui » : toutes les rubriques remplies, pour exercer chaque gabarit de l'écran.
   if (p === '/prospection/appels-du-jour') return { aujourdhui: AUJ, appels: [
     { ...PROSPECT, id: 'p1', nom: 'Bourg-Éveillé', distance_km: 6, village_eveille: true, prochaine_relance_le: null, ouverture: { ouvert: true, libelle: "Ouverte jusqu'à 12 h" } },
@@ -125,7 +139,10 @@ function reponseApi(chemin) {
   ] };
   if (p === '/administration/echeances') return { communes: [{ id: 'c1', nom: 'Village-Test', prochaine_echeance: new Date(Date.now() + 19 * 86400000).toISOString().slice(0, 10) }],
     factures: [{ id: 'f1', numero: 'F-2026-0007', nom_destinataire: 'Commune de Village-Test', montant_ttc: 250, date_echeance: IL_Y_A(-12).slice(0, 10), commune_id: 'c1', total_avoirs_ttc: 0, statut: 'emise' }] };
-  if (p === '/prospection/emails-recus') return { emails: [{ id: 'e1', commune_nom: 'Village-Prospect', expediteur: 'mairie@prospect.example', categorie: 'verification_antispam', created_at: AUJ + 'T08:30:00Z' }] };
+  if (p === '/prospection/emails-recus') return { a_traiter: 2, emails: [
+    { id: 'e1', commune_nom: 'Village-Prospect', expediteur: 'mairie@prospect.example', categorie: 'verification_antispam', sujet: 'Vérification de votre message', texte: 'Votre message est en attente. Cliquez ici pour le débloquer : https://exemple.example/debloquer', created_at: AUJ + 'T08:30:00Z', prospect_id: 'p1' },
+    { id: 'e2', commune_nom: 'Petit-Moulin', expediteur: 'secretariat@petit-moulin.example', categorie: 'fermeture', sujet: 'Absence', texte: 'La mairie est fermée jusqu’au 15 décembre.', created_at: AUJ + 'T07:10:00Z', prospect_id: 'p4' },
+  ] };
   if (p === '/prospection/prospects-perdus-a-relancer') return { prospects: [{ id: 'p5', nom: 'Grand-Champ', raison_perdu: 'Déjà équipés d’une autre application, à revoir après les municipales', prochaine_relance_le: AUJ }] };
   if (p === '/administration/onboarding-drip/a-traiter') return { communes: [{ id: 'c7', nom: 'Sans-Contact-sur-Mer' }] };
   if (p === '/prospection/prospects-a-relancer') return { aujourdhui: AUJ, prospects: [] };
@@ -142,6 +159,9 @@ const ECRANS = [
   ['Prospection (liste)', 'app.allerProspection()'],
   ['Prospection (carte)', 'app.allerProspection().then(() => app.afficherCarte())'],
   ['Prospection (réponses reçues)', 'app.allerProspection().then(() => app.afficherEmailsRecus())'],
+  ['Prospection (refus)', "app.allerProspection().then(() => app.ouvrirOutilProspection('refus'))"],
+  ['Prospection (entonnoir)', "app.allerProspection().then(() => app.ouvrirOutilProspection('entonnoir'))"],
+  ['Prospection (sélection)', "app.allerProspection().then(() => { app.basculer('p2'); app.basculer('p3'); })"],
   ['Utilisateurs (toute la France)', 'app.allerUtilisateursGlobal()'],
   ['Activité', 'app.allerActivite()'],
   ['Avis', 'app.allerAvis()'],

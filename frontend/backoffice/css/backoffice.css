@@ -899,3 +899,136 @@ select { width: 100%; padding: 10px 12px; background: var(--bo-champ); border: 1
   .bo-parcours__fleche { display: none; }
   .bo-demarrage__pct { display: none; } /* la barre suffit au téléphone */
 }
+
+/* ═══ Prospection — refonte lot 3 (2026-12-02) ═══════════════════════════════════════════════ */
+.bo-entete__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bo-entete__actions > .bo-btn { text-decoration: none; }
+.bo-menu__compte { float: right; margin-left: 10px; min-width: 22px; padding: 0 7px; border-radius: 999px; background: var(--bo-surface-2); font-size: 12px; font-weight: 800; text-align: center; }
+
+/* Chiffres sur une seule rangée ; ceux qui filtrent ou ouvrent un outil sont des boutons. */
+.bo-grille-stats--rangee { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.bo-grille-stats--rangee .bo-stat { padding: 14px 14px 12px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
+.bo-grille-stats--rangee .bo-stat__val { font-size: 26px; }
+.bo-grille-stats--rangee .bo-stat__lib { font-size: 12px; line-height: 1.3; }
+.bo-stat--bouton { font: inherit; color: inherit; text-align: left; cursor: pointer; transition: transform .1s, border-color .15s, box-shadow .15s; }
+.bo-stat--bouton:hover { transform: translateY(-2px); border-color: var(--bo-accent-fort); }
+.bo-stat--bouton:focus-visible { outline: none; box-shadow: var(--bo-focus); }
+.bo-stat--bouton .bo-stat__lib::after { content: ' →'; opacity: 0; transition: opacity .15s; }
+.bo-stat--bouton:hover .bo-stat__lib::after { opacity: 1; }
+
+/* Panneau d'outil (import, maires, refus, entonnoir, rattrapage). */
+.bo-outil { margin-bottom: 18px; scroll-margin-top: 20px; animation: bo-apparition .18s ease-out; }
+@keyframes bo-apparition { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.bo-outil__fermer { border: none; background: var(--bo-surface-2); color: var(--bo-text-faible); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 14px; }
+.bo-outil__fermer:hover { color: var(--bo-text); background: var(--bo-border); }
+.bo-outil__corps { padding: 16px 18px; }
+.bo-outil .bo-form-import { margin: 0; border: none; box-shadow: none; border-radius: 0; background: transparent; }
+.bo-a-jour-ligne { margin-top: 8px; color: var(--bo-vert); font-weight: 600; font-size: 13.5px; }
+
+/* Onglets en segments (Liste / Carte / Réponses reçues). */
+.bo-segments { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 14px; background: var(--bo-surface-2); border: 1px solid var(--bo-border); }
+.bo-segments button {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border: none; border-radius: 10px; background: none;
+  color: var(--bo-text-faible); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s;
+}
+.bo-segments button:hover { color: var(--bo-text); }
+.bo-segments button.actif { background: var(--bo-surface); color: var(--bo-text); box-shadow: var(--bo-ombre); }
+.bo-segments__compte { padding: 0 8px; border-radius: 999px; background: var(--bo-border); font-size: 12px; font-weight: 800; color: var(--bo-text); }
+.bo-segments__compte--alerte { background: var(--bo-orange); color: #1B2A4A; }
+
+/* Barre de filtres sur une ligne. */
+.bo-filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.bo-filtres input:not([type="checkbox"]), .bo-filtres select { width: auto; min-width: 140px; padding: 8px 11px; font-size: 14px; }
+.bo-filtres__recherche { flex: 1 1 240px; }
+.bo-filtres .bo-filtres__dep { width: 120px; min-width: 0; }
+.bo-filtre-pastille {
+  display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 7px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--bo-border-fort); background: var(--bo-surface); color: var(--bo-text); font-size: 13.5px; font-weight: 600; transition: background .15s, border-color .15s;
+}
+.bo-filtre-pastille input { margin: 0; }
+.bo-filtre-pastille.actif { border-color: var(--bo-accent-fort); background: var(--bo-accent-doux); color: var(--bo-accent); }
+
+/* Sélection groupée : bandeau collant en haut quand on coche des lignes. */
+.bo-selection {
+  position: sticky; top: 8px; z-index: 15; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 12px; padding: 10px 14px; border-radius: 14px; color: #fff;
+  background: linear-gradient(135deg, #1B2A4A, #24365e); box-shadow: 0 10px 24px rgba(27, 42, 74, .25);
+}
+.bo-selection__compte { font-weight: 700; }
+.bo-selection__gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bo-selection .bo-info { color: #c5cee0; }
+.bo-selection select { background: rgba(255, 255, 255, .1); color: #fff; border-color: rgba(255, 255, 255, .25); }
+.bo-selection select option { color: #1B2A4A; }
+.bo-selection .bo-btn--sec { background: rgba(255, 255, 255, .1); color: #fff; border-color: rgba(255, 255, 255, .25); }
+.bo-alerte--rouge { border-color: color-mix(in srgb, var(--bo-rouge) 45%, transparent); background: color-mix(in srgb, var(--bo-rouge) 8%, var(--bo-surface)); }
+.bo-alerte--ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* Liste des prospects. */
+.bo-ligne-selectionnee { background: var(--bo-accent-doux); }
+.bo-relance { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bo-relance--retard { color: var(--bo-rouge); font-weight: 600; }
+.bo-relance--retard::before { content: '⏰ '; }
+.bo-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.bo-legende { display: flex; flex-wrap: wrap; gap: 14px; padding: 12px 16px; font-size: 12.5px; color: var(--bo-text-faible); border-top: 1px solid var(--bo-border); }
+
+/* Réponses reçues. */
+.bo-recu__tete { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.bo-recu__etat { flex-shrink: 0; width: 10px; height: 10px; border-radius: 50%; }
+.bo-recu__etat--a-traiter { background: var(--bo-orange); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bo-orange) 22%, transparent); }
+.bo-recu__etat--traite { background: var(--bo-vert); }
+.bo-recu__qui { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bo-recu__sujet { color: var(--bo-text-faible); font-weight: 400; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bo-recu__date { flex-shrink: 0; font-size: 12.5px; font-weight: 500; color: var(--bo-text-faible); }
+.bo-recu--traite { opacity: .75; }
+.bo-recu__texte { margin: 8px 0 12px; padding: 12px 14px; border-radius: 10px; background: var(--bo-surface-2); white-space: pre-wrap; font-size: 14px; line-height: 1.55; }
+.bo-recu__action { margin-bottom: 10px; padding: 10px 12px; background: var(--bo-surface-2); border-radius: 10px; }
+.bo-recu__gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+@media (max-width: 1100px) {
+  .bo-grille-stats--rangee { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .bo-grille-stats--rangee { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bo-segments { display: flex; }
+  .bo-segments button { flex: 1; justify-content: center; padding: 8px 10px; }
+  .bo-filtres input:not([type="checkbox"]), .bo-filtres select { flex: 1 1 140px; min-width: 0; }
+  .bo-selection { top: 64px; }
+  .bo-recu__sujet, .bo-recu__date { display: none; }
+
+  /* Liste des prospects en cartes : chaque ligne devient un bloc, chaque cellule une ligne étiquetée. */
+  .bo-carte:has(> .bo-table-cartes) { overflow: visible; background: transparent; border: none; box-shadow: none; }
+  .bo-table-cartes { min-width: 0 !important; }
+  .bo-table-cartes thead { display: none; }
+  .bo-table-cartes tbody, .bo-table-cartes tr, .bo-table-cartes td { display: block; }
+  .bo-table-cartes tbody tr:not(.bo-tr-vide) {
+    position: relative; margin-bottom: 10px; padding: 12px 14px 10px 46px; border-radius: 14px;
+    background: var(--bo-surface); border: 1px solid var(--bo-border); box-shadow: var(--bo-ombre);
+  }
+  .bo-table-cartes tbody tr.bo-ligne-selectionnee { border-color: var(--bo-accent-fort); background: var(--bo-accent-doux); }
+  .bo-table-cartes td { padding: 2px 0; border: none; }
+  .bo-table-cartes td[data-label] { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; }
+  .bo-table-cartes td[data-label]::before { content: attr(data-label); color: var(--bo-text-faible); font-size: 12.5px; }
+  .bo-table-cartes .bo-td-case { position: absolute; left: 14px; top: 14px; }
+  .bo-table-cartes .bo-td-titre { font-size: 16px; margin-bottom: 6px; padding-right: 44px; }
+  .bo-table-cartes .bo-td-contact span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 62vw; }
+  .bo-table-cartes .bo-td-geste { position: absolute; right: 12px; top: 10px; }
+  .bo-table-cartes .bo-tr-vide { background: var(--bo-surface); border-radius: 14px; }
+}
+
+/* Pastille dont le libellé commence déjà par un émoji : pas de point en plus. */
+.bo-statut--sans-point::before { display: none; }
+@media (max-width: 720px) { .bo-cache-mobile { display: none; } }
+
+/* Barre du prospect (fiche prospect, lot 3) : l'appel d'abord, puis favori, emails, documents. */
+.bo-barre-prospect { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; padding: 14px 18px; margin-bottom: 18px; overflow: visible; }
+.bo-barre-prospect__appel { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.bo-barre-prospect__appel .bo-ouverture { margin-top: 0; }
+.bo-barre-prospect__tel { width: auto; margin: 0; padding: 11px 18px; font-size: 16px; text-decoration: none !important; box-shadow: 0 4px 12px color-mix(in srgb, var(--bo-accent-fort) 30%, transparent); }
+.bo-barre-prospect__gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bo-barre-prospect__gestes .bo-etoiles { margin-right: 6px; }
+.bo-barre-prospect__msg { flex-basis: 100%; }
+.bo-menu__note { padding: 8px 12px; font-size: 12.5px; color: var(--bo-text-faible); max-width: 280px; }
+@media (max-width: 720px) {
+  .bo-barre-prospect__appel { flex: 1 1 100%; }
+  .bo-barre-prospect__tel { flex: 1 1 100%; justify-content: center; }
+}

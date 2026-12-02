@@ -35,6 +35,8 @@ function espaceProspection() {
     filtreMaireConnecte: false, // "🔑 le maire s'est connecté" — signal le plus fiable, voir /stats-variantes
     totalMairesConnectes: 0,
     sousVueProspection: 'liste', // 'liste' | 'carte' | 'recues'
+    // Outil ouvert sous les chiffres (menu « ··· Outils », refonte lot 3) : '' | 'import' | 'maires' | 'refus' | 'entonnoir' | 'rattrapage'.
+    outilProspection: '',
     emailsRecus: [],
     emailsRecusATraiter: 0,
     syncEmailsRecusEnCours: false,
@@ -63,6 +65,7 @@ function espaceProspection() {
       this.vue = 'prospection';
       this.prospect = null;
       this.sousVueProspection = 'liste';
+      this.outilProspection = '';
       this.pageProspects = 1;
       await this.chargerProspects();
     },
@@ -71,6 +74,18 @@ function espaceProspection() {
     appliquerFiltres() {
       this.pageProspects = 1;
       this.chargerProspects();
+      if (this.sousVueProspection === 'carte') this.chargerMarqueurs(); // le département filtre aussi la carte
+    },
+    // Tuiles cliquables en tête de la Prospection : filtre la liste sur un statut ('' = tous).
+    filtrerProspectsParStatut(statut) {
+      this.filtreStatut = statut;
+      this.sousVueProspection = 'liste';
+      this.appliquerFiltres();
+    },
+    // Un seul outil ouvert à la fois ; re-cliquer le même le referme. Défile jusqu'à lui.
+    ouvrirOutilProspection(cle) {
+      this.outilProspection = this.outilProspection === cle ? '' : cle;
+      if (this.outilProspection) this.$nextTick(() => document.querySelector('.bo-outil:not([style*="display: none"])')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
     },
     urlExportProspects() {
       const params = new URLSearchParams();

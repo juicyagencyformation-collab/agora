@@ -226,7 +226,7 @@
                   <div class="bo-ligne__titre"><span class="bo-nom-commune" x-text="e.commune_nom || e.expediteur"></span></div>
                   <div class="bo-ligne__meta" x-text="'Reçu le ' + formatDateHeure(e.created_at)"></div>
                 </div>
-                <span class="bo-statut bo-statut--contacte" x-text="libelleCategorieEmailRecu(e.categorie)"></span>
+                <span class="bo-statut bo-statut--contacte bo-statut--sans-point" x-text="libelleCategorieEmailRecu(e.categorie)"></span>
               </div>
             </template>
           </section>
