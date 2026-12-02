@@ -5,6 +5,35 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-02 — Backoffice : message de signature affiché au mauvais endroit (Réglages)
+
+**Gravité :** faible (message trompeur, aucune donnée touchée)
+**Fichiers :** `frontend/backoffice/js/espaces/reglages.js`, `frontend/backoffice/index.html`
+
+### Symptôme
+Dans Réglages, le message de la photo de signature des emails (« Photo enregistrée. ») pouvait
+s'afficher aussi sous la signature manuscrite du Prestataire, et inversement (« Signature
+enregistrée : elle apparaîtra sur les conventions… » sous la photo des emails).
+
+### Cause
+Les deux blocs partageaient la même propriété `signatureMsg`, déclarée deux fois dans l'objet Alpine
+de `app.js` (la seconde déclaration écrasait silencieusement la première).
+
+### Correction
+La signature du Prestataire a son propre message, `signaturePrestataireMsg`. Découvert en découpant
+le backoffice par espace (même jour) : `app.js` → cœur + `js/espaces/*.js`.
+
+### Vérification
+`node outils/verifier-backoffice/verifier.cjs` : 21 écrans sans erreur, et contrôle « aucune
+propriété définie deux fois » ajouté au filet ; comparaison membre par membre de l'objet avant/après
+découpage : seuls changent ce message, ses deux fonctions et `libelleTranche` (jamais appelée, retirée).
+
+### À retenir
+Un objet littéral JavaScript accepte deux fois la même clé sans erreur : le filet du backoffice
+refuse désormais tout doublon entre `app.js` et `js/espaces/*.js`.
+
+---
+
 ## 2026-11-30 — Démo Bonvivre cassée pour une personne connectée à sa commune
 
 **Gravité :** moyenne (démo de la page d'accueil et démonstration en rendez-vous)

@@ -8,7 +8,7 @@
   <title>Backoffice Plateforme-Agora</title>
   <link rel="icon" href="/backoffice/logo.png?v=20260818-1" />
   <link rel="stylesheet" href="/backoffice/vendor/leaflet.css?v=20260818-1" />
-  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261201-2" />
+  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261202-2" />
 </head>
 <body>
   <div class="bo-app" x-data="backoffice()"
@@ -54,7 +54,7 @@
       </div>
     </nav>
 
-    <!-- Fenêtre « Avoirs » d'une facture (2026-11-22, ouvrirAvoirs dans app.js, routes dans
+    <!-- Fenêtre « Avoirs » d'une facture (2026-11-22, ouvrirAvoirs dans js/espaces/dossier.js, routes dans
          facturation.ts) : historique et suivi des avoirs, puis un nouvel avoir, total ou partiel. -->
     <div class="bo-palette bo-avoirs" x-show="avoirFenetre" x-cloak @keydown.escape.window="fermerAvoirs()">
       <div class="bo-palette__fond" @click="fermerAvoirs()"></div>
@@ -464,7 +464,7 @@
 
           <!-- Jauge Resend au calme : une ligne discrète (la carte complète remonte en haut dès l'orange). -->
           <div class="bo-info" style="font-size:12.5px" x-show="quotaResend && quotaResend.jour !== null && !quotaEnAlerte()"
-               x-text="'✉️ Emails Resend : ' + (quotaResend?.jour ?? 0).toLocaleString('fr-FR') + ' / ' + (quotaResend?.limite_jour ?? 0).toLocaleString('fr-FR') + ' aujourd’hui' + (quotaResend?.mois !== null && quotaResend?.mois !== undefined ? ' · ' + quotaResend.mois.toLocaleString('fr-FR') + ' / ' + quotaResend.limite_mois.toLocaleString('fr-FR') + ' ce mois-ci' : '')"></div>
+               x-text="'✉️ Emails Resend : ' + (quotaResend?.jour ?? 0).toLocaleString('fr-FR') + ' / ' + (quotaResend?.limite_jour ?? 0).toLocaleString('fr-FR') + ' aujourd’hui' + (quotaResend?.mois !== null && quotaResend?.mois !== undefined ? ' · ' + quotaResend.mois.toLocaleString('fr-FR') + ' / ' + (quotaResend.limite_mois ?? 0).toLocaleString('fr-FR') + ' ce mois-ci' : '')"></div>
         </div>
       </template>
 
@@ -919,7 +919,7 @@
                   <button class="bo-btn bo-btn--compact">Importer</button>
                 </form>
               </details>
-              <div class="bo-info" style="margin-top:8px" x-text="signatureMsg"></div>
+              <div class="bo-info" style="margin-top:8px" x-text="signaturePrestataireMsg"></div>
             </div>
           </div>
 
@@ -4465,7 +4465,7 @@
           </div>
 
           <!-- Échecs du dernier envoi groupé : reprend UNIQUEMENT ceux-là, jamais les déjà-envoyés
-               (pas de double-envoi) — voir envoyerLot()/relancerEchecsLot() dans app.js. -->
+               (pas de double-envoi) — voir envoyerLot()/relancerEchecsLot() dans js/espaces/prospection.js. -->
           <div class="bo-outils" x-show="sousVueProspection === 'liste' && lotEchecs.length > 0" style="justify-content:space-between; flex-wrap:wrap; row-gap:10px; background:rgba(248,113,113,.08); border-radius:8px; padding:10px 12px">
             <span class="bo-info" x-text="lotEchecs.length + ' échec(s) au dernier envoi — pas encore réessayés'"></span>
             <button class="bo-btn bo-btn--sec bo-btn--compact" @click="relancerEchecsLot()" :disabled="lotEnCours">
@@ -4957,7 +4957,22 @@
   <script src="/backoffice/vendor/leaflet.js?v=20260818-1"></script>
   <script src="/backoffice/vendor/qrcode.min.js?v=20260818-1"></script>
   <script src="/backoffice/js/api.js?v=20261120-1"></script>
-  <script src="/backoffice/js/app.js?v=20261202-1"></script>
+  <!-- Backoffice découpé par espace (2026-12-02) : chaque fichier de js/espaces/ renvoie une partie de l'état
+       et des fonctions, que backoffice() (js/app.js, chargé en dernier) fusionne en un seul composant Alpine. -->
+  <script src="/backoffice/js/espaces/aujourdhui.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/communes.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/fiche-commune.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/dossier.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/prospection.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/utilisateurs.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/activite.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/avis.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/argent.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/annonces.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/tarifs.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/modeles-email.js?v=20261202-2"></script>
+  <script src="/backoffice/js/espaces/reglages.js?v=20261202-2"></script>
+  <script src="/backoffice/js/app.js?v=20261202-2"></script>
   <script src="/backoffice/vendor/alpine.min.js?v=20261016-1" defer></script>
 </body>
 </html>

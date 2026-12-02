@@ -1,0 +1,193 @@
+// outils/verifier-backoffice/verifier.cjs — filet de sécurité du backoffice (2026-12-02).
+//
+// Ouvre CHAQUE écran du backoffice (13 vues + les 5 onglets de la fiche commune + la fiche d'un
+// prospect + la carte et les réponses reçues de la prospection) dans Chrome sans fenêtre, avec
+// les fichiers LOCAUX de frontend/ et une API ENTIÈREMENT SIMULÉE (données fictives ci-dessous) :
+// aucune requête ne part vers plateforme-agora.fr ni vers le Worker, aucun identifiant n'est
+// demandé, rien n'est écrit nulle part. Toute erreur JavaScript ou Alpine est listée par écran.
+//
+// Usage (une fois : npm install dans ce dossier) :
+//   cd outils/verifier-backoffice && npm install && node verifier.cjs
+//   CHROME="chemin/vers/chrome" node verifier.cjs   (si Chrome n'est pas au chemin Windows habituel)
+//   node verifier.cjs --captures                    (enregistre aussi une capture par écran dans captures/)
+// Code de sortie 1 s'il y a au moins une erreur : à lancer avant ET après toute retouche du backoffice.
+//
+// Contrôle préalable (sans navigateur) : chaque propriété de l'état Alpine ne doit être définie que
+// dans UN fichier parmi js/app.js et js/espaces/*.js — sinon la dernière fusionnée écrase l'autre
+// sans aucun message. Puis chaque script du backoffice chargé par index.html doit exister.
+const puppeteer = require('puppeteer-core');
+const fs = require('fs');
+const path = require('path');
+
+const RACINE = path.resolve(__dirname, '../../frontend');
+const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const CAPTURES = process.argv.includes('--captures');
+const HOTE = 'https://bo.test';
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.json': 'application/json' };
+
+// ── Données fictives ─────────────────────────────────────────────────────────────────────────
+const AUJ = new Date().toISOString().slice(0, 10);
+const IL_Y_A = (j) => new Date(Date.now() - j * 86400000).toISOString();
+const COMMUNE = {
+  id: 'c1', nom: 'Village-Test', slug: 'village-test', code_insee: '80999', population: 420, departement: '80',
+  statut_client: 'active', formule: 'autonomie', forfait: '', quota_go: 1, espace_officiel: true, niveau_national: false,
+  created_at: IL_Y_A(40), prochaine_echeance: null, lat: 50.05, lng: 1.9, logo_url: null, onglets_config: {},
+  email_contact: 'mairie@village-test.example', telephone: '03 22 00 00 00', nb_utilisateurs: 12, stockage_octets: 1024,
+};
+const PROSPECT = {
+  id: 'p1', nom: 'Village-Prospect', code_insee: '80998', statut: 'contacte', population: 300, departement: '80',
+  contact_email: 'mairie@prospect.example', contact_telephone: '03 22 11 11 11', commune_id: null, enrichi_le: IL_Y_A(3),
+  prochaine_relance_le: AUJ, lat: 50.1, lng: 1.8, nom_maire: 'Martin', prenom_maire: 'Claude', maire_civilite: 'M.', etoiles: 2,
+  horaires_ouverture: null, created_at: IL_Y_A(100),
+};
+const UTILISATEUR = { id: 'u1', prenom: 'Camille', nom: 'Habitant', email: 'camille@exemple.example', role: 'citoyen', commune_id: 'c1', commune_nom: 'Village-Test', created_at: IL_Y_A(10), derniere_connexion: IL_Y_A(1), xp: 120, niveau: 2 };
+const LISTES = [
+  'communes', 'prospects', 'emails', 'anomalies', 'villages', 'appels', 'evenements', 'entrees', 'factures', 'devis', 'avoirs',
+  'annonces', 'utilisateurs', 'avis', 'variantes', 'favoris', 'doublons', 'candidats', 'onglets', 'documents', 'comptes',
+  'interactions', 'serie', 'tous', 'numeros_pris', 'onglets_gratuits', 'resultats', 'lignes', 'items', 'staff_liste',
+];
+function vide() {
+  const o = { ok: true, total: 0, pages: 1, page: 1 };
+  for (const k of LISTES) o[k] = [];
+  return o;
+}
+
+// Réponse simulée d'un chemin de l'API backoffice (après /api/backoffice). Les cas particuliers
+// d'abord ; le reste reçoit un objet « vide » (listes vides) qui suffit à la plupart des écrans.
+function reponseApi(chemin) {
+  const [p] = chemin.split('?');
+  if (p === '/auth/me') return { staff: { id: 's1', email: 'demo@exemple.example', role: 'admin', libelle: 'Démo', nom: 'Démo' } };
+  if (p === '/administration/communes') return { ...vide(), communes: [COMMUNE] };
+  if (p === '/quota-resend') return { jour: 34, limite_jour: 100, mois: 610, limite_mois: 3000, maj_le: IL_Y_A(0), remise_a_zero: IL_Y_A(0), refus: null };
+  if (p === '/administration/parametres-entreprise') return { parametres: {} };
+  if (p === '/administration/chiffre-affaires') return {
+    ca_reel: { total: 0, nb_factures: 0, par_mois: [], par_annee: [] }, en_attente: { total: 0, nb_factures: 0 },
+    projection: { total: 0, nb_communes: 0, incoherences: [] }, churn: { nb: 0, prix_annuel_perdu_total: 0, evenements: [] },
+  };
+  if (p === '/administration/activite') return {
+    evenements: [], total: 0, taille: 50,
+    resume: { comptes_7j: 0, comptes_30j: 0, publications_7j: 0, publications_30j: 0, communes_actives: 0, total_communes_clientes: 1, auteurs_distincts: 0, publications_par_nouveau_compte: null, comptes_par_jour: 0 },
+  };
+  if (p === '/suivi/communes/c1/demarrage') return { etapes: [], faites: 0, total: 0, parcours: { libelle: 'Espace ouvert', prochaine_action: 'Appeler la mairie', onglet: 'ensemble' } };
+  if (p === '/administration/onboarding-drip/communes/c1') return { commune: { created_at: COMMUNE.created_at, forfait: '' }, emails_envoyes: [], evenements: [], jours_depuis_creation: 40 };
+  if (p === '/administration/communes/c1') return {
+    ...vide(), commune: COMMUNE, utilisateurs: [UTILISATEUR], citoyens: { total: 12, par_role: { citoyen: 11, admin: 1 } },
+    stockage: { octets: 1024, nb_fichiers: 1 }, avis: { liste: [], nb: 0, note_moyenne: null }, acceptation_cgu: null,
+  };
+  if (p.startsWith('/administration/communes/c1/frequentation')) return { population: 420, serie: [{ jour: AUJ, count: 3 }], total: 3 };
+  if (p.startsWith('/administration/communes/c1/rgpd')) return { ...vide() };
+  if (p.startsWith('/prospection/prospects/p1')) return { ...vide(), prospect: PROSPECT, interactions: [] };
+  if (p === '/prospection/prospects') return { ...vide(), prospects: [PROSPECT], total: 1 };
+  if (p === '/prospection/appels-du-jour') return { aujourdhui: AUJ, appels: [{ ...PROSPECT, distance_km: 8, ouverture: { ouvert: true, libelle: 'Ouverte' } }] };
+  if (p === '/prospection/prospects-a-relancer') return { aujourdhui: AUJ, prospects: [] };
+  if (p.startsWith('/utilisateurs') || p.includes('/utilisateurs')) return { ...vide(), utilisateurs: [UTILISATEUR], total: 1 };
+  return vide();
+}
+
+// ── Écrans à ouvrir ──────────────────────────────────────────────────────────────────────────
+// Chaque écran = une petite fonction exécutée dans la page avec `app` (l'état Alpine).
+const ECRANS = [
+  ['Aujourd’hui', 'app.allerAujourdhui()'],
+  ['Communes clientes', 'app.allerCommunes()'],
+  ['Prospection (liste)', 'app.allerProspection()'],
+  ['Prospection (carte)', 'app.allerProspection().then(() => app.afficherCarte())'],
+  ['Prospection (réponses reçues)', 'app.allerProspection().then(() => app.afficherEmailsRecus())'],
+  ['Utilisateurs (toute la France)', 'app.allerUtilisateursGlobal()'],
+  ['Activité', 'app.allerActivite()'],
+  ['Avis', 'app.allerAvis()'],
+  ['Chiffre d’affaires', 'app.allerChiffreAffaires()'],
+  ['Toutes les factures', 'app.allerToutesFactures()'],
+  ['Facturation libre', 'app.allerFacturationLibre()'],
+  ['Annonces', 'app.allerAnnonces()'],
+  ['Réglages', 'app.allerReglages()'],
+  ['Fiche prospect', "app.ouvrirFicheUnifiee({ prospectId: 'p1' })"],
+  ...['ensemble', 'echanges', 'dossier', 'configuration', 'utilisateurs'].map((o) =>
+    [`Fiche commune — ${o}`, `app.ouvrirFicheUnifiee({ communeId: 'c1', onglet: '${o}' })`]),
+  ['Utilisateurs d’une commune', "app.ouvrirFicheUnifiee({ communeId: 'c1' }).then(() => app.ouvrirUtilisateurs())"],
+  ['Fiche utilisateur', 'app.allerUtilisateursGlobal().then(() => app.ouvrirUtilisateurGlobal(' + JSON.stringify(UTILISATEUR) + '))'],
+];
+
+async function preparerPage(navigateur, erreurs) {
+  const page = await navigateur.newPage();
+  await page.setViewport({ width: 1280, height: 900 });
+  await page.setBypassServiceWorker(true);
+  await page.setRequestInterception(true);
+  page.on('dialog', (d) => { erreurs.push('Fenêtre « ' + d.message().slice(0, 120) + ' »'); d.dismiss(); });
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  page.on('console', (m) => {
+    const t = m.text();
+    if (m.type() === 'error' && !/Failed to load resource/.test(t)) erreurs.push(t.slice(0, 300));
+    else if (/Alpine Expression Error/.test(t)) erreurs.push(t.slice(0, 300));
+  });
+  page.on('request', (r) => {
+    const u = new URL(r.url());
+    if (u.origin !== HOTE) return r.respond({ status: 204, body: '' }); // tuiles de carte, polices : rien ne sort
+    if (u.pathname.startsWith('/api/backoffice')) {
+      const chemin = u.pathname.slice('/api/backoffice'.length) + u.search;
+      return r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(reponseApi(chemin)) });
+    }
+    const fichier = path.join(RACINE, u.pathname.endsWith('/') ? u.pathname + 'index.html' : u.pathname);
+    if (!fichier.startsWith(RACINE) || !fs.existsSync(fichier)) return r.respond({ status: 404, body: '' });
+    r.respond({ status: 200, contentType: TYPES[path.extname(fichier)] || 'application/octet-stream', body: fs.readFileSync(fichier) });
+  });
+  return page;
+}
+
+// ── Contrôles sans navigateur ────────────────────────────────────────────────────────────────
+function controlesStatiques() {
+  const problemes = [];
+  const dossierJs = path.join(RACINE, 'backoffice/js');
+  const fichiers = [path.join(dossierJs, 'app.js'), ...fs.readdirSync(path.join(dossierJs, 'espaces')).map((f) => path.join(dossierJs, 'espaces', f))];
+  const definitions = new Map(); // nom → fichiers qui le définissent
+  for (const f of fichiers) {
+    for (const ligne of fs.readFileSync(f, 'utf8').split('\n')) {
+      const m = /^    (?:async )?([A-Za-z_$][\w$]*)\s*[(:]/.exec(ligne);
+      if (m) definitions.set(m[1], [...(definitions.get(m[1]) || []), path.basename(f)]);
+    }
+  }
+  for (const [nom, ou] of definitions) if (ou.length > 1) problemes.push(`« ${nom} » défini plusieurs fois : ${ou.join(', ')}`);
+  const index = fs.readFileSync(path.join(RACINE, 'backoffice/index.html'), 'utf8');
+  for (const [, src] of index.matchAll(/<script src="(\/backoffice\/[^"?]+)/g)) {
+    if (!fs.existsSync(path.join(RACINE, src))) problemes.push(`script introuvable : ${src}`);
+  }
+  // Chaque fichier d'espace doit être chargé par index.html ET fusionné par backoffice().
+  const app = fs.readFileSync(path.join(dossierJs, 'app.js'), 'utf8');
+  for (const f of fs.readdirSync(path.join(dossierJs, 'espaces'))) {
+    if (!index.includes(`/backoffice/js/espaces/${f}`)) problemes.push(`espaces/${f} n'est pas chargé par index.html`);
+    const fn = /^function (espace\w+)\(\)/m.exec(fs.readFileSync(path.join(dossierJs, 'espaces', f), 'utf8'));
+    if (!fn) problemes.push(`espaces/${f} : pas de fonction espaceXxx()`);
+    else if (!app.includes(`...${fn[1]}(),`)) problemes.push(`espaces/${f} : ${fn[1]}() n'est pas fusionné dans backoffice()`);
+  }
+  return problemes;
+}
+
+(async () => {
+  const statiques = controlesStatiques();
+  console.log(statiques.length ? '✗ Contrôles du découpage' : '✓ Contrôles du découpage (doublons, scripts chargés, espaces fusionnés)');
+  for (const p of statiques) console.log('    · ' + p);
+  const navigateur = await puppeteer.launch({ executablePath: CHROME, headless: true });
+  if (CAPTURES) fs.mkdirSync(path.join(__dirname, 'captures'), { recursive: true });
+  let total = statiques.length;
+  for (const [nom, action] of ECRANS) {
+    const erreurs = [];
+    const page = await preparerPage(navigateur, erreurs);
+    await page.goto(HOTE + '/backoffice/', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.Alpine && document.querySelector('[x-data]')?._x_dataStack, { timeout: 15000 });
+    await attendre(1200); // init() : chargements de départ
+    const avant = erreurs.length;
+    await page.evaluate(`(async () => { const app = Alpine.$data(document.querySelector('[x-data]')); await ${action}; })()`)
+      .catch((e) => erreurs.push('Action : ' + e.message.split('\n')[0]));
+    await attendre(900);
+    const visible = await page.evaluate(() => Alpine.$data(document.querySelector('[x-data]')).vue);
+    if (CAPTURES) await page.screenshot({ path: path.join(__dirname, 'captures', nom.replace(/[^\p{L}\p{N}]+/gu, '-') + '.png'), fullPage: true });
+    const uniques = [...new Set(erreurs)];
+    total += uniques.length;
+    console.log(`${uniques.length ? '✗' : '✓'} ${nom} (vue « ${visible} »)${avant ? ` — dont ${avant} au démarrage` : ''}`);
+    for (const e of uniques) console.log('    · ' + e.replace(/\s+/g, ' '));
+    await page.close();
+  }
+  await navigateur.close();
+  console.log(total ? `\n${total} erreur(s).` : '\nAucune erreur : découpage cohérent et ' + ECRANS.length + ' écrans sans erreur.');
+  process.exit(total ? 1 : 0);
+})();

@@ -70,7 +70,7 @@ app.get('/', async (c) => {
   const accompagne = calculerPrixAccompagne(habitants, bareme);
 
   // Fondatrice : le prix de la convention de la commune prime s'il est plus bas que le barème −35 %
-  // (même règle que prixConvention dans backoffice/js/app.js).
+  // (même règle que prixConvention dans backoffice/js/espaces/dossier.js).
   const [convention] = conventions;
   const prixConvention = Number(convention?.prix_annuel_fondateur) > 0 ? Number(convention.prix_annuel_fondateur) : null;
   const fondateurAutonomie = gratuiteAVie ? 0

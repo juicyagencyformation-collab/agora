@@ -355,7 +355,7 @@ app.get('/prospects-export.csv', async (c) => {
 // GET /prospects/candidats-rattrapage — liste légère (id + nom) des prospects déjà contactés
 // AVANT la mise en place de l'activation automatique (2026-08-17), donc toujours sans commune.
 // Le rattrapage lui-même se fait ENSUITE côté client, un appel à POST /prospects/:id/prospecter
-// à la fois (voir frontend/backoffice/js/app.js, rattraperActivation) — délibérément PAS un
+// à la fois (voir frontend/backoffice/js/espaces/prospection.js, rattraperActivation) — délibérément PAS un
 // traitement en lot côté Worker : cumuler plusieurs activations (annuaire + Supabase + Resend +
 // hachage PBKDF2 par prospect) dans UNE SEULE invocation s'est révélé intermittent (limite de
 // temps/CPU cumulée, non rattrapable par un simple try/catch côté code). Un appel par prospect
@@ -1289,7 +1289,7 @@ app.post('/prospects/corriger-statuts-actives', async (c) => {
 
 // Qualification d'un appel (lot 2, 2026-11-19) : ce que la mairie a dit, en menus déroulants
 // pour pouvoir compter plus tard quel outil, quel irritant fait réagir. Les libellés vivent dans
-// frontend/backoffice/js/app.js (QUALIFICATION) : toute valeur ajoutée ici doit l'être là-bas.
+// frontend/backoffice/js/espaces/fiche-commune.js (QUALIFICATION) : toute valeur ajoutée ici doit l'être là-bas.
 export const QUALIFICATION = {
   interlocuteur: ['secretaire', 'maire', 'adjoint', 'autre'],
   outil_actuel: ['rien', 'papier', 'facebook', 'site_web', 'panneaupocket', 'intramuros', 'illiwap', 'autre_appli'],

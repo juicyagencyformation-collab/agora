@@ -1,0 +1,87 @@
+// frontend/backoffice/js/espaces/activite.js — « 📈 Activité » : journal des publications et inscriptions.
+// Découpé de js/app.js le 2026-12-02 (code déplacé tel quel, comportement inchangé). backoffice()
+// (js/app.js) fusionne cet objet dans l’état Alpine unique : `this` y désigne TOUT l’état, donc
+// une fonction d’ici peut lire l’état ou appeler une fonction d’un autre espace.
+function espaceActivite() {
+  return {
+    // ── État ──
+    // — Activité (flux CRM cross-communes) —
+    activite: [],
+    resumeActivite: {
+      comptes_7j: 0, comptes_30j: 0, publications_7j: 0, publications_30j: 0,
+      communes_actives: 0, total_communes_clientes: null, auteurs_distincts: 0, publications_par_nouveau_compte: null, comptes_par_jour: 0,
+    },
+    pageActivite: 1,
+    tailleActivite: 50,
+    totalActivite: 0,
+    filtreActiviteDepuis: 1,
+    filtreActiviteTypes: [],
+    filtreActiviteCommune: '',
+    journalActivite: [],
+
+    // ── Fonctions ──
+    // — Activité (flux CRM cross-communes) —
+    async allerActivite() {
+      this.vue = 'activite';
+      this.pageActivite = 1;
+      await this.chargerActivite();
+    },
+    appliquerFiltresActivite() {
+      this.pageActivite = 1;
+      this.chargerActivite();
+    },
+    async chargerActivite() {
+      this.erreurChargement = '';
+      const params = new URLSearchParams();
+      if (this.filtreActiviteDepuis) params.set('depuis', this.filtreActiviteDepuis);
+      if (this.filtreActiviteTypes.length) params.set('types', this.filtreActiviteTypes.join(','));
+      if (this.filtreActiviteCommune) params.set('commune_id', this.filtreActiviteCommune);
+      params.set('page', this.pageActivite);
+      try {
+        const r = await boFetch('/administration/activite' + (params.toString() ? '?' + params : ''));
+        this.activite = r.evenements;
+        this.totalActivite = r.total ?? r.evenements.length;
+        this.tailleActivite = r.taille ?? 50;
+        this.resumeActivite = r.resume;
+      } catch (e) {
+        this.erreurChargement = e.message || "Erreur de chargement de l'activité";
+      }
+    },
+    basculerTypeActivite(type) {
+      const i = this.filtreActiviteTypes.indexOf(type);
+      if (i === -1) this.filtreActiviteTypes.push(type); else this.filtreActiviteTypes.splice(i, 1);
+      this.appliquerFiltresActivite();
+    },
+    nbPagesActivite() {
+      return Math.max(1, Math.ceil(this.totalActivite / this.tailleActivite));
+    },
+    allerPageActivite(delta) {
+      const cible = Math.min(this.nbPagesActivite(), Math.max(1, this.pageActivite + delta));
+      if (cible === this.pageActivite) return;
+      this.pageActivite = cible;
+      this.chargerActivite();
+    },
+    libelleTypeActivite(type) {
+      const labels = {
+        compte: 'Nouveau compte', article: 'Actu publiée', alerte: 'Signalement/alerte',
+        mur: 'Post mur des voisins', agenda: 'Événement agenda', entraide: 'Coup de main',
+        memoire: 'Mémoire du village', photo: 'Photo du jour', sondage: 'Sondage',
+      };
+      return labels[type] || type;
+    },
+    iconeTypeActivite(type) {
+      const icones = {
+        compte: '🆕', article: '📰', alerte: '🚨', mur: '💬', agenda: '📅',
+        entraide: '🤝', memoire: '📖', photo: '📷', sondage: '📊',
+      };
+      return icones[type] || '•';
+    },
+
+    async chargerJournal() {
+      if (this.journalActivite.length) return;
+      try {
+        this.journalActivite = (await boFetch('/administration/journal-activite')).entrees;
+      } catch {}
+    },
+  };
+}

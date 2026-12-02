@@ -6,7 +6,7 @@
 // fichier ne fait que lire ces valeurs et appliquer la formule, exposée publiquement (sans auth)
 // via GET /backoffice/tarifs-contenu pour que la landing page calcule le prix en direct côté
 // client — même formule recalculée en JS dans accueil.html (voir le commentaire là-bas) ET dans
-// l'aperçu live du backoffice (frontend/backoffice/js/app.js, calculerAutonomiePreview et
+// l'aperçu live du backoffice (frontend/backoffice/js/espaces/reglages.js, calculerAutonomiePreview et
 // consorts) : TOUTE modification de la formule ici doit être répercutée manuellement à ces DEUX
 // autres endroits.
 // Depuis le 2026-09-03, ce fichier porte aussi les textes des 3 offres (labels, accroches, badge,

@@ -860,7 +860,7 @@ app.put('/contenu-texte', async (c) => {
 });
 
 // GET /verifier-liens-templates — diagnostic ponctuel (2026-08-27) suite au bug de insererLien()
-// (voir frontend/backoffice/js/app.js) qui corrompait un lien tapé comme "{{url}}" : le navigateur
+// (voir frontend/backoffice/js/espaces/modeles-email.js) qui corrompait un lien tapé comme "{{url}}" : le navigateur
 // le résolvait comme un chemin relatif à la page backoffice ET pourcent-encodait les accolades,
 // donnant un href du type ".../backoffice/%7B%7Burl%7D%7D" — jamais substitué à l'envoi puisque la
 // sous-chaîne "{{url}}" n'existe plus telle quelle. Un "%7B" dans un href est TOUJOURS le signe de
@@ -1873,7 +1873,7 @@ app.put('/offres-tarifaires-texte', exigerAdmin, async (c) => {
 // PATCH /communes/:id/abonnement — prix retenu, durée d'engagement (12 ou 36 mois), échéance,
 // formule tarifaire. formule est purement déclaratif (mémorise le choix pour l'afficher/le
 // reproposer ensuite) : le prix effectivement facturé reste prix_annuel_ttc, toujours modifiable
-// à la main — voir calculerPrixFormule côté frontend (app.js) pour le calcul suggéré. Pas de
+// à la main — voir calculerPrixFormule côté frontend (backoffice/js/espaces/tarifs.js) pour le calcul suggéré. Pas de
 // valeur 'personnalise' dans l'enum : NULL représente déjà sans ambiguïté "pas de formule/prix
 // négocié à la main", pas la peine d'une 4e valeur qui voudrait dire la même chose.
 const abonnementSchema = z.object({

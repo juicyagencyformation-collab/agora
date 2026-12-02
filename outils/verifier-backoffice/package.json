@@ -1,0 +1,11 @@
+{
+  "name": "verifier-backoffice",
+  "private": true,
+  "description": "Filet de sécurité local du backoffice : ouvre chaque écran avec une API simulée et signale toute erreur. Jamais déployé, jamais en production.",
+  "scripts": {
+    "verifier": "node verifier.cjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "23.11.1"
+  }
+}

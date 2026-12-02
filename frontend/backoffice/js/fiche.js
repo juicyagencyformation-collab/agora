@@ -3,7 +3,7 @@
 // {{qr}} (QR vers l'app), {{url}}. Le design/print vit dans fiche.html. QR généré via l'encodeur
 // vendoré (sans plafond de longueur, contrairement au générateur du Worker).
 // Peut aussi servir d'APERÇU EN DIRECT, embarquée en <iframe> dans Réglages > Modèle de fiche
-// (voir synchroniserApercuFiche dans app.js) : le parent poste le brouillon en cours d'édition
+// (voir synchroniserApercuFiche dans js/espaces/modeles-email.js) : le parent poste le brouillon en cours d'édition
 // (pas encore enregistré) via postMessage, prioritaire sur le contenu chargé par l'API tant que
 // des messages arrivent — permet de voir le vrai rendu sans sauvegarder à chaque essai.
 (function () {

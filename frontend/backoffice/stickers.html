@@ -241,7 +241,7 @@
       render();
     })().catch(() => {});
   } else (async () => {
-    // Même règle que le tableau « Communes clientes » (app.js, communesAvecUtilisateurs).
+    // Même règle que le tableau « Communes clientes » (js/espaces/communes.js, communesAvecUtilisateurs).
     const { communes } = await boFetch('/administration/communes');
     const clientes = communes.filter(c => c.nb_citoyens > 0 || (c.forfait && c.forfait !== 'Gratuit'))
       .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));

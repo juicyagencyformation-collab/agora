@@ -1,0 +1,558 @@
+// frontend/backoffice/js/espaces/fiche-commune.js — Fiche commune (onglets Ensemble, Échanges, Configuration) : ouverture, forfait, onglets, accès, documents, logo.
+// Découpé de js/app.js le 2026-12-02 (code déplacé tel quel, comportement inchangé). backoffice()
+// (js/app.js) fusionne cet objet dans l’état Alpine unique : `this` y désigne TOUT l’état, donc
+// une fonction d’ici peut lire l’état ou appeler une fonction d’un autre espace.
+function espaceFiche() {
+  return {
+    // ── État ──
+    fiche: null,
+    frequentation: null,
+    rapport: null,
+    rapportDebut: '',
+    rapportFin: '',
+    rapportEnCours: false,
+    rapportMsg: '',
+    doublons: [],
+    rgpd: null,
+    qrCommune: '',
+    activiteCommune: [],       // flux borné à la commune ouverte, pour le tiroir de la fiche
+    configCommuneEnCours: false,
+    configCommuneMsg: '',
+    coordsEnCours: false,
+    coordsMsg: '',
+    accesEnCours: false,
+    accesMsg: '',
+    accesGeneres: null,
+    connexionMaireEnCours: false,
+    lienConnexionEnCours: false,
+    lienConnexionGenere: null,
+    forfaitNom: '',
+    forfaitQuota: '',
+    forfaitEnCours: false,
+    forfaitMsg: '',
+    presetEnCours: false,
+    presetMsg: '',
+    ongletsCommune: [],
+    onboardingDrip: null,
+    onboardingDripEnCours: false,
+    onboardingDripMsg: '',
+    onboardingDripRapport: null,
+    presentEnCours: false,
+    presentMsg: '',
+    // Coché par défaut : une commune qui passe en Premium le fait pour la 1re fois la plupart du
+    // temps (création de la chasse au trésor) — à décocher à la main pour un renouvellement.
+    premiumPremiereAnnee: true,
+    devisFormule: '', // formule utilisée pour préremplir objet/montant_ht du devis, voir preremplirDevis()
+    // — Convention « Commune fondatrice » de la fiche ouverte — voir creerConvention()
+    convention: null,
+    conventionNumerosPris: [],
+    typesInteraction: ['note', 'appel', 'email', 'courrier', 'rdv'],
+    demarrage: null, // liste de démarrage de la commune ouverte (fiche) — même source
+    // Onglet de la fiche d'une commune cliente (étape 2 du remaniement) : ensemble, echanges,
+    // dossier, utilisateurs, configuration. Une fiche de simple prospect n'a pas d'onglets.
+    ongletFiche: 'ensemble',
+    documents: [],
+    typesDocuments: {},
+    docForm: { type: 'convention', libelle: '', signe_le: '' },
+    docEnCours: false,
+    docMsg: '',
+    ONGLETS_FICHE: [
+      ['ensemble', 'Vue d’ensemble'], ['echanges', 'Échanges'], ['dossier', 'Dossier'],
+      ['utilisateurs', 'Utilisateurs'], ['configuration', 'Configuration'],
+    ],
+    // Qualification d'un appel (menus déroulants de la fiche prospect) : les clés sont les seules
+    // valeurs acceptées par le Worker (QUALIFICATION dans worker/src/backoffice/prospection.ts).
+    QUALIFICATION: [
+      ['interlocuteur', 'Interlocuteur', [['secretaire', 'Secrétaire'], ['maire', 'Maire'], ['adjoint', 'Adjoint(e)'], ['autre', 'Autre']]],
+      ['outil_actuel', 'Outil actuel', [['rien', 'Rien de particulier'], ['papier', 'Bulletin, affiches'], ['facebook', 'Facebook'],
+        ['site_web', 'Site internet'], ['panneaupocket', 'PanneauPocket'], ['intramuros', 'IntraMuros'], ['illiwap', 'Illiwap'], ['autre_appli', 'Autre application']]],
+      ['irritant', 'Ce qui lui pèse', [['temps', 'Manque de temps'], ['portee', 'Les infos ne touchent pas tout le monde'],
+        ['appels', 'Trop d’appels des habitants'], ['dechets', 'Calendrier des déchets'], ['cout', 'Coût de l’outil actuel'],
+        ['satisfait', 'Rien, l’outil actuel convient'], ['autre', 'Autre']]],
+      ['decideur', 'Qui décide', [['maire', 'Le maire'], ['conseil', 'Le conseil municipal'], ['interlocuteur', 'Mon interlocuteur'], ['inconnu', 'Je ne sais pas']]],
+      ['nb_communes', 'Communes gérées', [['1', 'Une seule'], ['2', 'Deux'], ['3_ou_plus', 'Trois ou plus']]],
+    ],
+    MODELES_EMAIL_APPEL: [
+      ['suite_appel', 'Suite à l’appel (démo + rappel)'],
+      ['confirmation_demo', 'Confirmation de démo'],
+      ['pour_le_maire', 'Pour convaincre le maire (avec le prix)'],
+    ],
+    prospect: null,
+    fermeture: { ouvert: false, dateRetour: '', enCours: false },
+    // Brouillon Outlook (.eml) — voir preparerBrouillonOutlook()
+    outlook: { ouvert: false, modele: 'presentation', modeleLibre: '', objet: '', message: '', inclureCarte: true,
+      docs: { fiche: false, affiche: false, explorez: false, stickers: false, dossier: false, plaquette: true }, enCours: false, msg: '' },
+    DOCUMENTS_OUTLOOK: [['plaquette', '📘 Plaquette'], ['dossier', '📜 Dossier conseil'], ['fiche', '🖨 Fiche + QR'],
+      ['affiche', '🪧 Affiche habitants'], ['explorez', '🗺️ Affiche « Explorez le village »'], ['stickers', '🏷 Stickers']],
+    // Résultat d'un appel téléphonique — voir POST /prospects/:id/resultat-appel.
+    appel: { resultat: '', date: '', heure: '', note: '', enCours: false, msg: '' },
+    carteVisiteHtml: null,
+
+    // ── Fonctions ──
+    // Fiche unifiée (2026-10-06) : il n'existait jusqu'ici qu'une fiche prospect (pipeline
+    // commercial) ET une fiche commune (gestion client), séparées, alors que commune_id se pose
+    // dès le premier email envoyé — bien avant qu'un prospect soit "gagné". Pour la grande
+    // majorité des prospects déjà contactés, les deux fiches décrivaient la même réalité et il
+    // fallait sauter de l'une à l'autre. Un seul point d'entrée désormais, qui charge l'un et/ou
+    // l'autre selon ce qui existe réellement : un prospect sans commune (pas encore activé), une
+    // commune sans prospect (Eaucourt, commune de démo... créées hors prospection), ou les deux.
+    // Les deux tables/routes backend restent inchangées (zéro impact sur CA/churn/onboarding
+    // automatique, qui ne connaissent que commune_id) — seule la présentation est fusionnée.
+    async ouvrirFicheUnifiee({ prospectId = null, communeId = null, onglet = 'ensemble' } = {}) {
+      this.chargement = true;
+      this.menuMobile = false;
+      this.vue = 'fiche_unifiee';
+      this.ongletFiche = onglet;
+      this.prospect = null;
+      this.interactions = [];
+      this.fiche = null;
+      this.prospMsg = '';
+      this.conversion = { ouvert: false, enCours: false, succes: false, erreur: '', nom: '', slug: '', maireEmail: '', mairePrenom: '', maireNom: '', mairePassword: '', url: '' };
+      this.emailLibre = { ouvert: false, objet: '', message: '', inclureFiche: true, enCours: false, msg: '' };
+      this.appel = { resultat: '', date: '', heure: '', note: '', enCours: false, msg: '' };
+      this.carteVisiteHtml = null;
+      this.carteVisiteMsg = '';
+      this.coordsMsg = '';
+      this.accesMsg = '';
+      this.accesGeneres = null;
+      this.lienConnexionGenere = null;
+      this.forfaitMsg = '';
+      this.presentMsg = '';
+      this.frequentation = null;
+      this.rapport = null;
+      this.convention = null;
+      this.conventionMsg = '';
+      this.accordMaireMsg = '';
+      this.rapportMsg = '';
+      const aujourdhuiIso = new Date().toISOString().slice(0, 10);
+      this.rapportFin = aujourdhuiIso;
+      this.rapportDebut = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+      this.doublons = [];
+      this.rgpd = null;
+      this.qrCommune = '';
+      this.activiteCommune = [];
+      try {
+        if (prospectId) {
+          const d = await boFetch('/prospection/prospects/' + prospectId);
+          this.prospect = d.prospect;
+          this.interactions = d.interactions;
+          if (this.prospect.commune_id) communeId = this.prospect.commune_id;
+          // Auto-enrichissement du contact en arrière-plan (sans clic ni blocage de l'affichage).
+          if (!this.prospect.enrichi_le && this.prospect.code_insee) {
+            boFetch('/prospection/prospects/' + prospectId + '/enrichir', { method: 'POST' })
+              .then((r) => { if (this.prospect && this.prospect.id === prospectId) this.prospect = { ...this.prospect, ...r.prospect }; })
+              .catch(() => {});
+          }
+        }
+        if (communeId) {
+          this.fiche = await boFetch('/administration/communes/' + communeId);
+          // Fiable dès l'ouverture de la fiche, pas seulement après avoir ouvert le panneau
+          // Utilisateurs — rafraichirCompteursCommune() (statut, forfait, abonnement...) en
+          // dépend et échouait silencieusement tant que ce panneau n'avait jamais été ouvert.
+          this.communeActiveId = communeId;
+          this.forfaitNom = this.fiche.commune.forfait || '';
+          this.forfaitQuota = this.fiche.commune.quota_go ?? '';
+          if (!this.fiche.commune.statut_client) this.fiche.commune.statut_client = 'active';
+          if (!this.fiche.commune.formule) this.fiche.commune.formule = '';
+          this.premiumPremiereAnnee = true;
+          this.devisFormule = this.fiche.commune.formule;
+          this.initAbonnement();
+          this.qrCommune = this.genererQr(location.origin + '/' + this.fiche.commune.slug + '/');
+          this.demarrage = null;
+          boFetch('/suivi/communes/' + communeId + '/demarrage')
+            .then((d) => { if (this.communeActiveId === communeId) this.demarrage = d; })
+            .catch(() => {});
+          this.chargerDocuments(communeId);
+          try { this.frequentation = await boFetch('/administration/communes/' + communeId + '/frequentation'); } catch {}
+          try { this.doublons = (await boFetch('/administration/communes/' + communeId + '/doublons')).doublons; } catch {}
+          try { this.activiteCommune = (await boFetch('/administration/activite?commune_id=' + communeId + '&depuis=90')).evenements; } catch {}
+          try { this.rgpd = await boFetch('/administration/communes/' + communeId + '/rgpd'); } catch {}
+          try {
+            const rc = await boFetch('/conventions/commune/' + communeId);
+            this.convention = this.conventionPourFormulaire(rc.convention);
+            this.conventionNumerosPris = rc.numeros_pris;
+            this.conventionOngletsGratuits = rc.onglets_gratuits || [];
+          } catch { this.convention = null; }
+          // Le prix fondateur de la convention (ex. 188,50 €) prime sur le barème : recalcul une fois chargée.
+          this.initAbonnement();
+          this.nouveauDevis = { objet: '', montant_ht: '', taux_tva: 0, duree_engagement_mois: 12, validite_jours: 30 };
+          this.devisMsg = '';
+          try { await this.chargerDevisFactures(communeId); } catch {}
+          try { this.ongletsCommune = (await boFetch('/administration/communes/' + communeId + '/onglets')).onglets; } catch {}
+          this.onboardingDripMsg = '';
+          try { this.onboardingDrip = await boFetch('/administration/onboarding-drip/communes/' + communeId); } catch { this.onboardingDrip = null; }
+          // Entré par la commune (pas par le prospect) : retrouve le prospect lié s'il existe,
+          // pour afficher aussi la section Prospection sur la même fiche.
+          if (!this.prospect) {
+            try {
+              const hp = await boFetch('/administration/communes/' + communeId + '/historique-prospection');
+              if (hp.prospect) {
+                const dp = await boFetch('/prospection/prospects/' + hp.prospect.id);
+                this.prospect = dp.prospect;
+                this.interactions = dp.interactions;
+              }
+            } catch {}
+          }
+          if (this.prospect) {
+            try { this.carteVisiteHtml = (await boFetch('/prospection/prospects/' + this.prospect.id + '/carte-visite')).html; } catch {}
+          }
+        }
+      } catch (e) {
+        // Sans ce catch, un échec (session expirée, réseau...) laissait la vue sur la fiche avec
+        // prospect/fiche à moitié chargés — le template reste affiché malgré son garde x-if le
+        // temps que boFetch redirige, et plante sur des champs absents. On revient proprement à
+        // la liste la plus probable plutôt que de laisser cet état incohérent.
+        this.vue = prospectId ? 'prospection' : 'communes';
+        alert(e.message || 'Impossible d\'ouvrir cette fiche');
+      } finally {
+        this.chargement = false;
+      }
+    },
+    async ouvrirFiche(communeId) {
+      await this.ouvrirFicheUnifiee({ communeId });
+    },
+
+    // Séquence d'onboarding/upsell (voir backoffice/onboarding-drip.ts) : déclenche MAINTENANT,
+    // sans attendre le cron quotidien — pratique pour tester après avoir modifié created_at
+    // et/ou ajouté des lignes dans activation_events pour cette commune depuis Supabase.
+    async declencherSequenceOnboardingMaintenant() {
+      if (!confirm('Ça va lancer la séquence pour TOUTES les communes éligibles à cet instant (pas seulement celle-ci) — de vrais emails peuvent partir. Continuer ?')) return;
+      this.onboardingDripEnCours = true;
+      this.onboardingDripMsg = '';
+      this.onboardingDripRapport = null;
+      try {
+        const r = await boFetch('/administration/onboarding-drip/executer', { method: 'POST' });
+        this.onboardingDripRapport = r.rapport;
+        this.onboardingDrip = await boFetch('/administration/onboarding-drip/communes/' + this.fiche.commune.id);
+        this.onboardingDripMsg = 'Séquence exécutée — détail ci-dessous, état de cette commune mis à jour ci-dessus.';
+      } catch (e) {
+        this.onboardingDripMsg = e.message || 'Échec';
+      } finally {
+        this.onboardingDripEnCours = false;
+      }
+    },
+
+    // Le <select> est lié en x-model : fiche.commune.statut_client affiche déjà la nouvelle
+    // valeur avant même que cet appel ne parte. rafraichirCompteursCommune() resynchronise sur
+    // la vérité serveur dans les deux cas — si le PATCH échoue, ça annule le changement optimiste
+    // au lieu de le laisser affiché sans être enregistré (voir son commentaire).
+    async majStatutClient() {
+      try {
+        await boFetch('/administration/communes/' + this.fiche.commune.id + '/statut', {
+          method: 'PATCH', body: JSON.stringify({ statut_client: this.fiche.commune.statut_client }),
+        });
+      } catch (e) {
+        alert(e.message || 'Mise à jour impossible');
+      } finally {
+        await this.rafraichirCompteursCommune();
+      }
+    },
+
+    async envoyerPresentationCommune() {
+      if (!confirm('Envoyer l\'email de présentation à cette commune ?')) return;
+      this.presentEnCours = true;
+      this.presentMsg = '';
+      try {
+        const r = await boFetch('/administration/communes/' + this.fiche.commune.id + '/envoyer-presentation', { method: 'POST' });
+        this.presentMsg = 'Présentation envoyée à ' + r.email;
+      } catch (e) {
+        this.presentMsg = e.message || 'Envoi impossible';
+      } finally {
+        this.presentEnCours = false;
+      }
+    },
+
+    classeForfait(forfait) {
+      if (forfait === 'Gratuit') return 'gratuit';
+      if (forfait === 'Fondateur') return 'fondateur';
+      return 'complet';
+    },
+    titreForfait(forfait) {
+      if (forfait === 'Gratuit') return 'Palier gratuit — pas (encore) une cliente payante';
+      if (forfait === 'Fondateur') return 'Accès complet offert — pas une cliente payante';
+      return 'Forfait payant';
+    },
+
+    async appliquerPresetOnglets(preset) {
+      const libelle = preset === 'complet' ? 'Version complète (tous les modules)'
+        : preset === 'fondateur' ? 'Fondateur (tous les modules, offert)'
+        : 'Gratuit (périmètre défini dans Réglages)';
+      if (!confirm(`Basculer cette commune sur le préréglage « ${libelle} » ?`)) return;
+      this.presetEnCours = true;
+      this.presetMsg = '';
+      try {
+        const r = await boFetch('/administration/communes/' + this.fiche.commune.id + '/onglets/preset', {
+          method: 'POST', body: JSON.stringify({ preset }),
+        });
+        this.forfaitNom = r.forfait;
+        this.presetMsg = 'Appliqué : ' + r.forfait;
+        try { this.ongletsCommune = (await boFetch('/administration/communes/' + this.fiche.commune.id + '/onglets')).onglets; } catch {}
+      } catch (e) {
+        this.presetMsg = e.message || 'Échec';
+      } finally {
+        // Le passage en "Gratuit" vide aussi prix_annuel_ttc/prochaine_echeance côté serveur
+        // (voir POST .../onglets/preset) — sans ce rechargement, le tiroir Abonnement affichait
+        // encore l'ancien prix : un "Enregistrer" sur ce formulaire aurait renvoyé cette valeur
+        // périmée et annulé silencieusement le nettoyage fait par le serveur.
+        await this.rafraichirCompteursCommune();
+        this.presetEnCours = false;
+      }
+    },
+    async toggleOngletCommune(o) {
+      const nouveauActif = !o.actif;
+      o.actif = nouveauActif;
+      try {
+        await boFetch('/administration/communes/' + this.fiche.commune.id + '/onglets/' + o.cle, {
+          method: 'PATCH', body: JSON.stringify({ actif: nouveauActif }),
+        });
+      } catch (e) {
+        o.actif = !nouveauActif;
+        alert(e.message || 'Échec');
+      }
+    },
+
+    async enregistrerForfait() {
+      this.forfaitEnCours = true;
+      this.forfaitMsg = '';
+      try {
+        const quota = this.forfaitQuota === '' || this.forfaitQuota === null ? null : Number(this.forfaitQuota);
+        await boFetch('/administration/communes/' + this.fiche.commune.id + '/forfait', {
+          method: 'PATCH', body: JSON.stringify({ forfait: this.forfaitNom || null, quota_go: quota }),
+        });
+        this.forfaitMsg = 'Enregistré.';
+      } catch (e) {
+        this.forfaitMsg = e.message || 'Échec';
+      } finally {
+        await this.rafraichirCompteursCommune(); // fiche + tableau "Communes clientes" à jour dans tous les cas
+        this.forfaitEnCours = false;
+      }
+    },
+
+    pourcentageStockage() {
+      const q = this.fiche.commune.quota_go;
+      if (!q) return 0;
+      return Math.round((this.fiche.stockage.octets / (q * 1024 ** 3)) * 100);
+    },
+    classeJauge() {
+      const p = this.pourcentageStockage();
+      if (p >= 100) return 'bo-jauge__rempli--plein';
+      if (p >= 80) return 'bo-jauge__rempli--alerte';
+      return '';
+    },
+
+    // Ouvre une session côté app citoyenne pour le maire, sans toucher à son mot de passe —
+    // à la différence de renvoyerAcces() ci-dessous. Réutilisable à volonté sur n'importe quelle
+    // commune pour la configurer soi-même, sans jamais risquer de couper les vrais accès du maire.
+    async seConnecterEnTantQueMaire() {
+      this.connexionMaireEnCours = true;
+      this.accesMsg = '';
+      try {
+        const r = await boFetch('/administration/communes/' + this.fiche.commune.id + '/se-connecter-en-tant-que', { method: 'POST' });
+        window.open('/' + r.slug + '/', '_blank', 'noopener');
+      } catch (e) {
+        this.accesMsg = e.message || 'Connexion impossible';
+      } finally {
+        this.connexionMaireEnCours = false;
+      }
+    },
+    async renvoyerAcces() {
+      if (!confirm('Régénérer un mot de passe temporaire et renvoyer l\'email au compte principal de la commune ? Écrase son mot de passe actuel (à réserver au cas où l\'accès a vraiment été perdu — pour te connecter toi-même, utilise plutôt « Se connecter en tant que »).')) return;
+      this.accesEnCours = true;
+      this.accesMsg = '';
+      this.accesGeneres = null;
+      try {
+        const r = await boFetch('/administration/communes/' + this.fiche.commune.id + '/renvoyer-acces', { method: 'POST' });
+        this.accesMsg = 'Accès renvoyés à ' + r.email;
+        // Affiché une seule fois ici (pas stocké ailleurs) : le mot de passe précédent n'est de
+        // toute façon plus valable, celui-ci vient de le remplacer.
+        this.accesGeneres = { email: r.email, motDePasse: r.mot_de_passe };
+      } catch (e) {
+        this.accesMsg = e.message || 'Envoi impossible';
+      } finally {
+        this.accesEnCours = false;
+      }
+    },
+    copierAccesGeneres() {
+      if (!this.accesGeneres) return;
+      navigator.clipboard?.writeText(`${this.accesGeneres.email} / ${this.accesGeneres.motDePasse}`);
+    },
+
+    // Lien de connexion directe (usage unique, 48h) : n'expose ni l'email ni le mot de passe
+    // dans l'URL (contrairement à un lien "tout-en-un" naïf) — juste un jeton opaque vérifié
+    // côté serveur. Ne touche jamais au mot de passe existant du maire.
+    async genererLienConnexion() {
+      this.lienConnexionEnCours = true;
+      this.accesMsg = '';
+      this.lienConnexionGenere = null;
+      try {
+        const r = await boFetch('/administration/communes/' + this.fiche.commune.id + '/lien-connexion', { method: 'POST' });
+        this.lienConnexionGenere = { email: r.email, lien: r.lien };
+      } catch (e) {
+        this.accesMsg = e.message || 'Génération impossible';
+      } finally {
+        this.lienConnexionEnCours = false;
+      }
+    },
+    copierLienConnexion() {
+      if (!this.lienConnexionGenere) return;
+      navigator.clipboard?.writeText(this.lienConnexionGenere.lien);
+    },
+
+    async recupererCoords() {
+      this.coordsEnCours = true;
+      this.coordsMsg = '';
+      try {
+        const r = await boFetch('/administration/communes/' + this.fiche.commune.id + '/coordonnees', { method: 'POST' });
+        this.fiche.commune.lat = r.lat;
+        this.fiche.commune.lng = r.lng;
+        this.coordsMsg = 'Coordonnées mises à jour.';
+      } catch (e) {
+        this.coordsMsg = e.message || 'Introuvables';
+      } finally {
+        this.coordsEnCours = false;
+      }
+    },
+
+    async genererRapport() {
+      this.rapportEnCours = true;
+      this.rapportMsg = '';
+      try {
+        const params = new URLSearchParams({ debut: this.rapportDebut, fin: this.rapportFin });
+        this.rapport = await boFetch('/administration/communes/' + this.fiche.commune.id + '/rapport?' + params);
+      } catch (e) {
+        this.rapportMsg = e.message || 'Échec de la génération du rapport';
+      } finally {
+        this.rapportEnCours = false;
+      }
+    },
+    // Même contrôle pour une commune SANS fiche prospect (migration 099, ex. la vraie « eaucourt »,
+    // créée avant la prospection) : étoiles enregistrées sur la commune elle-même.
+    // Espace officiel / citoyen (migration 100) : à faire quand une mairie adopte son espace (ou
+    // demande à le rendre aux habitants). Le serveur le fait aussi seul à la 1re connexion d'un
+    // compte mairie.
+    async basculerEspaceOfficiel() {
+      const commune = this.fiche.commune;
+      const officiel = !commune.espace_officiel;
+      if (!confirm(officiel
+        ? `Marquer l'espace de ${commune.nom} comme OFFICIEL ? La mairie en devient responsable du traitement et le bandeau « non géré par la mairie » disparaît.`
+        : `Repasser l'espace de ${commune.nom} en ESPACE CITOYEN ? Léandre Sallé en redevient responsable et le bandeau réapparaît.`)) return;
+      try {
+        await boFetch('/administration/communes/' + commune.id + '/espace-officiel', { method: 'PATCH', body: JSON.stringify({ espace_officiel: officiel }) });
+        commune.espace_officiel = officiel;
+      } catch (e) { alert('Statut non modifié : ' + e.message); }
+    },
+    async definirEtoilesCommune(n) {
+      const commune = this.fiche.commune;
+      const valeur = commune.etoiles === n ? 0 : n;
+      try {
+        await boFetch('/administration/communes/' + commune.id + '/etoiles', { method: 'PATCH', body: JSON.stringify({ etoiles: valeur }) });
+        commune.etoiles = valeur;
+      } catch (e) { alert('Favori non enregistré : ' + e.message); }
+      await this.rechargerFavoris();
+    },
+    pctRgpd(n) {
+      const p = this.rgpd && this.rgpd.nb_citoyens;
+      return p ? ` (${Math.round((n / p) * 100)} %)` : '';
+    },
+    // — Dossier documentaire (backoffice/documents-commune.ts) : documents signés, bucket privé —
+    async chargerDocuments(communeId) {
+      this.documents = [];
+      this.docMsg = '';
+      try {
+        const r = await boFetch('/documents/communes/' + communeId);
+        if (this.communeActiveId !== communeId) return;
+        this.documents = r.documents;
+        this.typesDocuments = r.types;
+      } catch { /* table pas encore migrée : la liste reste vide */ }
+    },
+    // FormData (fichier) : pas boFetch, qui force un Content-Type JSON.
+    async deposerDocument(evenement) {
+      const formulaire = evenement.target;
+      const fichier = formulaire.querySelector('input[type=file]').files[0];
+      if (!fichier) { this.docMsg = 'Choisis un fichier.'; return; }
+      const fd = new FormData();
+      fd.set('type', this.docForm.type);
+      if (this.docForm.libelle) fd.set('libelle', this.docForm.libelle);
+      if (this.docForm.signe_le) fd.set('signe_le', this.docForm.signe_le);
+      fd.set('fichier', fichier);
+      this.docEnCours = true;
+      this.docMsg = '';
+      try {
+        const res = await fetch('/api/backoffice/documents/communes/' + this.communeActiveId, { method: 'POST', credentials: 'include', body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.erreur || 'Dépôt impossible');
+        this.docForm = { type: 'convention', libelle: '', signe_le: '' };
+        formulaire.reset();
+        this.docMsg = 'Document déposé.';
+        await this.chargerDocuments(this.communeActiveId);
+      } catch (e) {
+        this.docMsg = e.message;
+      } finally {
+        this.docEnCours = false;
+      }
+    },
+    async supprimerDocument(d) {
+      if (!confirm(`Supprimer définitivement « ${this.typesDocuments[d.type] || d.type} » (${d.nom_fichier}) ?`)) return;
+      try {
+        await boFetch('/documents/' + d.id, { method: 'DELETE' });
+        await this.chargerDocuments(this.communeActiveId);
+      } catch (e) { alert(e.message || 'Suppression impossible'); }
+    },
+
+    // — Configurer la commune (fiche commune) : mêmes réglages que l'onglet « Ma commune » de
+    // l'application, via PATCH /administration/communes/:id/configuration et POST .../logo.
+    async enregistrerConfigurationCommune() {
+      const cm = this.fiche?.commune;
+      if (!cm) return;
+      this.configCommuneEnCours = true;
+      this.configCommuneMsg = '';
+      try {
+        await boFetch('/administration/communes/' + cm.id + '/configuration', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            couleur_theme: cm.couleur_theme || '#2C5F6E',
+            couleur_accent: cm.couleur_accent || '#E2C97E',
+            horaires_ouverture: cm.horaires_ouverture ?? '',
+            permanences: cm.permanences ?? '',
+            telephone_mairie: cm.telephone_mairie ?? '',
+            email_mairie: cm.email_mairie ?? '',
+          }),
+        });
+        this.configCommuneMsg = 'Enregistré.';
+      } catch (e) {
+        this.configCommuneMsg = e.message || 'Échec';
+      } finally {
+        this.configCommuneEnCours = false;
+      }
+    },
+    async envoyerLogoCommune(evenement) {
+      const fichier = evenement.target.files[0];
+      const cm = this.fiche?.commune;
+      if (!fichier || !cm) return;
+      if (fichier.size > 4 * 1024 * 1024) { this.configCommuneMsg = 'Image trop lourde (4 Mo max).'; evenement.target.value = ''; return; }
+      this.configCommuneEnCours = true;
+      this.configCommuneMsg = 'Envoi du logo…';
+      try {
+        const r = await boFetch('/administration/communes/' + cm.id + '/logo', {
+          method: 'POST', headers: { 'Content-Type': fichier.type }, body: fichier,
+        });
+        cm.logo_url = r.logo_url;
+        this.configCommuneMsg = 'Logo mis à jour.';
+      } catch (e) {
+        this.configCommuneMsg = e.message || 'Échec de l\'envoi';
+      } finally {
+        this.configCommuneEnCours = false;
+        evenement.target.value = '';
+      }
+    },
+
+    pctPop(n) {
+      const p = this.frequentation && this.frequentation.population;
+      return p ? ` (${Math.round((n / p) * 100)} %)` : '';
+    },
+    maxFreq() {
+      if (!this.frequentation || !this.frequentation.serie.length) return 1;
+      return Math.max(1, ...this.frequentation.serie.map((s) => s.count));
+    },
+  };
+}
