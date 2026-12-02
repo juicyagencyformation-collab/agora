@@ -132,3 +132,48 @@ export async function evenementsTourisme(env: any, slug: string | undefined, ray
     return cache?.evenements ?? [];
   }
 }
+
+// — Santé de la source, pour le backoffice (« Aujourd'hui → Anomalies », état des lieux du 2026-12-02,
+// point 4b) — Sans clé, ou si DATAtourisme refuse ou ne répond plus, evenementsTourisme() renvoie une
+// liste vide SANS rien dire : l'agenda « Autour de moi » des habitants perd les fêtes des offices de
+// tourisme en silence. Un appel minimal (1 résultat, 5 s au plus) au même point d'entrée, autour d'un
+// point fixe de France, aucune donnée de commune envoyée. Résultat gardé en mémoire du Worker 1 h s'il
+// est bon, 10 min sinon (pour voir vite la réparation) : quelques appels par jour au plus.
+const POINT_TEST = { lat: 48.8566, lng: 2.3522 };
+const MEMOIRE_SANTE_OK_MS = 3600_000;
+const MEMOIRE_SANTE_KO_MS = 600_000;
+export type SanteDatatourisme = { ok: true } | { ok: false; grave: boolean; raison: string };
+let santeMemoire: { le: number; sante: SanteDatatourisme } | null = null;
+
+export function oublierSanteDatatourisme() {
+  santeMemoire = null;
+}
+
+export async function santeDatatourisme(env: any, maintenant = Date.now()): Promise<SanteDatatourisme> {
+  if (santeMemoire) {
+    const duree = santeMemoire.sante.ok ? MEMOIRE_SANTE_OK_MS : MEMOIRE_SANTE_KO_MS;
+    if (maintenant - santeMemoire.le < duree) return santeMemoire.sante;
+  }
+  const sante = await testerDatatourisme(env);
+  santeMemoire = { le: maintenant, sante };
+  return sante;
+}
+
+async function testerDatatourisme(env: any): Promise<SanteDatatourisme> {
+  if (!env.DATATOURISME_API_KEY) {
+    return { ok: false, grave: true, raison: 'le secret DATATOURISME_API_KEY du Worker est absent' };
+  }
+  const params = new URLSearchParams({ geo_distance: `${POINT_TEST.lat},${POINT_TEST.lng},10km`, lang: 'fr', page_size: '1', fields: 'uuid' });
+  try {
+    const res = await fetch(`https://api.datatourisme.fr/v1/entertainmentAndEvent?${params}`, {
+      headers: { 'X-API-Key': env.DATATOURISME_API_KEY, Accept: 'application/json' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (res.ok) return { ok: true };
+    if (res.status === 401 || res.status === 403) return { ok: false, grave: true, raison: `la clé est refusée (erreur ${res.status} : expirée ou révoquée ?)` };
+    if (res.status === 429) return { ok: false, grave: false, raison: 'le quota de la clé est dépassé (erreur 429)' };
+    return { ok: false, grave: false, raison: `le service répond en erreur (${res.status})` };
+  } catch {
+    return { ok: false, grave: false, raison: 'le service ne répond pas (délai de 5 s dépassé ou réseau)' };
+  }
+}

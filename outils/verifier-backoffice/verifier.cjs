@@ -191,6 +191,7 @@ function reponseApi(chemin) {
     { commune_id: 'c8', nom: 'Val-des-Prés', slug: 'val-des-pres', population: 380, depuis: IL_Y_A(1), habitants: 21, objectif: 40, prospect_id: null, statut: null, contact_telephone: null, departement: '62' },
   ] };
   if (p === '/suivi/anomalies') return { anomalies: [
+    { code: 'datatourisme', commune_id: null, gravite: 'haute', message: 'DATAtourisme : la clé est refusée (erreur 401 : expirée ou révoquée ?). Les fêtes et manifestations des offices de tourisme n’apparaissent plus dans « Agenda → Autour de moi » (sans message aux habitants). Vérifier la clé dans l’espace DATAtourisme, puis le secret du Worker.' },
     { commune_id: 'c1', commune_nom: 'Village-Test', commune_slug: 'village-test', gravite: 'haute', message: 'Formule non renseignée' },
     { commune_id: 'c1', commune_nom: 'Village-Test', commune_slug: 'village-test', gravite: 'haute', message: 'Convention en attente depuis 34 jours' },
     { commune_id: null, gravite: 'info', message: '11 communes fondatrices (plus de 10)' },

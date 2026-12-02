@@ -2,7 +2,8 @@
 // Migration 133 : événements des offices de tourisme (DATAtourisme) dans « Autour de moi ».
 // Conversion robuste, clé jamais exposée, position de la commune côté serveur, cache 6 h.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { versEvenement, texte, premiereImage, evenementsTourisme } from '../src/lib/agenda-tourisme';
+import { versEvenement, texte, premiereImage, evenementsTourisme, santeDatatourisme, oublierSanteDatatourisme } from '../src/lib/agenda-tourisme';
+import { anomaliesDatatourisme } from '../src/backoffice/suivi-communes';
 
 type Ligne = Record<string, any>;
 let db: Record<string, Ligne[]>;
@@ -103,5 +104,56 @@ describe('appel et cache', () => {
     expect(appelsDatatourisme[0].url).toContain(encodeURIComponent(',20km'));
     expect(await evenementsTourisme({ ...ENV, DATATOURISME_API_KEY: undefined }, 'eaucourt', 20)).toEqual([]);
     expect(await evenementsTourisme(ENV, 'inconnue', 20)).toEqual([]);
+  });
+});
+
+// État des lieux du 2026-12-02, point 4b : une clé absente, refusée ou un service muet se voit dans
+// « Aujourd'hui → Anomalies » du backoffice, au lieu d'un agenda vide sans explication.
+describe('santé de DATAtourisme (backoffice)', () => {
+  const reponse = (status: number) => vi.stubGlobal('fetch', (input: any, init?: any) => {
+    appelsDatatourisme.push({ url: String(input), cle: init?.headers?.['X-API-Key'] ?? null });
+    return Promise.resolve(new Response('{}', { status }));
+  });
+  beforeEach(() => oublierSanteDatatourisme());
+
+  it('clé absente : anomalie haute, sans appeler le service', async () => {
+    const [a] = await anomaliesDatatourisme({ ...ENV, DATATOURISME_API_KEY: '' });
+    expect(a).toMatchObject({ code: 'datatourisme', gravite: 'haute', commune_id: null });
+    expect(a.message).toContain('DATATOURISME_API_KEY');
+    expect(appelsDatatourisme).toHaveLength(0);
+  });
+
+  it('clé refusée (401) : anomalie haute ; quota dépassé (429) : moyenne', async () => {
+    reponse(401);
+    expect((await anomaliesDatatourisme(ENV))[0]).toMatchObject({ gravite: 'haute' });
+    oublierSanteDatatourisme();
+    reponse(429);
+    expect((await anomaliesDatatourisme(ENV))[0]).toMatchObject({ gravite: 'moyenne' });
+  });
+
+  it('service muet : anomalie moyenne', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('timeout')));
+    expect((await anomaliesDatatourisme(ENV))[0].message).toContain('ne répond pas');
+  });
+
+  it('service sain : aucune anomalie, appel minimal sans donnée de commune, gardé 1 h', async () => {
+    expect(await anomaliesDatatourisme(ENV)).toEqual([]);
+    expect(appelsDatatourisme).toHaveLength(1);
+    expect(appelsDatatourisme[0].url).toContain('page_size=1');
+    expect(appelsDatatourisme[0].cle).toBe('cle-secrete');
+    const t0 = Date.now();
+    await santeDatatourisme(ENV, t0 + 30 * 60_000);
+    expect(appelsDatatourisme).toHaveLength(1);
+    await santeDatatourisme(ENV, t0 + 61 * 60_000);
+    expect(appelsDatatourisme).toHaveLength(2);
+  });
+
+  it('une panne est revérifiée au bout de 10 minutes (réparation vue vite)', async () => {
+    reponse(500);
+    const t0 = Date.now();
+    expect((await santeDatatourisme(ENV, t0)).ok).toBe(false);
+    reponse(200);
+    expect((await santeDatatourisme(ENV, t0 + 5 * 60_000)).ok).toBe(false);
+    expect((await santeDatatourisme(ENV, t0 + 11 * 60_000)).ok).toBe(true);
   });
 });

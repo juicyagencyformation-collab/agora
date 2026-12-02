@@ -14,6 +14,7 @@ import { LIBELLES_ONGLETS } from './convention-document';
 import { peutReconduireOffre, RECONDUCTIONS_MAX } from './conventions';
 import { SLUGS_COMMUNES_TEST } from '../lib/communes-test';
 import { FORMULES_SOUHAITEES, JOURS_VALIDITE_DEMANDE } from '../lib/formule-commune';
+import { santeDatatourisme } from '../lib/agenda-tourisme';
 
 const app = new Hono();
 app.use('*', backofficeMiddleware);
@@ -223,11 +224,24 @@ async function anomaliesOngletsOfferts(env: any): Promise<Anomalie[]> {
   });
 }
 
+// Agenda « Autour de moi » privé des fêtes des offices de tourisme, sans que personne ne le voie
+// (état des lieux du 2026-12-02, point 4b) : une anomalie pour toutes les communes.
+export async function anomaliesDatatourisme(env: any): Promise<Anomalie[]> {
+  const sante = await santeDatatourisme(env);
+  if (sante.ok) return [];
+  return [{
+    code: 'datatourisme', gravite: sante.grave ? 'haute' : 'moyenne', commune_id: null, commune_nom: null, commune_slug: null,
+    message: `DATAtourisme : ${sante.raison}. Les fêtes et manifestations des offices de tourisme n'apparaissent plus dans « Agenda → Autour de moi » (sans message aux habitants). Vérifier la clé dans l'espace DATAtourisme, puis le secret du Worker.`,
+  }];
+}
+
 app.get('/anomalies', async (c) => {
-  const [demandesFormule, offresFinProche] = await Promise.all([anomaliesDemandesFormule(c.env), anomaliesOngletsOfferts(c.env)]);
+  const [demandesFormule, offresFinProche, tourisme] = await Promise.all([
+    anomaliesDemandesFormule(c.env), anomaliesOngletsOfferts(c.env), anomaliesDatatourisme(c.env).catch(() => [] as Anomalie[]),
+  ]);
   const communes = await communesSuivies(c.env);
   const ids = communes.map((cm: any) => cm.id);
-  if (!ids.length) return c.json({ anomalies: [...demandesFormule, ...offresFinProche] });
+  if (!ids.length) return c.json({ anomalies: [...tourisme, ...demandesFormule, ...offresFinProche] });
   const [conventions, dpas] = await Promise.all([
     supabaseSelect(c.env, 'conventions', { select: 'commune_id,statut,created_at', commune_id: `in.(${ids.join(',')})` }),
     Promise.all(ids.map((id: string) => infosContratDpa(c.env, id))),
@@ -244,7 +258,7 @@ app.get('/anomalies', async (c) => {
     code: 'plafond_inscriptions', gravite: 'haute', commune_id: null, commune_nom: null, commune_slug: null,
     message: `Plafond d'inscriptions atteint (${p.details}) le ${new Date(p.created_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })} : robots ou vrai lancement ? Les inscriptions reprennent seules après une heure.`,
   }));
-  return c.json({ anomalies: [...demandesFormule, ...alertesInscriptions, ...offresFinProche, ...detecterAnomalies(communes, conventions, dpaManquants)] });
+  return c.json({ anomalies: [...tourisme, ...demandesFormule, ...alertesInscriptions, ...offresFinProche, ...detecterAnomalies(communes, conventions, dpaManquants)] });
 });
 
 // Liste de démarrage d'une commune (chaque étape se coche d'elle-même dès qu'elle est faite) et son
