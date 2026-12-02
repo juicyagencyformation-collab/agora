@@ -1,7 +1,9 @@
 <!-- frontend/backoffice/vues/reglages.html — écran « ⚙️ Réglages ». Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/reglages.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
-      <!-- Vue : Réglages (configuration globale, rarement modifiée) -->
+      <!-- Vue : Réglages (configuration globale, rarement modifiée). Refonte lot 5 (2026-12-02) : 5 rubriques
+           titrées (vues/reglages/<rubrique>.html) et un sommaire qui y fait défiler ; les rubriques
+           réservées à l'admin (entreprise, offre) sont masquées pour un compte « assistant ». -->
       <template x-if="!chargement && vue === 'reglages'">
-        <div>
+        <div class="bo-reglages">
           <div class="bo-entete">
             <div>
               <div class="bo-titre">Réglages</div>
@@ -9,8 +11,52 @@
             </div>
           </div>
 
-          <div data-inclure="vues/reglages/compte-et-tarifs.html"></div>
+          <nav class="bo-reglages__sommaire" aria-label="Rubriques des réglages">
+              <button type="button" @click="document.getElementById('reglages-entreprise')?.scrollIntoView({ behavior: 'smooth', block: 'start' })" x-show="estAdmin()">🏢 Entreprise et signature</button>
+              <button type="button" @click="document.getElementById('reglages-offre')?.scrollIntoView({ behavior: 'smooth', block: 'start' })" x-show="estAdmin()">💶 Offre et tarifs</button>
+              <button type="button" @click="document.getElementById('reglages-emails')?.scrollIntoView({ behavior: 'smooth', block: 'start' })">✉️ Emails</button>
+              <button type="button" @click="document.getElementById('reglages-textes')?.scrollIntoView({ behavior: 'smooth', block: 'start' })">📝 Textes et documents</button>
+              <button type="button" @click="document.getElementById('reglages-equipe')?.scrollIntoView({ behavior: 'smooth', block: 'start' })">🛡 Équipe et conformité</button>
+          </nav>
 
-          <div data-inclure="vues/reglages/modeles.html"></div>
+          <section class="bo-rubrique" id="reglages-entreprise" x-show="estAdmin()">
+            <header class="bo-rubrique__entete">
+              <span class="bo-rubrique__icone">🏢</span>
+              <div><h2 class="bo-rubrique__titre">Entreprise et signature</h2><p class="bo-rubrique__sous">Mentions légales des devis et factures, et ta signature apposée sur les conventions.</p></div>
+            </header>
+            <div data-inclure="vues/reglages/entreprise.html"></div>
+          </section>
+
+          <section class="bo-rubrique" id="reglages-offre" x-show="estAdmin()">
+            <header class="bo-rubrique__entete">
+              <span class="bo-rubrique__icone">💶</span>
+              <div><h2 class="bo-rubrique__titre">Offre et tarifs</h2><p class="bo-rubrique__sous">Modules du palier gratuit, barème au nombre d’habitants et textes des offres du site.</p></div>
+            </header>
+            <div data-inclure="vues/reglages/offre.html"></div>
+          </section>
+
+          <section class="bo-rubrique" id="reglages-emails">
+            <header class="bo-rubrique__entete">
+              <span class="bo-rubrique__icone">✉️</span>
+              <div><h2 class="bo-rubrique__titre">Emails</h2><p class="bo-rubrique__sous">Email de présentation, emails automatiques (bienvenue, relances, séquence d’onboarding) et diagnostic d’envoi.</p></div>
+            </header>
+            <div data-inclure="vues/reglages/emails.html"></div>
+          </section>
+
+          <section class="bo-rubrique" id="reglages-textes">
+            <header class="bo-rubrique__entete">
+              <span class="bo-rubrique__icone">📝</span>
+              <div><h2 class="bo-rubrique__titre">Textes et documents</h2><p class="bo-rubrique__sous">Fiche de présentation imprimable et textes affichés dans l’application.</p></div>
+            </header>
+            <div data-inclure="vues/reglages/textes.html"></div>
+          </section>
+
+          <section class="bo-rubrique" id="reglages-equipe">
+            <header class="bo-rubrique__entete">
+              <span class="bo-rubrique__icone">🛡</span>
+              <div><h2 class="bo-rubrique__titre">Équipe et conformité</h2><p class="bo-rubrique__sous">Comptes du staff et registre RGPD à présenter à la CNIL sur demande.</p></div>
+            </header>
+            <div data-inclure="vues/reglages/equipe.html"></div>
+          </section>
         </div>
       </template>

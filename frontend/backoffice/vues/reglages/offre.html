@@ -1,0 +1,170 @@
+<!-- frontend/backoffice/vues/reglages/offre.html — Réglages, rubrique « Offre et tarifs ». Morceau inséré par js/vues.js à la place de <div data-inclure="vues/reglages/offre.html"> avant le démarrage d’Alpine (refonte lot 5, 2026-12-02). -->
+          <div class="bo-tiroir" x-show="estAdmin()">
+            <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('palier_gratuit')">
+              <span>🆓 Palier gratuit (modules inclus)</span>
+              <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.palier_gratuit}">▸</span>
+            </button>
+            <div class="bo-tiroir__corps" x-show="tiroirsOuverts.palier_gratuit">
+              <div class="bo-info" style="margin-bottom:12px">
+                Modules offerts dans la version gratuite (nouvelles communes et bouton « Passer en Gratuit »).
+                Pour les communes déjà gratuites, <strong>on ne retire jamais un acquis</strong> : un module
+                <strong>ajouté</strong> est activé pour toutes ; un module <strong>retiré</strong> n'est
+                désactivé que pour celles jamais utilisées (aucun vrai compte). Réenregistrer sans rien
+                changer n'a aucun effet.
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px 18px; margin-bottom:14px">
+                <template x-for="cle in ongletsDisponibles" :key="cle">
+                  <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0; min-width:160px">
+                    <input type="checkbox" :value="cle" x-model="ongletsGratuitsSelection" style="width:auto" />
+                    <span x-text="libelleOnglet(cle)"></span>
+                  </label>
+                </template>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px">
+                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="enregistrerOngletsGratuits()" :disabled="ongletsGratuitsEnCours">Enregistrer le palier gratuit</button>
+                <span class="bo-info" x-text="ongletsGratuitsMsg"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bo-tiroir" x-show="estAdmin()">
+            <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('bareme_tarifaire')">
+              <span>📐 Tarification de la landing page (Autonomie / Accompagné / Premium)</span>
+              <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.bareme_tarifaire}">▸</span>
+            </button>
+            <div class="bo-tiroir__corps" x-show="tiroirsOuverts.bareme_tarifaire">
+              <div class="bo-info" style="margin-bottom:12px">
+                Alimente le calculateur de prix en direct de la landing page publique (accueil.html,
+                section Tarifs) — chiffres et textes des 3 offres, sans déploiement. L'aperçu tout en
+                bas reproduit exactement ce qu'un visiteur y voit.
+              </div>
+
+              <div class="bo-section-titre" style="margin-top:0">Formule de calcul</div>
+              <div class="bo-info" style="margin-bottom:12px">
+                Autonomie = max(plancher, min(hab, seuil) × taux de base + max(0, hab − seuil) ×
+                taux dégressif), et 0 € sous le seuil de gratuité. Accompagné = Autonomie + supplément fixe. Premium = Accompagné +
+                patrimoine la 1re année seulement (création de la chasse au trésor) ; à partir de la
+                2e année, Premium revient au prix Accompagné.
+              </div>
+              <!-- Barème en grille de cartes (refonte lot 5) : un réglage par carte. -->
+              <div class="bo-grille-champs">
+                <div class="bo-champ-carte">
+                  <label>Taux de base (€ / habitant, en dessous du seuil)</label>
+                  <input type="number" min="0" step="0.1" x-model="baremeTarifaire.taux_base" />
+                </div>
+                <div class="bo-champ-carte">
+                  <label>Seuil de dégressivité (habitants)</label>
+                  <input type="number" min="0" step="50" x-model="baremeTarifaire.seuil_degressif" />
+                </div>
+                <div class="bo-champ-carte">
+                  <label>Taux dégressif (€ / habitant, au-delà du seuil)</label>
+                  <input type="number" min="0" step="0.1" x-model="baremeTarifaire.taux_degressif" />
+                </div>
+                <div class="bo-champ-carte">
+                  <label>Prix plancher (€ / an, quelle que soit la population)</label>
+                  <input type="number" min="0" step="10" x-model="baremeTarifaire.prix_plancher" />
+                </div>
+                <div class="bo-champ-carte">
+                  <label>Supplément Accompagné (€ / an, forfait fixe)</label>
+                  <input type="number" min="0" step="10" x-model="baremeTarifaire.supplement_accompagne" />
+                </div>
+                <div class="bo-champ-carte">
+                  <label>Premium — patrimoine, prix de départ (€, 1re année uniquement, sur devis au-delà)</label>
+                  <input type="number" min="0" step="10" x-model="baremeTarifaire.prix_patrimoine_premium" />
+                </div>
+                <div class="bo-champ-carte">
+                  <label>Sur devis au-delà de (habitants) — plus de prix affiché sur le site ni dans « Votre formule »</label>
+                  <input type="number" min="1" step="500" x-model="baremeTarifaire.seuil_devis" />
+                </div>
+                <div class="bo-champ-carte">
+                  <label>Autonomie gratuite à vie en dessous de (habitants) — 0 pour désactiver</label>
+                  <input type="number" min="0" step="10" x-model="baremeTarifaire.seuil_gratuite" />
+                </div>
+              </div>
+
+              <!-- Textes des 3 offres côte à côte (refonte lot 5), dans l'ordre de la landing page. -->
+              <div class="bo-offres-colonnes">
+                <div class="bo-offre-colonne">
+                  <div class="bo-offre-colonne__titre">Offre Autonomie</div>
+                <label style="margin-top:0">Nom de l'offre</label>
+                <input type="text" x-model="offresTexte.offre_autonomie_label" />
+                <label>Accroche</label>
+                <input type="text" x-model="offresTexte.offre_autonomie_titre" />
+                <label>Badge (offre mise en avant)</label>
+                <input type="text" x-model="offresTexte.offre_autonomie_badge" />
+                <label>Fonctionnalités (une par ligne)</label>
+                <textarea x-model="offresTexte.offre_autonomie_features" rows="4"></textarea>
+                </div>
+                <div class="bo-offre-colonne">
+                  <div class="bo-offre-colonne__titre">Offre Accompagné</div>
+                <label style="margin-top:0">Nom de l'offre</label>
+                <input type="text" x-model="offresTexte.offre_accompagne_label" />
+                <label>Accroche</label>
+                <input type="text" x-model="offresTexte.offre_accompagne_titre" />
+                <label>Fonctionnalités (une par ligne)</label>
+                <textarea x-model="offresTexte.offre_accompagne_features" rows="4"></textarea>
+                </div>
+                <div class="bo-offre-colonne">
+                  <div class="bo-offre-colonne__titre">Offre Premium</div>
+                <label style="margin-top:0">Nom de l'offre</label>
+                <input type="text" x-model="offresTexte.offre_premium_label" />
+                <label>Accroche</label>
+                <input type="text" x-model="offresTexte.offre_premium_titre" />
+                <label>Fonctionnalités (une par ligne)</label>
+                <textarea x-model="offresTexte.offre_premium_features" rows="4"></textarea>
+                </div>
+              </div>
+              <div class="bo-info" style="margin:8px 0 0">Les conditions (accueil sur site, patrimoine étendu sur devis) restent à modifier directement dans accueil.html — texte logistique peu amené à changer, volontairement pas repris ici.</div>
+
+              <div style="display:flex; align-items:center; gap:12px; margin:16px 0 26px">
+                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="enregistrerTarification()" :disabled="baremeEnCours || offresTexteEnCours">Enregistrer</button>
+                <span class="bo-info" x-text="baremeMsg || offresTexteMsg"></span>
+              </div>
+
+              <div class="bo-section-titre">Aperçu (identique à la landing page)</div>
+              <div class="apercu-tarifs">
+                <div class="pricing-slider-box">
+                  <div class="pricing-slider-head">
+                    <span>Nombre d'habitants de votre commune</span>
+                    <span class="pricing-slider-valeur"><span x-text="Number(tarifApercuHabitants).toLocaleString('fr-FR')"></span> hab.</span>
+                  </div>
+                  <input type="range" min="50" max="8000" step="10" x-model.number="tarifApercuHabitants" class="pricing-slider" />
+                </div>
+                <div class="pricing-grid">
+                  <div class="pricing-card featured">
+                    <div class="pricing-badge" x-show="offresTexte.offre_autonomie_badge" x-text="offresTexte.offre_autonomie_badge"></div>
+                    <div class="pricing-label" x-text="offresTexte.offre_autonomie_label"></div>
+                    <div class="pricing-title" x-text="offresTexte.offre_autonomie_titre"></div>
+                    <div class="pricing-amount"><span class="amount" x-text="formaterPrixApercu(calculerAutonomiePreview())"></span><span class="period"> / an</span></div>
+                    <ul class="pricing-features">
+                      <template x-for="f in featuresListe(offresTexte.offre_autonomie_features)" :key="f"><li x-text="f"></li></template>
+                    </ul>
+                  </div>
+                  <div class="pricing-card">
+                    <div class="pricing-label" x-text="offresTexte.offre_accompagne_label"></div>
+                    <div class="pricing-title" x-text="offresTexte.offre_accompagne_titre"></div>
+                    <div class="pricing-amount"><span class="amount" x-text="formaterPrixApercu(calculerAccompagnePreview())"></span><span class="period"> / an</span></div>
+                    <ul class="pricing-features">
+                      <template x-for="f in featuresListe(offresTexte.offre_accompagne_features)" :key="f"><li x-text="f"></li></template>
+                    </ul>
+                  </div>
+                  <div class="pricing-card">
+                    <div class="pricing-label" x-text="offresTexte.offre_premium_label"></div>
+                    <div class="pricing-title" x-text="offresTexte.offre_premium_titre"></div>
+                    <div class="pricing-amount">
+                      <div class="pricing-amount-prefix">à partir de</div>
+                      <span class="amount" x-text="formaterPrixApercu(calculerPremiumPreview())"></span><span class="period"> la 1<sup>re</sup> année</span>
+                    </div>
+                    <div class="pricing-breakdown">
+                      <span x-text="formaterPrixApercu(calculerAccompagnePreview())"></span> (Accompagné) +
+                      <span x-text="formaterPrixApercu(Number(baremeTarifaire.prix_patrimoine_premium) || 0)"></span> (chasse au trésor) — puis
+                      <strong><span x-text="formaterPrixApercu(calculerAccompagnePreview())"></span> / an</strong> dès la 2<sup>e</sup> année.
+                    </div>
+                    <ul class="pricing-features">
+                      <template x-for="f in featuresListe(offresTexte.offre_premium_features)" :key="f"><li x-text="f"></li></template>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>

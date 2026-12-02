@@ -1,4 +1,4 @@
-<!-- frontend/backoffice/vues/reglages/modeles.html — Réglages — modèles d’email (présentation + génériques), fiche imprimable, textes de l’app. Morceau de vues/reglages.html (2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/reglages/modeles.html"> avant le démarrage d’Alpine. -->
+<!-- frontend/backoffice/vues/reglages/emails.html — Réglages, rubrique « Emails ». Morceau inséré par js/vues.js à la place de <div data-inclure="vues/reglages/emails.html"> avant le démarrage d’Alpine (refonte lot 5, 2026-12-02). -->
           <div class="bo-tiroir">
             <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('modele_email')">
               <span>✉️ Modèle d'email de présentation</span>
@@ -351,105 +351,26 @@
           </template>
 
           <div class="bo-tiroir">
-            <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('modele_fiche')">
-              <span>🖨️ Modèle de fiche de présentation (imprimable)</span>
-              <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.modele_fiche}">▸</span>
+            <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('diagnostic_email')">
+              <span>🔧 Diagnostic email</span>
+              <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.diagnostic_email}">▸</span>
             </button>
-            <div class="bo-tiroir__corps" x-show="tiroirsOuverts.modele_fiche">
-              <div class="bo-info" style="margin-bottom:12px">
-                Éditeur visuel de la fiche A4. Tu édites les textes ; la mise en page reste fixe.
-                Variables : <code>{{logo}}</code>, <code>{{commune}}</code>, <code>{{qr}}</code> (QR code), <code>{{url}}</code>.
-                Chaque carte de module n'apparaît que si l'onglet correspondant est actif pour la commune
-                (attribut <code>data-onglet</code>, visible en mode code : à garder sur toute nouvelle carte de module).
-                Le logo est celui uploadé ci-dessus. L'aperçu à droite montre le <strong>vrai rendu, en direct</strong>,
-                même sans avoir enregistré. <a href="/backoffice/fiche?slug=eaucourt&nom=Aperçu" target="_blank">Ouvrir en plein écran</a>.
+            <div class="bo-tiroir__corps" x-show="tiroirsOuverts.diagnostic_email">
+              <div class="bo-info" style="margin-bottom:12px">Vérifie que l'envoi via Resend fonctionne (clé + domaine). Aucun prospect n'est affecté.</div>
+              <div class="bo-outils" style="margin-bottom:10px">
+                <input type="email" x-model="testEmailDest" placeholder="destinataire" style="min-width:240px" />
+                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="envoyerEmailTest()" :disabled="testEmailEnCours"
+                        x-text="testEmailEnCours ? 'Envoi…' : 'Envoyer un email de test'"></button>
+                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="envoyerTestPresentation()" :disabled="testPresentationEnCours"
+                        x-text="testPresentationEnCours ? 'Envoi…' : 'Tester la présentation (variante active)'"></button>
               </div>
-              <div class="bo-grille-2" style="align-items:start">
-                <div>
-                  <div class="bo-toolbar">
-                    <template x-if="modeEditeurFiche === 'visuel'">
-                      <span style="display:contents">
-                        <button type="button" @mousedown.prevent="exec('bold')" title="Gras"><b>G</b></button>
-                        <button type="button" @mousedown.prevent="exec('italic')" title="Italique"><i>I</i></button>
-                        <button type="button" @mousedown.prevent="exec('underline')" title="Souligné"><u>S</u></button>
-                        <button type="button" @mousedown.prevent="insererLien()" title="Insérer un lien">🔗 Lien</button>
-                        <span class="sep"></span>
-                        <span class="bo-toolbar__grp"><span class="bo-toolbar__label" title="Couleur du texte">A</span>
-                          <button type="button" class="bo-swatch" style="background:#1b2a1c" @mousedown.prevent="couleurTexte('#1b2a1c')" title="Noir"></button>
-                          <button type="button" class="bo-swatch" style="background:#2c5f2d" @mousedown.prevent="couleurTexte('#2c5f2d')" title="Vert"></button>
-                          <button type="button" class="bo-swatch" style="background:#1d4ed8" @mousedown.prevent="couleurTexte('#1d4ed8')" title="Bleu"></button>
-                          <button type="button" class="bo-swatch" style="background:#c0392b" @mousedown.prevent="couleurTexte('#c0392b')" title="Rouge"></button>
-                          <button type="button" class="bo-swatch" style="background:#b8860b" @mousedown.prevent="couleurTexte('#b8860b')" title="Orangé"></button>
-                        </span>
-                        <span class="bo-toolbar__grp"><span class="bo-toolbar__label" title="Surlignage">✎</span>
-                          <button type="button" class="bo-swatch" style="background:#fff3a3" @mousedown.prevent="surligner('#fff3a3')" title="Jaune"></button>
-                          <button type="button" class="bo-swatch" style="background:#c8f0d0" @mousedown.prevent="surligner('#c8f0d0')" title="Vert"></button>
-                          <button type="button" class="bo-swatch" style="background:#cfe3ff" @mousedown.prevent="surligner('#cfe3ff')" title="Bleu"></button>
-                          <button type="button" class="bo-swatch bo-swatch--vide" @mousedown.prevent="surligner('transparent')" title="Retirer le surlignage"></button>
-                        </span>
-                        <span class="sep"></span>
-                      </span>
-                    </template>
-                    <button type="button" @click="basculerModeFiche()" x-text="modeEditeurFiche === 'visuel' ? '&lt;/&gt; Code HTML' : '👁 Éditeur visuel'"></button>
-                  </div>
-                  <div x-show="modeEditeurFiche === 'visuel'" id="editeur-fiche" contenteditable="true" class="bo-wysiwyg"
-                       x-init="initEditeurFiche()" @input.debounce.400ms="synchroniserApercuFiche()"></div>
-                  <textarea x-show="modeEditeurFiche === 'code'" x-model="modeleFiche.contenu_html"
-                            @input.debounce.400ms="synchroniserApercuFiche()" style="min-height:280px; font-family:monospace; font-size:12.5px"></textarea>
-                  <div style="display:flex; align-items:center; gap:12px; margin-top:12px">
-                    <button class="bo-btn bo-btn--sec bo-btn--compact" @click="enregistrerModeleFiche()" :disabled="modeleFicheEnCours"
-                            x-text="modeleFicheEnCours ? 'Enregistrement…' : 'Enregistrer la fiche'"></button>
-                    <span class="bo-info" x-text="modeleFicheMsg"></span>
-                  </div>
-                </div>
-                <div>
-                  <label style="margin-top:0">Aperçu en direct</label>
-                  <iframe id="apercu-fiche-iframe" src="/backoffice/fiche?slug=eaucourt&nom=Aper%C3%A7u"
-                          @load="synchroniserApercuFiche()"
-                          style="width:100%; height:560px; border:1px solid var(--bo-border); border-radius:8px; background:#fff"></iframe>
-                </div>
+              <div class="bo-info" style="margin-bottom:10px">
+                Le test de présentation envoie le vrai modèle (variante active, avec un encart identifiants factice) à
+                l'adresse ci-dessus, et crée une ligne de suivi — utile pour vérifier que le tracking Resend
+                (ouverture/clic) remonte bien jusqu'au backoffice, sans créer de commune ni toucher un prospect réel.
+                Non compté dans l'entonnoir de la page Prospection.
               </div>
-            </div>
-          </div>
-
-          <div class="bo-tiroir">
-            <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('contenu_texte')">
-              <span>📝 Textes de l'app (popup module verrouillé, checklist de démarrage)</span>
-              <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.contenu_texte}">▸</span>
-            </button>
-            <div class="bo-tiroir__corps" x-show="tiroirsOuverts.contenu_texte">
-              <div class="bo-info" style="margin-bottom:12px">
-                Textes affichés dans l'app citoyenne, identiques pour toutes les communes.
-                Aucun déploiement nécessaire — l'enregistrement est immédiat.
-              </div>
-
-              <div class="bo-section-titre" style="margin-top:0">Popup « module verrouillé »</div>
-              <div class="bo-info" style="margin:-4px 0 8px">Affiché quand un citoyen clique sur un onglet non inclus dans le forfait de sa commune.</div>
-              <label style="margin-top:0">Titre</label>
-              <input type="text" x-model="contenuTexte.popup_verrouille_titre" maxlength="200" />
-              <label>Corps (HTML autorisé)</label>
-              <div class="bo-info" style="margin:-4px 0 6px">La variable <code>{{module}}</code> est remplacée par le nom du module cliqué (ex. « Actualités »).</div>
-              <textarea x-model="contenuTexte.popup_verrouille_corps" rows="5" style="font-family:monospace; font-size:12.5px"></textarea>
-
-              <div class="bo-section-titre">Checklist de démarrage (page Accueil)</div>
-              <div class="bo-info" style="margin:-4px 0 8px">Affichée aux gestionnaires (admin/élu/maire) d'une commune tant que les 5 étapes ne sont pas toutes faites.</div>
-              <label style="margin-top:0">Titre</label>
-              <input type="text" x-model="contenuTexte.checklist_titre" maxlength="200" />
-              <label>Étape 1 — changer nom/prénom dans Mon profil</label>
-              <input type="text" x-model="contenuTexte.checklist_item_profil" maxlength="200" />
-              <label>Étape 2 — ajouter un événement dans Agenda</label>
-              <input type="text" x-model="contenuTexte.checklist_item_agenda" maxlength="200" />
-              <label>Étape 3 — publier un article</label>
-              <input type="text" x-model="contenuTexte.checklist_item_article" maxlength="200" />
-              <label>Étape 4 — calendrier des déchets</label>
-              <input type="text" x-model="contenuTexte.checklist_item_dechets" maxlength="200" />
-              <label>Étape 5 — ajouter un collègue</label>
-              <input type="text" x-model="contenuTexte.checklist_item_collegue" maxlength="200" />
-
-              <div style="display:flex; align-items:center; gap:12px; margin-top:12px">
-                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="enregistrerContenuTexte()" :disabled="contenuTexteEnCours"
-                        x-text="contenuTexteEnCours ? 'Enregistrement…' : 'Enregistrer les textes'"></button>
-                <span class="bo-info" x-text="contenuTexteMsg"></span>
-              </div>
+              <div x-show="testEmailMsg" :class="testEmailOk ? '' : 'bo-erreur'" style="margin:0" x-text="testEmailMsg"></div>
+              <div x-show="testPresentationMsg" style="margin:4px 0 0" x-text="testPresentationMsg"></div>
             </div>
           </div>

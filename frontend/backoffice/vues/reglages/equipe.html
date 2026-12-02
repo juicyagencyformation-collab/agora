@@ -1,0 +1,48 @@
+<!-- frontend/backoffice/vues/reglages/equipe.html — Réglages, rubrique « Équipe et conformité ». Morceau inséré par js/vues.js à la place de <div data-inclure="vues/reglages/equipe.html"> avant le démarrage d’Alpine (refonte lot 5, 2026-12-02). -->
+          <div class="bo-tiroir" x-show="estAdmin()">
+            <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('staff')">
+              <span>🧑‍💼 Comptes staff</span>
+              <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.staff}">▸</span>
+            </button>
+            <div class="bo-tiroir__corps bo-tiroir__corps--table" x-show="tiroirsOuverts.staff" x-init="chargerStaff()">
+              <div style="padding:14px 18px 4px" class="bo-info">
+                Aucune création de compte ici, volontairement : un compte staff ne se crée qu'en base directement
+                (même principe que le rôle superadmin). Tu peux désactiver/réactiver un compte existant, choisir son rôle (un <strong>assistant</strong> ne peut techniquement pas toucher aux tarifs, à la version gratuite, à la variante d'email active, aux informations de l'entreprise, aux comptes staff ni à la facturation libre) et
+                réinitialiser son mot de passe.
+              </div>
+              <table>
+                <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Statut</th><th>Dernière connexion</th><th></th></tr></thead>
+                <tbody>
+                  <template x-for="s in staffListe" :key="s.id">
+                    <tr style="cursor:default">
+                      <td x-text="s.nom"></td>
+                      <td style="word-break:break-all" x-text="s.email"></td>
+                      <td>
+                        <select style="width:auto" :disabled="s.id === staff?.id || s.role === undefined" @change="changerRoleStaff(s, $event.target.value)"
+                                :title="s.role === undefined ? 'Lance la migration 094 pour activer les rôles' : (s.id === staff?.id ? 'Tu ne peux pas changer ton propre rôle' : '')">
+                          <option value="admin" :selected="s.role !== 'assistant'">Administrateur</option>
+                          <option value="assistant" :selected="s.role === 'assistant'">Assistant</option>
+                        </select>
+                      </td>
+                      <td>
+                        <button class="bo-btn bo-btn--sec bo-btn--compact" @click="toggleStaffActif(s)" x-text="s.actif ? 'Actif — désactiver' : 'Inactif — réactiver'"></button>
+                      </td>
+                      <td x-text="s.derniere_connexion_at ? formatDateHeure(s.derniere_connexion_at) : 'jamais'"></td>
+                      <td><button class="bo-btn bo-btn--sec bo-btn--compact" @click="reinitialiserMdpStaff(s)">Réinitialiser mdp</button></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div style="padding:10px 18px" class="bo-info" x-text="staffMsg"></div>
+            </div>
+          </div>
+
+          <!-- Registre RGPD de l'éditeur (article 30), à présenter à la CNIL sur demande : backoffice/preuves-cgu.ts
+               GET /registre + document.js (?type=registre-rgpd). Liste des communes tenue à jour automatiquement. -->
+          <div class="bo-carte" style="padding:14px 18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+            <div>
+              <div style="font-weight:600">⚖️ Registre des traitements RGPD</div>
+              <div class="bo-info">Tes traitements en tant que responsable (espaces citoyens, Explorateurs, prospection, clients) et en tant que sous-traitant des communes. À présenter à la CNIL sur demande.</div>
+            </div>
+            <a class="bo-btn bo-btn--compact" href="/backoffice/document?type=registre-rgpd&id=plateforme" target="_blank" rel="noopener" style="text-decoration:none">📄 Registre (PDF)</a>
+          </div>

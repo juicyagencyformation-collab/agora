@@ -181,6 +181,7 @@ const ECRANS = [
   ['Facturation libre', 'app.allerFacturationLibre()'],
   ['Annonces', 'app.allerAnnonces()'],
   ['Réglages', 'app.allerReglages()'],
+  ['Réglages (tout ouvert)', "Promise.resolve(app.allerReglages()).then(() => { for (const k of ['entreprise', 'signature', 'palier_gratuit', 'bareme_tarifaire', 'modele_email', 'modele_bienvenue', 'diagnostic_email', 'modele_fiche', 'contenu_texte', 'staff']) app.tiroirsOuverts[k] = true; })"],
   ['Fiche prospect', "app.ouvrirFicheUnifiee({ prospectId: 'p1' })"],
   ...['ensemble', 'echanges', 'dossier', 'configuration', 'utilisateurs'].map((o) =>
     [`Fiche commune — ${o}`, `app.ouvrirFicheUnifiee({ communeId: 'c1', onglet: '${o}' })`]),

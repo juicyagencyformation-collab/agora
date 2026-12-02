@@ -1090,3 +1090,39 @@ select { width: 100%; padding: 10px 12px; background: var(--bo-champ); border: 1
   .bo-table-dense tbody td, .bo-table-dense tbody td:first-child { padding: 2px 0; }
 }
 .bo-table-dense .bo-note, .bo-table-dense td:last-child { white-space: nowrap; }
+
+/* ═══ Réglages — refonte lot 5 (2026-12-02) : 5 rubriques + sommaire ═══════════════════════════ */
+.bo-reglages__sommaire {
+  position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 22px; padding: 10px 0;
+  background: var(--bo-bg);
+}
+.bo-reglages__sommaire button {
+  padding: 8px 14px; border-radius: 999px; border: 1px solid var(--bo-border-fort); background: var(--bo-surface);
+  color: var(--bo-text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.bo-reglages__sommaire button:hover { border-color: var(--bo-accent-fort); background: var(--bo-accent-doux); color: var(--bo-accent); }
+.bo-rubrique { margin-bottom: 30px; scroll-margin-top: 70px; }
+.bo-rubrique__entete { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.bo-rubrique__icone {
+  flex-shrink: 0; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; font-size: 22px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bo-accent-fort) 22%, var(--bo-surface)), var(--bo-surface));
+  border: 1px solid var(--bo-border); box-shadow: var(--bo-ombre);
+}
+.bo-rubrique__titre { font-family: var(--bo-titre); font-size: 22px; font-weight: 700; line-height: 1.2; }
+.bo-rubrique__sous { margin-top: 2px; font-size: 13.5px; color: var(--bo-text-faible); }
+.bo-rubrique .bo-tiroir:last-child { margin-bottom: 0; }
+@media (max-width: 720px) {
+  .bo-reglages__sommaire { top: 58px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .bo-reglages__sommaire button { flex-shrink: 0; white-space: nowrap; }
+  .bo-rubrique { scroll-margin-top: 130px; }
+}
+/* Barème en grille de cartes et offres côte à côte (Réglages → Offre et tarifs, lot 5). */
+.bo-grille-champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.bo-champ-carte { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--bo-surface-2); border: 1px solid var(--bo-border); }
+.bo-champ-carte label { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--bo-text); font-weight: 600; }
+.bo-champ-carte input { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 16px; }
+.bo-offres-colonnes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+.bo-offre-colonne { padding: 14px 16px; border-radius: 14px; border: 1px solid var(--bo-border); background: var(--bo-surface); }
+.bo-offre-colonne__titre { font-family: var(--bo-titre); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.bo-offre-colonne label:first-of-type { margin-top: 6px; }
+@media (max-width: 900px) { .bo-offres-colonnes { grid-template-columns: 1fr; } }
