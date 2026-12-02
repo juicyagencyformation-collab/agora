@@ -3,7 +3,7 @@
           <div class="bo-section-titre">Répartition des rôles</div>
           <div class="bo-repartition">
             <template x-for="(nb, role) in (fiche?.citoyens.par_role || {})" :key="role">
-              <span class="bo-badge" x-text="role + ' · ' + nb"></span>
+              <span class="bo-statut" :class="'bo-statut--' + role" x-text="libelleRole(role) + ' · ' + nb"></span>
             </template>
             <template x-if="Object.keys(fiche?.citoyens.par_role || {}).length === 0"><span class="bo-vide">Aucun compte.</span></template>
           </div>

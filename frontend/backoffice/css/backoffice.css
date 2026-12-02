@@ -785,3 +785,117 @@ select { width: 100%; padding: 10px 12px; background: var(--bo-champ); border: 1
   .bo-bloc__titre .bo-tiroir__compte { flex-basis: 100%; margin: -2px 0 0 42px; }
   .bo-eveil-progression__barre { flex: 1 1 auto; }
 }
+
+/* ═══ Fiche commune — refonte lot 2 (2026-12-02) ═════════════════════════════════════════════ */
+/* En-tête : identité, liens directs, situation en pastilles, gestes rares dans « ··· ». */
+.bo-fiche-hero {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; margin-bottom: 18px;
+  padding: 22px 24px; border-radius: 20px; background: var(--bo-surface); border: 1px solid var(--bo-border); box-shadow: var(--bo-ombre);
+  background-image: radial-gradient(55% 140% at 100% 0%, color-mix(in srgb, var(--bo-accent-fort) 11%, transparent), transparent 65%);
+}
+.bo-fiche-hero__logo { width: 84px; height: 84px; flex-shrink: 0; border-radius: 20px; object-fit: cover; background: #fff; border: 1px solid var(--bo-border); box-shadow: var(--bo-ombre); padding: 4px; }
+.bo-fiche-hero__logo--initiales {
+  display: grid; place-items: center; padding: 0; font-family: var(--bo-titre); font-size: 30px; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, #1B2A4A, #2EAB7B); border: none;
+}
+.bo-fiche-hero__identite { flex: 1 1 380px; min-width: 0; }
+.bo-fiche-hero__surtitre { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--bo-accent); }
+.bo-fiche-hero__ligne-titre { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.bo-fiche-hero__nom { margin: 2px 0; font-family: var(--bo-titre); font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.bo-fiche-hero__liens { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; font-size: 14px; }
+.bo-fiche-hero__liens a { color: var(--bo-text-faible); font-weight: 500; }
+.bo-fiche-hero__liens a:hover { color: var(--bo-accent); }
+.bo-fiche-hero__pastilles { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; }
+.bo-fiche-hero__info { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--bo-surface-2); color: var(--bo-text-faible); }
+.bo-fiche-hero__actions { display: flex; align-items: center; gap: 8px; align-self: flex-start; }
+.bo-fiche-hero__actions .bo-btn { text-decoration: none; }
+
+/* Étoiles de favori : de vrais boutons, plus gros. */
+.bo-etoiles { display: inline-flex; gap: 1px; }
+.bo-etoiles button { border: none; background: none; padding: 0 1px; font-size: 20px; line-height: 1; color: #e7a20b; cursor: pointer; transition: transform .1s; }
+.bo-etoiles button:hover { transform: scale(1.18); }
+
+/* Menu « ··· » : liste déroulante des gestes rares. */
+.bo-menu { position: relative; }
+.bo-menu__bouton { min-width: 44px; font-size: 18px; letter-spacing: 1px; line-height: 1; padding: 8px 12px; }
+.bo-menu__liste {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 250px; padding: 6px;
+  background: var(--bo-surface); border: 1px solid var(--bo-border); border-radius: 14px; box-shadow: var(--bo-ombre-forte);
+}
+.bo-menu__liste > button, .bo-menu__liste > a {
+  display: block; width: 100%; padding: 10px 12px; border: none; border-radius: 10px; background: none; color: var(--bo-text);
+  font: inherit; font-size: 14px; text-align: left; cursor: pointer; text-decoration: none;
+}
+.bo-menu__liste > button:hover, .bo-menu__liste > a:hover { background: var(--bo-surface-2); }
+
+/* Onglets : icône + libellé, collés en haut de l'écran en faisant défiler. */
+.bo-onglets-fiche { position: sticky; top: 0; z-index: 20; background: var(--bo-bg); padding-top: 6px; }
+.bo-onglets-fiche button { display: inline-flex; align-items: center; gap: 7px; }
+.bo-onglets-fiche__icone { font-size: 15px; }
+
+/* Parcours : étape → prochaine action. */
+.bo-parcours {
+  align-items: center; gap: 14px 20px; padding: 16px 20px; border-left: none;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--bo-accent-fort) 12%, var(--bo-surface)), var(--bo-surface) 70%);
+  border: 1px solid color-mix(in srgb, var(--bo-accent-fort) 30%, transparent);
+}
+.bo-parcours__label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--bo-text-faible); }
+.bo-parcours__etape { display: inline-block; margin-top: 3px; padding: 3px 12px; border-radius: 999px; font-size: 15px; font-weight: 700; background: var(--bo-accent-fort); color: #fff; }
+.bo-parcours__fleche { font-size: 22px; color: var(--bo-accent); font-weight: 700; }
+.bo-parcours__bloc--action { flex: 1; min-width: 220px; }
+.bo-parcours__action { margin-top: 3px; font-size: 16px; font-weight: 650; }
+
+/* Démarrage : liste à cocher sur deux colonnes. */
+.bo-demarrage { margin-bottom: 16px; }
+.bo-demarrage__pct { font-family: var(--bo-titre); font-size: 22px; font-weight: 700; color: var(--bo-accent); }
+.bo-demarrage__barre { height: 8px; margin: 14px 18px 4px; border-radius: 99px; background: var(--bo-surface-2); overflow: hidden; }
+.bo-demarrage__barre div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--bo-accent-fort), #6fe0b3); transition: width .4s; }
+.bo-demarrage__groupes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 6px 28px; padding: 10px 18px 16px; }
+.bo-demarrage__groupe-titre { margin: 8px 0 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--bo-text-faible); }
+.bo-demarrage__etape { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; font-size: 14px; }
+.bo-demarrage__coche {
+  flex-shrink: 0; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%;
+  border: 2px solid var(--bo-border-fort); font-size: 11px; font-weight: 900; color: #fff;
+}
+.bo-demarrage__etape--faite .bo-demarrage__coche { background: var(--bo-accent-fort); border-color: var(--bo-accent-fort); }
+.bo-demarrage__etape--faite .bo-demarrage__libelle { color: var(--bo-text-faible); }
+.bo-demarrage__etape:not(.bo-demarrage__etape--faite) .bo-demarrage__libelle { font-weight: 600; }
+
+/* Kit de lancement : QR + cartes d'outils. */
+.bo-kit { margin-bottom: 16px; }
+.bo-kit__corps { display: grid; grid-template-columns: minmax(0, 300px) 1fr; gap: 18px; padding: 18px; align-items: start; }
+.bo-kit__acces { display: flex; gap: 14px; align-items: center; }
+.bo-kit__qr { width: 112px; height: 112px; flex-shrink: 0; background: #fff; border-radius: 12px; padding: 7px; border: 1px solid var(--bo-border); }
+.bo-kit__acces-titre { font-weight: 700; margin-bottom: 2px; }
+.bo-kit__acces .bo-btn { text-decoration: none; }
+.bo-kit__outils { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.bo-kit__outil {
+  display: grid; grid-template-columns: 38px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center;
+  padding: 12px 14px; border-radius: 14px; border: 1px solid var(--bo-border); background: var(--bo-surface);
+  color: var(--bo-text); text-decoration: none !important; transition: border-color .15s, transform .1s, box-shadow .15s;
+}
+.bo-kit__outil:hover { border-color: var(--bo-accent-fort); box-shadow: var(--bo-ombre); transform: translateY(-1px); }
+.bo-kit__icone { grid-row: span 2; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--bo-surface-2); font-size: 19px; }
+.bo-kit__outil b { font-size: 14px; }
+.bo-kit__outil small { font-size: 12px; color: var(--bo-text-faible); font-weight: 400; }
+
+/* Alerte (encadré coloré) : orange = attention. */
+.bo-alerte { margin-bottom: 16px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--bo-border); background: var(--bo-surface); }
+.bo-alerte--orange { border-color: color-mix(in srgb, var(--bo-orange) 55%, transparent); background: color-mix(in srgb, var(--bo-orange) 10%, var(--bo-surface)); }
+.bo-alerte strong { display: block; margin-bottom: 2px; }
+
+/* Tiroir « avancé » (réglages rarement utiles) : discret. */
+.bo-tiroir--avance { border-style: dashed; box-shadow: none; background: transparent; }
+
+@media (max-width: 720px) {
+  .bo-fiche-hero { padding: 18px 16px; }
+  .bo-fiche-hero__logo { width: 64px; height: 64px; border-radius: 16px; }
+  .bo-fiche-hero__nom { font-size: 27px; }
+  .bo-fiche-hero__actions { flex: 1 1 100%; }
+  .bo-fiche-hero__actions > .bo-btn { flex: 1; justify-content: center; }
+  .bo-onglets-fiche { top: 58px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .bo-onglets-fiche button { flex-shrink: 0; white-space: nowrap; }
+  .bo-kit__corps { grid-template-columns: 1fr; }
+  .bo-parcours__fleche { display: none; }
+  .bo-demarrage__pct { display: none; } /* la barre suffit au téléphone */
+}

@@ -83,13 +83,24 @@ function reponseApi(chemin) {
     evenements: [], total: 0, taille: 50,
     resume: { comptes_7j: 0, comptes_30j: 0, publications_7j: 0, publications_30j: 0, communes_actives: 0, total_communes_clientes: 1, auteurs_distincts: 0, publications_par_nouveau_compte: null, comptes_par_jour: 0 },
   };
-  if (p === '/suivi/communes/c1/demarrage') return { etapes: [], faites: 0, total: 0, parcours: { libelle: 'Espace ouvert', prochaine_action: 'Appeler la mairie', onglet: 'ensemble' } };
+  if (p === '/suivi/communes/c1/demarrage') return { faites: 3, total: 7, parcours: { libelle: 'Prise en main', prochaine_action: 'Aider la mairie à publier sa première actualité', onglet: 'echanges' }, etapes: [
+    { cle: 'compte', groupe: 'mairie', libelle: 'Compte mairie créé', fait: true },
+    { cle: 'logo', groupe: 'mairie', libelle: 'Logo et couleurs', fait: true },
+    { cle: 'actu', groupe: 'mairie', libelle: 'Première actualité publiée', fait: false, detail: 'aucune pour l’instant' },
+    { cle: 'dechets', groupe: 'mairie', libelle: 'Calendrier des déchets', fait: false },
+    { cle: 'cgu', groupe: 'administratif', libelle: 'Accord de sous-traitance RGPD', fait: true },
+    { cle: 'convention', groupe: 'administratif', libelle: 'Convention signée', fait: false },
+    { cle: 'formule', groupe: 'administratif', libelle: 'Formule renseignée', fait: false },
+  ] };
   if (p === '/administration/onboarding-drip/communes/c1') return { commune: { created_at: COMMUNE.created_at, forfait: '' }, emails_envoyes: [], evenements: [], jours_depuis_creation: 40 };
   if (p === '/administration/communes/c1') return {
     ...vide(), commune: COMMUNE, utilisateurs: [UTILISATEUR], citoyens: { total: 12, par_role: { citoyen: 11, admin: 1 } },
     stockage: { octets: 1024, nb_fichiers: 1 }, avis: { liste: [], nb: 0, note_moyenne: null }, acceptation_cgu: null,
   };
-  if (p.startsWith('/administration/communes/c1/frequentation')) return { population: 420, serie: [{ jour: AUJ, count: 3 }], total: 3 };
+  if (p.startsWith('/administration/communes/c1/frequentation')) return {
+    population: 420, inscrits: 12, actifs_aujourdhui: 4, actifs_semaine: 9, actifs_mois: 11,
+    serie: Array.from({ length: 30 }, (_, i) => ({ jour: new Date(Date.now() - (29 - i) * 86400000).toISOString().slice(0, 10), count: [2, 3, 1, 4, 6, 3, 2][i % 7] + (i > 20 ? 2 : 0) })),
+  };
   if (p.startsWith('/administration/communes/c1/rgpd')) return { ...vide() };
   if (p.startsWith('/prospection/prospects/p1')) return { ...vide(), prospect: PROSPECT, interactions: [] };
   if (p === '/prospection/prospects') return { ...vide(), prospects: [PROSPECT], total: 1 };

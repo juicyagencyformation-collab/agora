@@ -94,6 +94,70 @@
             <div class="bo-info" style="margin-top:8px" x-show="abo.msg" x-text="abo.msg"></div>
           </div>
 
+          <!-- Réglage manuel de l'abonnement (ancien bloc, replié le 2026-12-02 sur décision de Léandre) :
+               corriger à la main formule / prix / engagement / échéance, ou « Marquer payé » (avance
+               l'échéance d'un an). Le parcours normal reste le bloc en 4 étapes ci-dessus. -->
+          <div class="bo-tiroir bo-tiroir--avance">
+            <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('abonnement_manuel')">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone">🛠</span>Réglage manuel de l'abonnement <span class="bo-tiroir__compte">(avancé)</span></span>
+              <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.abonnement_manuel}">▸</span>
+            </button>
+            <div class="bo-tiroir__corps" x-show="tiroirsOuverts.abonnement_manuel">
+              <div class="bo-info" style="margin-bottom:12px">À n'utiliser que pour corriger une situation : le parcours normal est le bloc « 💶 Abonnement » ci-dessus.</div>
+            <div class="bo-info" style="margin:0 0 10px" x-show="fiche?.commune.forfait === 'Gratuit' || fiche?.commune.forfait === 'Fondateur'">
+              Commune sur le palier <span x-text="fiche?.commune.forfait"></span> — un prix/échéance renseigné ici n'a normalement pas lieu d'être
+              (passer en Version complète dans l'onglet Configuration d'abord si elle doit être facturée).
+            </div>
+            <div>
+              <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; margin-bottom:10px">
+                <div class="bo-champ-inline">
+                  <label style="margin-top:0">Formule</label>
+                  <select x-model="fiche.commune.formule" style="width:auto">
+                    <option value="">Personnalisé</option>
+                    <option value="gratuit">Gratuit (convention fondatrice)</option>
+                    <option value="autonomie">Autonomie</option>
+                    <option value="accompagne">Accompagné</option>
+                    <option value="premium">Premium</option>
+                  </select>
+                </div>
+                <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0" x-show="fiche.commune.formule === 'premium'">
+                  <input type="checkbox" x-model="premiumPremiereAnnee" style="width:auto" /> 1re année (chasse au trésor incluse)
+                </label>
+              </div>
+              <div class="bo-info" style="margin-bottom:10px" x-show="fiche.commune.formule && fiche.commune.formule !== 'gratuit'">
+                Prix suggéré pour <span x-text="fiche.commune.population || 0"></span> hab. :
+                <strong x-text="formaterPrixApercu(calculerPrixFormule(fiche.commune.formule, fiche.commune.population, premiumPremiereAnnee))"></strong> TTC/an
+                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="appliquerTarifFormule()" style="margin-left:8px">Appliquer ce tarif</button>
+              </div>
+              <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end">
+                <div class="bo-champ-inline">
+                  <label style="margin-top:0">Prix TTC / an</label>
+                  <input type="number" min="0" step="10" x-model="fiche.commune.prix_annuel_ttc" placeholder="—" />
+                </div>
+                <div class="bo-champ-inline">
+                  <label style="margin-top:0">Engagement</label>
+                  <select x-model.number="fiche.commune.duree_engagement_mois" style="width:auto">
+                    <option :value="12">1 an</option>
+                    <!-- Engagement 3 ans abandonné le 2026-11-04 (le site annonce « sans engagement de durée ») :
+                         l'option ne reste visible que pour une commune déjà engagée ainsi (Eaucourt). -->
+                    <template x-if="Number(fiche.commune.duree_engagement_mois) === 36"><option :value="36">3 ans (engagement en cours)</option></template>
+                  </select>
+                </div>
+                <div class="bo-champ-inline">
+                  <label style="margin-top:0">Prochaine échéance</label>
+                  <input type="date" x-model="fiche.commune.prochaine_echeance" />
+                </div>
+                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="enregistrerAbonnement()" :disabled="abonnementEnCours">Enregistrer</button>
+                <button class="bo-btn bo-btn--compact" @click="marquerAbonnementPaye()" :disabled="abonnementEnCours || !fiche?.commune.prochaine_echeance">✓ Marquer payé</button>
+              </div>
+              <div style="margin-top:10px">
+                <span class="bo-info" x-text="abonnementMsg"></span>
+                <span x-show="fiche?.commune.prochaine_echeance" :class="classeEcheance(fiche?.commune.prochaine_echeance)" x-text="fiche?.commune.prochaine_echeance ? ' · ' + joursAvantEcheance(fiche.commune.prochaine_echeance) + ' jour(s) avant échéance' : ''"></span>
+              </div>
+            </div>
+            </div>
+          </div>
+
           <div class="bo-section-titre">⚖️ Accord de sous-traitance RGPD (CGU, article 10)</div>
           <div class="bo-carte" style="padding:14px 18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
             <div>
@@ -164,59 +228,6 @@
               <button class="bo-btn bo-btn--compact" :disabled="docEnCours" x-text="docEnCours ? 'Envoi…' : 'Déposer'"></button>
               <span class="bo-info" x-text="docMsg"></span>
             </form>
-          </div>
-
-          <div class="bo-section-titre" style="margin-top:20px">Abonnement</div>
-          <div class="bo-info" style="margin:-8px 0 10px" x-show="fiche?.commune.forfait === 'Gratuit' || fiche?.commune.forfait === 'Fondateur'">
-            Commune sur le palier <span x-text="fiche?.commune.forfait"></span> — un prix/échéance renseigné ici n'a normalement pas lieu d'être
-            (passer en Version complète dans l'onglet Configuration d'abord si elle doit être facturée).
-          </div>
-          <div class="bo-carte" style="padding:16px 18px">
-            <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; margin-bottom:10px">
-              <div class="bo-champ-inline">
-                <label style="margin-top:0">Formule</label>
-                <select x-model="fiche.commune.formule" style="width:auto">
-                  <option value="">Personnalisé</option>
-                  <option value="gratuit">Gratuit (convention fondatrice)</option>
-                  <option value="autonomie">Autonomie</option>
-                  <option value="accompagne">Accompagné</option>
-                  <option value="premium">Premium</option>
-                </select>
-              </div>
-              <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0" x-show="fiche.commune.formule === 'premium'">
-                <input type="checkbox" x-model="premiumPremiereAnnee" style="width:auto" /> 1re année (chasse au trésor incluse)
-              </label>
-            </div>
-            <div class="bo-info" style="margin-bottom:10px" x-show="fiche.commune.formule && fiche.commune.formule !== 'gratuit'">
-              Prix suggéré pour <span x-text="fiche.commune.population || 0"></span> hab. :
-              <strong x-text="formaterPrixApercu(calculerPrixFormule(fiche.commune.formule, fiche.commune.population, premiumPremiereAnnee))"></strong> TTC/an
-              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="appliquerTarifFormule()" style="margin-left:8px">Appliquer ce tarif</button>
-            </div>
-            <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end">
-              <div class="bo-champ-inline">
-                <label style="margin-top:0">Prix TTC / an</label>
-                <input type="number" min="0" step="10" x-model="fiche.commune.prix_annuel_ttc" placeholder="—" />
-              </div>
-              <div class="bo-champ-inline">
-                <label style="margin-top:0">Engagement</label>
-                <select x-model.number="fiche.commune.duree_engagement_mois" style="width:auto">
-                  <option :value="12">1 an</option>
-                  <!-- Engagement 3 ans abandonné le 2026-11-04 (le site annonce « sans engagement de durée ») :
-                       l'option ne reste visible que pour une commune déjà engagée ainsi (Eaucourt). -->
-                  <template x-if="Number(fiche.commune.duree_engagement_mois) === 36"><option :value="36">3 ans (engagement en cours)</option></template>
-                </select>
-              </div>
-              <div class="bo-champ-inline">
-                <label style="margin-top:0">Prochaine échéance</label>
-                <input type="date" x-model="fiche.commune.prochaine_echeance" />
-              </div>
-              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="enregistrerAbonnement()" :disabled="abonnementEnCours">Enregistrer</button>
-              <button class="bo-btn bo-btn--compact" @click="marquerAbonnementPaye()" :disabled="abonnementEnCours || !fiche?.commune.prochaine_echeance">✓ Marquer payé</button>
-            </div>
-            <div style="margin-top:10px">
-              <span class="bo-info" x-text="abonnementMsg"></span>
-              <span x-show="fiche?.commune.prochaine_echeance" :class="classeEcheance(fiche?.commune.prochaine_echeance)" x-text="fiche?.commune.prochaine_echeance ? ' · ' + joursAvantEcheance(fiche.commune.prochaine_echeance) + ' jour(s) avant échéance' : ''"></span>
-            </div>
           </div>
 
           <!-- Convention « Commune fondatrice » (worker/src/backoffice/conventions.ts) -->
