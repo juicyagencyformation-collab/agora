@@ -321,7 +321,7 @@ function controlesStatiques() {
     const visible = etat.vue;
     for (const r of etat.reperes) erreurs.push(`repère non remplacé : ${r}`);
     for (const t of etat.echecs) erreurs.push(t);
-    instantane[nom] = etat.texte.replace(/(Bonjour|Bonsoir)/g, 'Salutation'); // l'heure ne doit pas faire varier l'instantané
+    instantane[nom] = etat.texte.replace(/\b(Bonjour|Bonsoir)\b/g, 'Salutation'); // l'heure ne doit pas faire varier l'instantané
     if (CAPTURES) {
       await page.evaluate(() => document.fonts && document.fonts.ready);
       const suffixe = (THEME ? '-' + THEME : '') + (MOBILE ? '-mobile' : '');
