@@ -170,6 +170,27 @@ describe('GET /appels-du-jour', () => {
   });
 });
 
+describe('GET /villages-eveilles (« 🌅 Mairie à présenter »)', () => {
+  it('renvoie l\'objectif d\'éveil calculé par le serveur et écarte les prospects déjà gagnés', async () => {
+    db.communes = [
+      { id: 'c1', nom: 'Bourg', slug: 'bourg', population: 1000, mairie_a_presenter_le: '2026-12-01T08:00:00Z', espace_officiel: false },
+      { id: 'c2', nom: 'Hameau', slug: 'hameau', population: 300, mairie_a_presenter_le: '2026-11-30T08:00:00Z', espace_officiel: false },
+      { id: 'c3', nom: 'Gagnée', slug: 'gagnee', population: 800, mairie_a_presenter_le: '2026-11-29T08:00:00Z', espace_officiel: false },
+    ];
+    db.prospects = [
+      { id: 'p-bourg', commune_id: 'c1', statut: 'contacte', contact_telephone: '03 22', departement: '80' },
+      { id: 'p-gagnee', commune_id: 'c3', statut: 'gagne' },
+    ];
+    const res = await app.request('/villages-eveilles', { headers: await sessionStaff() }, ENV);
+    const corps: any = await res.json();
+    expect(res.status).toBe(200);
+    expect(corps.villages.map((v: any) => v.nom)).toEqual(['Bourg', 'Hameau']);
+    // seuilsEveil : objectif = max(40, palier mairie + 1, 10 % de la population).
+    expect(corps.villages[0]).toMatchObject({ objectif: 100, prospect_id: 'p-bourg', contact_telephone: '03 22' });
+    expect(corps.villages[1]).toMatchObject({ objectif: 40, prospect_id: null });
+  });
+});
+
 describe('POST /prospects/:id/resultat-appel', () => {
   it('refuse sans session staff', async () => {
     const res = await app.request('/prospects/p1/resultat-appel', { method: 'POST', body: '{}' }, ENV);

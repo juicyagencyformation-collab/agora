@@ -60,6 +60,39 @@ function espaceAujourdhui() {
         [this.onboardingSansContact.length, 'onboarding'],
       ].filter(([n]) => n === 0).map(([, lib]) => lib);
     },
+    // — Bannière d'« Aujourd'hui » (refonte lot 1, 2026-12-02) —
+    salutation() {
+      const prenom = String(this.staff?.nom || '').trim().split(/\s+/)[0];
+      const heure = new Date().getHours();
+      return (heure >= 18 || heure < 5 ? 'Bonsoir' : 'Bonjour') + (prenom ? ' ' + prenom : '');
+    },
+    dateDuJour() {
+      const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      return d.charAt(0).toUpperCase() + d.slice(1);
+    },
+    // Un raccourci par rubrique non vide, dans l'ordre de la page ; `ton` = couleur de la pastille,
+    // `tiroir` = clé du tiroir à rouvrir s'il a été replié (anomalies, tâches).
+    resumeAujourdhui() {
+      const n = (x) => x.length;
+      return [
+        { cible: 'aj-eveil', icone: '🌅', libelle: 'mairie(s) à présenter', n: n(this.ajVillagesEveilles), ton: 'orange' },
+        { cible: 'aj-appels', icone: '📞', libelle: 'appel(s)', n: Math.min(n(this.ajAppels), 15), ton: 'vert' },
+        { cible: 'aj-anomalies', icone: '⚠', libelle: 'anomalie(s)', n: n(this.anomaliesParCommune()), ton: 'rouge', tiroir: 'aj_anomalies_ferme' },
+        { cible: 'aj-taches', icone: '✅', libelle: 'tâche(s)', n: n(this.tachesVisibles()), ton: 'bleu', tiroir: 'aj_taches_ferme' },
+        { cible: 'aj-facturation', icone: '💰', libelle: 'facturation', n: n(this.echeances) + n(this.facturesEnAttente), ton: 'orange' },
+        { cible: 'aj-reponses', icone: '📥', libelle: 'réponse(s)', n: n(this.ajEmailsRecus), ton: 'bleu' },
+        { cible: 'aj-refus', icone: '🕓', libelle: 'refus à relancer', n: n(this.ajProspectsPerdusRelance), ton: 'violet' },
+        { cible: 'aj-onboarding', icone: '🧭', libelle: 'onboarding bloqué', n: n(this.onboardingSansContact), ton: 'rouge' },
+      ].filter((r) => r.n > 0);
+    },
+    allerABloc(r) {
+      if (r.tiroir && this.tiroirsOuverts[r.tiroir]) this.toggleTiroir(r.tiroir); // rouvre un tiroir replié
+      this.$nextTick(() => document.getElementById(r.cible)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    },
+    // Objectif « village éveillé » renvoyé par le serveur (seuilsEveil, worker/src/lib/eveil-village.ts).
+    objectifEveil(v) {
+      return Math.max(1, v.objectif || v.habitants || 1);
+    },
     niveauQuota(utilise, limite) {
       const part = (utilise ?? 0) / limite;
       return part >= 0.9 ? 'rouge' : part >= 0.7 ? 'orange' : 'vert';

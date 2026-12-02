@@ -19,7 +19,7 @@ import { envoyerEmailSuivi, adresseDesinscrite, avecPiedDesinscription } from '.
 import { construireEml } from '../lib/eml';
 import { fabriquerPdfDocuments, documentDisponible, DOCUMENTS_PDF, ErreurPdf } from './documents-pdf';
 import { distanceMetres } from '../lib/geo';
-import { compterHabitants } from '../lib/eveil-village';
+import { compterHabitants, seuilsEveil } from '../lib/eveil-village';
 import { chargerBareme, calculerPrixAutonomie, calculerPrixAccompagne, calculerPrixFondateur, estSurDevis } from './tarification';
 import {
   type HorairesMairie, parserPlagesOuverture, etatOuverture, resumerHoraires, prochaineOuverture,
@@ -597,6 +597,7 @@ app.get('/villages-eveilles', async (c) => {
     return {
       commune_id: commune.id, nom: commune.nom, slug: commune.slug, population: commune.population,
       depuis: commune.mairie_a_presenter_le, habitants: await compterHabitants(c.env, commune.id),
+      objectif: seuilsEveil(commune.population).objectif, // barre de progression d'« Aujourd'hui »
       prospect_id: prospect?.id ?? null, statut: prospect?.statut ?? null,
       contact_telephone: prospect?.contact_telephone ?? null, departement: prospect?.departement ?? null,
     };

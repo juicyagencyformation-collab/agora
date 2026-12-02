@@ -93,7 +93,30 @@ function reponseApi(chemin) {
   if (p.startsWith('/administration/communes/c1/rgpd')) return { ...vide() };
   if (p.startsWith('/prospection/prospects/p1')) return { ...vide(), prospect: PROSPECT, interactions: [] };
   if (p === '/prospection/prospects') return { ...vide(), prospects: [PROSPECT], total: 1 };
-  if (p === '/prospection/appels-du-jour') return { aujourdhui: AUJ, appels: [{ ...PROSPECT, distance_km: 8, ouverture: { ouvert: true, libelle: 'Ouverte' } }] };
+  // « Aujourd'hui » : toutes les rubriques remplies, pour exercer chaque gabarit de l'écran.
+  if (p === '/prospection/appels-du-jour') return { aujourdhui: AUJ, appels: [
+    { ...PROSPECT, id: 'p1', nom: 'Bourg-Éveillé', distance_km: 6, village_eveille: true, prochaine_relance_le: null, ouverture: { ouvert: true, libelle: "Ouverte jusqu'à 12 h" } },
+    { ...PROSPECT, id: 'p2', nom: 'Village-Prospect', distance_km: 8, maire_connecte: true, prochaine_relance_heure: '14:00', ouverture: { ouvert: true, libelle: "Ouverte jusqu'à 17 h 30" } },
+    { ...PROSPECT, id: 'p3', nom: 'Les Hameaux-sur-Somme', statut: 'relance', distance_km: 14, prochaine_relance_le: '2026-11-20', ouverture: { ouvert: false, libelle: 'Fermée · ouvre lundi à 9 h' } },
+    { ...PROSPECT, id: 'p4', nom: 'Petit-Moulin', statut: 'a_contacter', distance_km: 21, contact_telephone: null, prochaine_relance_le: null, ouverture: null },
+  ] };
+  if (p === '/prospection/villages-eveilles') return { villages: [
+    { commune_id: 'c9', nom: 'Bourg-Éveillé', slug: 'bourg-eveille', population: 640, depuis: IL_Y_A(2), habitants: 33, objectif: 64, prospect_id: 'p1', statut: 'contacte', contact_telephone: '03 22 33 44 55', departement: '80' },
+    { commune_id: 'c8', nom: 'Val-des-Prés', slug: 'val-des-pres', population: 380, depuis: IL_Y_A(1), habitants: 21, objectif: 40, prospect_id: null, statut: null, contact_telephone: null, departement: '62' },
+  ] };
+  if (p === '/suivi/anomalies') return { anomalies: [
+    { commune_id: 'c1', commune_nom: 'Village-Test', commune_slug: 'village-test', gravite: 'haute', message: 'Formule non renseignée' },
+    { commune_id: 'c1', commune_nom: 'Village-Test', commune_slug: 'village-test', gravite: 'haute', message: 'Convention en attente depuis 34 jours' },
+    { commune_id: null, gravite: 'info', message: '11 communes fondatrices (plus de 10)' },
+  ] };
+  if (p === '/suivi/communes-suivies') return { staff: [{ id: 's1', libelle: 'Démo' }], communes: [
+    { id: 'c1', nom: 'Village-Test', faites: 3, total: 7, parcours: { etape: 'prise_en_main', libelle: 'Prise en main', prochaine_action: 'Aider la mairie à publier sa première actualité', onglet: 'ensemble' }, tache: { cle: 'commune:c1:actu', assignee_staff_id: null, masquee_jusqu_au: null } },
+  ] };
+  if (p === '/administration/echeances') return { communes: [{ id: 'c1', nom: 'Village-Test', prochaine_echeance: new Date(Date.now() + 19 * 86400000).toISOString().slice(0, 10) }],
+    factures: [{ id: 'f1', numero: 'F-2026-0007', nom_destinataire: 'Commune de Village-Test', montant_ttc: 250, date_echeance: IL_Y_A(-12).slice(0, 10), commune_id: 'c1', total_avoirs_ttc: 0, statut: 'emise' }] };
+  if (p === '/prospection/emails-recus') return { emails: [{ id: 'e1', commune_nom: 'Village-Prospect', expediteur: 'mairie@prospect.example', categorie: 'verification_antispam', created_at: AUJ + 'T08:30:00Z' }] };
+  if (p === '/prospection/prospects-perdus-a-relancer') return { prospects: [{ id: 'p5', nom: 'Grand-Champ', raison_perdu: 'Déjà équipés d’une autre application, à revoir après les municipales', prochaine_relance_le: AUJ }] };
+  if (p === '/administration/onboarding-drip/a-traiter') return { communes: [{ id: 'c7', nom: 'Sans-Contact-sur-Mer' }] };
   if (p === '/prospection/prospects-a-relancer') return { aujourdhui: AUJ, prospects: [] };
   if (p.startsWith('/utilisateurs') || p.includes('/utilisateurs')) return { ...vide(), utilisateurs: [UTILISATEUR], total: 1 };
   return vide();
@@ -103,6 +126,7 @@ function reponseApi(chemin) {
 // Chaque écran = une petite fonction exécutée dans la page avec `app` (l'état Alpine).
 const ECRANS = [
   ['Aujourd’hui', 'app.allerAujourdhui()'],
+  ['Aujourd’hui (rien à faire)', "app.allerAujourdhui().then(() => Object.assign(app, { ajAppels: [], ajVillagesEveilles: [], ajAnomalies: [], suivi: { communes: [], staff: [] }, echeances: [], facturesEnAttente: [], ajEmailsRecus: [], ajProspectsPerdusRelance: [], onboardingSansContact: [] }))"],
   ['Communes clientes', 'app.allerCommunes()'],
   ['Prospection (liste)', 'app.allerProspection()'],
   ['Prospection (carte)', 'app.allerProspection().then(() => app.afficherCarte())'],
