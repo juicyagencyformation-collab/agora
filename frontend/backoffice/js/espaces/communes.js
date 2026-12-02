@@ -16,6 +16,9 @@ function espaceCommunes() {
     // partagé par les tâches de « Aujourd'hui » et la vue en colonnes de « Communes clientes ».
     suivi: null,
     vueCommunes: 'liste',
+    // Recherche par nom ou adresse (/slug) dans « Communes clientes », sans tenir compte des accents
+    // ni des majuscules (refonte lot 4, 2026-12-02).
+    rechercheCommunes: '',
     COLONNES_PARCOURS: [
       ['espace_ouvert', 'Espace ouvert'], ['prise_en_main', 'Prise en main'], ['active', 'Active'],
       ['abonnee', 'Fondatrice / Payante'], ['a_renouveler', 'À renouveler'], ['suspendue', 'Suspendue'],
@@ -98,15 +101,21 @@ function espaceCommunes() {
     communesAvecUtilisateurs() {
       return this.communes.filter((c) => c.nb_citoyens > 0 || (c.forfait && c.forfait !== 'Gratuit'));
     },
+    communesFiltrees() {
+      const sansAccent = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const q = sansAccent(this.rechercheCommunes).trim();
+      const base = this.communesAvecUtilisateurs();
+      return q ? base.filter((c) => sansAccent(c.nom).includes(q) || sansAccent(c.slug).includes(q)) : base;
+    },
     communesTriees() {
       const { cle, sens } = this.triCommunes;
-      if (!cle) return this.communesAvecUtilisateurs();
+      if (!cle) return this.communesFiltrees();
       const valeur = (c) => {
         if (cle === 'sante') return this.rangSante(c);
         if (cle === 'statut_client') return this.libelleStatutClient(c.statut_client);
         return c[cle];
       };
-      const copie = this.communesAvecUtilisateurs();
+      const copie = this.communesFiltrees();
       copie.sort((a, b) => {
         let va = valeur(a), vb = valeur(b);
         // Valeurs manquantes toujours en fin de liste, quel que soit le sens.

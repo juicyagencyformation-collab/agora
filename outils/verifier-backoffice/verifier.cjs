@@ -72,7 +72,14 @@ function vide() {
 function reponseApi(chemin) {
   const [p] = chemin.split('?');
   if (p === '/auth/me') return { staff: { id: 's1', email: 'demo@exemple.example', role: 'admin', libelle: 'Démo', nom: 'Démo' } };
-  if (p === '/administration/communes') return { ...vide(), communes: [COMMUNE] };
+  // Communes clientes variées : statuts, forfaits (payant, gratuit, fondateur), notes, échéance proche.
+  if (p === '/administration/communes') return { ...vide(), communes: [
+    { ...COMMUNE, nb_citoyens: 12, nb_admin: 1, nb_elu: 2, forfait: 'Complet', quota_go: 2, note_moyenne: 4.6, nb_avis: 5 },
+    { ...COMMUNE, id: 'c2', nom: 'Saint-Valery-les-Prés', slug: 'saint-valery-les-pres', population: 2840, nb_citoyens: 87, nb_admin: 2, nb_elu: 4, forfait: 'Fondateur', note_moyenne: 4.9, nb_avis: 14, prochaine_echeance: new Date(Date.now() + 25 * 86400000).toISOString().slice(0, 10) },
+    { ...COMMUNE, id: 'c3', nom: 'Bourg-Éveillé', slug: 'bourg-eveille', population: 640, nb_citoyens: 33, nb_admin: 0, nb_elu: 0, forfait: 'Gratuit', note_moyenne: null, nb_avis: 0, espace_officiel: false },
+    { ...COMMUNE, id: 'c4', nom: 'Les Hameaux-sur-Somme', slug: 'les-hameaux', population: 1250, nb_citoyens: 41, nb_admin: 1, nb_elu: 1, forfait: 'Complet', statut_client: 'suspendue', note_moyenne: 3.2, nb_avis: 3 },
+  ] };
+  if (p === '/administration/apercu') return { nb_communes: 4, nb_citoyens: 173, note_moyenne: 4.5, nb_avis: 22 };
   if (p === '/quota-resend') return { jour: 34, limite_jour: 100, mois: 610, limite_mois: 3000, maj_le: IL_Y_A(0), remise_a_zero: IL_Y_A(0), refus: null };
   if (p === '/administration/parametres-entreprise') return { parametres: {} };
   if (p === '/administration/chiffre-affaires') return {
@@ -134,7 +141,9 @@ function reponseApi(chemin) {
     { commune_id: 'c1', commune_nom: 'Village-Test', commune_slug: 'village-test', gravite: 'haute', message: 'Convention en attente depuis 34 jours' },
     { commune_id: null, gravite: 'info', message: '11 communes fondatrices (plus de 10)' },
   ] };
-  if (p === '/suivi/communes-suivies') return { staff: [{ id: 's1', libelle: 'Démo' }], communes: [
+  if (p === '/suivi/communes-suivies') return { staff: [{ id: 's1', libelle: 'Démo' }], nb_espaces_inutilises: 14300, communes: [
+    { id: 'c3', nom: 'Bourg-Éveillé', faites: 1, total: 7, parcours: { etape: 'espace_ouvert', libelle: 'Espace ouvert', prochaine_action: 'Appeler la mairie', onglet: 'echanges' }, tache: null },
+    { id: 'c2', nom: 'Saint-Valery-les-Prés', faites: 7, total: 7, parcours: { etape: 'abonnee', libelle: 'Fondatrice', prochaine_action: '', onglet: 'dossier' }, tache: null },
     { id: 'c1', nom: 'Village-Test', faites: 3, total: 7, parcours: { etape: 'prise_en_main', libelle: 'Prise en main', prochaine_action: 'Aider la mairie à publier sa première actualité', onglet: 'ensemble' }, tache: { cle: 'commune:c1:actu', assignee_staff_id: null, masquee_jusqu_au: null } },
   ] };
   if (p === '/administration/echeances') return { communes: [{ id: 'c1', nom: 'Village-Test', prochaine_echeance: new Date(Date.now() + 19 * 86400000).toISOString().slice(0, 10) }],
@@ -156,6 +165,8 @@ const ECRANS = [
   ['Aujourd’hui', 'app.allerAujourdhui()'],
   ['Aujourd’hui (rien à faire)', "app.allerAujourdhui().then(() => Object.assign(app, { ajAppels: [], ajVillagesEveilles: [], ajAnomalies: [], suivi: { communes: [], staff: [] }, echeances: [], facturesEnAttente: [], ajEmailsRecus: [], ajProspectsPerdusRelance: [], onboardingSansContact: [] }))"],
   ['Communes clientes', 'app.allerCommunes()'],
+  ['Communes clientes (par étape)', "Promise.resolve(app.allerCommunes()).then(() => app.basculerVueCommunes('colonnes'))"],
+  ['Communes clientes (recherche)', "Promise.resolve(app.allerCommunes()).then(() => { app.rechercheCommunes = 'valery'; })"],
   ['Prospection (liste)', 'app.allerProspection()'],
   ['Prospection (carte)', 'app.allerProspection().then(() => app.afficherCarte())'],
   ['Prospection (réponses reçues)', 'app.allerProspection().then(() => app.afficherEmailsRecus())'],

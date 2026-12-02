@@ -1032,3 +1032,61 @@ select { width: 100%; padding: 10px 12px; background: var(--bo-champ); border: 1
   .bo-barre-prospect__appel { flex: 1 1 100%; }
   .bo-barre-prospect__tel { flex: 1 1 100%; justify-content: center; }
 }
+
+/* ═══ Communes clientes — refonte lot 4 (2026-12-02) ═════════════════════════════════════════ */
+.bo-surveillance { margin-bottom: 22px; }
+.bo-surveillance__titre { margin: 0 0 8px 2px; font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--bo-text-faible); }
+.bo-surveillance .bo-tiroir { margin-bottom: 8px; }
+/* Rubrique sans rien à traiter : discrète (compteur à 0, icône estompée). */
+.bo-tiroir--calme { box-shadow: none; }
+.bo-tiroir--calme .bo-bloc__titre { color: var(--bo-text-faible); font-weight: 600; }
+.bo-tiroir--calme .bo-bloc__icone { filter: grayscale(1); opacity: .6; }
+.bo-tiroir--calme .bo-bloc__compte { background: transparent; color: var(--bo-text-faible); border: 1px solid var(--bo-border); }
+
+.bo-communes-outils { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.bo-communes-outils__recherche { width: auto; flex: 0 1 320px; padding: 9px 12px; font-size: 14px; }
+
+/* Colonnes par étape : en-tête coloré selon l'étape, numéro d'ordre. */
+.bo-colonne-parcours { --c: var(--bo-bleu); border-top: 4px solid var(--c); }
+.bo-colonne-parcours--espace_ouvert { --c: var(--bo-text-faible); }
+.bo-colonne-parcours--prise_en_main { --c: var(--bo-bleu); }
+.bo-colonne-parcours--active { --c: var(--bo-accent-fort); }
+.bo-colonne-parcours--abonnee { --c: var(--bo-violet); }
+.bo-colonne-parcours--a_renouveler { --c: var(--bo-orange); }
+.bo-colonne-parcours--suspendue { --c: var(--bo-rouge); }
+.bo-colonne-parcours header > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+.bo-colonne-parcours__rang { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11.5px; font-weight: 800; color: #fff; background: var(--c); }
+
+/* Cellule « commune » : initiales + nom + /slug. */
+.bo-commune-cellule { display: flex; align-items: center; gap: 10px; }
+.bo-commune-cellule__avatar {
+  flex-shrink: 0; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
+  font-size: 12.5px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #1B2A4A, #2EAB7B);
+}
+.bo-sante { font-size: 14px; }
+
+@media (max-width: 720px) {
+  .bo-communes-outils__recherche { flex: 1 1 100%; }
+  .bo-table-cartes .bo-td-sante { position: absolute; right: 14px; top: 16px; }
+  .bo-table-cartes tbody tr:not(.bo-tr-vide):has(.bo-td-sante) { padding-left: 14px; }
+}
+/* Tableau large : défile dans sa carte au lieu d'être coupé ; nom de commune sur une ligne. */
+.bo-carte:has(> table) { overflow-x: auto; }
+.bo-td-titre { min-width: 220px; }
+.bo-commune-cellule .bo-nom-commune { white-space: nowrap; }
+.bo-commune-cellule .bo-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+.bo-colonne-parcours { flex: 1 0 220px; }
+.bo-colonne-parcours--vide { flex: 0 0 180px; }
+@media (max-width: 720px) { .bo-td-titre { min-width: 0; } .bo-commune-cellule .bo-nom-commune { white-space: normal; } }
+/* Tableau à beaucoup de colonnes (communes clientes) : marges resserrées. */
+.bo-table-dense thead th { padding: 11px 10px; }
+.bo-table-dense tbody td { padding: 12px 10px; }
+.bo-table-dense thead th:first-child, .bo-table-dense tbody td:first-child { padding-left: 16px; }
+.bo-table-dense .bo-td-sante { width: 44px; }
+.bo-table-dense .bo-statut { white-space: nowrap; }
+@media (max-width: 720px) {
+  .bo-communes-outils .bo-segments { flex: 1 1 100%; }
+  .bo-segments button { white-space: nowrap; }
+  .bo-table-dense tbody td, .bo-table-dense tbody td:first-child { padding: 2px 0; }
+}
+.bo-table-dense .bo-note, .bo-table-dense td:last-child { white-space: nowrap; }
