@@ -1,0 +1,206 @@
+<!-- frontend/backoffice/vues/vie-plateforme.html — écran « 🌱 Vie de la plateforme ». Morceau de index.html, inséré par js/vues.js à la place de <div data-inclure="vues/vie-plateforme.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+      <!-- Vue : ce qui se passe ENTRE les communes et qu'on ne voyait nulle part (état des lieux du 2026-12-02,
+           point 4) — parrainages et plafond anti-abus, modération motivée, fiches tenues par des habitants,
+           abonnés aux notifications, Explorateurs. Lecture seule, agrégats seulement (voir js/espaces/vie-plateforme.js). -->
+      <template x-if="!chargement && vue === 'vie_plateforme'">
+        <div>
+          <div class="bo-entete">
+            <div>
+              <div class="bo-titre">🌱 Vie de la plateforme</div>
+              <div class="bo-sous">Ce qui se passe entre les communes : parrainages, modération, associations et commerces, notifications, Explorateurs.</div>
+            </div>
+            <button type="button" class="bo-btn bo-btn--sec bo-btn--compact" @click="allerViePlateforme()">↻ Actualiser</button>
+          </div>
+          <div class="bo-erreur" x-show="erreurChargement" x-text="erreurChargement" style="margin-bottom:16px"></div>
+
+          <template x-if="vie">
+            <div>
+              <div class="bo-grille-stats">
+                <div class="bo-stat" title="Parrainages validés (3e jour de connexion du proche) sur les 30 derniers jours">
+                  <div class="bo-stat__val" x-text="vie.parrainages.valides_30j"></div><div class="bo-stat__lib">Parrainages validés (30 j)</div>
+                </div>
+                <div class="bo-stat" title="Retraits, suspensions, partages masqués… décidés par les mairies sur les 30 derniers jours">
+                  <div class="bo-stat__val" x-text="totalDecisions30j()"></div><div class="bo-stat__lib">Décisions de modération (30 j)</div>
+                </div>
+                <div class="bo-stat" title="Fiches d'annuaire qui ont au moins un habitant responsable actif">
+                  <div class="bo-stat__val" x-text="vie.fiches.fiches_tenues"></div><div class="bo-stat__lib">Fiches tenues par des habitants</div>
+                </div>
+                <div class="bo-stat" :title="vie.notifications.appareils + ' appareil(s) abonné(s)'">
+                  <div class="bo-stat__val" x-text="vie.notifications.personnes"></div><div class="bo-stat__lib">Personnes abonnées aux notifications</div>
+                </div>
+              </div>
+
+              <!-- Alertes : ce qui demande un geste (de la mairie, ou un coup de fil de Léandre). -->
+              <div class="bo-alerte bo-alerte--rouge" x-show="vie.fiches.masquees_a_revoir > 0">
+                <strong x-text="vie.fiches.masquees_a_revoir + ' publication(s) d’association ou de commerce masquée(s) après signalement'"></strong>
+                En attente de revue par la mairie (signalement → masquage → revue). Les communes concernées sont en tête de « Associations et commerces » ci-dessous.
+              </div>
+              <div class="bo-alerte bo-alerte--orange" x-show="vie.parrainages.plus_actifs.some((p) => p.au_plafond)">
+                <strong>Un parrain a atteint le plafond de <span x-text="vie.parrainages.plafond_30j"></span> parrainages en 30 jours</strong>
+                Il ne gagne plus de points jusqu’à la fin de la période. Rien d’anormal s’il s’agit d’un habitant très actif ; à regarder de plus près si ses proches ne se connectent jamais.
+              </div>
+
+              <!-- ── Parrainages ── -->
+              <section class="bo-carte bo-bloc" style="margin-bottom:20px">
+                <header class="bo-bloc__entete">
+                  <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--vert">🤝</span>Parrainages<span class="bo-bloc__compte" x-text="vie.parrainages.total"></span></span>
+                  <span class="bo-bloc__note" x-text="'plafond : ' + vie.parrainages.plafond_30j + ' parrainages à points par parrain et par 30 jours'"></span>
+                </header>
+                <div class="bo-vie-chiffres">
+                  <div><b x-text="vie.parrainages.en_attente"></b><span>en attente du 3e jour</span></div>
+                  <div><b x-text="vie.parrainages.valides"></b><span>validés au total</span></div>
+                  <div><b x-text="vie.parrainages.entre_communes"></b><span>vers une autre commune</span></div>
+                  <div><b x-text="vie.parrainages.premiers_habitants"></b><span>1ers habitants d’une commune</span></div>
+                  <div title="Validés alors que le parrain était déjà au plafond : le proche compte, pas de points"><b x-text="vie.parrainages.sans_points"></b><span>sans points (plafond)</span></div>
+                  <div><b x-text="vie.parrainages.annules"></b><span>annulés</span></div>
+                </div>
+                <div class="bo-bloc__aide" x-show="vie.parrainages.plus_actifs.length">Parrains les plus actifs sur 30 jours — le parrain ne voit que des nombres, jamais le nom ni la commune de ses proches.</div>
+                <template x-for="p in vie.parrainages.plus_actifs" :key="p.nom + p.commune_id">
+                  <div class="bo-ligne" :class="{ 'bo-ligne--cliquable': communeOuvrable(p) }" @click="communeOuvrable(p) && ouvrirFiche(p.commune_id)">
+                    <div class="bo-ligne__corps">
+                      <div class="bo-ligne__titre"><b x-text="p.nom"></b><span class="bo-nom-commune" x-text="'· ' + p.commune_nom"></span>
+                        <span class="bo-statut bo-statut--relance bo-statut--sans-point" x-show="p.au_plafond">Plafond atteint</span></div>
+                      <div class="bo-ligne__meta" x-text="p.crees_30j + ' invitation(s) acceptée(s) en 30 j · ' + p.en_attente + ' en attente du 3e jour'"></div>
+                    </div>
+                    <span class="bo-ligne__valeur" :title="'Validés sur 30 jours / plafond'" x-text="p.valides_30j + ' / ' + vie.parrainages.plafond_30j"></span>
+                  </div>
+                </template>
+                <template x-if="!vie.parrainages.plus_actifs.length">
+                  <div class="bo-vide-bloc"><span>🤝</span><div>Aucun parrainage ces 30 derniers jours.</div></div>
+                </template>
+              </section>
+
+              <!-- ── Modération motivée ── -->
+              <section class="bo-carte bo-bloc" style="margin-bottom:20px">
+                <header class="bo-bloc__entete">
+                  <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--rouge">⚖️</span>Modération des publications<span class="bo-bloc__compte" x-text="totalDecisions30j()" title="Décisions sur 30 jours"></span></span>
+                  <span class="bo-bloc__note">décisions des mairies (motif obligatoire, DSA art. 17), toutes communes</span>
+                </header>
+                <div class="bo-vie-pastilles" x-show="totalDecisions30j() > 0">
+                  <template x-for="[type, n] in Object.entries(vie.moderation.par_type_30j)" :key="type">
+                    <span class="bo-statut bo-statut--sans-point" :class="'bo-statut--' + tonDecision(type)" x-text="libelleDecision(type) + ' · ' + n"></span>
+                  </template>
+                  <template x-for="m in vie.moderation.par_motif_30j" :key="m.motif">
+                    <span class="bo-statut bo-statut--sans-point" x-text="m.libelle + ' · ' + m.n"></span>
+                  </template>
+                </div>
+                <template x-if="vie.moderation.suspendues.length">
+                  <div>
+                    <div class="bo-bloc__aide">Fiches dont les publications sont suspendues en ce moment</div>
+                    <template x-for="f in vie.moderation.suspendues" :key="f.fiche_nom + f.commune_id">
+                      <div class="bo-ligne" :class="{ 'bo-ligne--cliquable': communeOuvrable(f) }" @click="communeOuvrable(f) && ouvrirFiche(f.commune_id)">
+                        <div class="bo-ligne__corps">
+                          <div class="bo-ligne__titre"><b x-text="f.fiche_nom"></b><span class="bo-nom-commune" x-text="'· ' + f.commune_nom"></span></div>
+                          <div class="bo-ligne__meta" x-text="libelleCategorieFiche(f.categorie) + (f.motif ? ' · ' + f.motif : '')"></div>
+                        </div>
+                        <span class="bo-statut bo-statut--perdu bo-statut--sans-point" x-text="'⏸ jusqu’au ' + formatDate(f.jusqu_au)"></span>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+                <div class="bo-bloc__aide" x-show="vie.moderation.recentes.length">Dernières décisions</div>
+                <template x-for="d in decisionsAffichees()" :key="d.id">
+                  <div class="bo-ligne" :class="{ 'bo-ligne--cliquable': communeOuvrable(d) }" @click="communeOuvrable(d) && ouvrirFiche(d.commune_id)">
+                    <div class="bo-ligne__corps">
+                      <div class="bo-ligne__titre">
+                        <span class="bo-statut bo-statut--sans-point" :class="'bo-statut--' + tonDecision(d.type)" x-text="libelleDecision(d.type)"></span>
+                        <span class="bo-nom-commune" x-text="d.commune_nom"></span>
+                        <span x-show="d.fiche_nom" x-text="'· ' + d.fiche_nom"></span>
+                      </div>
+                      <div class="bo-ligne__meta" x-text="formatDate(d.created_at) + (d.motif ? ' · ' + d.motif : '') + (d.jusqu_au ? ' · jusqu’au ' + formatDate(d.jusqu_au) : '')"></div>
+                    </div>
+                    <span class="bo-vie-prevenu" :class="{ 'bo-vie-prevenu--oui': d.auteur_prevenu }" :title="d.auteur_prevenu ? 'L’auteur a été prévenu par email' : 'Auteur non prévenu (sans email, ou décision sans auteur à prévenir)'"
+                          x-text="d.auteur_prevenu ? '✓ auteur prévenu' : 'auteur non prévenu'"></span>
+                  </div>
+                </template>
+                <div class="bo-bloc__pied" x-show="vie.moderation.recentes.length > 8">
+                  <button type="button" class="bo-btn bo-btn--sec bo-btn--compact" @click="vieDecisionsToutes = !vieDecisionsToutes"
+                          x-text="vieDecisionsToutes ? 'Réduire' : 'Voir les ' + vie.moderation.recentes.length + ' dernières décisions'"></button>
+                </div>
+                <template x-if="!vie.moderation.recentes.length">
+                  <div class="bo-vide-bloc"><span>⚖️</span><div>Aucune décision de modération pour l’instant.</div></div>
+                </template>
+              </section>
+
+              <!-- ── Associations et commerces ── -->
+              <section class="bo-carte bo-bloc" style="margin-bottom:20px">
+                <header class="bo-bloc__entete">
+                  <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--violet">🏪</span>Associations et commerces<span class="bo-bloc__compte" x-text="vie.fiches.fiches_tenues" title="Fiches tenues par un habitant"></span></span>
+                  <span class="bo-bloc__note">fiches d’annuaire tenues par des habitants (offre payante, onglet annuaire)</span>
+                </header>
+                <div class="bo-vie-chiffres">
+                  <div><b x-text="vie.fiches.responsables_actifs"></b><span>responsables actifs</span></div>
+                  <template x-for="[cat, n] in Object.entries(vie.fiches.par_categorie)" :key="cat">
+                    <div><b x-text="n"></b><span x-text="libelleCategorieFiche(cat).toLowerCase()"></span></div>
+                  </template>
+                  <div><b x-text="vie.fiches.demandes_en_attente"></b><span>demandes à valider par une mairie</span></div>
+                  <div><b x-text="vie.fiches.publications_30j"></b><span>publications (30 j)</span></div>
+                </div>
+                <template x-for="l in vie.fiches.par_commune" :key="l.commune_id">
+                  <div class="bo-ligne" :class="{ 'bo-ligne--cliquable': communeOuvrable(l) }" @click="communeOuvrable(l) && ouvrirFiche(l.commune_id)">
+                    <div class="bo-ligne__corps">
+                      <div class="bo-ligne__titre"><span class="bo-nom-commune" x-text="l.commune_nom"></span>
+                        <span class="bo-statut bo-statut--perdu bo-statut--sans-point" x-show="l.masquees" x-text="l.masquees + ' masquée(s) à revoir'"></span>
+                        <span class="bo-statut bo-statut--sans-point" :class="joursDepuis(l.plus_ancienne_demande) > 7 ? 'bo-statut--relance' : 'bo-statut--contacte'" x-show="l.demandes"
+                              :title="'La plus ancienne attend depuis ' + joursDepuis(l.plus_ancienne_demande) + ' jour(s)'"
+                              x-text="l.demandes + ' demande(s) · ' + joursDepuis(l.plus_ancienne_demande) + ' j'"></span></div>
+                      <div class="bo-ligne__meta" x-text="l.fiches_tenues + ' fiche(s) tenue(s) · ' + l.publications_30j + ' publication(s) en 30 j'"></div>
+                    </div>
+                  </div>
+                </template>
+                <template x-if="!vie.fiches.par_commune.length">
+                  <div class="bo-vide-bloc"><span>🏪</span><div>Aucune fiche tenue par un habitant pour l’instant.</div></div>
+                </template>
+              </section>
+
+              <!-- ── Notifications ── -->
+              <section class="bo-carte bo-bloc" style="margin-bottom:20px">
+                <header class="bo-bloc__entete">
+                  <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--bleu">🔔</span>Abonnés aux notifications<span class="bo-bloc__compte" x-text="vie.notifications.personnes"></span></span>
+                  <span class="bo-bloc__note" x-text="vie.notifications.appareils + ' appareil(s) — une alerte ou une actu n’atteint que ces personnes-là en direct'"></span>
+                </header>
+                <template x-for="n in notificationsAffichees()" :key="n.commune_id">
+                  <div class="bo-ligne" :class="{ 'bo-ligne--cliquable': communeOuvrable(n) }" @click="communeOuvrable(n) && ouvrirFiche(n.commune_id)">
+                    <div class="bo-ligne__corps">
+                      <div class="bo-ligne__titre"><span class="bo-nom-commune" x-text="n.commune_nom"></span>
+                        <span class="bo-statut bo-statut--sans-point" x-show="n.technique">🧪 Démo / test</span></div>
+                      <div class="bo-ligne__meta" x-text="n.personnes + ' personne(s) · ' + n.appareils + ' appareil(s)' + (n.habitants ? ' · ' + n.habitants + ' inscrit(s)' : '')"></div>
+                      <div class="bo-jauge" x-show="n.part !== null" style="margin-top:6px; height:6px"><div class="bo-jauge__rempli" :style="'width:' + n.part + '%'"></div></div>
+                    </div>
+                    <span class="bo-ligne__valeur" x-text="n.part !== null ? n.part + ' %' : '—'" title="Part des inscrits abonnés"></span>
+                  </div>
+                </template>
+                <div class="bo-bloc__pied" x-show="vie.notifications.par_commune.length > 10">
+                  <button type="button" class="bo-btn bo-btn--sec bo-btn--compact" @click="vieNotificationsToutes = !vieNotificationsToutes"
+                          x-text="vieNotificationsToutes ? 'Réduire' : 'Voir les ' + vie.notifications.par_commune.length + ' communes'"></button>
+                </div>
+                <template x-if="!vie.notifications.par_commune.length">
+                  <div class="bo-vide-bloc"><span>🔔</span><div>Personne n’est encore abonné aux notifications.</div></div>
+                </template>
+              </section>
+
+              <!-- ── Explorateurs ── -->
+              <section class="bo-carte bo-bloc" style="margin-bottom:20px">
+                <header class="bo-bloc__entete">
+                  <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--orange">🧭</span>Explorateurs<span class="bo-bloc__compte" x-text="vie.explorateurs?.comptes ?? 0"></span></span>
+                  <span class="bo-bloc__note">gens de passage qui jouent partout (affiche /&lt;commune&gt;/jouer) — anonymisés après 12 mois sans connexion</span>
+                </header>
+                <template x-if="vie.explorateurs">
+                  <div class="bo-vie-chiffres">
+                    <div><b x-text="vie.explorateurs.nouveaux_30j"></b><span>nouveaux (30 j)</span></div>
+                    <div><b x-text="vie.explorateurs.actifs_30j"></b><span>venus jouer (30 j)</span></div>
+                    <div><b x-text="vie.explorateurs.etapes_validees"></b><span>étapes de chasse validées</span></div>
+                    <div><b x-text="vie.explorateurs.chasses_terminees"></b><span>chasses terminées</span></div>
+                    <div><b x-text="vie.explorateurs.enigmes_trouvees"></b><span>énigmes trouvées</span></div>
+                    <div title="Comptes sans aucune réussite : anonymisés 30 jours après leur création"><b x-text="vie.explorateurs.jamais_joue"></b><span>n’ont encore rien trouvé</span></div>
+                    <div title="Plus de 11 mois sans connexion : anonymisés au 12e mois"><b x-text="vie.explorateurs.bientot_anonymises"></b><span>bientôt anonymisés</span></div>
+                  </div>
+                </template>
+                <template x-if="!vie.explorateurs">
+                  <div class="bo-vide-bloc"><span>🧭</span><div>L’espace Explorateurs n’existe pas encore (migration 098).</div></div>
+                </template>
+              </section>
+            </div>
+          </template>
+        </div>
+      </template>

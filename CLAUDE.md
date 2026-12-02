@@ -169,12 +169,12 @@ Un seul composant Alpine (`x-data="backoffice()"`), réparti en fichiers :
   `vues/reglages/*.html`), inséré à la place de `<div data-inclure="vues/…">` par `js/vues.js`,
   qui charge ENSUITE Alpine (jamais de `<script src=".../alpine...">` direct dans index.html).
 - `js/app.js` : le cœur (état partagé, init, navigation, favoris, aides de mise en forme) +
-  `backoffice()` qui fusionne les 13 fichiers `js/espaces/*.js` (un par espace : état + fonctions).
+  `backoffice()` qui fusionne les 14 fichiers `js/espaces/*.js` (un par espace : état + fonctions).
   Une propriété ne doit exister que dans UN fichier (la dernière fusionnée gagnerait sans erreur).
 - Cache : retouche d'un `js/**/*.js` → son `?v=` dans index.html ; retouche d'un `vues/**/*.html`
   → le `?v=` de `js/vues.js` dans index.html (il sert de version à tous les morceaux).
 - **Avant ET après toute retouche** : `cd outils/verifier-backoffice && node verifier.cjs` (une
-  fois `npm install`) — ouvre les 31 écrans avec une API simulée (aucune donnée réelle, aucun
+  fois `npm install`) — ouvre les 34 écrans avec une API simulée (aucune donnée réelle, aucun
   identifiant), refuse doublons / morceaux orphelins / scripts manquants ; `--instantane=x.json`
   enregistre le texte de chaque écran pour comparer avant/après un remaniement ; `--captures`
   (+ `--theme=clair|sombre`, `--mobile`) photographie chaque écran dans `captures/`.

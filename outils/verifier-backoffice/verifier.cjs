@@ -82,6 +82,35 @@ function reponseApi(chemin) {
     { ...COMMUNE, id: 'c4', nom: 'Les Hameaux-sur-Somme', slug: 'les-hameaux', population: 1250, nb_citoyens: 41, nb_admin: 1, nb_elu: 1, forfait: 'Complet', statut_client: 'suspendue', note_moyenne: 3.2, nb_avis: 3 },
     { ...COMMUNE, id: 'c5', nom: 'Bonvivre', slug: 'bonvivre', population: 900, nb_citoyens: 15, nb_admin: 1, nb_elu: 1, forfait: 'Gratuit', technique: true, note_moyenne: null, nb_avis: 0 },
   ], apercu: { nb_communes: 4, nb_citoyens: 173, note_moyenne: 4.5, nb_avis: 22 } };
+  if (p === '/vie-plateforme') return {
+    parrainages: { total: 31, en_attente: 4, valides: 26, annules: 1, crees_30j: 14, valides_30j: 11, entre_communes: 9, premiers_habitants: 2, sans_points: 1, plafond_30j: 10,
+      plus_actifs: [
+        { commune_id: 'c1', commune_nom: 'Village-Test', commune_slug: 'village-test', nom: 'Camille Habitant', crees_30j: 10, valides_30j: 10, en_attente: 0, au_plafond: true },
+        { commune_id: 'c2', commune_nom: 'Saint-Valery-les-Prés', commune_slug: 'saint-valery', nom: 'Lou Martin', crees_30j: 3, valides_30j: 1, en_attente: 2, au_plafond: false },
+      ] },
+    moderation: {
+      par_type_30j: { retrait: 3, suspension: 1, masquage_partage: 1, restauration: 1 },
+      par_motif_30j: [{ motif: 'publicite', libelle: 'Publicité excessive ou répétée', n: 3 }, { motif: 'hors_sujet', libelle: 'Sans rapport avec la vie locale', n: 1 }],
+      suspendues: [{ commune_id: 'c1', commune_nom: 'Village-Test', commune_slug: 'village-test', fiche_nom: 'Boulangerie du Pont', categorie: 'commerce', jusqu_au: IL_Y_A(-12).slice(0, 10), motif: 'Publicité excessive ou répétée' }],
+      recentes: Array.from({ length: 10 }, (_, i) => ({
+        id: 'd' + i, commune_id: i % 2 ? 'c2' : 'c1', commune_nom: i % 2 ? 'Saint-Valery-les-Prés' : 'Village-Test', commune_slug: i % 2 ? 'saint-valery' : 'village-test',
+        type: ['retrait', 'suspension', 'masquage_partage', 'restauration', 'fin_suspension'][i % 5], motif: i % 5 < 2 ? 'Publicité excessive ou répétée' : null,
+        jusqu_au: i % 5 === 1 ? IL_Y_A(-12).slice(0, 10) : null, auteur_prevenu: i % 3 !== 0, created_at: A_HEURE(i + 1, '10:00'),
+        fiche_nom: i % 2 ? 'Comité des fêtes' : 'Boulangerie du Pont', categorie: i % 2 ? 'association' : 'commerce',
+      })),
+    },
+    fiches: { responsables_actifs: 7, fiches_tenues: 6, par_categorie: { association: 4, commerce: 1, artisan: 1 }, demandes_en_attente: 2, publications_30j: 12, masquees_a_revoir: 1,
+      par_commune: [
+        { commune_id: 'c1', commune_nom: 'Village-Test', commune_slug: 'village-test', fiches_tenues: 4, demandes: 1, plus_ancienne_demande: IL_Y_A(12), publications_30j: 9, masquees: 1 },
+        { commune_id: 'c2', commune_nom: 'Saint-Valery-les-Prés', commune_slug: 'saint-valery', fiches_tenues: 2, demandes: 1, plus_ancienne_demande: IL_Y_A(2), publications_30j: 3, masquees: 0 },
+      ] },
+    notifications: { appareils: 58, personnes: 47, par_commune: [
+      { commune_id: 'c1', commune_nom: 'Village-Test', commune_slug: 'village-test', appareils: 40, personnes: 33, habitants: 52, part: 63, technique: false },
+      { commune_id: 'c2', commune_nom: 'Saint-Valery-les-Prés', commune_slug: 'saint-valery', appareils: 12, personnes: 10, habitants: 41, part: 24, technique: false },
+      { commune_id: 'cx', commune_nom: 'Explorateurs', commune_slug: 'explorateurs', appareils: 6, personnes: 4, habitants: 0, part: null, technique: false },
+    ] },
+    explorateurs: { comptes: 23, nouveaux_30j: 5, actifs_30j: 7, bientot_anonymises: 1, jamais_joue: 6, etapes_validees: 88, enigmes_trouvees: 14, chasses_terminees: 9 },
+  };
   if (p === '/quota-resend') return { jour: 34, limite_jour: 100, mois: 610, limite_mois: 3000, maj_le: IL_Y_A(0), remise_a_zero: IL_Y_A(0), refus: null };
   if (p === '/administration/parametres-entreprise') return { parametres: {} };
   // Argent : douze mois d'encaissements, une incohérence, un churn ; factures et devis variés.
@@ -225,6 +254,9 @@ const ECRANS = [
   ['Utilisateurs (toute la France)', 'app.allerUtilisateursGlobal()'],
   ['Activité', 'app.allerActivite()'],
   ['Avis', 'app.allerAvis()'],
+  ['Vie de la plateforme', 'app.allerViePlateforme()', 'vie_plateforme'],
+  ['Vie de la plateforme (tout déplié)', "app.allerViePlateforme().then(() => { app.vieDecisionsToutes = true; app.vieNotificationsToutes = true; })"],
+  ['Vie de la plateforme (rien encore)', "app.allerViePlateforme().then(() => { app.vie = { parrainages: { total: 0, en_attente: 0, valides: 0, annules: 0, crees_30j: 0, valides_30j: 0, entre_communes: 0, premiers_habitants: 0, sans_points: 0, plafond_30j: 10, plus_actifs: [] }, moderation: { par_type_30j: {}, par_motif_30j: [], suspendues: [], recentes: [] }, fiches: { responsables_actifs: 0, fiches_tenues: 0, par_categorie: {}, demandes_en_attente: 0, publications_30j: 0, masquees_a_revoir: 0, par_commune: [] }, notifications: { appareils: 0, personnes: 0, par_commune: [] }, explorateurs: null }; })"],
   ['Chiffre d’affaires', 'app.allerChiffreAffaires()'],
   ['Toutes les factures', 'app.allerToutesFactures()'],
   ['Facturation libre', 'app.allerFacturationLibre()'],
