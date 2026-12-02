@@ -33,6 +33,26 @@ function espaceArgent() {
       const [annee, mois] = cle.split('-').map(Number);
       return new Date(annee, mois - 1, 1).toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' });
     },
+    // — Refonte lot 6 (2026-12-02) —
+    moisCourt(cle) {
+      const [annee, mois] = cle.split('-').map(Number);
+      return new Date(annee, mois - 1, 1).toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
+    },
+    libelleStatutDevis(s) {
+      return { envoye: 'Envoyé', accepte: 'Accepté', refuse: 'Refusé', expire: 'Expiré' }[s] || s;
+    },
+    nbFacturesStatut(statut) {
+      return this.toutesFacturesListe.filter((f) => !statut || f.statut === statut).length;
+    },
+    factureEnRetard(f) {
+      return !['payee', 'annulee'].includes(f.statut) && !!f.date_echeance && f.date_echeance < new Date().toISOString().slice(0, 10);
+    },
+    // Aperçu TTC du devis libre en cours de saisie (même arrondi au centime que le serveur).
+    apercuTtcDevisLibre() {
+      const ht = Number(this.nouveauDevisLibre.montant_ht) || 0;
+      const tva = Number(this.nouveauDevisLibre.taux_tva) || 0;
+      return Math.round(ht * (1 + tva / 100) * 100) / 100;
+    },
     libelleChurnType(t) {
       return t === 'passage_gratuit' ? 'Repassée en gratuit' : t === 'resiliation' ? 'Résiliée' : t;
     },

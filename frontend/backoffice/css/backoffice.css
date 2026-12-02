@@ -1001,9 +1001,10 @@ select { width: 100%; padding: 10px 12px; background: var(--bo-champ); border: 1
   .bo-table-cartes thead { display: none; }
   .bo-table-cartes tbody, .bo-table-cartes tr, .bo-table-cartes td { display: block; }
   .bo-table-cartes tbody tr:not(.bo-tr-vide) {
-    position: relative; margin-bottom: 10px; padding: 12px 14px 10px 46px; border-radius: 14px;
+    position: relative; margin-bottom: 10px; padding: 12px 14px 10px; border-radius: 14px;
     background: var(--bo-surface); border: 1px solid var(--bo-border); box-shadow: var(--bo-ombre);
   }
+  .bo-table-cartes tbody tr:has(.bo-td-case) { padding-left: 46px; } /* place de la case à cocher */
   .bo-table-cartes tbody tr.bo-ligne-selectionnee { border-color: var(--bo-accent-fort); background: var(--bo-accent-doux); }
   .bo-table-cartes td { padding: 2px 0; border: none; }
   .bo-table-cartes td[data-label] { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; }
@@ -1071,7 +1072,7 @@ select { width: 100%; padding: 10px 12px; background: var(--bo-champ); border: 1
 }
 /* Tableau large : défile dans sa carte au lieu d'être coupé ; nom de commune sur une ligne. */
 .bo-carte:has(> table) { overflow-x: auto; }
-.bo-td-titre { min-width: 220px; }
+td.bo-td-titre:has(.bo-commune-cellule) { min-width: 220px; }
 .bo-commune-cellule .bo-nom-commune { white-space: nowrap; }
 .bo-commune-cellule .bo-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
 .bo-colonne-parcours { flex: 1 0 220px; }
@@ -1125,3 +1126,65 @@ select { width: 100%; padding: 10px 12px; background: var(--bo-champ); border: 1
 .bo-offre-colonne__titre { font-family: var(--bo-titre); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
 .bo-offre-colonne label:first-of-type { margin-top: 6px; }
 @media (max-width: 900px) { .bo-offres-colonnes { grid-template-columns: 1fr; } }
+
+/* ═══ Argent — refonte lot 6 (2026-12-02) ════════════════════════════════════════════════════ */
+/* Graphique mensuel : barre + montant au-dessus + mois en dessous ; mois en cours repéré. */
+.bo-graphe-mois { display: flex; align-items: stretch; gap: 6px; height: 230px; padding: 18px 18px 10px; }
+.bo-graphe-mois__col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
+.bo-graphe-mois__barre { width: 100%; max-width: 46px; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, #6fe0b3, var(--bo-accent-fort)); transition: height .4s; }
+.bo-graphe-mois__col:hover .bo-graphe-mois__barre { filter: brightness(1.08); }
+.bo-graphe-mois__valeur { font-size: 11px; font-weight: 700; color: var(--bo-text-faible); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bo-graphe-mois__mois { font-size: 12px; font-weight: 600; color: var(--bo-text-faible); text-transform: capitalize; }
+.bo-graphe-mois__col--courant .bo-graphe-mois__mois { color: var(--bo-accent); font-weight: 800; }
+.bo-graphe-mois__col--courant .bo-graphe-mois__barre { background: linear-gradient(180deg, #F4A529, #E8623A); }
+.bo-annees { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--bo-border); }
+.bo-annees__pastille { display: inline-flex; gap: 8px; padding: 4px 12px; border-radius: 999px; background: var(--bo-surface-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.bo-alerte__liens { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Tuile en alerte (factures en retard). */
+.bo-stat--alerte { border-color: color-mix(in srgb, var(--bo-rouge) 45%, transparent); }
+.bo-stat--alerte::before { background: var(--bo-rouge) !important; }
+.bo-stat--alerte .bo-stat__val { color: var(--bo-rouge); }
+
+/* Factures : numéro, montant, ligne en retard, statut en menu coloré, gestes. */
+.bo-numero { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.bo-td-montant { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bo-tr-retard { box-shadow: inset 4px 0 0 var(--bo-rouge); }
+.bo-select-statut { --c: var(--bo-text-faible); width: auto; padding: 6px 30px 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 650;
+  color: var(--c); border-color: color-mix(in srgb, var(--c) 40%, transparent); background-color: color-mix(in srgb, var(--c) 10%, var(--bo-champ)); }
+.bo-select-statut--emise { --c: var(--bo-bleu); }
+.bo-select-statut--deposee_chorus { --c: var(--bo-violet); }
+.bo-select-statut--payee { --c: var(--bo-vert); }
+.bo-select-statut--devis-envoye { --c: var(--bo-bleu); }
+.bo-select-statut--devis-accepte { --c: var(--bo-vert); }
+.bo-select-statut--devis-refuse { --c: var(--bo-rouge); }
+.bo-select-statut--devis-expire { --c: var(--bo-text-faible); }
+.bo-select-statut option { color: var(--bo-text); background: var(--bo-surface); }
+.bo-gestes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.bo-td-gestes { white-space: nowrap; }
+
+/* Nouveau devis libre : formulaire en grille souple, TTC calculé en direct. */
+.bo-form-devis { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; margin-bottom: 8px; }
+.bo-form-devis__large { flex: 1 1 260px; }
+.bo-form-devis__plein { flex: 1 1 100%; }
+.bo-form-devis__large input, .bo-form-devis__plein input { width: 100%; }
+.bo-form-devis__ttc { display: flex; flex-direction: column; padding: 6px 14px; border-radius: 12px; background: var(--bo-accent-doux); }
+.bo-form-devis__ttc b { font-family: var(--bo-titre); font-size: 20px; color: var(--bo-accent); font-variant-numeric: tabular-nums; }
+.bo-form-devis__bouton { margin-left: auto; }
+
+@media (max-width: 720px) {
+  .bo-graphe-mois { gap: 3px; padding: 14px 10px 8px; height: 200px; }
+  .bo-graphe-mois__valeur { display: none; }
+  .bo-graphe-mois__mois { font-size: 10px; }
+  .bo-table-cartes .bo-tr-retard { box-shadow: inset 4px 0 0 var(--bo-rouge), var(--bo-ombre); }
+  .bo-table-cartes .bo-td-gestes { margin-top: 8px; }
+  .bo-table-cartes .bo-gestes { justify-content: flex-start; }
+  .bo-form-devis__bouton { flex: 1 1 100%; margin-left: 0; }
+}
+/* Dates d'échéance et numéros sur une ligne (tableaux de factures et devis). */
+td[data-label="Échéance"] span, .bo-td-montant { white-space: nowrap; }
+@media (min-width: 721px) { .bo-td-gestes .bo-gestes { flex-wrap: nowrap; } }
+.bo-table-dense .bo-select-statut { padding: 5px 26px 5px 9px; font-size: 12.5px; }
+@media (max-width: 720px) { .bo-filtres__recherche { flex: 1 1 100% !important; } }
+.bo-table-dense .bo-btn--compact { padding: 7px 11px; font-size: 13.5px; }
+.bo-table-dense .bo-select-statut { max-width: 186px; padding-right: 22px; background-position: right 6px center; }

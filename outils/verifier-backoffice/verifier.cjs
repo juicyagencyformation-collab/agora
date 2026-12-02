@@ -82,10 +82,27 @@ function reponseApi(chemin) {
   if (p === '/administration/apercu') return { nb_communes: 4, nb_citoyens: 173, note_moyenne: 4.5, nb_avis: 22 };
   if (p === '/quota-resend') return { jour: 34, limite_jour: 100, mois: 610, limite_mois: 3000, maj_le: IL_Y_A(0), remise_a_zero: IL_Y_A(0), refus: null };
   if (p === '/administration/parametres-entreprise') return { parametres: {} };
-  if (p === '/administration/chiffre-affaires') return {
-    ca_reel: { total: 0, nb_factures: 0, par_mois: [], par_annee: [] }, en_attente: { total: 0, nb_factures: 0 },
-    projection: { total: 0, nb_communes: 0, incoherences: [] }, churn: { nb: 0, prix_annuel_perdu_total: 0, evenements: [] },
-  };
+  // Argent : douze mois d'encaissements, une incohérence, un churn ; factures et devis variés.
+  if (p === '/administration/chiffre-affaires') {
+    const mois = Array.from({ length: 12 }, (_, k) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 11 + k); return d.toISOString().slice(0, 7); });
+    const montants = [0, 0, 250, 0, 188, 500, 250, 0, 750, 420, 250, 690];
+    return {
+      ca_reel: { total: 3298, nb_factures: 11, par_mois: mois.map((m, k) => ({ mois: m, montant: montants[k] })), par_annee: [{ annee: 2026, montant: 3298 }] },
+      en_attente: { total: 500, nb_factures: 2 },
+      projection: { total: 4120, nb_communes: 9, incoherences: [{ id: 'c4', nom: 'Les Hameaux-sur-Somme', forfait: 'Complet' }] },
+      churn: { nb: 1, prix_annuel_perdu_total: 250, evenements: [{ commune_id: 'c4', commune_nom: 'Les Hameaux-sur-Somme', type: 'resiliation', ancien_forfait: 'Complet', duree_engagement_mois: 12, prix_annuel_perdu_annualise: 250, created_at: IL_Y_A(20) }] },
+    };
+  }
+  if (p === '/administration/factures') return { factures: [
+    { id: 'f1', numero: 'F-2026-0007', nom_destinataire: 'Commune de Village-Test', objet: 'Abonnement Autonomie 2026-2027', montant_ttc: 250, date_echeance: IL_Y_A(12).slice(0, 10), statut: 'emise', commune_id: 'c1', total_avoirs_ttc: 0, avoirs: [] },
+    { id: 'f2', numero: 'F-2026-0006', nom_destinataire: 'Commune de Saint-Valery-les-Prés', objet: 'Abonnement Accompagné — fondatrice', montant_ttc: 412.5, date_echeance: IL_Y_A(-20).slice(0, 10), statut: 'deposee_chorus', commune_id: 'c2', total_avoirs_ttc: 0, avoirs: [] },
+    { id: 'f3', numero: 'F-2026-0005', nom_destinataire: 'Commune de Bourg-Éveillé', objet: 'Abonnement Autonomie', montant_ttc: 250, date_echeance: IL_Y_A(40).slice(0, 10), statut: 'payee', commune_id: 'c3', total_avoirs_ttc: 0, avoirs: [] },
+    { id: 'f4', numero: 'F-2026-0004', nom_destinataire: 'Association du Patrimoine', objet: 'Site vitrine', montant_ttc: 900, date_echeance: IL_Y_A(60).slice(0, 10), statut: 'annulee', commune_id: null, total_avoirs_ttc: 900, reste_ttc: 0, avoirs: [{ id: 'a1' }] },
+  ] };
+  if (p === '/administration/devis') return { devis: [
+    { id: 'd1', numero: 'D-2026-0012', nom_destinataire: 'Association du Patrimoine', objet: 'Refonte du site vitrine', montant_ttc: 1200, statut: 'accepte', bon_commande_recu_le: IL_Y_A(3), facture_id: null },
+    { id: 'd2', numero: 'D-2026-0011', nom_destinataire: 'Gîte des Prés', objet: 'Photos et textes', montant_ttc: 360, statut: 'envoye', bon_commande_recu_le: null, facture_id: null },
+  ] };
   if (p === '/administration/activite') return {
     evenements: [], total: 0, taille: 50,
     resume: { comptes_7j: 0, comptes_30j: 0, publications_7j: 0, publications_30j: 0, communes_actives: 0, total_communes_clientes: 1, auteurs_distincts: 0, publications_par_nouveau_compte: null, comptes_par_jour: 0 },
@@ -304,7 +321,7 @@ function controlesStatiques() {
     const visible = etat.vue;
     for (const r of etat.reperes) erreurs.push(`repère non remplacé : ${r}`);
     for (const t of etat.echecs) erreurs.push(t);
-    instantane[nom] = etat.texte;
+    instantane[nom] = etat.texte.replace(/(Bonjour|Bonsoir)/g, 'Salutation'); // l'heure ne doit pas faire varier l'instantané
     if (CAPTURES) {
       await page.evaluate(() => document.fonts && document.fonts.ready);
       const suffixe = (THEME ? '-' + THEME : '') + (MOBILE ? '-mobile' : '');

@@ -2,7 +2,9 @@
       <!-- Vue : Facturation libre — devis/factures hors commune (ex. prestation annexe à l'EI
            de Léandre, sans rapport avec Agora) : même circuit devis→facture que sur une fiche
            commune, mais destinataire en texte libre au lieu d'être lié à une commune. Jamais
-           mélangé aux stats/CA par commune (commune_id reste NULL en base). -->
+           mélangé aux stats/CA par commune (commune_id reste NULL en base).
+           Refonte lot 6 (2026-12-02) : trois blocs (nouveau devis avec TTC en direct, devis, factures),
+           statuts lisibles (libelleStatutDevis), étapes devis → bon de commande → facture visibles. -->
       <template x-if="!chargement && vue === 'facturation_libre'">
         <div>
           <div class="bo-entete">
@@ -12,87 +14,109 @@
             </div>
           </div>
 
-          <div class="bo-carte" style="padding:16px 18px">
-            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px">
-              <div class="bo-champ-inline" style="flex:1; min-width:160px">
-                <label style="margin-top:0">Destinataire</label>
-                <input type="text" x-model="nouveauDevisLibre.nom_destinataire" placeholder="Nom du client" />
+          <section class="bo-carte bo-bloc" style="margin-bottom:18px">
+            <header class="bo-bloc__entete">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--vert">✍️</span>Nouveau devis</span>
+              <span class="bo-bloc__note">Devis → bon de commande reçu → facture</span>
+            </header>
+            <div class="bo-outil__corps">
+              <div class="bo-form-devis">
+                <div class="bo-champ-inline bo-form-devis__large">
+                  <label style="margin-top:0">Destinataire</label>
+                  <input type="text" x-model="nouveauDevisLibre.nom_destinataire" placeholder="Nom du client" />
+                </div>
+                <div class="bo-champ-inline bo-form-devis__large">
+                  <label style="margin-top:0">Adresse (facultatif)</label>
+                  <input type="text" x-model="nouveauDevisLibre.adresse_destinataire" placeholder="Adresse du client" />
+                </div>
+                <div class="bo-champ-inline bo-form-devis__plein">
+                  <label style="margin-top:0">Objet</label>
+                  <input type="text" x-model="nouveauDevisLibre.objet" placeholder="ex. Création d'un site internet vitrine" />
+                </div>
+                <div class="bo-champ-inline">
+                  <label style="margin-top:0">Montant HT (€)</label>
+                  <input type="number" min="0" step="10" x-model.number="nouveauDevisLibre.montant_ht" style="width:140px" />
+                </div>
+                <div class="bo-champ-inline">
+                  <label style="margin-top:0">TVA %</label>
+                  <input type="number" min="0" max="100" step="0.1" x-model.number="nouveauDevisLibre.taux_tva" style="width:100px" />
+                </div>
+                <div class="bo-form-devis__ttc" x-show="nouveauDevisLibre.montant_ht">
+                  <span class="bo-info">Montant TTC</span>
+                  <b x-text="euros(apercuTtcDevisLibre())"></b>
+                </div>
+                <button class="bo-btn bo-btn--compact bo-form-devis__bouton" @click="creerDevisLibre()" :disabled="devisEnCours || !nouveauDevisLibre.nom_destinataire || !nouveauDevisLibre.objet || !nouveauDevisLibre.montant_ht">Créer le devis</button>
               </div>
-              <div class="bo-champ-inline" style="flex:1; min-width:160px">
-                <label style="margin-top:0">Adresse (facultatif)</label>
-                <input type="text" x-model="nouveauDevisLibre.adresse_destinataire" placeholder="Adresse du client" />
-              </div>
+              <span class="bo-info" x-text="devisMsg"></span>
             </div>
-            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px">
-              <div class="bo-champ-inline" style="flex:2; min-width:200px">
-                <label style="margin-top:0">Objet</label>
-                <input type="text" x-model="nouveauDevisLibre.objet" placeholder="ex. Création d'un site internet vitrine" />
-              </div>
-              <div class="bo-champ-inline">
-                <label style="margin-top:0">Montant HT</label>
-                <input type="number" min="0" step="10" x-model.number="nouveauDevisLibre.montant_ht" style="width:110px" />
-              </div>
-              <div class="bo-champ-inline">
-                <label style="margin-top:0">TVA %</label>
-                <input type="number" min="0" max="100" step="0.1" x-model.number="nouveauDevisLibre.taux_tva" style="width:80px" />
-              </div>
-              <button class="bo-btn bo-btn--compact" @click="creerDevisLibre()" :disabled="devisEnCours || !nouveauDevisLibre.nom_destinataire || !nouveauDevisLibre.objet || !nouveauDevisLibre.montant_ht">Créer le devis</button>
+          </section>
+
+          <section class="bo-carte bo-bloc" style="margin-bottom:18px">
+            <header class="bo-bloc__entete">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--bleu">📄</span>Devis<span class="bo-bloc__compte" x-text="devisListe.length"></span></span>
+            </header>
+            <div style="overflow-x:auto" x-show="devisListe.length">
+              <table class="bo-table-cartes bo-table-dense">
+                <thead><tr><th>N°</th><th>Destinataire</th><th>Objet</th><th>Montant TTC</th><th>Statut</th><th>Bon de commande</th><th></th></tr></thead>
+                <tbody>
+                  <template x-for="d in devisListe" :key="d.id">
+                    <tr style="cursor:default">
+                      <td class="bo-td-titre"><span class="bo-numero" x-text="d.numero"></span></td>
+                      <td data-label="Destinataire" class="bo-nom-commune" x-text="d.nom_destinataire"></td>
+                      <td data-label="Objet" x-text="d.objet"></td>
+                      <td data-label="Montant TTC" class="bo-td-montant" x-text="d.montant_ttc.toLocaleString('fr-FR') + ' €'"></td>
+                      <td data-label="Statut">
+                        <select x-model="d.statut" @change="changerStatutDevis(d)" class="bo-select-statut" :class="'bo-select-statut--devis-' + d.statut" aria-label="Statut du devis">
+                          <template x-for="s in ['envoye','accepte','refuse','expire']" :key="s">
+                            <option :value="s" :selected="s === d.statut" x-text="libelleStatutDevis(s)"></option>
+                          </template>
+                        </select>
+                      </td>
+                      <td data-label="Bon de commande">
+                        <span x-show="d.bon_commande_recu_le" class="bo-statut bo-statut--gagne" x-text="'Reçu le ' + formatDate(d.bon_commande_recu_le)"></span>
+                        <button x-show="!d.bon_commande_recu_le" class="bo-btn bo-btn--sec bo-btn--compact" @click="enregistrerBonCommande(d)">Marquer reçu</button>
+                      </td>
+                      <td class="bo-td-gestes"><div class="bo-gestes">
+                        <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=devis&id=' + d.id" target="_blank" title="Voir et télécharger le PDF">📄 PDF</a>
+                        <button x-show="d.statut === 'accepte' && d.bon_commande_recu_le && !d.facture_id" class="bo-btn bo-btn--compact" @click="genererFacture(d)">🧾 Facturer</button>
+                      </div></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
             </div>
-            <span class="bo-info" x-text="devisMsg"></span>
+            <div class="bo-vide-bloc" x-show="!devisListe.length"><span>📭</span><div>Aucun devis hors commune pour l'instant.</div></div>
+          </section>
 
-            <table style="margin-top:10px" x-show="devisListe.length">
-              <thead><tr><th>N°</th><th>Destinataire</th><th>Objet</th><th>Montant TTC</th><th>Statut</th><th>Bon de commande</th><th></th></tr></thead>
-              <tbody>
-                <template x-for="d in devisListe" :key="d.id">
-                  <tr style="cursor:default">
-                    <td x-text="d.numero"></td>
-                    <td x-text="d.nom_destinataire"></td>
-                    <td x-text="d.objet"></td>
-                    <td x-text="d.montant_ttc.toLocaleString('fr-FR') + ' €'"></td>
-                    <td>
-                      <select x-model="d.statut" @change="changerStatutDevis(d)" style="width:auto">
-                        <template x-for="s in ['envoye','accepte','refuse','expire']" :key="s">
-                          <option :value="s" :selected="s === d.statut" x-text="s"></option>
-                        </template>
-                      </select>
-                    </td>
-                    <td>
-                      <span x-show="d.bon_commande_recu_le" class="bo-info" x-text="'Reçu · ' + formatDate(d.bon_commande_recu_le)"></span>
-                      <button x-show="!d.bon_commande_recu_le" class="bo-btn bo-btn--sec bo-btn--compact" @click="enregistrerBonCommande(d)">Marquer reçu</button>
-                    </td>
-                    <td style="display:flex; gap:6px">
-                      <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=devis&id=' + d.id" target="_blank">Voir / PDF</a>
-                      <button x-show="d.statut === 'accepte' && d.bon_commande_recu_le && !d.facture_id" class="bo-btn bo-btn--compact" @click="genererFacture(d)">Facturer</button>
-                    </td>
-                  </tr>
-                </template>
-              </tbody>
-            </table>
-            <div class="bo-vide" x-show="!devisListe.length">Aucun devis hors commune pour l'instant.</div>
-
-            <table style="margin-top:16px" x-show="facturesListe.length">
-              <thead><tr><th>N°</th><th>Destinataire</th><th>Objet</th><th>Montant TTC</th><th>Échéance</th><th>Statut</th><th></th></tr></thead>
-              <tbody>
-                <template x-for="f in facturesListe" :key="f.id">
-                  <tr style="cursor:default">
-                    <td x-text="f.numero"></td>
-                    <td x-text="f.nom_destinataire"></td>
-                    <td x-text="f.objet"></td>
-                    <td><span x-text="f.montant_ttc.toLocaleString('fr-FR') + ' €'"></span><div class="bo-info" x-show="f.total_avoirs_ttc > 0" x-text="'avoir −' + euros(f.total_avoirs_ttc) + (f.statut === 'annulee' ? '' : ' · reste ' + euros(f.reste_ttc))"></div></td>
-                    <td x-text="formatDate(f.date_echeance)"></td>
-                    <td>
-                      <span class="bo-statut bo-statut--perdu" x-show="f.statut === 'annulee'">Annulée (avoir)</span>
-<select x-show="f.statut !== 'annulee'" x-model="f.statut" @change="changerStatutFacture(f)" style="width:auto">
-                        <template x-for="s in ['emise','deposee_chorus','payee']" :key="s">
-                          <option :value="s" :selected="s === f.statut" x-text="libelleStatutFacture(s)"></option>
-                        </template>
-                      </select>
-                    </td>
-                    <td style="display:flex; gap:6px"><a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=facture&id=' + f.id" target="_blank">Voir / PDF</a><button class="bo-btn bo-btn--sec bo-btn--compact" x-show="estAdmin() || (f.avoirs || []).length" @click="ouvrirAvoirs(f)" x-text="(f.avoirs || []).length ? 'Avoirs (' + f.avoirs.length + ')' : 'Avoir…'"></button></td>
-                  </tr>
-                </template>
-              </tbody>
-            </table>
-          </div>
+          <section class="bo-carte bo-bloc" x-show="facturesListe.length">
+            <header class="bo-bloc__entete">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--orange">🧾</span>Factures<span class="bo-bloc__compte" x-text="facturesListe.length"></span></span>
+            </header>
+            <div style="overflow-x:auto">
+              <table class="bo-table-cartes bo-table-dense">
+                <thead><tr><th>N°</th><th>Destinataire</th><th>Objet</th><th>Montant TTC</th><th>Échéance</th><th>Statut</th><th></th></tr></thead>
+                <tbody>
+                  <template x-for="f in facturesListe" :key="f.id">
+                    <tr style="cursor:default" :class="{ 'bo-tr-retard': factureEnRetard(f) }">
+                      <td class="bo-td-titre"><span class="bo-numero" x-text="f.numero"></span></td>
+                      <td data-label="Destinataire" class="bo-nom-commune" x-text="f.nom_destinataire"></td>
+                      <td data-label="Objet" x-text="f.objet"></td>
+                      <td data-label="Montant TTC" class="bo-td-montant"><div><span x-text="f.montant_ttc.toLocaleString('fr-FR') + ' €'"></span><div class="bo-info" x-show="f.total_avoirs_ttc > 0" x-text="'avoir −' + euros(f.total_avoirs_ttc) + (f.statut === 'annulee' ? '' : ' · reste ' + euros(f.reste_ttc))"></div></div></td>
+                      <td data-label="Échéance"><span :class="classeEcheanceFacture(f)" x-text="(factureEnRetard(f) ? '⏰ ' : '') + formatDate(f.date_echeance)"></span></td>
+                      <td data-label="Statut">
+                        <span class="bo-statut bo-statut--perdu" x-show="f.statut === 'annulee'">Annulée (avoir)</span>
+                        <select x-show="f.statut !== 'annulee'" x-model="f.statut" @change="changerStatutFacture(f)" class="bo-select-statut" :class="'bo-select-statut--' + f.statut" aria-label="Statut de la facture">
+                          <template x-for="s in ['emise','deposee_chorus','payee']" :key="s">
+                            <option :value="s" :selected="s === f.statut" x-text="libelleStatutFacture(s)"></option>
+                          </template>
+                        </select>
+                      </td>
+                      <td class="bo-td-gestes"><div class="bo-gestes"><a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=facture&id=' + f.id" target="_blank" title="Voir et télécharger le PDF">📄 PDF</a><button class="bo-btn bo-btn--sec bo-btn--compact" x-show="estAdmin() || (f.avoirs || []).length" @click="ouvrirAvoirs(f)" x-text="(f.avoirs || []).length ? 'Avoirs (' + f.avoirs.length + ')' : 'Avoir…'"></button></div></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       </template>

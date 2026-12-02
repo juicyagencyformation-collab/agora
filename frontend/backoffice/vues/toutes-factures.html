@@ -1,7 +1,9 @@
 <!-- frontend/backoffice/vues/toutes-factures.html — écran « 📑 Toutes les factures ». Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/toutes-factures.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
       <!-- Vue : Toutes les factures — vue d'ensemble (communes + facturation libre confondues),
            lecture + mise à jour de statut, sans passer par une fiche commune ni par Facturation
-           libre. Tri/recherche/filtre côté client (liste plafonnée à 500, largement suffisant). -->
+           libre. Tri/recherche/filtre côté client (liste plafonnée à 500, largement suffisant).
+           Refonte lot 6 (2026-12-02) : filtre par statut en pastilles avec compteurs, ligne en retard
+           marquée, statut en menu coloré, tableau dans sa carte, cartes au téléphone. -->
       <template x-if="!chargement && vue === 'toutes_factures'">
         <div>
           <div class="bo-entete">
@@ -17,56 +19,56 @@
             <div class="bo-stat"><div class="bo-stat__val" x-text="statsToutesFactures().totalTtc.toLocaleString('fr-FR') + ' €'"></div><div class="bo-stat__lib">Total facturé (TTC)</div></div>
             <div class="bo-stat"><div class="bo-stat__val" x-text="statsToutesFactures().encaisseTtc.toLocaleString('fr-FR') + ' €'"></div><div class="bo-stat__lib">Encaissé</div></div>
             <div class="bo-stat"><div class="bo-stat__val" x-text="statsToutesFactures().enAttenteTtc.toLocaleString('fr-FR') + ' €'"></div><div class="bo-stat__lib">En attente</div></div>
-            <div class="bo-stat" :class="{ 'bo-note--basse': statsToutesFactures().enRetardNb }">
+            <div class="bo-stat" :class="{ 'bo-stat--alerte': statsToutesFactures().enRetardNb }">
               <div class="bo-stat__val" x-text="statsToutesFactures().enRetardTtc.toLocaleString('fr-FR') + ' €'"></div>
               <div class="bo-stat__lib" x-text="statsToutesFactures().enRetardNb + ' en retard'"></div>
             </div>
           </div>
 
-          <div class="bo-outils" style="margin-bottom:14px">
-            <select x-model="filtreFactureStatut">
-              <option value="">Tous les statuts</option>
-              <option value="emise">Émise</option>
-              <option value="deposee_chorus">Déposée Chorus Pro</option>
-              <option value="payee">Payée</option>
-              <option value="annulee">Annulée (avoir)</option>
-            </select>
-            <input type="text" x-model="filtreFactureRecherche" placeholder="N°, destinataire, objet…" />
+          <div class="bo-filtres">
+            <input class="bo-filtres__recherche" type="search" x-model="filtreFactureRecherche" placeholder="🔍 N°, destinataire, objet…" aria-label="Rechercher une facture" />
+            <template x-for="s in [['', 'Toutes'], ['emise', 'Émises'], ['deposee_chorus', 'Déposées Chorus Pro'], ['payee', 'Payées'], ['annulee', 'Annulées']]" :key="s[0]">
+              <button type="button" class="bo-filtre-pastille" :class="{ actif: filtreFactureStatut === s[0] }" @click="filtreFactureStatut = s[0]">
+                <span x-text="s[1]"></span><span class="bo-segments__compte" x-text="nbFacturesStatut(s[0])"></span>
+              </button>
+            </template>
           </div>
 
-          <table x-show="facturesFiltreesTriees().length">
-            <thead>
-              <tr>
-                <th style="cursor:pointer" @click="trierParFacture('numero')">N°<span x-text="flecheTriFacture('numero')"></span></th>
-                <th style="cursor:pointer" @click="trierParFacture('nom_destinataire')">Destinataire<span x-text="flecheTriFacture('nom_destinataire')"></span></th>
-                <th>Objet</th>
-                <th style="cursor:pointer" @click="trierParFacture('montant_ttc')">Montant TTC<span x-text="flecheTriFacture('montant_ttc')"></span></th>
-                <th style="cursor:pointer" @click="trierParFacture('date_echeance')">Échéance<span x-text="flecheTriFacture('date_echeance')"></span></th>
-                <th>Statut</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <template x-for="f in facturesFiltreesTriees()" :key="f.id">
-                <tr style="cursor:default">
-                  <td x-text="f.numero"></td>
-                  <td class="bo-nom-commune" x-text="f.nom_destinataire"></td>
-                  <td x-text="f.objet"></td>
-                  <td><span x-text="f.montant_ttc.toLocaleString('fr-FR') + ' €'"></span><div class="bo-info" x-show="f.total_avoirs_ttc > 0" x-text="'avoir −' + euros(f.total_avoirs_ttc) + (f.statut === 'annulee' ? '' : ' · reste ' + euros(f.reste_ttc))"></div></td>
-                  <td><span :class="classeEcheanceFacture(f)" x-text="f.date_echeance ? formatDate(f.date_echeance) : '—'"></span></td>
-                  <td>
-                    <span class="bo-statut bo-statut--perdu" x-show="f.statut === 'annulee'">Annulée (avoir)</span>
-<select x-show="f.statut !== 'annulee'" x-model="f.statut" @change="changerStatutFacture(f)" style="width:auto">
-                      <template x-for="s in ['emise','deposee_chorus','payee']" :key="s">
-                        <option :value="s" :selected="s === f.statut" x-text="libelleStatutFacture(s)"></option>
-                      </template>
-                    </select>
-                  </td>
-                  <td style="display:flex; gap:6px"><a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=facture&id=' + f.id" target="_blank">Voir / PDF</a><button class="bo-btn bo-btn--sec bo-btn--compact" x-show="estAdmin() || (f.avoirs || []).length" @click="ouvrirAvoirs(f)" x-text="(f.avoirs || []).length ? 'Avoirs (' + f.avoirs.length + ')' : 'Avoir…'"></button></td>
+          <div class="bo-carte" x-show="facturesFiltreesTriees().length">
+            <table class="bo-table-cartes bo-table-dense">
+              <thead>
+                <tr>
+                  <th class="bo-th-tri" @click="trierParFacture('numero')">N°<span x-text="flecheTriFacture('numero')"></span></th>
+                  <th class="bo-th-tri" @click="trierParFacture('nom_destinataire')">Destinataire<span x-text="flecheTriFacture('nom_destinataire')"></span></th>
+                  <th>Objet</th>
+                  <th class="bo-th-tri" @click="trierParFacture('montant_ttc')">Montant TTC<span x-text="flecheTriFacture('montant_ttc')"></span></th>
+                  <th class="bo-th-tri" @click="trierParFacture('date_echeance')">Échéance<span x-text="flecheTriFacture('date_echeance')"></span></th>
+                  <th>Statut</th>
+                  <th></th>
                 </tr>
-              </template>
-            </tbody>
-          </table>
-          <div class="bo-vide" x-show="!facturesFiltreesTriees().length">Aucune facture ne correspond à ces filtres.</div>
+              </thead>
+              <tbody>
+                <template x-for="f in facturesFiltreesTriees()" :key="f.id">
+                  <tr style="cursor:default" :class="{ 'bo-tr-retard': factureEnRetard(f) }">
+                    <td class="bo-td-titre"><span class="bo-numero" x-text="f.numero"></span></td>
+                    <td data-label="Destinataire" class="bo-nom-commune" x-text="f.nom_destinataire"></td>
+                    <td data-label="Objet" x-text="f.objet"></td>
+                    <td data-label="Montant TTC" class="bo-td-montant"><div><span x-text="f.montant_ttc.toLocaleString('fr-FR') + ' €'"></span><div class="bo-info" x-show="f.total_avoirs_ttc > 0" x-text="'avoir −' + euros(f.total_avoirs_ttc) + (f.statut === 'annulee' ? '' : ' · reste ' + euros(f.reste_ttc))"></div></div></td>
+                    <td data-label="Échéance"><span :class="classeEcheanceFacture(f)" x-text="(factureEnRetard(f) ? '⏰ ' : '') + (f.date_echeance ? formatDate(f.date_echeance) : '—')"></span></td>
+                    <td data-label="Statut">
+                      <span class="bo-statut bo-statut--perdu" x-show="f.statut === 'annulee'">Annulée (avoir)</span>
+                      <select x-show="f.statut !== 'annulee'" x-model="f.statut" @change="changerStatutFacture(f)" class="bo-select-statut" :class="'bo-select-statut--' + f.statut" aria-label="Statut de la facture">
+                        <template x-for="s in ['emise','deposee_chorus','payee']" :key="s">
+                          <option :value="s" :selected="s === f.statut" x-text="libelleStatutFacture(s)"></option>
+                        </template>
+                      </select>
+                    </td>
+                    <td class="bo-td-gestes"><div class="bo-gestes"><a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=facture&id=' + f.id" target="_blank" title="Voir et télécharger le PDF">📄 PDF</a><button class="bo-btn bo-btn--sec bo-btn--compact" x-show="estAdmin() || (f.avoirs || []).length" @click="ouvrirAvoirs(f)" x-text="(f.avoirs || []).length ? 'Avoirs (' + f.avoirs.length + ')' : 'Avoir…'"></button></div></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+          <div class="bo-carte" x-show="!facturesFiltreesTriees().length"><div class="bo-vide-bloc" style="justify-content:center"><span>🔍</span><div>Aucune facture ne correspond à ces filtres.</div></div></div>
         </div>
       </template>
