@@ -13,19 +13,13 @@ function espaceProspection() {
     prospects: [],
     apProsp: {},
     prospectsPerdus: [], // pipeline de relance des refus — voir GET /prospects-perdus
-    rattrapageEnCours: false,
-    rattrapageMsg: '',
     selectionProspects: {}, // id -> true
     pageProspects: 1,
     totalProspects: 0,
     tailleProspects: 100,
-    lotEnCours: false,
     lotMsg: '',
-    lotEchecs: [],
     statutLotChoisi: '',
     statutLotEnCours: false,
-    envoiLigneId: null,   // id du prospect dont l'envoi ligne est en cours
-    dernierEnvoiId: null, // id du dernier prospect envoyé (pour le ✓)
     filtreStatut: '',
     filtreDep: '',
     filtreRecherche: '',
@@ -306,82 +300,6 @@ function espaceProspection() {
     },
     nbSelection() { return Object.keys(this.selectionProspects).length; },
 
-    // Envoi de la sélection traité UN PAR UN en séquence (comme rattraperActivation, dont le
-    // pattern est éprouvé) plutôt qu'en un seul gros appel groupé /prospecter-lot : sur une
-    // grande série, plusieurs envois lourds partant "en rafale" (ou même un seul appel groupé
-    // trop long) saturaient le Worker/Resend (503) et faisaient courir une course sur le
-    // rafraîchissement de session (401). Un par un, boFetch gère proprement le rafraîchissement
-    // s'il expire en cours de route. Pas de plafond arbitraire à 40.
-    // Les échecs (503 compris) sont mémorisés dans lotEchecs plutôt que perdus : le bouton
-    // "Relancer les échecs" ne retape QUE ceux-là, jamais ceux déjà envoyés avec succès (voir
-    // relancerEchecsLot ci-dessous) — sinon relancer toute la liste enverrait des doublons.
-    async envoyerLotParIds(ids) {
-      this.lotEnCours = true;
-      this.lotMsg = '';
-      const prospectsParId = new Map(this.prospects.map((p) => [p.id, p]));
-      const echecs = [];
-      let envoyes = 0, sansEmail = 0;
-      for (let i = 0; i < ids.length; i++) {
-        const p = prospectsParId.get(ids[i]);
-        this.lotMsg = `${i + 1}/${ids.length}${p ? ' — ' + p.nom : ''}…`;
-        try {
-          await this.prospecterAvecRetry(ids[i]);
-          envoyes += 1;
-          if (p) {
-            if (p.statut === 'a_contacter') p.statut = 'contacte';
-            p.prochaine_relance_le = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-          }
-        } catch (e) {
-          if (e.status === 422) sansEmail += 1;
-          else echecs.push({ id: ids[i], nom: p ? p.nom : ids[i] });
-        }
-        // Petite pause entre deux envois : laisse respirer le Worker/Resend, évite l'effet de
-        // rafale qui causait les 503 quand beaucoup d'envois partaient en même temps.
-        if (i < ids.length - 1) await new Promise((r) => setTimeout(r, 400));
-      }
-      this.lotEchecs = echecs;
-      this.lotMsg = `${envoyes} envoyé(s), ${sansEmail} sans email${echecs.length ? `, ${echecs.length} en erreur (voir « Relancer les échecs » ci-dessus)` : ''}.`;
-      try { this.apProsp = await boFetch('/prospection/apercu'); } catch {}
-      this.lotEnCours = false;
-    },
-    // Un 503 est presque toujours transitoire (Worker/Resend momentanément saturé) : une seconde
-    // tentative après une pause plus longue réussit souvent, sans risquer de double-envoi
-    // puisqu'on ne retente QUE si la première tentative a explicitement échoué.
-    async prospecterAvecRetry(id) {
-      try {
-        return await boFetch('/prospection/prospects/' + id + '/prospecter', { method: 'POST' });
-      } catch (e) {
-        if (e.status !== 503) throw e;
-        await new Promise((r) => setTimeout(r, 2000));
-        return await boFetch('/prospection/prospects/' + id + '/prospecter', { method: 'POST' });
-      }
-    },
-    async envoyerLot() {
-      const ids = Object.keys(this.selectionProspects);
-      if (!ids.length) return;
-      // Garde-fou : le bouton groupé sert à démarcher des prospects jamais contactés. Si la
-      // sélection contient des prospects déjà à un statut ultérieur (contacté, relance, rdv,
-      // gagné, perdu), on ne les renvoie pas ici pour ne pas gaspiller un email en double —
-      // une relance volontaire d'un prospect déjà contacté passe par « Activer et renvoyer »
-      // (rattrapage) ou par le bouton ✉ ligne par ligne, des actions délibérées et ciblées.
-      const prospectsParId = new Map(this.prospects.map((p) => [p.id, p]));
-      const dejaContactes = ids.filter((id) => prospectsParId.get(id)?.statut !== 'a_contacter');
-      const aEnvoyer = ids.filter((id) => !dejaContactes.includes(id));
-      this.selectionProspects = {};
-      if (!aEnvoyer.length) {
-        alert(`Les ${ids.length} prospect(s) sélectionné(s) sont déjà contacté(s) — aucun envoi pour éviter les doublons. Pour relancer volontairement un prospect déjà contacté, utilise le bouton ✉ sur sa ligne, ou « Activer et renvoyer » dans le rattrapage.`);
-        return;
-      }
-      const avertissement = dejaContactes.length ? `\n\n⚠ ${dejaContactes.length} déjà contacté(s) dans la sélection : ignoré(s), pas de renvoi automatique.` : '';
-      if (!confirm(`Envoyer la présentation à ${aEnvoyer.length} commune(s) ? Aucun espace ni mot de passe n'est créé : le lien de l'email mène à l'espace de la commune s'il existe, sinon à la démo. Traité un par un : ça peut prendre un moment pour une grande liste.${avertissement}`)) return;
-      await this.envoyerLotParIds(aEnvoyer);
-    },
-    async relancerEchecsLot() {
-      const ids = this.lotEchecs.map((e) => e.id);
-      if (!ids.length) return;
-      await this.envoyerLotParIds(ids);
-    },
-
     async appliquerStatutLot() {
       const ids = Object.keys(this.selectionProspects);
       if (!ids.length || !this.statutLotChoisi) return;
@@ -401,48 +319,6 @@ function espaceProspection() {
       } finally {
         this.statutLotEnCours = false;
       }
-    },
-
-    // Rattrapage traité un prospect à la fois (un appel /prospecter par prospect, pas un lot
-    // groupé côté Worker) : hérite de la fiabilité déjà éprouvée du bouton d'envoi unitaire,
-    // sans risque de limite cumulée sur une grosse liste. La barre de progression vient du fait
-    // que ça peut prendre un moment si la liste est longue.
-    async rattraperActivation() {
-      this.rattrapageEnCours = true;
-      this.rattrapageMsg = 'Recherche des prospects à rattraper…';
-      let candidats;
-      try {
-        candidats = (await boFetch('/prospection/prospects/candidats-rattrapage')).candidats;
-      } catch (e) {
-        this.rattrapageMsg = e.message || 'Échec de la recherche';
-        this.rattrapageEnCours = false;
-        return;
-      }
-      if (!candidats.length) {
-        this.rattrapageMsg = 'Aucun prospect à rattraper.';
-        this.rattrapageEnCours = false;
-        return;
-      }
-      if (!confirm(`Activer une commune gratuite et renvoyer la présentation (avec identifiants) à ${candidats.length} prospect(s) déjà contacté(s) ? Traité un par un, ça peut prendre un moment.`)) {
-        this.rattrapageMsg = '';
-        this.rattrapageEnCours = false;
-        return;
-      }
-      let ok = 0, echecs = 0;
-      for (let i = 0; i < candidats.length; i++) {
-        const p = candidats[i];
-        this.rattrapageMsg = `${i + 1}/${candidats.length} — ${p.nom}…`;
-        try {
-          await boFetch('/prospection/prospects/' + p.id + '/prospecter', { method: 'POST' });
-          ok += 1;
-        } catch (e) {
-          echecs += 1;
-        }
-      }
-      this.rattrapageMsg = `Terminé : ${ok} activé(s) et renvoyé(s), ${echecs} en échec (email manquant/invalide ou erreur).`;
-      await this.chargerProspects();
-      try { this.apProsp = await boFetch('/prospection/apercu'); } catch {}
-      this.rattrapageEnCours = false;
     },
 
     async importer() {
@@ -476,25 +352,6 @@ function espaceProspection() {
         this.syncMairesMsg = e.message || 'Synchronisation impossible';
       } finally {
         this.syncMairesEnCours = false;
-      }
-    },
-
-    // Envoi direct depuis une ligne de la liste (sans ouvrir la fiche). Crée la commune en
-    // gratuit si elle n'existe pas encore (voir activerCommuneGratuite côté Worker) : confirmation
-    // nécessaire, ce n'est plus un simple envoi d'email.
-    async envoyerPresentationLigne(p) {
-      if (this.envoiLigneId !== null || this.lotEnCours || this.rattrapageEnCours) return; // évite un envoi concurrent
-      this.envoiLigneId = p.id;
-      try {
-        await boFetch('/prospection/prospects/' + p.id + '/prospecter', { method: 'POST' });
-        // Reflète côté liste : statut → contacté (si à contacter) + relance à +7 jours.
-        if (p.statut === 'a_contacter') p.statut = 'contacte';
-        p.prochaine_relance_le = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-        this.dernierEnvoiId = p.id;
-      } catch (e) {
-        alert(e.message || 'Envoi impossible');
-      } finally {
-        this.envoiLigneId = null;
       }
     },
 

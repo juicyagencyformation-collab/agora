@@ -145,6 +145,10 @@
             </header>
             <div class="bo-outil__corps">
               <p class="bo-info">
+                Plus d'envoi groupé depuis le backoffice (retiré le 2026-12-02 : risque liste noire Spamhaus) :
+                exporte la liste, puis écris à chaque commune depuis sa fiche (Outlook ou « Envoyer la présentation »).
+              </p>
+              <p class="bo-info" style="margin-top:8px">
                 Prospects déjà contactés (statut « contacté », « relancé » ou « rdv ») sans commune activée :
                 <strong x-text="apProsp.contactes_sans_commune ?? '—'"></strong>
                 (sur <span x-text="apProsp.contactes_avec_commune ?? '—'"></span> déjà activés — voir aussi les
@@ -155,9 +159,6 @@
               <div class="bo-outils" style="margin:12px 0 0">
                 <a class="bo-btn bo-btn--sec bo-btn--compact" href="/api/backoffice/prospection/prospects-export.csv?rattrapage=1"
                    target="_blank" rel="noopener">Voir la liste (CSV)</a>
-                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="rattraperActivation()" :disabled="rattrapageEnCours"
-                        x-text="rattrapageEnCours ? 'En cours…' : 'Activer et renvoyer'"></button>
-                <span class="bo-info" x-text="rattrapageMsg"></span>
               </div>
             </div>
           </section>
@@ -206,18 +207,7 @@
               </select>
               <button class="bo-btn bo-btn--sec bo-btn--compact" @click="appliquerStatutLot()" :disabled="!statutLotChoisi || statutLotEnCours">Appliquer</button>
               <span class="bo-info" x-text="lotMsg"></span>
-              <button class="bo-btn bo-btn--compact" @click="envoyerLot()" :disabled="lotEnCours || nbSelection() === 0 || envoiLigneId !== null || rattrapageEnCours"
-                      x-text="lotEnCours ? (lotMsg || 'Envoi…') : ('✉ Envoyer la présentation aux ' + nbSelection() + ' sélectionnés')"></button>
             </div>
-          </div>
-
-          <!-- Échecs du dernier envoi groupé : reprend UNIQUEMENT ceux-là, jamais les déjà-envoyés
-               (pas de double-envoi) — voir envoyerLot()/relancerEchecsLot() dans js/espaces/prospection.js. -->
-          <div class="bo-alerte bo-alerte--rouge bo-alerte--ligne" x-show="sousVueProspection === 'liste' && lotEchecs.length > 0">
-            <span x-text="lotEchecs.length + ' échec(s) au dernier envoi — pas encore réessayés'"></span>
-            <button class="bo-btn bo-btn--sec bo-btn--compact" @click="relancerEchecsLot()" :disabled="lotEnCours">
-              <span x-text="lotEnCours ? (lotMsg || 'Envoi…') : ('↻ Relancer les ' + lotEchecs.length + ' échec(s)')"></span>
-            </button>
           </div>
 
           <div class="bo-carte" x-show="sousVueProspection === 'liste'">
@@ -225,7 +215,7 @@
               <thead>
                 <tr>
                   <th style="width:34px"><input type="checkbox" style="width:auto" :checked="toutSelectionne()" @change="basculerTout()" aria-label="Tout sélectionner" /></th>
-                  <th>Commune</th><th>Dépt</th><th>Population</th><th>Statut</th><th>Contact</th><th>Relance</th><th></th>
+                  <th>Commune</th><th>Dépt</th><th>Population</th><th>Statut</th><th>Contact</th><th>Relance</th>
                 </tr>
               </thead>
               <tbody>
@@ -246,16 +236,10 @@
                       <template x-if="!p.email_invalide"><span :class="{ 'bo-vide': !p.contact_email }" x-text="p.contact_email || 'non enrichi'"></span></template>
                     </td>
                     <td data-label="Relance"><span :class="relanceEnRetard(p) ? 'bo-relance bo-relance--retard' : 'bo-relance'" x-text="p.prochaine_relance_le ? formatDate(p.prochaine_relance_le) : '—'"></span></td>
-                    <td class="bo-td-geste" @click.stop style="white-space:nowrap">
-                      <button class="bo-btn bo-btn--sec bo-btn--compact" @click="envoyerPresentationLigne(p)" :disabled="envoiLigneId !== null || lotEnCours || rattrapageEnCours"
-                              :title="'Envoyer la présentation à ' + p.nom"
-                              x-text="envoiLigneId === p.id ? '…' : '✉'"></button>
-                      <span x-show="dernierEnvoiId === p.id" style="color:var(--bo-vert); margin-left:6px" title="Présentation envoyée">✓</span>
-                    </td>
                   </tr>
                 </template>
                 <template x-if="prospects.length === 0">
-                  <tr class="bo-tr-vide"><td colspan="8"><div class="bo-vide-bloc" style="justify-content:center"><span>🗺️</span><div><b>Aucun prospect.</b><br>Importez un département depuis « ··· Outils ».</div></div></td></tr>
+                  <tr class="bo-tr-vide"><td colspan="7"><div class="bo-vide-bloc" style="justify-content:center"><span>🗺️</span><div><b>Aucun prospect.</b><br>Importez un département depuis « ··· Outils ».</div></div></td></tr>
                 </template>
               </tbody>
             </table>

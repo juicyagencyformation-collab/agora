@@ -306,7 +306,7 @@ app.get('/prospects', async (c) => {
 // GET /prospects-export.csv — mêmes filtres que la liste (statut/departement/recherche), mais
 // sans pagination : tout ce qui correspond, pour sauvegarde/analyse externe.
 // rattrapage=1 : ignore les autres filtres et applique exactement le critère de
-// « candidats-rattrapage » ci-dessous (contacté/relancé/rdv sans commune activée), pour
+// l'ancien rattrapage (contacté/relancé/rdv sans commune activée), pour
 // obtenir la liste nominative (avec email) de ce que le compteur "contactes_sans_commune" compte.
 app.get('/prospects-export.csv', async (c) => {
   const where: Record<string, string> = {};
@@ -350,23 +350,6 @@ app.get('/prospects-export.csv', async (c) => {
       'Content-Disposition': `attachment; filename="prospects-${new Date().toISOString().slice(0, 10)}.csv"`,
     },
   });
-});
-
-// GET /prospects/candidats-rattrapage — liste légère (id + nom) des prospects déjà contactés
-// AVANT la mise en place de l'activation automatique (2026-08-17), donc toujours sans commune.
-// Le rattrapage lui-même se fait ENSUITE côté client, un appel à POST /prospects/:id/prospecter
-// à la fois (voir frontend/backoffice/js/espaces/prospection.js, rattraperActivation) — délibérément PAS un
-// traitement en lot côté Worker : cumuler plusieurs activations (annuaire + Supabase + Resend +
-// hachage PBKDF2 par prospect) dans UNE SEULE invocation s'est révélé intermittent (limite de
-// temps/CPU cumulée, non rattrapable par un simple try/catch côté code). Un appel par prospect
-// hérite de la fiabilité déjà éprouvée du bouton d'envoi unitaire.
-// IMPORTANT : doit rester déclarée AVANT GET /prospects/:id ci-dessous, sinon Hono matche
-// « candidats-rattrapage » comme un :id et la requête échoue (bug déjà rencontré le 2026-08-17).
-app.get('/prospects/candidats-rattrapage', async (c) => {
-  const candidats = await supabaseSelect(c.env, 'prospects', {
-    select: 'id,nom', commune_id: 'is.null', statut: 'in.(contacte,relance,rdv)', order: 'nom.asc', limit: '500',
-  });
-  return c.json({ candidats });
 });
 
 // — Carte : uniquement les prospects géolocalisés (lat renseignée). Se remplit au fil de
@@ -841,15 +824,15 @@ app.post('/prospects/:id/enrichir', async (c) => {
 // quotidien (voir worker/src/cron.ts).
 export async function corrigerEmailsInvalides(env: any): Promise<{ corriges: number; inchanges: number; erreurs: number }> {
   // Plafonné à 40 : chaque prospect coûte 2 sous-requêtes (annuaire externe + mise à jour), pas de
-  // bulk possible côté annuaire (une commune à la fois) — même limite et mêmes raisons que
-  // /prospecter-lot (Resend + sous-requêtes Worker). Le cron nocturne et ce bouton peuvent tous
+  // bulk possible côté annuaire (une commune à la fois) — limite de sous-requêtes Worker par
+  // invocation. Le cron nocturne et ce bouton peuvent tous
   // deux être rejoués plusieurs fois pour vider un gros arriéré sur plusieurs passages.
   const prospects = await supabaseSelect(env, 'prospects', {
     select: 'id,code_insee,contact_email,email_invalide', email_invalide: 'eq.true', limit: '40',
   });
   let corriges = 0, inchanges = 0, erreurs = 0;
   for (const prospect of prospects) {
-    // Chaque prospect isolé dans son propre try/catch (même pattern que traiterLot) : sans ça,
+    // Chaque prospect isolé dans son propre try/catch : sans ça,
     // UNE SEULE réponse inattendue de l'annuaire (réseau, JSON invalide, commune sans fiche mal
     // formée...) faisait planter tout le lot en 500 plutôt que de corriger les autres — constaté
     // le 2026-08-31, persistait même après avoir réduit la taille du lot, signe que la vraie
@@ -1194,45 +1177,9 @@ app.post('/prospects/:id/relancer', async (c) => {
   return c.json({ ok: true, email: r.email, type: 'presentation' });
 });
 
-// Traite un lot de prospects en séquence, SANS jamais laisser l'échec d'un seul (données
-// inattendues, timeout annuaire, etc.) interrompre les suivants ni faire planter toute la
-// requête (500 opaque côté backoffice) — chaque prospect est isolé dans son propre try/catch.
-async function traiterLot(env: any, staffId: string, prospects: any[]): Promise<{ envoyes: number; sans_email: number; ignores: number; erreurs: number }> {
-  let envoyes = 0, sans_email = 0, ignores = 0, erreurs = 0;
-  for (const prospect of prospects) {
-    try {
-      const r = await prospecterUn(env, staffId, prospect);
-      if (r.resultat === 'envoye') envoyes += 1;
-      else if (r.resultat === 'sans_email') sans_email += 1;
-      else ignores += 1;
-    } catch (err) {
-      console.error(`prospecterUn a échoué pour le prospect ${prospect.id} (${prospect.nom}) :`, err);
-      erreurs += 1;
-    }
-  }
-  return { envoyes, sans_email, ignores, erreurs };
-}
-
-// — Envoi groupé : prospecte plusieurs communes sélectionnées en une fois. Plafonné (limites
-//   Resend + sous-requêtes Worker + délivrabilité) et traité en séquence. —
-const lotSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(40) });
-
-app.post('/prospecter-lot', async (c) => {
-  const body = lotSchema.safeParse(await c.req.json());
-  if (!body.success) return c.json({ erreur: 'Sélection invalide (1 à 40 communes par envoi).' }, 400);
-
-  const prospects = await supabaseSelect(c.env, 'prospects', {
-    select: 'id,nom,code_insee,contact_email,email_invalide,statut,population,lat,lng,departement,commune_id,nom_maire,prenom_maire,maire_civilite',
-    id: `in.(${body.data.ids.join(',')})`,
-  });
-
-  const r = await traiterLot(c.env, c.get('staff_id'), prospects);
-  return c.json({ ok: true, ...r });
-});
-
 // PATCH /prospects/statut-lot — change le statut de plusieurs prospects d'un coup (ex. archiver
 // en masse les perdus). Doit rester déclarée AVANT PATCH /prospects/:id ci-dessous, sinon Hono
-// matche "statut-lot" comme un :id (même piège que candidats-rattrapage, voir plus haut).
+// matche "statut-lot" comme un :id.
 const statutLotSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(200), statut: z.enum(STATUTS) });
 
 app.patch('/prospects/statut-lot', async (c) => {
