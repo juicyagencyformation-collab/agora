@@ -115,8 +115,9 @@ app.post('/register', async (c) => {
   setCookie(c, 'agora_refresh', refreshToken, { ...OPTIONS_COOKIE, maxAge: 30 * 24 * 3600 });
 
   // En arrière-plan (n'attend pas, ne doit jamais ralentir/casser une inscription citoyenne) :
-  // si c'est la toute première inscription de cette commune issue de la prospection, un email
-  // de bienvenue personnalisé part côté backoffice (voir declencherBienvenuePremiereInscription).
+  // si c'est la toute première inscription de cette commune issue de la prospection, elle est notée
+  // pour la Prospection du backoffice — plus aucun email depuis le 2026-12-02 (voir
+  // declencherBienvenuePremiereInscription).
   c.executionCtx.waitUntil(declencherBienvenuePremiereInscription(c.env, commune_id, user));
   // Espace de prospection sans département : rattrapé au premier vrai usage (vigilances, météo).
   c.executionCtx.waitUntil(completerLocalisationCommune(c.env, commune_id));

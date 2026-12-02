@@ -11,9 +11,10 @@ function espaceModelesEmail() {
     MODELES_GENERIQUES: [
       {
         cle: "bienvenue_inscription",
+        desactive: true, desactiveLe: '2 décembre 2026', // décision de Léandre : plus aucun email automatique
         tiroir: "modele_bienvenue",
         titre: "👋 Modèle d'email — Bienvenue à la 1ère inscription",
-        description: "Envoyé automatiquement quand le tout premier compte citoyen (hors compte Maire) s'inscrit dans une commune issue de la prospection. Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>. Plusieurs variantes possibles (A/B) : une seule active à la fois.",
+        description: "Était envoyé automatiquement quand le tout premier compte citoyen (hors compte Maire) s'inscrit dans une commune issue de la prospection. Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>. Plusieurs variantes possibles (A/B) : une seule active à la fois.",
         angle: "ex. chaleureux, pratique, direct…",
       },
       {

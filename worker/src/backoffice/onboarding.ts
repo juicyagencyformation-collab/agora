@@ -13,7 +13,7 @@ import { z } from 'zod';
 import { supabaseSelect, supabaseInsert, supabaseUpdate } from '../db';
 import { hasherMotDePasse } from '../lib/password';
 import { backofficeMiddleware } from '../middleware/backoffice';
-import { envoyerEmailBienvenue, envoyerBienvenueInscription, envoyerRelanceInactivite, contextePresentation } from './email-commune';
+import { envoyerEmailBienvenue, envoyerRelanceInactivite, contextePresentation } from './email-commune';
 import { chargerOngletsGratuits, appliquerOngletsSurCommune } from './administration';
 
 const app = new Hono();
@@ -121,8 +121,12 @@ app.post('/creer', async (c) => {
 // Déclenché à la toute première inscription citoyenne (hors compte Maire pré-créé) dans une
 // commune activée via la prospection — signal d'engagement bien plus fort que l'envoi de
 // l'email de présentation lui-même (voir POST /auth/register côté citoyen). Idempotent via
-// communes.premiere_inscription_citoyen_le (jamais renvoyé deux fois). N'échoue jamais
-// bruyamment : un email de bienvenue raté ne doit jamais casser une inscription citoyenne.
+// communes.premiere_inscription_citoyen_le (noté une seule fois). N'échoue jamais bruyamment :
+// rien ici ne doit casser une inscription citoyenne.
+// EMAIL COUPÉ le 2026-12-02 (décision de Léandre, comme toutes les relances depuis le 2026-11-05) :
+// l'email de bienvenue « commercial » qui partait chez ce premier habitant n'est plus envoyé. On garde le repère (pastille 🔥 « s'est inscrit » de la
+// Prospection) et une note dans l'historique du prospect, à évoquer au prochain appel. La note ne
+// contient plus le nom ni l'email de l'habitant : inutiles à la prospection.
 export async function declencherBienvenuePremiereInscription(
   env: any, commune_id: string, nouvelUtilisateur: { id: string; email: string; nom: string; prenom: string },
 ): Promise<void> {
@@ -147,12 +151,9 @@ export async function declencherBienvenuePremiereInscription(
 
     await supabaseUpdate(env, 'communes', { premiere_inscription_citoyen_le: new Date().toISOString() }, { id: `eq.${commune_id}` });
 
-    const ctx = contextePresentation(env.FRONTEND_URL, commune.nom, commune.slug);
-    await envoyerBienvenueInscription(env, nouvelUtilisateur.email, ctx);
-
     await supabaseInsert(env, 'prospect_interactions', {
-      prospect_id: prospect.id, staff_id: null, type: 'email',
-      contenu: `Premier compte citoyen créé (${nouvelUtilisateur.prenom} ${nouvelUtilisateur.nom}, ${nouvelUtilisateur.email}) — message de bienvenue envoyé automatiquement.`,
+      prospect_id: prospect.id, staff_id: null, type: 'note',
+      contenu: 'Premier habitant inscrit dans l’espace de la commune — à mentionner au prochain appel (aucun email automatique envoyé).',
     });
   } catch (err) {
     console.error('declencherBienvenuePremiereInscription a échoué :', err);

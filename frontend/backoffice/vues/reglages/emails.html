@@ -199,8 +199,8 @@
             </button>
             <div class="bo-tiroir__corps" x-show="tiroirsOuverts[mg.tiroir]">
               <div class="bo-alerte bo-alerte--orange" x-show="mg.desactive">
-                <strong>⏸ Envoi automatique désactivé depuis le 5 novembre 2026</strong>
-                <span class="bo-info">Plus aucune relance automatique (réputation du domaine) : ce modèle n'est plus envoyé. Il reste modifiable pour une éventuelle réactivation.</span>
+                <strong x-text="'⏸ Envoi automatique désactivé depuis le ' + (mg.desactiveLe || '5 novembre 2026')"></strong>
+                <span class="bo-info">Plus aucun email automatique de prospection (réputation du domaine) : ce modèle n'est plus envoyé. Il reste modifiable pour une éventuelle réactivation.</span>
               </div>
               <div class="bo-info" style="margin-bottom:12px" x-html="mg.description"></div>
               <div style="display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid #e5e9e5">
