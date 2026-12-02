@@ -26,12 +26,21 @@ function rangDuJour(jour: string): number {
   return Math.floor((Date.parse(`${jour}T00:00:00Z`) - Date.parse('2026-01-01T00:00:00Z')) / 86400000);
 }
 const modulo = (n: number, m: number) => ((n % m) + m) % m;
+// Rotation ancrée (2026-12-02, état des lieux point 4d). Avant, « rang du jour modulo taille de la
+// liste » : ajouter une question ou un jeu changeait le contenu DU JOUR, alors que des habitants y avaient
+// déjà répondu (réponses et scores comparés à d'autres questions). Désormais, le jour d'ancrage affiche
+// ce qu'affichait l'ancienne formule (question 56, jeu 5), puis on avance d'un cran par jour dans l'ordre
+// des listes avant de reboucler : un ajout en fin de liste ne change rien au jour même ni aux suivants.
+export const JOUR_ANCRE = '2026-12-02';
+const QUESTION_ANCRE = 56; // = rang 335 modulo 93 questions (ancienne formule)
+const JEU_ANCRE = 5;       // = rang 335 modulo 30 jeux (ancienne formule)
+const joursDepuisAncre = (jour: string) => rangDuJour(jour) - rangDuJour(JOUR_ANCRE);
 export function questionDuJour(jour: string) {
-  return QUESTIONS_DU_JOUR[modulo(rangDuJour(jour), QUESTIONS_DU_JOUR.length)];
+  return QUESTIONS_DU_JOUR[modulo(QUESTION_ANCRE + joursDepuisAncre(jour), QUESTIONS_DU_JOUR.length)];
 }
 export function quizDuJour(jour: string) {
   const nbJeux = Math.floor(QUIZ.length / 3);
-  const debut = modulo(rangDuJour(jour), nbJeux) * 3;
+  const debut = modulo(JEU_ANCRE + joursDepuisAncre(jour), nbJeux) * 3;
   return QUIZ.slice(debut, debut + 3);
 }
 

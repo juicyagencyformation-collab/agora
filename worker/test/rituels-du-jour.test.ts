@@ -3,7 +3,7 @@
 // bonnes réponses du quiz jamais révélées avant d'avoir joué, résultats France = comptes anonymes.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { sign } from '@tsndr/cloudflare-worker-jwt';
-import rituels, { jourParis, questionDuJour, quizDuJour } from '../src/routes/rituels';
+import rituels, { jourParis, questionDuJour, quizDuJour, JOUR_ANCRE } from '../src/routes/rituels';
 import { QUESTIONS_DU_JOUR, QUIZ } from '../src/lib/rituels-contenu';
 
 type Ligne = Record<string, any>;
@@ -67,6 +67,56 @@ describe('contenu', () => {
     for (const q of QUIZ) expect(q.bonne).toBeLessThan(q.choix.length);
     for (const q of QUESTIONS_DU_JOUR) expect(q.choix.length).toBeGreaterThanOrEqual(2);
     expect(jourParis(new Date('2026-12-01T23:30:00Z'))).toBe('2026-12-02'); // minuit passé à Paris
+  });
+});
+
+// Banque enrichie et rotation ancrée (état des lieux du 2026-12-02, point 4d).
+describe('banque de contenu et rotation', () => {
+  const plusJours = (jour: string, n: number) => new Date(Date.parse(jour + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+  const rang = (jour: string) => Math.floor((Date.parse(jour + 'T00:00:00Z') - Date.parse('2026-01-01T00:00:00Z')) / 86400000);
+
+  it('le jour de l’enrichissement et les suivants gardent le contenu de l’ancienne formule', () => {
+    // Ancienne formule : rang modulo 30 jeux (90 premières questions) et modulo 93 questions du jour.
+    for (let n = 0; n <= 24; n++) {
+      const jour = plusJours(JOUR_ANCRE, n);
+      const debut = (rang(jour) % 30) * 3;
+      expect(quizDuJour(jour)).toEqual(QUIZ.slice(0, 90).slice(debut, debut + 3));
+      expect(questionDuJour(jour)).toBe(QUESTIONS_DU_JOUR[rang(jour) % 93]);
+    }
+  });
+
+  it('au moins 90 jours de quiz sans répétition, puis tous les jeux reviennent', () => {
+    const nbJeux = QUIZ.length / 3;
+    expect(Number.isInteger(nbJeux)).toBe(true);
+    expect(nbJeux).toBeGreaterThanOrEqual(90);
+    const vus = new Set(Array.from({ length: nbJeux }, (_, n) => quizDuJour(plusJours(JOUR_ANCRE, n))[0].q));
+    expect(vus.size).toBe(nbJeux);
+  });
+
+  it('chaque question est complète, unique, et la bonne réponse n’est pas toujours au même endroit', () => {
+    const textes = new Set<string>();
+    const positions = [0, 0, 0];
+    for (const q of QUIZ) {
+      expect(q.choix).toHaveLength(3);
+      expect(new Set(q.choix).size).toBe(3);
+      expect(q.bonne).toBeGreaterThanOrEqual(0);
+      expect(q.info.length).toBeGreaterThan(10);
+      expect(textes.has(q.q)).toBe(false);
+      textes.add(q.q);
+      positions[q.bonne] += 1;
+    }
+    for (const n of positions) expect(n / QUIZ.length).toBeLessThan(0.5);
+  });
+
+  it('un ajout en fin de liste ne change pas le contenu du jour', () => {
+    const aujourdhui = plusJours(JOUR_ANCRE, 3);
+    const avant = quizDuJour(aujourdhui);
+    QUIZ.push({ q: 'a', choix: ['1', '2', '3'], bonne: 0, info: 'x' }, { q: 'b', choix: ['1', '2', '3'], bonne: 0, info: 'x' }, { q: 'c', choix: ['1', '2', '3'], bonne: 0, info: 'x' });
+    try {
+      expect(quizDuJour(aujourdhui)).toEqual(avant);
+    } finally {
+      QUIZ.splice(-3, 3);
+    }
   });
 });
 
