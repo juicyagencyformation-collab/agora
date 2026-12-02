@@ -9,9 +9,9 @@ function espaceAujourdhui() {
     // « Aujourd'hui » est affichée et l'onglet visible — voir chargerQuotaResend().
     quotaResend: null,
     minuteurQuotaResend: null,
-    // Tableau de bord "Aujourd'hui" — n'a besoin que de ces deux-là en propre : échéances,
-    // onboarding bloqué et emails rejetés réutilisent tels quels echeances/facturesEnAttente/
-    // onboardingSansContact/emailsRejetes, déjà chargés à chaque boot par chargerCommunes()
+    // Tableau de bord "Aujourd'hui" — n'a besoin que de ces deux-là en propre : échéances et
+    // emails rejetés réutilisent tels quels echeances/facturesEnAttente/
+    // emailsRejetes, déjà chargés à chaque boot par chargerCommunes()
     // (dernier appel de init()) — pas la peine de les refetcher en double pour cette vue.
     ajProspectsRelance: [],
     // File d'appels (GET /prospection/appels-du-jour) : communes proches d'Eaucourt, 15 affichées
@@ -57,7 +57,6 @@ function espaceAujourdhui() {
         [this.ajProspectsPerdusRelance.length, 'refus à relancer'],
         [this.ajAnomalies.length, 'anomalies'],
         [this.tachesVisibles().length, 'tâches'],
-        [this.onboardingSansContact.length, 'onboarding'],
       ].filter(([n]) => n === 0).map(([, lib]) => lib);
     },
     // — Bannière d'« Aujourd'hui » (refonte lot 1, 2026-12-02) —
@@ -82,7 +81,6 @@ function espaceAujourdhui() {
         { cible: 'aj-facturation', icone: '💰', libelle: 'facturation', n: n(this.echeances) + n(this.facturesEnAttente), ton: 'orange' },
         { cible: 'aj-reponses', icone: '📥', libelle: 'réponse(s)', n: n(this.ajEmailsRecus), ton: 'bleu' },
         { cible: 'aj-refus', icone: '🕓', libelle: 'refus à relancer', n: n(this.ajProspectsPerdusRelance), ton: 'violet' },
-        { cible: 'aj-onboarding', icone: '🧭', libelle: 'onboarding bloqué', n: n(this.onboardingSansContact), ton: 'rouge' },
       ].filter((r) => r.n > 0);
     },
     allerABloc(r) {
@@ -182,7 +180,7 @@ function espaceAujourdhui() {
     // 2026-11-19 ; les deux blocs restent affichés dans « Aujourd'hui », juste hors du compteur.
     totalAujourdhui() {
       return Math.min(this.ajAppels.length, 15) + this.ajVillagesEveilles.length + this.ajProspectsPerdusRelance.length + this.ajEmailsRecus.length + this.echeances.length
-        + this.facturesEnAttente.length + this.onboardingSansContact.length + this.ajAnomalies.length
+        + this.facturesEnAttente.length + this.ajAnomalies.length
         + this.tachesVisibles().length;
     },
   };

@@ -4,6 +4,12 @@
             <div>
               <div class="bo-section-titre">Séquence onboarding / upsell</div>
               <div class="bo-carte" style="padding:14px 18px">
+                <!-- Séquence coupée depuis le 2026-11-05 (aucune relance automatique) : historique en lecture
+                     seule ; le bouton « Lancer la séquence maintenant » a été retiré le 2026-12-02. -->
+                <div class="bo-alerte bo-alerte--orange" style="margin-bottom:12px">
+                  <strong>⏸ Séquence désactivée depuis le 5 novembre 2026</strong>
+                  <span class="bo-info">Aucun email automatique ne part plus (relances J+3, J+7, proposition payante). Ci-dessous : l'historique, pour mémoire.</span>
+                </div>
                 <div class="bo-info" style="margin-bottom:10px">
                   Compte créé <strong x-text="onboardingDrip.jours_depuis_creation"></strong> jour(s) avant aujourd'hui
                   (<span x-text="formatDate(onboardingDrip.commune.created_at)"></span>) —
@@ -26,29 +32,6 @@
                   </template>
                 </div>
 
-                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="declencherSequenceOnboardingMaintenant()" :disabled="onboardingDripEnCours"
-                        x-text="onboardingDripEnCours ? 'Exécution…' : '▶ Lancer la séquence maintenant'"></button>
-                <span class="bo-info" style="margin-left:8px" x-text="onboardingDripMsg"></span>
-                <div class="bo-info" style="margin-top:8px">
-                  ⚠️ Traite TOUTES les communes éligibles à cet instant, pas seulement celle-ci — de vrais emails
-                  peuvent partir. Utile pour tester : modifie <code>created_at</code> de cette commune dans Supabase
-                  (ou ajoute des lignes dans <code>activation_events</code>), reviens ici pour vérifier l'état
-                  ci-dessus, puis clique.
-                </div>
-
-                <template x-if="onboardingDripRapport">
-                  <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--bo-border)">
-                    <div style="font-weight:600; font-size:13px; margin-bottom:8px">Détail du dernier passage</div>
-                    <template x-for="cle in ['email_2', 'email_3', 'email_4', 'email_5']" :key="cle">
-                      <div style="margin-bottom:10px">
-                        <div class="bo-info" x-text="cle + ' — ' + onboardingDripRapport[cle].candidates + ' candidat(s), ' + onboardingDripRapport[cle].eligibles + ' envoyé(s)' + (onboardingDripRapport[cle].erreur ? ' — ERREUR : ' + onboardingDripRapport[cle].erreur : '')"></div>
-                        <template x-for="(l, i) in onboardingDripRapport[cle].lignes" :key="i">
-                          <div style="font-size:12px; color:var(--bo-text-faible); padding-left:10px" x-text="l.commune_nom + ' — ' + l.resultat"></div>
-                        </template>
-                      </div>
-                    </template>
-                  </div>
-                </template>
               </div>
             </div>
           </template>

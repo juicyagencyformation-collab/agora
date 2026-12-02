@@ -58,30 +58,6 @@
               </div>
             </div>
 
-            <div class="bo-tiroir bo-bloc" :class="{ 'bo-tiroir--calme': onboardingSansContact.length === 0 }">
-              <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('onboarding_sans_contact')">
-                <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--rouge">🧭</span>Onboarding : aucun contact joignable<span class="bo-bloc__compte" x-text="onboardingSansContact.length"></span></span>
-                <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.onboarding_sans_contact}">▸</span>
-              </button>
-              <div class="bo-tiroir__corps bo-tiroir__corps--liste" x-show="tiroirsOuverts.onboarding_sans_contact">
-                <div class="bo-bloc__aide">
-                  Ces communes ont montré au moins un signe d'activité (article publié, calendrier déchets, clic sur
-                  un module verrouillé) mais aucun compte n'a pu être trouvé pour leur écrire — la séquence
-                  onboarding/upsell est bloquée pour elles. Ouvre leur fiche et promeus la bonne personne (elu/admin)
-                  depuis « Gérer les utilisateurs » pour débloquer.
-                </div>
-                <template x-if="onboardingSansContact.length === 0">
-                  <div class="bo-vide-bloc"><span>✓</span><div>Aucune — tout le monde est joignable.</div></div>
-                </template>
-                <template x-for="c in onboardingSansContact" :key="c.id">
-                  <div class="bo-ligne bo-ligne--cliquable" @click="ouvrirFiche(c.id)">
-                    <div class="bo-ligne__corps"><div class="bo-ligne__titre"><span class="bo-nom-commune" x-text="c.nom"></span></div></div>
-                    <span class="bo-ligne__fleche">Fiche →</span>
-                  </div>
-                </template>
-              </div>
-            </div>
-
             <div class="bo-tiroir bo-bloc" :class="{ 'bo-tiroir--calme': emailsRejetes.length === 0 }">
               <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('emails_rejetes')">
                 <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--violet">✉</span>Emails rejetés (bounces)<span class="bo-bloc__compte" x-text="emailsRejetes.length"></span></span>

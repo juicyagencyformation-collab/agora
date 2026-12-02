@@ -194,10 +194,14 @@
           <template x-for="mg in MODELES_GENERIQUES" :key="mg.cle">
           <div class="bo-tiroir">
             <button type="button" class="bo-tiroir__entete" @click="toggleTiroir(mg.tiroir)">
-              <span x-text="mg.titre"></span>
+              <span><span x-text="mg.titre"></span><span class="bo-statut bo-statut--a_contacter bo-statut--sans-point" style="margin-left:8px" x-show="mg.desactive">⏸ Désactivé</span></span>
               <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts[mg.tiroir]}">▸</span>
             </button>
             <div class="bo-tiroir__corps" x-show="tiroirsOuverts[mg.tiroir]">
+              <div class="bo-alerte bo-alerte--orange" x-show="mg.desactive">
+                <strong>⏸ Envoi automatique désactivé depuis le 5 novembre 2026</strong>
+                <span class="bo-info">Plus aucune relance automatique (réputation du domaine) : ce modèle n'est plus envoyé. Il reste modifiable pour une éventuelle réactivation.</span>
+              </div>
               <div class="bo-info" style="margin-bottom:12px" x-html="mg.description"></div>
               <div style="display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid #e5e9e5">
                 <div class="bo-champ-inline">

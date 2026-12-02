@@ -11,7 +11,6 @@ function espaceCommunes() {
     emailsRejetes: [],
     echeances: [],
     facturesEnAttente: [],
-    onboardingSansContact: [],
     // Étape 3 : communes « en mouvement » avec leur parcours et leur tâche (GET /suivi/communes-suivies),
     // partagé par les tâches de « Aujourd'hui » et la vue en colonnes de « Communes clientes ».
     suivi: null,
@@ -41,7 +40,6 @@ function espaceCommunes() {
           this.echeances = r.communes;
           this.facturesEnAttente = r.factures;
         } catch {}
-        try { this.onboardingSansContact = (await boFetch('/administration/onboarding-drip/a-traiter')).communes; } catch {}
       } catch (e) {
         // Ne pas rester silencieusement vide : afficher la cause (souvent une migration manquante).
         this.erreurChargement = e.message || 'Erreur de chargement des communes';

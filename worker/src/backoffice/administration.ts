@@ -22,7 +22,6 @@ import {
 } from './email-commune';
 import { uploaderFichier, deleteObject, urlLogoVersionnee } from '../storage';
 import { versCsv } from '../lib/csv';
-import { verifierSequenceOnboarding, communesSansContactJoignable } from './onboarding-drip';
 import { chargerBareme, CLES_OFFRES_TEXTE, chargerOffresTexte, enregistrerOffreTexte } from './tarification';
 import { avecAvoirs } from './avoirs';
 import { CLES_CONTENU_TEXTE, chargerContenuTexte, enregistrerContenuTexte } from './contenu-texte';
@@ -488,19 +487,12 @@ app.post('/email-test-generique/:cle', async (c) => {
   return c.json({ ok: true, destinataire, variante });
 });
 
-// POST /onboarding-drip/executer — lance la séquence d'onboarding/upsell MAINTENANT (les 4
-// conditions J+3/J+7/événements), sans attendre le cron quotidien. Pratique pour tester : modifie
-// communes.created_at d'une commune de test dans Supabase (ex. -3 jours) et/ou ajoute des lignes
-// dans activation_events, puis appelle cette route. ATTENTION : envoie de VRAIS emails à toute
-// commune actuellement éligible, pas seulement à une commune de test — à utiliser avec une
-// commune dédiée aux essais, jamais en pointant vers de vraies communes clientes par erreur.
-app.post('/onboarding-drip/executer', async (c) => {
-  const rapport = await verifierSequenceOnboarding(c.env);
-  return c.json({ ok: true, rapport });
-});
+// (POST /onboarding-drip/executer et GET /onboarding-drip/a-traiter retirés le 2026-12-02 : la séquence
+// d'onboarding est coupée depuis le 2026-11-05 — plus aucun bouton ne doit pouvoir la relancer. Les
+// fonctions restent dans onboarding-drip.ts, testées, pour une éventuelle réactivation.)
 
-// GET /onboarding-drip/communes/:id — état d'une commune face à la séquence : utile pour
-// vérifier AVANT de déclencher (ci-dessus) pourquoi elle serait ou non ciblée.
+// GET /onboarding-drip/communes/:id — état d'une commune face à la séquence (lecture seule) :
+// historique affiché sur la fiche, onglet Échanges.
 app.get('/onboarding-drip/communes/:id', async (c) => {
   const id = c.req.param('id');
   const [commune] = await supabaseSelect(c.env, 'communes', {
@@ -513,15 +505,6 @@ app.get('/onboarding-drip/communes/:id', async (c) => {
   ]);
   const joursDepuisCreation = Math.floor((Date.now() - new Date(commune.created_at).getTime()) / 86400000);
   return c.json({ commune, jours_depuis_creation: joursDepuisCreation, evenements, emails_envoyes: emailsEnvoyes });
-});
-
-// GET /onboarding-drip/a-traiter — communes actives dans la séquence mais injoignables (aucun
-// compte à qui écrire) : ce que le cron quotidien découvre en silence chaque jour sans que
-// personne ne le voie jamais (voir communesSansContactJoignable). Alimente l'alerte du tableau
-// de bord (tiroir "Communes clientes"), même logique que "Facturation à traiter".
-app.get('/onboarding-drip/a-traiter', async (c) => {
-  const communes = await communesSansContactJoignable(c.env);
-  return c.json({ communes });
 });
 
 // PATCH /communes/:id/statut — statut du cycle de vie client (active | suspendue | resiliee).

@@ -247,18 +247,6 @@
             </template>
           </section>
 
-          <section id="aj-onboarding" class="bo-carte bo-bloc" x-show="onboardingSansContact.length > 0">
-            <header class="bo-bloc__entete">
-              <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--rouge">⚠</span>Onboarding bloqué (aucun contact joignable)<span class="bo-bloc__compte" x-show="onboardingSansContact.length" x-text="onboardingSansContact.length"></span></span>
-            </header>
-            <template x-for="c in onboardingSansContact" :key="c.id">
-              <div class="bo-ligne bo-ligne--cliquable" @click="ouvrirFiche(c.id)">
-                <div class="bo-ligne__corps"><div class="bo-ligne__titre"><span class="bo-nom-commune" x-text="c.nom"></span></div></div>
-                <span class="bo-ligne__fleche">Fiche →</span>
-              </div>
-            </template>
-          </section>
-
           <!-- Rubriques vides : des pastilles « ✓ » au lieu de cartes « rien à faire » (ménage 2026-12-01). -->
           <div class="bo-a-jour" x-show="rubriquesAJour().length > 0">
             <span class="bo-a-jour__titre">À jour :</span>

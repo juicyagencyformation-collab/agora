@@ -18,6 +18,7 @@ function espaceModelesEmail() {
       },
       {
         cle: "relance_inactivite",
+        desactive: true, // cron coupé le 2026-11-05 (aucune relance automatique)
         tiroir: "modele_relance_inactivite",
         titre: "💤 Modèle d'email — Relance douce (inscrit puis inactif)",
         description: "Envoyé automatiquement si personne ne s'est reconnecté dans une commune 5 à 9 jours après sa toute première inscription citoyenne. Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>. Plusieurs variantes possibles (A/B) : une seule active à la fois.",
@@ -25,6 +26,7 @@ function espaceModelesEmail() {
       },
       {
         cle: "onboarding_relance_j3",
+        desactive: true, // cron coupé le 2026-11-05 (aucune relance automatique)
         tiroir: "modele_onboarding_relance_j3",
         titre: "🔁 Modèle d'email — Onboarding : relance activation (J+3)",
         description: "Email 2 de la séquence onboarding/upsell : envoyé à J+3 si la commune n'a encore montré aucun signe d'activation (article, calendrier déchets, clic module verrouillé). Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>. Voir Communes clientes → fiche → « Séquence onboarding / upsell ».",
@@ -32,6 +34,7 @@ function espaceModelesEmail() {
       },
       {
         cle: "onboarding_checkin_j7",
+        desactive: true, // cron coupé le 2026-11-05 (aucune relance automatique)
         tiroir: "modele_onboarding_checkin_j7",
         titre: "🆘 Modèle d'email — Onboarding : check-in humain (J+7)",
         description: "Email 3 de la séquence onboarding/upsell : envoyé à J+7 si la commune n'a toujours montré aucun signe d'activation — message humain, volontairement sans bouton (l'objectif est une réponse, pas un clic). Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>.",
@@ -39,6 +42,7 @@ function espaceModelesEmail() {
       },
       {
         cle: "onboarding_encouragement_j7",
+        desactive: true, // cron coupé le 2026-11-05 (aucune relance automatique)
         tiroir: "modele_onboarding_encouragement_j7",
         titre: "👍 Modèle d'email — Onboarding : encouragement (J+7)",
         description: "Email 4 de la séquence onboarding/upsell : envoyé à J+7 si la commune a déjà montré au moins un signe d'activation — encouragement + graine upsell douce, sans prix. Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>.",
@@ -46,6 +50,7 @@ function espaceModelesEmail() {
       },
       {
         cle: "onboarding_upsell",
+        desactive: true, // cron coupé le 2026-11-05 (aucune relance automatique)
         tiroir: "modele_onboarding_upsell",
         titre: "💶 Modèle d'email — Onboarding : upsell (3 actions)",
         description: "Email 5 de la séquence onboarding/upsell : le seul avec un vrai argumentaire payant, déclenché uniquement quand la commune a réalisé les 3 types d'action distincts (jamais sur une date). Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>.",

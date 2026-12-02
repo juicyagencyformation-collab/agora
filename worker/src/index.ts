@@ -6,7 +6,7 @@ import { tenantMiddleware } from './middleware/tenant';
 import { jwtMiddleware } from './middleware/jwt';
 import { requireOngletActif } from './middleware/onglet';
 import { gardeEspaceExplorateurs } from './middleware/explorateurs';
-import { nettoyerCoupsDeMainExpires, purgerPhotosDuJour, purgerEnigmes, purgerMur, cloturerActionsCiviques, purgerOrphelinsMemoire, relancerEcheancesFacturation, corrigerEmailsProspectsInvalides, verifierVariantesProspection, verifierRelancesInactiviteProspection, verifierSequenceOnboardingCommunes, synchroniserEmailsRecusProspection, rafraichirContenuDemoBonvivre, envoyerBilansMensuelsCommunes, purgerTentativesConnexion, purgerExplorateursInactifs, purgerEchangesProspection, fermerOngletsOfferts, purgerJournalActivite, purgerDecisionsModeration } from './cron';
+import { nettoyerCoupsDeMainExpires, purgerPhotosDuJour, purgerEnigmes, purgerMur, cloturerActionsCiviques, purgerOrphelinsMemoire, relancerEcheancesFacturation, corrigerEmailsProspectsInvalides, verifierRelancesInactiviteProspection, verifierSequenceOnboardingCommunes, synchroniserEmailsRecusProspection, rafraichirContenuDemoBonvivre, envoyerBilansMensuelsCommunes, purgerTentativesConnexion, purgerExplorateursInactifs, purgerEchangesProspection, fermerOngletsOfferts, purgerJournalActivite, purgerDecisionsModeration } from './cron';
 import { synchroniserVigilanceMeteoFrance } from './lib/vigilance-meteofrance';
 import { envoyerResumeMeteoMatinal } from './lib/notification-meteo';
 import { envoyerRappelsDechets } from './lib/rappel-dechets';
@@ -203,12 +203,14 @@ export default {
     if (event.cron === '0 4 * * *') {
       await executerIsolement(env, [
         purgerPhotosDuJour, purgerEnigmes, purgerMur, cloturerActionsCiviques, purgerOrphelinsMemoire,
-        relancerEcheancesFacturation, corrigerEmailsProspectsInvalides, verifierVariantesProspection,
+        relancerEcheancesFacturation, corrigerEmailsProspectsInvalides,
         synchroniserEmailsRecusProspection, purgerTentativesConnexion, purgerDoubleAuthentification,
         fermerOngletsOfferts, purgerJournalActivite,
       ]);
       // rafraichirContenuDemoBonvivre(env) désactivé le 2026-10-07 sur demande explicite — voir
       // la mémoire "Cron dates démo bonvivre" pour le pourquoi et comment le réactiver proprement.
+      // Tri automatique des variantes A/B de l'email de prospection retiré le 2026-12-02 : plus
+      // d'envoi de prospection en lot depuis le domaine (risque Spamhaus), donc plus rien à départager.
       // verifierRelancesInactiviteProspection et verifierSequenceOnboardingCommunes (relance
       // d'inactivité, séquence J+3/J+7/encouragement/proposition payante) désactivés le 2026-11-05 sur
       // demande explicite de Léandre : aucune relance automatique, pour protéger la réputation du

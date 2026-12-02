@@ -34,9 +34,6 @@ function espaceFiche() {
     presetMsg: '',
     ongletsCommune: [],
     onboardingDrip: null,
-    onboardingDripEnCours: false,
-    onboardingDripMsg: '',
-    onboardingDripRapport: null,
     presentEnCours: false,
     presentMsg: '',
     // Coché par défaut : une commune qui passe en Premium le fait pour la 1re fois la plupart du
@@ -179,7 +176,6 @@ function espaceFiche() {
           this.devisMsg = '';
           try { await this.chargerDevisFactures(communeId); } catch {}
           try { this.ongletsCommune = (await boFetch('/administration/communes/' + communeId + '/onglets')).onglets; } catch {}
-          this.onboardingDripMsg = '';
           try { this.onboardingDrip = await boFetch('/administration/onboarding-drip/communes/' + communeId); } catch { this.onboardingDrip = null; }
           // Entré par la commune (pas par le prospect) : retrouve le prospect lié s'il existe,
           // pour afficher aussi la section Prospection sur la même fiche.
@@ -210,26 +206,6 @@ function espaceFiche() {
     },
     async ouvrirFiche(communeId) {
       await this.ouvrirFicheUnifiee({ communeId });
-    },
-
-    // Séquence d'onboarding/upsell (voir backoffice/onboarding-drip.ts) : déclenche MAINTENANT,
-    // sans attendre le cron quotidien — pratique pour tester après avoir modifié created_at
-    // et/ou ajouté des lignes dans activation_events pour cette commune depuis Supabase.
-    async declencherSequenceOnboardingMaintenant() {
-      if (!confirm('Ça va lancer la séquence pour TOUTES les communes éligibles à cet instant (pas seulement celle-ci) — de vrais emails peuvent partir. Continuer ?')) return;
-      this.onboardingDripEnCours = true;
-      this.onboardingDripMsg = '';
-      this.onboardingDripRapport = null;
-      try {
-        const r = await boFetch('/administration/onboarding-drip/executer', { method: 'POST' });
-        this.onboardingDripRapport = r.rapport;
-        this.onboardingDrip = await boFetch('/administration/onboarding-drip/communes/' + this.fiche.commune.id);
-        this.onboardingDripMsg = 'Séquence exécutée — détail ci-dessous, état de cette commune mis à jour ci-dessus.';
-      } catch (e) {
-        this.onboardingDripMsg = e.message || 'Échec';
-      } finally {
-        this.onboardingDripEnCours = false;
-      }
     },
 
     // Le <select> est lié en x-model : fiche.commune.statut_client affiche déjà la nouvelle
