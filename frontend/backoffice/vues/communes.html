@@ -6,8 +6,8 @@
         <div>
           <div class="bo-entete">
             <div>
-              <div class="bo-titre">Communes clientes</div>
-              <div class="bo-sous">Suivi des communes actives sur la plateforme.</div>
+              <div class="bo-titre">Communes</div>
+              <div class="bo-sous">Communes clientes et espaces ouverts par les habitants (🏘 espace citoyen) — toutes celles qui ont de vrais utilisateurs ou un forfait.</div>
             </div>
             <a class="bo-btn bo-btn--sec bo-btn--compact" href="/api/backoffice/administration/communes-export.csv" download>⬇ Exporter en CSV</a>
           </div>
@@ -154,7 +154,9 @@
                         <span class="bo-commune-cellule__avatar" x-text="String(c.nom || '?').split(/[\s'’-]+/).filter(Boolean).slice(0, 2).map((m) => m[0]).join('').toUpperCase()"></span>
                         <div><div class="bo-nom-commune"><span x-text="c.nom"></span>
                           <span class="bo-statut bo-statut--a_contacter bo-statut--sans-point" style="margin-left:6px" x-show="c.technique"
-                                title="Démo ou commune de test : visible ici, mais exclue de tous les chiffres" x-text="c.slug === 'eaucourt-sur-somme' || c.slug === 'test' ? '🧪 Test' : '🧪 Démo'"></span></div>
+                                title="Démo ou commune de test : visible ici, mais exclue de tous les chiffres" x-text="c.slug === 'eaucourt-sur-somme' || c.slug === 'test' ? '🧪 Test' : '🧪 Démo'"></span>
+                          <span class="bo-statut bo-statut--relance bo-statut--sans-point" style="margin-left:6px" x-show="!c.technique && !c.espace_officiel"
+                                title="Espace ouvert par les habitants, pas (encore) adopté par la mairie">🏘 Espace citoyen</span></div>
                           <div class="bo-info" style="font-size:12px" x-show="c.slug" x-text="'/' + c.slug"></div></div>
                       </div>
                     </td>

@@ -574,7 +574,7 @@ select { width: 100%; padding: 10px 12px; background: var(--bo-champ); border: 1
 .apercu-tarifs .pricing-slider { width: 100%; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 100px; background: #fff; outline: none; cursor: pointer; display: block; }
 .apercu-tarifs .pricing-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--pt-green); border: 3px solid white; box-shadow: 0 1px 4px rgba(27,42,74,0.3); cursor: pointer; }
 .apercu-tarifs .pricing-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--pt-green); border: 3px solid white; box-shadow: 0 1px 4px rgba(27,42,74,0.3); cursor: pointer; }
-.apercu-tarifs .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.apercu-tarifs .pricing-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; max-width: 640px; margin: 0 auto; }
 .apercu-tarifs .pricing-card { background: #fff; border-radius: 14px; padding: 22px 20px; border: 1.5px solid var(--pt-border); position: relative; }
 .apercu-tarifs .pricing-card.featured { border-color: var(--pt-navy); background: var(--pt-navy); color: #fff; }
 .apercu-tarifs .pricing-badge { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: var(--pt-orange); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 11px; border-radius: 100px; white-space: nowrap; }
@@ -1121,7 +1121,7 @@ td.bo-td-titre:has(.bo-commune-cellule) { min-width: 220px; }
 .bo-champ-carte { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--bo-surface-2); border: 1px solid var(--bo-border); }
 .bo-champ-carte label { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--bo-text); font-weight: 600; }
 .bo-champ-carte input { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 16px; }
-.bo-offres-colonnes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+.bo-offres-colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
 .bo-offre-colonne { padding: 14px 16px; border-radius: 14px; border: 1px solid var(--bo-border); background: var(--bo-surface); }
 .bo-offre-colonne__titre { font-family: var(--bo-titre); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
 .bo-offre-colonne label:first-of-type { margin-top: 6px; }

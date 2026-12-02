@@ -1,4 +1,4 @@
-// frontend/backoffice/js/espaces/tarifs.js — Calcul des prix (formules Autonomie / Accompagné / Premium, barème) partagé par la fiche, le dossier et les réglages.
+// frontend/backoffice/js/espaces/tarifs.js — Calcul des prix (formules Autonomie / Accompagné ; Premium = ancienne formule, avant le 2026-10-08, gardée pour les communes qui l'ont) partagé par la fiche, le dossier et les réglages.
 // Découpé de js/app.js le 2026-12-02 (code déplacé tel quel, comportement inchangé). backoffice()
 // (js/app.js) fusionne cet objet dans l’état Alpine unique : `this` y désigne TOUT l’état, donc
 // une fonction d’ici peut lire l’état ou appeler une fonction d’un autre espace.

@@ -15,7 +15,7 @@
   <!-- Thème choisi (bo_theme = light | dark ; absent = suit l'appareil) posé AVANT l'affichage, sans
        flash : voir basculerTheme() dans js/app.js et les variables en tête de css/backoffice.css. -->
   <script>try { var t = localStorage.getItem('bo_theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
-  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261202-13" />
+  <link rel="stylesheet" href="/backoffice/css/backoffice.css?v=20261202-14" />
 </head>
 <body>
   <div class="bo-app" x-data="backoffice()"
@@ -31,7 +31,7 @@
               x-text="menuMobile ? '✕ Fermer' : '☰ Menu'"></button>
       <!-- Menu par espace métier (étape 4 du remaniement, 2026-11-04) : mêmes vues qu'avant, regroupées. -->
       <div class="bo-nav__groupe">Communes</div>
-      <div class="bo-nav__lien" :class="{ actif: vue === 'communes' || (vue === 'fiche_unifiee' && fiche) }" @click="allerCommunes()">🏛 Communes clientes</div>
+      <div class="bo-nav__lien" :class="{ actif: vue === 'communes' || (vue === 'fiche_unifiee' && fiche) }" @click="allerCommunes()">🏛 Communes</div>
       <div class="bo-nav__lien" :class="{ actif: vue === 'prospection' || (vue === 'fiche_unifiee' && !fiche) }" @click="allerProspection()">📞 Prospection</div>
       <div class="bo-nav__lien" :class="{ actif: vue === 'utilisateurs_global' || (vue === 'utilisateur' && retourUtilisateur === 'global') }" @click="allerUtilisateursGlobal()">👥 Utilisateurs</div>
       <div class="bo-nav__lien" :class="{ actif: vue === 'activite' }" @click="allerActivite()">📈 Activité</div>
@@ -207,20 +207,20 @@
        et des fonctions, que backoffice() (js/app.js, chargé en dernier) fusionne en un seul composant Alpine. -->
   <script src="/backoffice/js/espaces/aujourdhui.js?v=20261202-5"></script>
   <script src="/backoffice/js/espaces/communes.js?v=20261202-6"></script>
-  <script src="/backoffice/js/espaces/fiche-commune.js?v=20261202-4"></script>
-  <script src="/backoffice/js/espaces/dossier.js?v=20261202-3"></script>
+  <script src="/backoffice/js/espaces/fiche-commune.js?v=20261202-5"></script>
+  <script src="/backoffice/js/espaces/dossier.js?v=20261202-4"></script>
   <script src="/backoffice/js/espaces/prospection.js?v=20261202-5"></script>
   <script src="/backoffice/js/espaces/utilisateurs.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/activite.js?v=20261202-4"></script>
   <script src="/backoffice/js/espaces/avis.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/argent.js?v=20261202-4"></script>
   <script src="/backoffice/js/espaces/annonces.js?v=20261202-3"></script>
-  <script src="/backoffice/js/espaces/tarifs.js?v=20261202-3"></script>
+  <script src="/backoffice/js/espaces/tarifs.js?v=20261202-4"></script>
   <script src="/backoffice/js/espaces/modeles-email.js?v=20261202-4"></script>
-  <script src="/backoffice/js/espaces/reglages.js?v=20261202-3"></script>
+  <script src="/backoffice/js/espaces/reglages.js?v=20261202-4"></script>
   <script src="/backoffice/js/app.js?v=20261202-5"></script>
   <!-- Écrans dans vues/*.html (2026-12-02) : js/vues.js insère chaque <div data-inclure> puis charge Alpine
        (alpine.min.js n'est donc plus appelé directement ici). Retouche d'un fichier de vues/ : changer ce ?v=. -->
-  <script src="/backoffice/js/vues.js?v=20261202-13"></script>
+  <script src="/backoffice/js/vues.js?v=20261202-14"></script>
 </body>
 </html>

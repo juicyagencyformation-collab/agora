@@ -112,7 +112,7 @@ export async function chargerCommunesSuivies(env: any) {
     else if (u.role === 'elu') nbElu.set(u.commune_id, (nbElu.get(u.commune_id) ?? 0) + 1);
   }
 
-  const select = 'id,slug,nom,population,logo_url,contact_email,forfait,quota_go,statut_client,prochaine_echeance,prix_annuel_ttc,duree_engagement_mois,email_invalide,created_at,acces_libre';
+  const select = 'id,slug,nom,population,logo_url,contact_email,forfait,quota_go,statut_client,prochaine_echeance,prix_annuel_ttc,duree_engagement_mois,email_invalide,created_at,acces_libre,espace_officiel';
   const ids = [...nbCitoyens.keys()].filter(Boolean);
   const paquets: string[][] = [];
   for (let k = 0; k < ids.length; k += TAILLE_PAQUET_IDS) paquets.push(ids.slice(k, k + TAILLE_PAQUET_IDS));

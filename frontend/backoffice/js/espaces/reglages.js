@@ -127,9 +127,6 @@ function espaceReglages() {
     calculerAccompagnePreview() {
       return this.calculerPrixAccompagne(this.tarifApercuHabitants);
     },
-    calculerPremiumPreview() {
-      return this.calculerPrixPremium(this.tarifApercuHabitants, true); // aperçu = toujours 1re année
-    },
     formaterPrixApercu(n) {
       return Math.round(n).toLocaleString('fr-FR') + ' €';
     },

@@ -117,7 +117,9 @@
                     <option value="gratuit">Gratuit (convention fondatrice)</option>
                     <option value="autonomie">Autonomie</option>
                     <option value="accompagne">Accompagné</option>
-                    <option value="premium">Premium</option>
+                    <!-- Premium n'est plus une formule depuis le 2026-10-08 (option patrimoine sur devis) :
+                         proposé seulement à une commune déjà en Premium, pour ne pas fausser sa fiche. -->
+                    <template x-if="fiche.commune.formule === 'premium'"><option value="premium">Premium (ancienne formule)</option></template>
                   </select>
                 </div>
                 <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0" x-show="fiche.commune.formule === 'premium'">
@@ -401,12 +403,8 @@
                   <option value="">— Personnalisé —</option>
                   <option value="autonomie">Autonomie</option>
                   <option value="accompagne">Accompagné</option>
-                  <option value="premium">Premium</option>
                 </select>
               </div>
-              <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0" x-show="devisFormule === 'premium'">
-                <input type="checkbox" x-model="premiumPremiereAnnee" style="width:auto" /> 1re année (chasse au trésor incluse)
-              </label>
               <button class="bo-btn bo-btn--sec bo-btn--compact" @click="preremplirDevis()" :disabled="!devisFormule">Préremplir</button>
               <span class="bo-info" x-show="devisFormule" x-text="'Calculé pour ' + (fiche.commune.population || 0) + ' hab. — objet et montant restent modifiables ci-dessous.'"></span>
             </div>

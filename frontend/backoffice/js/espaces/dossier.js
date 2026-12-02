@@ -418,7 +418,7 @@ function espaceDossier() {
         }
       });
     },
-    // Préremplit objet + montant HT à partir d'une formule (Autonomie/Accompagné/Premium) et de
+    // Préremplit objet + montant HT à partir d'une formule (Autonomie/Accompagné) et de
     // la population de la commune — un raccourci de saisie, pas un champ mémorisé sur le devis
     // (contrairement à fiche.commune.formule) : objet/montant_ht restent modifiables ensuite comme
     // avant. taux_tva à 0 par défaut sur ce formulaire (communes) : montant_ht = montant final.

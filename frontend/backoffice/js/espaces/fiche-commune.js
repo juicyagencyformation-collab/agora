@@ -86,6 +86,13 @@ function espaceFiche() {
     carteVisiteHtml: null,
 
     // ── Fonctions ──
+    // Nature de la commune pour l'en-tête de fiche et la liste : espace ouvert par les habitants,
+    // espace officiel encore gratuit, ou vraie cliente (forfait payant / Fondateur).
+    libelleNatureCommune(commune) {
+      if (!commune) return '';
+      if (!commune.espace_officiel) return 'Espace citoyen';
+      return commune.forfait && commune.forfait !== 'Gratuit' ? 'Commune cliente' : 'Espace officiel · gratuit';
+    },
     // Fiche unifiée (2026-10-06) : il n'existait jusqu'ici qu'une fiche prospect (pipeline
     // commercial) ET une fiche commune (gestion client), séparées, alors que commune_id se pose
     // dès le premier email envoyé — bien avant qu'un prospect soit "gagné". Pour la grande

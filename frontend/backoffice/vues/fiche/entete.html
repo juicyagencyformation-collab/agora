@@ -6,7 +6,9 @@
             <section class="bo-fiche-hero">
               <img class="bo-fiche-hero__logo" :src="fiche?.commune.logo_url || '/icons/icon-192.png'" alt="" />
               <div class="bo-fiche-hero__identite">
-                <div class="bo-fiche-hero__surtitre">Commune cliente</div>
+                <!-- Ce que la commune est vraiment (état des lieux du 2026-12-02) : un espace ouvert par les
+                     habitants n'est pas une cliente. -->
+                <div class="bo-fiche-hero__surtitre" x-text="libelleNatureCommune(fiche?.commune)"></div>
                 <div class="bo-fiche-hero__ligne-titre">
                   <h1 class="bo-fiche-hero__nom" x-text="fiche?.commune.nom"></h1>
                   <!-- Favori d'une commune sans fiche prospect (migration 099) ; sinon les étoiles sont
