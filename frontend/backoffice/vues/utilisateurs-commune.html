@@ -1,0 +1,72 @@
+<!-- frontend/backoffice/vues/utilisateurs-commune.html — écran utilisateurs d’une commune. Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/utilisateurs-commune.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+      <!-- Vue : liste des utilisateurs d'une commune -->
+      <template x-if="!chargement && vue === 'utilisateurs'">
+        <div>
+          <div class="bo-retour" @click="vue = 'fiche'">← Retour à la commune</div>
+          <div class="bo-entete">
+            <div>
+              <div class="bo-titre" x-text="'Utilisateurs · ' + communeActiveNom"></div>
+              <div class="bo-sous" x-text="totalUtilisateurs.toLocaleString('fr-FR') + ' compte(s)'"></div>
+            </div>
+          </div>
+          <div class="bo-erreur" x-show="erreurChargement" x-text="erreurChargement" style="margin-bottom:16px"></div>
+
+          <div class="bo-outils">
+            <select x-model="filtreUtilisateurRole" @change="appliquerFiltresUtilisateurs()">
+              <option value="">Tous les rôles</option>
+              <template x-for="r in rolesGerables" :key="r"><option :value="r" x-text="libelleRole(r)"></option></template>
+            </select>
+            <input type="text" x-model="filtreUtilisateurRecherche" @input.debounce.400ms="appliquerFiltresUtilisateurs()" placeholder="Rechercher (nom, email)" />
+            <button class="bo-btn bo-btn--compact" @click="basculerFormUtilisateur()" x-text="formUtilisateurOuvert ? 'Annuler' : '+ Ajouter un utilisateur'"></button>
+          </div>
+
+          <!-- Formulaire de création -->
+          <template x-if="formUtilisateurOuvert">
+            <form class="bo-form-import" @submit.prevent="creerUtilisateur()">
+              <div class="bo-champ"><label>Prénom</label><input type="text" x-model="nouvelUtilisateur.prenom" required /></div>
+              <div class="bo-champ"><label>Nom</label><input type="text" x-model="nouvelUtilisateur.nom" required /></div>
+              <div class="bo-champ"><label>Email</label><input type="email" x-model="nouvelUtilisateur.email" required style="width:220px" /></div>
+              <div class="bo-champ">
+                <label>Rôle</label>
+                <select x-model="nouvelUtilisateur.role" style="width:auto">
+                  <template x-for="r in rolesGerables" :key="r"><option :value="r" :selected="r === nouvelUtilisateur.role" x-text="libelleRole(r)"></option></template>
+                </select>
+              </div>
+              <div class="bo-champ"><label>Mot de passe temporaire</label><input type="text" x-model="nouvelUtilisateur.password" required minlength="6" /></div>
+              <button class="bo-btn bo-btn--compact" type="submit" :disabled="utilisateurEnCours">Créer</button>
+              <span class="bo-info" x-text="msgUtilisateurs"></span>
+            </form>
+          </template>
+
+          <div class="bo-carte">
+            <table>
+              <thead>
+                <tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Niveau</th><th>Inscrit le</th><th>Dernière connexion</th></tr>
+              </thead>
+              <tbody>
+                <template x-for="u in utilisateurs" :key="u.id">
+                  <tr @click="ouvrirUtilisateur(u)">
+                    <td class="bo-nom-commune" x-text="u.prenom + ' ' + u.nom"></td>
+                    <td x-text="u.email"></td>
+                    <td><span class="bo-statut" :class="'bo-statut--' + u.role" x-text="libelleRole(u.role)"></span></td>
+                    <td x-text="'Niv. ' + (u.niveau ?? 1)"></td>
+                    <td x-text="formatDate(u.created_at)"></td>
+                    <td><span :class="{ 'bo-vide': !u.derniere_connexion_streak }" x-text="u.derniere_connexion_streak ? formatDate(u.derniere_connexion_streak) : '—'"></span></td>
+                  </tr>
+                </template>
+                <template x-if="utilisateurs.length === 0">
+                  <tr><td colspan="6" class="bo-vide" style="text-align:center">Aucun utilisateur.</td></tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="bo-outils" x-show="totalUtilisateurs > 0" style="justify-content:space-between; margin-top:14px">
+            <span class="bo-info" x-text="'page ' + pageUtilisateurs + ' sur ' + nbPagesUtilisateurs()"></span>
+            <div style="display:flex; gap:8px">
+              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="allerPageUtilisateurs(-1)" :disabled="pageUtilisateurs <= 1">← Précédent</button>
+              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="allerPageUtilisateurs(1)" :disabled="pageUtilisateurs >= nbPagesUtilisateurs()">Suivant →</button>
+            </div>
+          </div>
+        </div>
+      </template>

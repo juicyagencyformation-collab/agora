@@ -1,0 +1,27 @@
+<!-- frontend/backoffice/vues/fiche/commune-rgpd.html — fiche — onglet « dossier », section commune (commune-rgpd). Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche/commune-rgpd.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+          <div x-show="ongletFiche === 'dossier'">
+          <template x-if="rgpd">
+            <div>
+              <div class="bo-section-titre">🔒 Vie privée (RGPD)</div>
+              <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px">
+                <div>
+                  <div style="font-weight:600">Restitution des données de la commune</div>
+                  <div class="bo-info">Fichier JSON avec tout ce que la commune a confié à la plateforme (habitants, contenus, réglages), sans aucun secret. À envoyer à la mairie sur demande (DPA article 15.1, convention article 5). Chaque export est noté au journal.</div>
+                </div>
+                <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/api/backoffice/export-commune/' + fiche.commune.id" download>⬇ Exporter les données</a>
+              </div>
+              <div class="bo-grille-stats">
+                <div class="bo-stat"><div class="bo-stat__val" x-text="rgpd?.nb_exports"></div><div class="bo-stat__lib">Exports de données demandés</div></div>
+                <div class="bo-stat"><div class="bo-stat__val" x-text="rgpd?.nb_suppressions"></div><div class="bo-stat__lib" x-text="'Comptes supprimés' + pctRgpd(rgpd?.nb_suppressions)"></div></div>
+              </div>
+              <div class="bo-carte" style="padding:14px 18px">
+                <div style="font-weight:600; margin-bottom:8px">Derniers exports de données (portabilité)</div>
+                <template x-for="(e, i) in (rgpd?.exports || []).slice(0, 8)" :key="i">
+                  <div class="bo-info" x-text="e.nom + (e.email ? ' (' + e.email + ')' : '') + ' — ' + formatDate(e.created_at)"></div>
+                </template>
+                <template x-if="(rgpd?.exports || []).length === 0"><div class="bo-vide">Aucun export demandé pour l'instant.</div></template>
+              </div>
+            </div>
+          </template>
+
+          </div>

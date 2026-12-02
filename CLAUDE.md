@@ -162,6 +162,22 @@ worker/src/
     └── moderation.ts           ← gestion des rôles, activation/désactivation des onglets
 ```
 
+## Backoffice (frontend/backoffice/) — découpé le 2026-12-02
+Un seul composant Alpine (`x-data="backoffice()"`), réparti en fichiers :
+- `index.html` : la coquille seulement (navigation, recherche ⌘K, fenêtre Avoirs, scripts) ;
+  chaque écran est un fichier `vues/*.html` (fiche commune : `vues/fiche/*.html`, Réglages :
+  `vues/reglages/*.html`), inséré à la place de `<div data-inclure="vues/…">` par `js/vues.js`,
+  qui charge ENSUITE Alpine (jamais de `<script src=".../alpine...">` direct dans index.html).
+- `js/app.js` : le cœur (état partagé, init, navigation, favoris, aides de mise en forme) +
+  `backoffice()` qui fusionne les 13 fichiers `js/espaces/*.js` (un par espace : état + fonctions).
+  Une propriété ne doit exister que dans UN fichier (la dernière fusionnée gagnerait sans erreur).
+- Cache : retouche d'un `js/**/*.js` → son `?v=` dans index.html ; retouche d'un `vues/**/*.html`
+  → le `?v=` de `js/vues.js` dans index.html (il sert de version à tous les morceaux).
+- **Avant ET après toute retouche** : `cd outils/verifier-backoffice && node verifier.cjs` (une
+  fois `npm install`) — ouvre les 21 écrans avec une API simulée (aucune donnée réelle, aucun
+  identifiant), refuse doublons / morceaux orphelins / scripts manquants ; `--instantane=x.json`
+  enregistre le texte de chaque écran pour comparer avant/après un remaniement.
+
 ## Pièges déjà rencontrés — à ne PAS reproduire
 - **Le générateur de QR maison (`worker/src/lib/qrcode.ts`) est plafonné à 42 caractères**
   (une seule version QR codée à la main, volontairement, pour tenir un UUID) — ne jamais

@@ -1,0 +1,170 @@
+<!-- frontend/backoffice/vues/fiche/commune-frequentation.html — fiche — onglet « ensemble », section commune (commune-frequentation). Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche/commune-frequentation.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+          <div x-show="ongletFiche === 'ensemble'">
+          <template x-if="frequentation">
+            <div>
+              <div class="bo-section-titre" title="Citoyens + admin + élu (comptes réels) — hors maire, quasi toujours auto-créé à l'activation">📊 Fréquentation de l'app</div>
+              <div class="bo-grille-stats">
+                <div class="bo-stat"><div class="bo-stat__val" x-text="frequentation?.actifs_aujourdhui"></div><div class="bo-stat__lib" x-text="'Actifs aujourd\'hui' + pctPop(frequentation?.actifs_aujourdhui)"></div></div>
+                <div class="bo-stat"><div class="bo-stat__val" x-text="frequentation?.actifs_semaine"></div><div class="bo-stat__lib" x-text="'Actifs sur 7 jours' + pctPop(frequentation?.actifs_semaine)"></div></div>
+                <div class="bo-stat"><div class="bo-stat__val" x-text="frequentation?.actifs_mois"></div><div class="bo-stat__lib" x-text="'Actifs sur 30 jours' + pctPop(frequentation?.actifs_mois)"></div></div>
+                <div class="bo-stat"><div class="bo-stat__val" x-text="frequentation?.inscrits"></div><div class="bo-stat__lib" x-text="'Inscrits' + pctPop(frequentation?.inscrits)"></div></div>
+              </div>
+              <div class="bo-carte" style="padding:14px 18px">
+                <div style="font-weight:600">Connexions par jour (30 derniers jours)</div>
+                <div class="bo-info" x-show="!frequentation?.population" style="margin-top:4px">Population non renseignée → les pourcentages n'apparaissent pas.</div>
+                <div class="bo-freq-barres">
+                  <template x-for="(s, i) in (frequentation?.serie || [])" :key="i">
+                    <div class="bo-freq-barre" :style="'height:' + (maxFreq() ? Math.round(s.count / maxFreq() * 100) : 0) + '%'" :title="s.jour + ' : ' + s.count + ' connexion(s)'"></div>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <div class="bo-section-titre">📋 Rapport d'activité</div>
+          <div class="bo-carte" style="padding:14px 18px; margin-bottom:16px">
+            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px">
+              <div class="bo-champ-inline">
+                <label style="margin-top:0">Du</label>
+                <input type="date" x-model="rapportDebut">
+              </div>
+              <div class="bo-champ-inline">
+                <label style="margin-top:0">Au</label>
+                <input type="date" x-model="rapportFin">
+              </div>
+              <button class="bo-btn bo-btn--compact" @click="genererRapport()" :disabled="rapportEnCours">
+                <span x-text="rapportEnCours ? 'Génération…' : 'Générer le rapport'"></span>
+              </button>
+            </div>
+            <div class="bo-info" style="margin-bottom:4px">Par défaut : les 30 derniers jours. Prototype interne — pas encore visible par la mairie.</div>
+            <div class="bo-erreur" x-show="rapportMsg" x-text="rapportMsg" style="margin-bottom:8px"></div>
+
+            <template x-if="rapport">
+              <div style="margin-top:14px">
+                <div style="font-weight:600; font-size:13px; margin-bottom:6px">Couverture</div>
+                <div class="bo-grille-stats">
+                  <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.couverture.citoyens_total"></div><div class="bo-stat__lib">Citoyens inscrits (total)</div></div>
+                  <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.couverture.nouveaux_citoyens_periode"></div><div class="bo-stat__lib">Nouveaux sur la période</div></div>
+                  <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.couverture.actifs_30_jours"></div><div class="bo-stat__lib" x-text="'Actifs (30 derniers jours)' + pctPop(rapport.couverture.actifs_30_jours)"></div></div>
+                </div>
+
+                <div style="font-weight:600; font-size:13px; margin:16px 0 6px">Réactivité de la mairie</div>
+                <div class="bo-grille-stats">
+                  <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.reactivite_mairie.signalements_crees_periode"></div><div class="bo-stat__lib">Signalements créés</div></div>
+                  <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.reactivite_mairie.signalements_avec_reponse_periode"></div><div class="bo-stat__lib">Avec réponse de la mairie</div></div>
+                  <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.reactivite_mairie.delai_moyen_premiere_reponse_heures ?? '—'"></div><div class="bo-stat__lib">Délai moyen de 1re réponse (h)</div></div>
+                  <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.reactivite_mairie.delai_median_premiere_reponse_heures ?? '—'"></div><div class="bo-stat__lib">Délai médian de 1re réponse (h)</div></div>
+                  <template x-if="rapport.reactivite_mairie.sondages.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.reactivite_mairie.sondages.crees_periode"></div><div class="bo-stat__lib">Sondages lancés</div></div>
+                  </template>
+                  <template x-if="rapport.reactivite_mairie.sondages.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.reactivite_mairie.sondages.votes_periode"></div><div class="bo-stat__lib">Votes exprimés</div></div>
+                  </template>
+                  <template x-if="rapport.reactivite_mairie.sondages.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.reactivite_mairie.sondages.votes_moyens_par_sondage ?? '—'"></div><div class="bo-stat__lib">Votes moy. par sondage</div></div>
+                  </template>
+                  <template x-if="!rapport.reactivite_mairie.sondages.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" style="opacity:.5">—</div><div class="bo-stat__lib">Sondages (module non activé)</div></div>
+                  </template>
+                </div>
+
+                <div style="font-weight:600; font-size:13px; margin:16px 0 6px">Vie citoyenne</div>
+                <div class="bo-grille-stats">
+                  <template x-if="rapport.vie_citoyenne.mur.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.mur.posts_periode"></div><div class="bo-stat__lib">Messages sur le Mur</div></div>
+                  </template>
+                  <template x-if="rapport.vie_citoyenne.mur.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.mur.commentaires_periode"></div><div class="bo-stat__lib">Commentaires</div></div>
+                  </template>
+                  <template x-if="rapport.vie_citoyenne.mur.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.mur.reactions_periode"></div><div class="bo-stat__lib">Réactions</div></div>
+                  </template>
+                  <template x-if="rapport.vie_citoyenne.mur.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.mur.commentaires_moyens_par_message ?? '—'"></div><div class="bo-stat__lib">Commentaires moy. par message</div></div>
+                  </template>
+                  <template x-if="rapport.vie_citoyenne.mur.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.mur.reactions_moyennes_par_message ?? '—'"></div><div class="bo-stat__lib">Réactions moy. par message</div></div>
+                  </template>
+                  <template x-if="!rapport.vie_citoyenne.mur.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" style="opacity:.5">—</div><div class="bo-stat__lib">Mur (module non activé)</div></div>
+                  </template>
+
+                  <template x-if="rapport.vie_citoyenne.coups_de_main.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.coups_de_main.crees_periode"></div><div class="bo-stat__lib">Annonces d'entraide créées</div></div>
+                  </template>
+                  <template x-if="rapport.vie_citoyenne.coups_de_main.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.coups_de_main.pourvus_actuellement"></div><div class="bo-stat__lib">Annonces pourvues (actuellement)</div></div>
+                  </template>
+                  <template x-if="rapport.vie_citoyenne.coups_de_main.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.coups_de_main.taux_pourvoi_approximatif ?? '—'"></div><div class="bo-stat__lib">Taux de pourvoi (approx.)</div></div>
+                  </template>
+                  <template x-if="!rapport.vie_citoyenne.coups_de_main.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" style="opacity:.5">—</div><div class="bo-stat__lib">Entraide (module non activé)</div></div>
+                  </template>
+
+                  <template x-if="rapport.vie_citoyenne.agenda.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.agenda.evenements_crees_periode"></div><div class="bo-stat__lib">Événements créés</div></div>
+                  </template>
+                  <template x-if="rapport.vie_citoyenne.agenda.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.agenda.inscriptions_actuellement"></div><div class="bo-stat__lib">Inscriptions agenda (actuellement)</div></div>
+                  </template>
+                  <template x-if="rapport.vie_citoyenne.agenda.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.agenda.inscriptions_moyennes_par_evenement_approximatif ?? '—'"></div><div class="bo-stat__lib">Inscriptions moy. par événement (approx.)</div></div>
+                  </template>
+                  <template x-if="!rapport.vie_citoyenne.agenda.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" style="opacity:.5">—</div><div class="bo-stat__lib">Agenda (module non activé)</div></div>
+                  </template>
+
+                  <template x-if="rapport.vie_citoyenne.chasse_tresor.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.chasse_tresor.participants_periode"></div><div class="bo-stat__lib">Participants chasse au trésor</div></div>
+                  </template>
+                  <template x-if="rapport.vie_citoyenne.chasse_tresor.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.chasse_tresor.etapes_validees_periode"></div><div class="bo-stat__lib">Étapes validées</div></div>
+                  </template>
+                  <template x-if="rapport.vie_citoyenne.chasse_tresor.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.chasse_tresor.etapes_moyennes_par_participant ?? '—'"></div><div class="bo-stat__lib">Étapes moy. par participant</div></div>
+                  </template>
+                  <template x-if="!rapport.vie_citoyenne.chasse_tresor.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" style="opacity:.5">—</div><div class="bo-stat__lib">Chasse au trésor (module non activé)</div></div>
+                  </template>
+
+                  <template x-if="rapport.vie_citoyenne.annuaire.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.annuaire.fiches_actuellement"></div><div class="bo-stat__lib">Fiches annuaire (actuellement)</div></div>
+                  </template>
+                  <template x-if="!rapport.vie_citoyenne.annuaire.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" style="opacity:.5">—</div><div class="bo-stat__lib">Annuaire (module non activé)</div></div>
+                  </template>
+
+                  <template x-if="rapport.vie_citoyenne.photo_du_jour.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.photo_du_jour.publications_periode"></div><div class="bo-stat__lib">Photos du jour publiées</div></div>
+                  </template>
+                  <template x-if="!rapport.vie_citoyenne.photo_du_jour.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" style="opacity:.5">—</div><div class="bo-stat__lib">Photo du jour (module non activé)</div></div>
+                  </template>
+
+                  <template x-if="rapport.vie_citoyenne.enigmes.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.enigmes.trouvees_au_total"></div><div class="bo-stat__lib">Énigmes trouvées (total)</div></div>
+                  </template>
+                  <template x-if="!rapport.vie_citoyenne.enigmes.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" style="opacity:.5">—</div><div class="bo-stat__lib">Énigmes (module non activé)</div></div>
+                  </template>
+
+                  <template x-if="rapport.vie_citoyenne.memoire.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.vie_citoyenne.memoire.temoignages_periode"></div><div class="bo-stat__lib">Témoignages Mémoire du village</div></div>
+                  </template>
+                  <template x-if="!rapport.vie_citoyenne.memoire.actif">
+                    <div class="bo-stat"><div class="bo-stat__val" style="opacity:.5">—</div><div class="bo-stat__lib">Mémoire du village (module non activé)</div></div>
+                  </template>
+                </div>
+
+                <div style="font-weight:600; font-size:13px; margin:16px 0 6px">Travail de la mairie</div>
+                <div class="bo-grille-stats">
+                  <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.travail_mairie.actus_publiees_periode"></div><div class="bo-stat__lib">Actualités publiées</div></div>
+                  <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.travail_mairie.actus_lectures_periode"></div><div class="bo-stat__lib">Lectures d'actualités</div></div>
+                  <div class="bo-stat"><div class="bo-stat__val" x-text="rapport.travail_mairie.actus_lectures_moyennes_par_article ?? '—'"></div><div class="bo-stat__lib">Lectures moy. par article</div></div>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          </div>

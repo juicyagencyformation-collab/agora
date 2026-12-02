@@ -10,18 +10,26 @@
 //   cd outils/verifier-backoffice && npm install && node verifier.cjs
 //   CHROME="chemin/vers/chrome" node verifier.cjs   (si Chrome n'est pas au chemin Windows habituel)
 //   node verifier.cjs --captures                    (enregistre aussi une capture par écran dans captures/)
+//   node verifier.cjs --instantane=avant.json       (enregistre le texte visible de chaque écran : à
+//                                                    comparer avec un 2e instantané après une retouche)
+//   BO_RACINE="autre/frontend" node verifier.cjs    (vérifie une autre copie de frontend/, ex. une ancienne version)
 // Code de sortie 1 s'il y a au moins une erreur : à lancer avant ET après toute retouche du backoffice.
 //
-// Contrôle préalable (sans navigateur) : chaque propriété de l'état Alpine ne doit être définie que
-// dans UN fichier parmi js/app.js et js/espaces/*.js — sinon la dernière fusionnée écrase l'autre
-// sans aucun message. Puis chaque script du backoffice chargé par index.html doit exister.
+// Contrôles préalables (sans navigateur) :
+// - chaque propriété de l'état Alpine n'est définie que dans UN fichier parmi js/app.js et
+//   js/espaces/*.js (sinon la dernière fusionnée écrase l'autre sans aucun message) ;
+// - chaque script chargé par index.html existe, chaque espace est chargé ET fusionné ;
+// - chaque <div data-inclure="vues/…"> pointe vers un fichier existant, et chaque fichier de vues/
+//   est inclus exactement une fois (aucun morceau orphelin ou en double).
+// Dans le navigateur : plus aucun repère data-inclure ni message « n'a pas pu être chargée ».
 const puppeteer = require('puppeteer-core');
 const fs = require('fs');
 const path = require('path');
 
-const RACINE = path.resolve(__dirname, '../../frontend');
+const RACINE = path.resolve(process.env.BO_RACINE || path.join(__dirname, '../../frontend'));
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const CAPTURES = process.argv.includes('--captures');
+const INSTANTANE = (process.argv.find((a) => a.startsWith('--instantane=')) || '').split('=')[1] || null;
 const HOTE = 'https://bo.test';
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.json': 'application/json' };
@@ -159,6 +167,33 @@ function controlesStatiques() {
     if (!fn) problemes.push(`espaces/${f} : pas de fonction espaceXxx()`);
     else if (!app.includes(`...${fn[1]}(),`)) problemes.push(`espaces/${f} : ${fn[1]}() n'est pas fusionné dans backoffice()`);
   }
+  // Morceaux d'écran (js/vues.js) : chaque repère → un fichier existant ; chaque fichier → un repère.
+  const dossierVues = path.join(RACINE, 'backoffice/vues');
+  if (fs.existsSync(dossierVues)) {
+    const pages = [path.join(RACINE, 'backoffice/index.html')];
+    const tousLesMorceaux = [];
+    (function parcourir(d) {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) parcourir(p);
+        else if (e.name.endsWith('.html')) tousLesMorceaux.push(path.relative(path.join(RACINE, 'backoffice'), p).split(path.sep).join('/'));
+      }
+    })(dossierVues);
+    const inclus = new Map();
+    for (const p of [...pages, ...tousLesMorceaux.map((m) => path.join(RACINE, 'backoffice', m))]) {
+      const sansCommentaires = fs.readFileSync(p, 'utf8').replace(/<!--[\s\S]*?-->/g, ''); // les en-têtes citent leur repère
+      for (const [, cible] of sansCommentaires.matchAll(/data-inclure="([^"]+)"/g)) {
+        inclus.set(cible, (inclus.get(cible) || 0) + 1);
+        if (!fs.existsSync(path.join(RACINE, 'backoffice', cible))) problemes.push(`morceau introuvable : ${cible} (repère dans ${path.basename(p)})`);
+      }
+    }
+    for (const m of tousLesMorceaux) {
+      const n = inclus.get(m) || 0;
+      if (n !== 1) problemes.push(`vues : ${m} inclus ${n} fois (attendu : 1)`);
+    }
+    if (!/<script src="\/backoffice\/js\/vues\.js/.test(index)) problemes.push("index.html ne charge pas js/vues.js (les écrans ne seraient jamais insérés)");
+    if (/<script src="\/backoffice\/vendor\/alpine/.test(index)) problemes.push("index.html charge Alpine directement : il démarrerait AVANT l'insertion des écrans (c'est js/vues.js qui le charge)");
+  }
   return problemes;
 }
 
@@ -169,6 +204,7 @@ function controlesStatiques() {
   const navigateur = await puppeteer.launch({ executablePath: CHROME, headless: true });
   if (CAPTURES) fs.mkdirSync(path.join(__dirname, 'captures'), { recursive: true });
   let total = statiques.length;
+  const instantane = {};
   for (const [nom, action] of ECRANS) {
     const erreurs = [];
     const page = await preparerPage(navigateur, erreurs);
@@ -179,7 +215,18 @@ function controlesStatiques() {
     await page.evaluate(`(async () => { const app = Alpine.$data(document.querySelector('[x-data]')); await ${action}; })()`)
       .catch((e) => erreurs.push('Action : ' + e.message.split('\n')[0]));
     await attendre(900);
-    const visible = await page.evaluate(() => Alpine.$data(document.querySelector('[x-data]')).vue);
+    const etat = await page.evaluate(() => ({
+      vue: Alpine.$data(document.querySelector('[x-data]')).vue,
+      reperes: [...document.querySelectorAll('[data-inclure]')].map((e) => e.dataset.inclure),
+      echecs: [...document.querySelectorAll('.bo-erreur-vue')].map((e) => e.textContent),
+      // Texte visible + texte des blocs repliés (tiroirs fermés, onglets masqués), espaces normalisés.
+      texte: (document.querySelector('.bo-main')?.innerText || '') + '\n── replié ──\n'
+        + (document.querySelector('.bo-main')?.textContent || '').replace(/\s+/g, ' ').trim(),
+    }));
+    const visible = etat.vue;
+    for (const r of etat.reperes) erreurs.push(`repère non remplacé : ${r}`);
+    for (const t of etat.echecs) erreurs.push(t);
+    instantane[nom] = etat.texte;
     if (CAPTURES) await page.screenshot({ path: path.join(__dirname, 'captures', nom.replace(/[^\p{L}\p{N}]+/gu, '-') + '.png'), fullPage: true });
     const uniques = [...new Set(erreurs)];
     total += uniques.length;
@@ -188,6 +235,10 @@ function controlesStatiques() {
     await page.close();
   }
   await navigateur.close();
+  if (INSTANTANE) {
+    fs.writeFileSync(INSTANTANE, JSON.stringify(instantane, null, 1));
+    console.log(`\nInstantané du texte visible de chaque écran : ${INSTANTANE}`);
+  }
   console.log(total ? `\n${total} erreur(s).` : '\nAucune erreur : découpage cohérent et ' + ECRANS.length + ' écrans sans erreur.');
   process.exit(total ? 1 : 0);
 })();

@@ -1,0 +1,44 @@
+<!-- frontend/backoffice/vues/fiche/commune-demarrage.html — fiche — onglet « ensemble », section commune (commune-demarrage). Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche/commune-demarrage.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+          <div x-show="ongletFiche === 'ensemble'">
+          <!-- Démarrage (backoffice/suivi-communes.ts) : chaque étape se coche seule dès qu'elle est faite -->
+          <div class="bo-carte" style="padding:14px 18px; margin-bottom:16px" x-show="demarrage">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px">
+              <strong>🚀 Démarrage de la commune</strong>
+              <span class="bo-info" x-text="demarrage ? demarrage.faites + ' / ' + demarrage.total + ' étapes' : ''"></span>
+            </div>
+            <div style="height:6px; border-radius:100px; background:var(--bo-border); overflow:hidden; margin-bottom:12px">
+              <div style="height:100%; background:var(--bo-vert)" :style="{ width: (demarrage ? Math.round(100 * demarrage.faites / demarrage.total) : 0) + '%' }"></div>
+            </div>
+            <template x-for="groupe in [['mairie', 'Côté mairie'], ['administratif', 'Côté administratif']]" :key="groupe[0]">
+              <div x-show="demarrage && demarrage.etapes.some((e) => e.groupe === groupe[0])" style="margin-bottom:8px">
+                <div class="bo-info" style="font-weight:600; margin-bottom:4px" x-text="groupe[1]"></div>
+                <template x-for="e in (demarrage ? demarrage.etapes.filter((x) => x.groupe === groupe[0]) : [])" :key="e.cle">
+                  <div style="display:flex; gap:8px; align-items:baseline; padding:2px 0">
+                    <span :style="e.fait ? 'color:var(--bo-vert)' : 'opacity:.45'" x-text="e.fait ? '✓' : '○'"></span>
+                    <span :style="e.fait ? '' : 'font-weight:600'" x-text="e.libelle"></span>
+                    <span class="bo-info" x-show="e.detail" x-text="'— ' + e.detail"></span>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </div>
+
+          <div class="bo-carte" x-show="fiche?.emails_suivi_refuses?.length" style="padding:12px 18px; margin-bottom:16px; border-color:#f59e0b">
+            <strong>✉ N'accepte plus les emails de suivi</strong>
+            <div class="bo-info" x-text="(fiche?.emails_suivi_refuses || []).join(', ') + ' — désinscription via le lien en bas d’un email. Ne pas relancer : seuls les emails de service (connexion, convention) lui parviennent encore.'"></div>
+          </div>
+
+          <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-bottom:16px">
+            <div x-html="qrCommune" style="width:118px; height:118px; background:#fff; border-radius:8px; padding:6px; flex-shrink:0"></div>
+            <div>
+              <div style="font-weight:600; margin-bottom:2px">Accès à l'application</div>
+              <div class="bo-info" x-text="'plateforme-agora.fr/' + fiche?.commune.slug + '/'"></div>
+              <a class="bo-btn bo-btn--compact" :href="'/' + fiche?.commune.slug + '/'" target="_blank" rel="noopener" style="margin-top:10px; text-decoration:none; display:inline-block">Visiter l'app ↗</a>
+              <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/stickers?slug=' + encodeURIComponent(fiche?.commune.slug || '')" target="_blank" rel="noopener" style="margin-top:10px; margin-left:6px; text-decoration:none; display:inline-block">🏷 Stickers</a>
+              <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/stickers?type=jeux&n=1&slug=' + encodeURIComponent(fiche?.commune.slug || '')" target="_blank" rel="noopener" style="margin-top:10px; margin-left:6px; text-decoration:none; display:inline-block">🗺️ Affiche « Explorez le village »</a>
+              <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/plaquette?commune=' + encodeURIComponent(fiche?.commune.id || '')" target="_blank" rel="noopener" style="margin-top:10px; margin-left:6px; text-decoration:none; display:inline-block">📘 Plaquette</a>
+              <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/affiche-mairie?commune=' + encodeURIComponent(fiche?.commune.id || '')" target="_blank" rel="noopener" style="margin-top:10px; margin-left:6px; text-decoration:none; display:inline-block">🪧 Affiche mairie</a>
+            </div>
+          </div>
+
+          </div>

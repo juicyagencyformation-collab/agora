@@ -1,0 +1,307 @@
+<!-- frontend/backoffice/vues/aujourdhui.html — écran « 🎯 Aujourd’hui ». Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/aujourdhui.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+      <!-- Vue : "Aujourd'hui" — tableau de bord qui regroupe tout ce qui est actionnable/en retard,
+           jusqu'ici éparpillé sur 3 écrans (Communes clientes, Prospection, Réponses reçues).
+           Ménage du 2026-12-01 : une rubrique vide ne s'affiche plus (ligne « ✓ À jour » à la place),
+           la jauge Resend ne remonte en haut qu'à l'orange/rouge, et l'arriéré de la prospection
+           par email d'août (relances + rejetés) est rangé dans un seul tiroir replié en bas. -->
+      <template x-if="!chargement && vue === 'aujourdhui'">
+        <div>
+          <div class="bo-entete">
+            <div>
+              <div class="bo-titre">🎯 Aujourd'hui</div>
+              <div class="bo-sous">Tout ce qui attend une action ou est en retard, regroupé au même endroit.</div>
+            </div>
+          </div>
+
+          <!-- Quota Resend (backoffice/quota-resend.ts, migration 113) : valeur notée à chaque email
+               envoyé ou reçu (Resend ne la donne qu'à ce moment-là), relue toutes les 2 min sur
+               cette page. Vert < 70 %, orange < 90 %, rouge au-delà ou si Resend a refusé un envoi. -->
+          <template x-if="quotaResend && (quotaResend.jour !== null || quotaResend.mois !== null) && quotaEnAlerte()">
+            <div class="bo-carte bo-quota" style="margin-bottom:20px">
+              <div class="bo-quota__titre">
+                <strong>✉️ Emails Resend</strong>
+                <span class="bo-info" x-show="quotaResend.maj_le" x-text="'à jour au dernier email, ' + new Date(quotaResend.maj_le).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })"></span>
+              </div>
+              <div class="bo-quota__alerte" x-show="quotaResend.refus"
+                x-text="'⛔ Quota ' + (quotaResend.refus?.type === 'monthly_quota_exceeded' ? 'du mois' : 'du jour') + ' atteint à ' + (quotaResend.refus ? new Date(quotaResend.refus.le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '') + ' : les emails ne partent plus (codes de connexion compris).'"></div>
+              <template x-for="j in [
+                  { lib: 'Aujourd’hui', val: quotaResend.jour, max: quotaResend.limite_jour, note: 'remise à zéro à ' + new Date(quotaResend.remise_a_zero).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) },
+                  { lib: 'Ce mois-ci', val: quotaResend.mois, max: quotaResend.limite_mois, note: '' }
+                ].filter((x) => x.val !== null)" :key="j.lib">
+                <div class="bo-quota__ligne">
+                  <span class="bo-quota__lib" x-text="j.lib"></span>
+                  <div class="bo-quota__barre"><div :class="'bo-quota__rempli bo-quota__rempli--' + niveauQuota(j.val, j.max)" :style="'width:' + Math.min(100, Math.round(100 * j.val / j.max)) + '%'"></div></div>
+                  <span class="bo-quota__val" x-text="j.val.toLocaleString('fr-FR') + ' / ' + j.max.toLocaleString('fr-FR')"></span>
+                  <span class="bo-info bo-quota__note" x-text="j.note"></span>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <!-- « 🌅 Mairie à présenter » (GET /prospection/villages-eveilles, migration 130) : espaces ouverts
+               par les habitants qui ont atteint 5 % de la population, partout en France. -->
+          <div class="bo-carte bo-villages-eveilles" style="margin-bottom:20px" x-show="ajVillagesEveilles.length > 0">
+            <div class="bo-appels__entete">
+              <strong>🌅 Mairie à présenter<span class="bo-tiroir__compte" x-text="' — ' + ajVillagesEveilles.length"></span></strong>
+              <span class="bo-info" style="font-size:12.5px">des habitants attendent l'appli officielle</span>
+            </div>
+            <template x-for="v in ajVillagesEveilles" :key="v.commune_id">
+              <div class="bo-appel" @click="v.prospect_id && ouvrirProspectPourAppel(v.prospect_id)">
+                <div class="bo-appel__commune">
+                  <div><span class="bo-nom-commune" x-text="v.nom"></span>
+                    <span class="bo-badge-eveil" x-text="'🌅 ' + v.habitants + ' habitant' + (v.habitants > 1 ? 's' : '') + (v.population ? ' sur ' + v.population.toLocaleString('fr-FR') : '')"></span></div>
+                  <div class="bo-info" style="font-size:12px"
+                       x-text="(v.departement ? 'Dép. ' + v.departement + ' · ' : '') + 'palier atteint le ' + formatDate(String(v.depuis).slice(0, 10)) + (v.statut ? ' · ' + libelleStatut(v.statut) : ' · pas encore dans la prospection')"></div>
+                </div>
+                <template x-if="v.contact_telephone">
+                  <a class="bo-btn bo-btn--compact bo-appel__tel" :href="lienTel(v.contact_telephone)" @click.stop x-text="'📞 ' + v.contact_telephone"></a>
+                </template>
+                <template x-if="!v.contact_telephone"><span class="bo-info">Pas de numéro</span></template>
+              </div>
+            </template>
+          </div>
+
+          <!-- Appels du jour (GET /prospection/appels-du-jour) : en tête, en liste (pas en tableau)
+               pour rester lisible sur téléphone. 15 affichés, le reste derrière « Voir la suite ». -->
+          <div class="bo-carte" style="margin-bottom:20px">
+            <div class="bo-appels__entete">
+              <strong>📞 Appels du jour<span class="bo-tiroir__compte" x-show="ajAppels.length" x-text="' — ' + ajAppels.length"></span></strong>
+              <label class="bo-appels__rayon">à moins de
+                <select x-model.number="ajAppelsRayon" @change="changerRayonAppels()">
+                  <template x-for="r in [10, 20, 30, 50, 100]" :key="r"><option :value="r" :selected="r === ajAppelsRayon" x-text="r + ' km'"></option></template>
+                </select>
+                d'Eaucourt
+              </label>
+            </div>
+            <div class="bo-vide" style="padding:16px 18px" x-show="ajAppelsErreur" x-text="ajAppelsErreur"></div>
+            <template x-if="!ajAppelsErreur && ajAppels.length === 0">
+              <div class="bo-vide" style="padding:16px 18px">Aucun appel prévu dans ce rayon aujourd'hui.</div>
+            </template>
+            <div class="bo-info" style="padding:8px 18px 0; font-size:12.5px" x-show="ajAppels.length > 0">
+              Dans l'ordre : 🌅 des habitants attendent l'appli, puis mairie ouverte maintenant, puis 🔑 quelqu'un s'est déjà connecté, puis les plus proches.
+            </div>
+            <template x-for="p in appelsAffiches()" :key="p.id">
+              <div class="bo-appel" @click="ouvrirProspectPourAppel(p.id)">
+                <div class="bo-appel__commune">
+                  <div><span class="bo-nom-commune" x-text="p.nom"></span><span x-show="p.maire_connecte" title="Quelqu'un à la mairie s'est déjà connecté"> 🔑</span><span x-show="p.village_eveille" class="bo-badge-eveil" title="Des habitants ont atteint 5 % de la population : mairie à présenter">🌅 habitants inscrits</span></div>
+                  <div class="bo-info" style="font-size:12px"
+                       x-text="p.distance_km + ' km · ' + libelleStatut(p.statut) + ' · ' + (!p.prochaine_relance_le ? 'jamais appelée' : p.prochaine_relance_le === ajDateAujourdhui ? 'prévu aujourd\'hui' : 'en retard depuis le ' + formatDate(p.prochaine_relance_le)) + (p.prochaine_relance_heure ? ' à ' + p.prochaine_relance_heure : '')"></div>
+                  <div style="font-size:13px; margin-top:2px" :style="p.ouverture?.ouvert ? { color: 'var(--bo-vert)', fontWeight: 600 } : {}"
+                       x-text="p.ouverture ? (p.ouverture.ouvert ? '🟢 ' : '🔴 ') + p.ouverture.libelle : 'Horaires inconnus'"></div>
+                </div>
+                <template x-if="p.contact_telephone">
+                  <a class="bo-btn bo-btn--compact bo-appel__tel" :href="lienTel(p.contact_telephone)" @click.stop x-text="'📞 ' + p.contact_telephone"></a>
+                </template>
+                <template x-if="!p.contact_telephone"><span class="bo-info">Pas de numéro</span></template>
+              </div>
+            </template>
+            <div style="padding:12px 18px" x-show="ajAppels.length > 15">
+              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="ajAppelsTous = !ajAppelsTous"
+                      x-text="ajAppelsTous ? 'Revenir aux 15 premiers' : 'Voir la suite (' + (ajAppels.length - 15) + ')'"></button>
+            </div>
+          </div>
+
+          <!-- Anomalies (backoffice/suivi-communes.ts) : en tête, ouvert par défaut tant qu'il y en a -->
+          <div class="bo-tiroir" style="margin-bottom:20px" x-show="ajAnomalies.length > 0">
+            <div class="bo-tiroir__entete" style="cursor:pointer" @click="toggleTiroir('aj_anomalies_ferme')">
+              <span>⚠ Anomalies à corriger<span class="bo-tiroir__compte" x-text="' — ' + anomaliesParCommune().length + ' commune(s)'"></span></span>
+              <span class="bo-tiroir__chevron" :class="{ouvert: !tiroirsOuverts.aj_anomalies_ferme}">▸</span>
+            </div>
+            <div class="bo-tiroir__corps bo-tiroir__corps--table" x-show="!tiroirsOuverts.aj_anomalies_ferme">
+              <table>
+                <thead><tr><th>Commune</th><th>Problèmes</th><th>Gravité</th></tr></thead>
+                <tbody>
+                  <template x-for="g in anomaliesParCommune()" :key="g.cle">
+                    <tr @click="g.commune_id && ouvrirFiche(g.commune_id)" :style="g.commune_id ? '' : 'cursor:default'">
+                      <td>
+                        <div class="bo-nom-commune" x-text="g.nom"></div>
+                        <div class="bo-info" x-show="g.slug" x-text="'/' + g.slug"></div>
+                      </td>
+                      <td>
+                        <template x-for="(m, i) in g.messages" :key="i"><div x-text="'• ' + m"></div></template>
+                      </td>
+                      <td><span class="bo-badge" :style="g.gravite === 'haute' ? 'background:#fde2e1;color:#b42318' : g.gravite === 'moyenne' ? 'background:#fef0c7;color:#93370d' : 'background:var(--bo-surface-2, #eef1f6);color:inherit'"
+                                x-text="{ haute: 'À corriger', moyenne: 'À vérifier', info: 'Pour info' }[g.gravite]"></span></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tâches des communes (backoffice/suivi-communes.ts, étape 3) : la prochaine action de chaque
+               commune en mouvement ; une tâche réglée disparaît d'elle-même, « Fait » la masque 7 jours. -->
+          <div class="bo-tiroir" style="margin-bottom:20px" x-show="tachesVisibles().length > 0">
+            <div class="bo-tiroir__entete" style="cursor:pointer" @click="toggleTiroir('aj_taches_ferme')">
+              <span>✅ Tâches des communes<span class="bo-tiroir__compte" x-text="' — ' + tachesVisibles().length"></span></span>
+              <span class="bo-tiroir__chevron" :class="{ouvert: !tiroirsOuverts.aj_taches_ferme}">▸</span>
+            </div>
+            <div class="bo-tiroir__corps bo-tiroir__corps--table" x-show="!tiroirsOuverts.aj_taches_ferme">
+              <table>
+                <thead><tr><th>Commune</th><th>À faire</th><th>Confiée à</th><th></th></tr></thead>
+                <tbody>
+                  <template x-for="c in tachesVisibles()" :key="c.tache.cle">
+                    <tr style="cursor:default">
+                      <td @click="ouvrirTache(c)" style="cursor:pointer">
+                        <div class="bo-nom-commune" x-text="c.nom"></div>
+                        <div class="bo-info" x-text="c.parcours.libelle + ' · ' + c.faites + '/' + c.total"></div>
+                      </td>
+                      <td @click="ouvrirTache(c)" style="cursor:pointer" x-text="c.parcours.prochaine_action"></td>
+                      <td>
+                        <select style="width:100%; max-width:220px" :value="c.tache.assignee_staff_id || ''"
+                                @change="agirTache(c, 'confier', { assignee_staff_id: $event.target.value || null })">
+                          <option value="">Personne</option>
+                          <template x-for="s in (suivi?.staff || [])" :key="s.id">
+                            <option :value="s.id" :selected="s.id === c.tache.assignee_staff_id" x-text="s.libelle"></option>
+                          </template>
+                        </select>
+                      </td>
+                      <td style="white-space:nowrap">
+                        <button class="bo-btn bo-btn--compact" title="Masquée 7 jours ; elle revient si ce n'est toujours pas réglé" @click="agirTache(c, 'faite')">✓ Fait</button>
+                        <select style="width:auto" @change="$event.target.value && agirTache(c, 'reporter', { jusqu_au: dateDans(Number($event.target.value)) }); $event.target.value = ''">
+                          <option value="">Reporter…</option>
+                          <option value="1">à demain</option>
+                          <option value="7">dans 1 semaine</option>
+                          <option value="30">dans 1 mois</option>
+                        </select>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bo-carte" style="margin-bottom:20px" x-show="echeances.length + facturesEnAttente.length > 0">
+            <div style="padding:14px 18px; border-bottom:1px solid var(--bo-border)"><strong>💰 Facturation à traiter<span class="bo-tiroir__compte" x-show="echeances.length + facturesEnAttente.length" x-text="' — ' + (echeances.length + facturesEnAttente.length)"></span></strong></div>
+            <table x-show="echeances.length > 0">
+              <thead><tr><th>Commune</th><th>Renouvellement</th><th>Jours restants</th></tr></thead>
+              <tbody>
+                <template x-for="e in echeances" :key="e.id">
+                  <tr @click="ouvrirFiche(e.id)">
+                    <td class="bo-nom-commune" x-text="e.nom"></td>
+                    <td x-text="formatDate(e.prochaine_echeance)"></td>
+                    <td><span :class="classeEcheance(e.prochaine_echeance)" x-text="joursAvantEcheance(e.prochaine_echeance) + ' j'"></span></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <table x-show="facturesEnAttente.length > 0">
+              <thead><tr><th>N°</th><th>Destinataire</th><th>Montant TTC</th><th>Échéance</th></tr></thead>
+              <tbody>
+                <template x-for="f in facturesEnAttente" :key="f.id">
+                  <tr @click="f.commune_id ? ouvrirFiche(f.commune_id) : null">
+                    <td x-text="f.numero"></td>
+                    <td x-text="f.nom_destinataire"></td>
+                    <td><span x-text="f.montant_ttc.toLocaleString('fr-FR') + ' €'"></span><div class="bo-info" x-show="f.total_avoirs_ttc > 0" x-text="'avoir −' + euros(f.total_avoirs_ttc) + (f.statut === 'annulee' ? '' : ' · reste ' + euros(f.reste_ttc))"></div></td>
+                    <td><span :class="classeEcheance(f.date_echeance)" x-text="formatDate(f.date_echeance)"></span></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="bo-carte" style="margin-bottom:20px" x-show="ajEmailsRecus.length > 0">
+            <div style="padding:14px 18px; border-bottom:1px solid var(--bo-border)"><strong>📥 Réponses reçues à traiter<span class="bo-tiroir__compte" x-show="ajEmailsRecus.length" x-text="' — ' + ajEmailsRecus.length"></span></strong></div>
+            <table x-show="ajEmailsRecus.length > 0">
+              <thead><tr><th>Commune</th><th>Catégorie</th><th>Reçu le</th></tr></thead>
+              <tbody>
+                <template x-for="e in ajEmailsRecus" :key="e.id">
+                  <tr @click="allerProspection(); afficherEmailsRecus()">
+                    <td class="bo-nom-commune" x-text="e.commune_nom || e.expediteur"></td>
+                    <td x-text="libelleCategorieEmailRecu(e.categorie)"></td>
+                    <td x-text="formatDateHeure(e.created_at)"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="bo-carte" style="margin-bottom:20px" x-show="ajProspectsPerdusRelance.length > 0">
+            <div style="padding:14px 18px; border-bottom:1px solid var(--bo-border)"><strong>🕓 Refus à relancer<span class="bo-tiroir__compte" x-show="ajProspectsPerdusRelance.length" x-text="' — ' + ajProspectsPerdusRelance.length"></span></strong></div>
+            <table x-show="ajProspectsPerdusRelance.length > 0">
+              <thead><tr><th>Commune</th><th>Raison du refus</th><th>Relance prévue</th></tr></thead>
+              <tbody>
+                <template x-for="p in ajProspectsPerdusRelance" :key="p.id">
+                  <tr @click="ouvrirProspect(p.id)">
+                    <td class="bo-nom-commune" x-text="p.nom"></td>
+                    <td x-text="p.raison_perdu || '—'"></td>
+                    <td><span class="bo-note--basse" x-text="formatDate(p.prochaine_relance_le)"></span></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <div class="bo-info" style="padding:12px 18px" x-show="ajProspectsPerdusRelance.length > 0">Se retravaille à la main, personnalisé — pas de relance en lot pour un refus.</div>
+          </div>
+
+          <div class="bo-carte" style="margin-bottom:20px" x-show="onboardingSansContact.length > 0">
+            <div style="padding:14px 18px; border-bottom:1px solid var(--bo-border)"><strong>⚠ Onboarding bloqué (aucun contact joignable)<span class="bo-tiroir__compte" x-show="onboardingSansContact.length" x-text="' — ' + onboardingSansContact.length"></span></strong></div>
+            <table x-show="onboardingSansContact.length > 0">
+              <thead><tr><th>Commune</th></tr></thead>
+              <tbody>
+                <template x-for="c in onboardingSansContact" :key="c.id">
+                  <tr @click="ouvrirFiche(c.id)"><td class="bo-nom-commune" x-text="c.nom"></td></tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Rubriques vides : une seule ligne au lieu de quatre cartes « rien à faire » (ménage 2026-12-01). -->
+          <div class="bo-a-jour" x-show="rubriquesAJour().length > 0" x-text="'✓ À jour : ' + rubriquesAJour().join(' · ')"></div>
+
+          <!-- Archives de la prospection par email (abandonnée pour le téléphone) : repliées, hors badge.
+               Clé aj_archives_email, distincte du tiroir emails_rejetes de l'onglet Prospection. -->
+          <div class="bo-tiroir" style="margin-bottom:20px">
+            <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('aj_archives_email')">
+              <span>🗄 Archives prospection email<span class="bo-tiroir__compte" x-text="' — ' + ajProspectsRelance.length + (ajProspectsRelance.length >= 200 ? '+' : '') + ' relance(s) en retard · ' + emailsRejetes.length + ' rejeté(s)'"></span></span>
+              <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.aj_archives_email}">▸</span>
+            </button>
+            <div class="bo-tiroir__corps bo-tiroir__corps--table" x-show="tiroirsOuverts.aj_archives_email">
+              <div class="bo-archives__titre">✉ Relances par email en retard</div>
+              <template x-if="ajProspectsRelance.length === 0">
+                <div class="bo-vide" style="padding:16px 18px">Rien à relancer aujourd'hui.</div>
+              </template>
+              <div class="bo-info" style="padding:10px 18px 0; font-size:12.5px" x-show="ajProspectsRelance.length > 0">
+                Arriéré des envois par email d'août (toute la France, non compté dans le badge). Les relances se font désormais par téléphone : voir « Appels du jour » en haut.
+                Plus d'envoi en lot depuis ici (retiré le 2026-12-02 : risque liste noire Spamhaus + quota Resend gratuit).
+              </div>
+              <table x-show="ajProspectsRelance.length > 0">
+                <thead><tr><th>Commune</th><th>Statut</th><th>Relance</th></tr></thead>
+                <tbody>
+                  <template x-for="p in ajProspectsRelance" :key="p.id">
+                    <tr @click="ouvrirProspect(p.id)">
+                      <td class="bo-nom-commune" x-text="p.nom"></td>
+                      <td x-text="libelleStatut(p.statut)"></td>
+                      <td>
+                        <span :class="p.prochaine_relance_le < ajDateAujourdhui ? 'bo-note--basse' : 'bo-note--moyenne'"
+                              x-text="p.prochaine_relance_le === ajDateAujourdhui ? 'Aujourd\'hui' : 'En retard — ' + formatDate(p.prochaine_relance_le)"></span>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+              <div class="bo-archives__titre">✉ Emails rejetés (bounces)</div>
+              <template x-if="emailsRejetes.length === 0">
+                <div class="bo-vide" style="padding:16px 18px">Aucun email rejeté capté.</div>
+              </template>
+              <table x-show="emailsRejetes.length > 0">
+                <thead><tr><th>Adresse</th><th>Commune</th><th>Raison</th><th>Date</th></tr></thead>
+                <tbody>
+                  <template x-for="(e, i) in emailsRejetes" :key="i">
+                    <tr style="cursor:default">
+                      <td x-text="e.email"></td>
+                      <td><span :class="{ 'bo-vide': !e.commune_nom }" x-text="e.commune_nom || '—'"></span></td>
+                      <td><span :class="{ 'bo-vide': !e.raison }" x-text="e.raison || '—'"></span></td>
+                      <td x-text="formatDate(e.created_at)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Jauge Resend au calme : une ligne discrète (la carte complète remonte en haut dès l'orange). -->
+          <div class="bo-info" style="font-size:12.5px" x-show="quotaResend && quotaResend.jour !== null && !quotaEnAlerte()"
+               x-text="'✉️ Emails Resend : ' + (quotaResend?.jour ?? 0).toLocaleString('fr-FR') + ' / ' + (quotaResend?.limite_jour ?? 0).toLocaleString('fr-FR') + ' aujourd’hui' + (quotaResend?.mois !== null && quotaResend?.mois !== undefined ? ' · ' + quotaResend.mois.toLocaleString('fr-FR') + ' / ' + (quotaResend.limite_mois ?? 0).toLocaleString('fr-FR') + ' ce mois-ci' : '')"></div>
+        </div>
+      </template>

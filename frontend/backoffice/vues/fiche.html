@@ -1,0 +1,28 @@
+<!-- frontend/backoffice/vues/fiche.html — écran fiche d’une commune ou d’un prospect (sections dans vues/fiche/). Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+      <!-- Vue : fiche d'une commune -->
+      <template x-if="!chargement && vue === 'fiche_unifiee' && (fiche || prospect)">
+        <div>
+          <div class="bo-retour" @click="fiche ? allerCommunes() : allerProspection()">← Retour <span x-text="fiche ? 'aux communes' : 'à la prospection'"></span></div>
+
+          <div data-inclure="vues/fiche/entete.html"></div>
+
+          <div data-inclure="vues/fiche/prospection.html"></div>
+
+          <!-- ===================== SECTION COMMUNE CLIENTE ===================== -->
+          <template x-if="fiche">
+          <div>
+          <div class="bo-section-titre" x-show="prospect && ongletFiche === 'echanges'">🏛 Commune cliente</div>
+
+          <div data-inclure="vues/fiche/commune-demarrage.html"></div>
+          <div data-inclure="vues/fiche/commune-coordonnees.html"></div>
+          <div data-inclure="vues/fiche/commune-acces.html"></div>
+          <div data-inclure="vues/fiche/commune-frequentation.html"></div>
+          <div data-inclure="vues/fiche/commune-echanges.html"></div>
+          <div data-inclure="vues/fiche/commune-configuration.html"></div>
+          <div data-inclure="vues/fiche/commune-dossier.html"></div>
+          <div data-inclure="vues/fiche/commune-rgpd.html"></div>
+          <div data-inclure="vues/fiche/commune-utilisateurs.html"></div>
+          </div>
+          </template>
+        </div>
+      </template>

@@ -1,0 +1,15 @@
+<!-- frontend/backoffice/vues/fiche/commune-coordonnees.html — fiche — onglet « configuration », section commune (commune-coordonnees). Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche/commune-coordonnees.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+          <div x-show="ongletFiche === 'configuration'">
+          <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px">
+            <div>
+              <div style="font-weight:600">Coordonnées GPS</div>
+              <div class="bo-info" x-text="(fiche?.commune.lat && fiche.commune.lng) ? (fiche.commune.lat.toFixed(4) + ', ' + fiche.commune.lng.toFixed(4)) : 'Non renseignées — la météo affichée est erronée sans elles.'"></div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px">
+              <span class="bo-info" x-text="coordsMsg"></span>
+              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="recupererCoords()" :disabled="coordsEnCours"
+                      x-text="coordsEnCours ? 'Récupération…' : 'Récupérer les coordonnées'"></button>
+            </div>
+          </div>
+
+          </div>

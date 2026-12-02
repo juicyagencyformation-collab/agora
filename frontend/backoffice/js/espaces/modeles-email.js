@@ -5,6 +5,96 @@
 function espaceModelesEmail() {
   return {
     // ── État ──
+    // Tiroirs « modèles génériques » de Réglages (vues/reglages/modeles.html), dans l’ordre
+    // d’affichage : clé de modelesGeneriques, clé du tiroir (mémorisée dans bo_tiroirs), titre,
+    // explication (HTML statique) et exemple du champ « angle testé ».
+    MODELES_GENERIQUES: [
+      {
+        cle: "bienvenue_inscription",
+        tiroir: "modele_bienvenue",
+        titre: "👋 Modèle d'email — Bienvenue à la 1ère inscription",
+        description: "Envoyé automatiquement quand le tout premier compte citoyen (hors compte Maire) s'inscrit dans une commune issue de la prospection. Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>. Plusieurs variantes possibles (A/B) : une seule active à la fois.",
+        angle: "ex. chaleureux, pratique, direct…",
+      },
+      {
+        cle: "relance_inactivite",
+        tiroir: "modele_relance_inactivite",
+        titre: "💤 Modèle d'email — Relance douce (inscrit puis inactif)",
+        description: "Envoyé automatiquement si personne ne s'est reconnecté dans une commune 5 à 9 jours après sa toute première inscription citoyenne. Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>. Plusieurs variantes possibles (A/B) : une seule active à la fois.",
+        angle: "ex. sans pression, rappel utile…",
+      },
+      {
+        cle: "onboarding_relance_j3",
+        tiroir: "modele_onboarding_relance_j3",
+        titre: "🔁 Modèle d'email — Onboarding : relance activation (J+3)",
+        description: "Email 2 de la séquence onboarding/upsell : envoyé à J+3 si la commune n'a encore montré aucun signe d'activation (article, calendrier déchets, clic module verrouillé). Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>. Voir Communes clientes → fiche → « Séquence onboarding / upsell ».",
+        angle: "ex. sans pression, rappel utile…",
+      },
+      {
+        cle: "onboarding_checkin_j7",
+        tiroir: "modele_onboarding_checkin_j7",
+        titre: "🆘 Modèle d'email — Onboarding : check-in humain (J+7)",
+        description: "Email 3 de la séquence onboarding/upsell : envoyé à J+7 si la commune n'a toujours montré aucun signe d'activation — message humain, volontairement sans bouton (l'objectif est une réponse, pas un clic). Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>.",
+        angle: "ex. sans pression, rappel utile…",
+      },
+      {
+        cle: "onboarding_encouragement_j7",
+        tiroir: "modele_onboarding_encouragement_j7",
+        titre: "👍 Modèle d'email — Onboarding : encouragement (J+7)",
+        description: "Email 4 de la séquence onboarding/upsell : envoyé à J+7 si la commune a déjà montré au moins un signe d'activation — encouragement + graine upsell douce, sans prix. Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>.",
+        angle: "ex. sans pression, rappel utile…",
+      },
+      {
+        cle: "onboarding_upsell",
+        tiroir: "modele_onboarding_upsell",
+        titre: "💶 Modèle d'email — Onboarding : upsell (3 actions)",
+        description: "Email 5 de la séquence onboarding/upsell : le seul avec un vrai argumentaire payant, déclenché uniquement quand la commune a réalisé les 3 types d'action distincts (jamais sur une date). Variables disponibles : <code>{{commune}}</code>, <code>{{url}}</code>, <code>{{lien_fiche}}</code>, <code>{{logo}}</code>, <code>{{signature_photo}}</code>.",
+        angle: "ex. sans pression, rappel utile…",
+      },
+    ],
+    modele: { objet: '', corps_html: '', preview_text: '', angle_teste: '', signature_image_url: null, logo_image_url: null },
+    variantes: [],          // liste courte des variantes de l'email de présentation (A/B testing)
+    vueVarianteEmail: 'edition', // 'edition' | 'comparaison' — bascule dans le tiroir Modèle d'email
+    apercuInboxMode: 'mobile', // 'mobile' | 'desktop' — bascule de l'aperçu boîte de réception
+    // Modèles génériques (bienvenue à la 1ère inscription, relance douce en cas d'inactivité) :
+    // même mécanisme A/B que l'email de présentation ci-dessus (table modeles_email, routes
+    // /administration/modeles-email/:cle), mais fonctions partagées entre les deux plutôt que
+    // dupliquées — voir chargerModelesGeneriques et consorts.
+    modelesGeneriques: {
+      bienvenue_inscription: {
+        variantes: [], editeeId: null,
+        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
+        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
+      },
+      relance_inactivite: {
+        variantes: [], editeeId: null,
+        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
+        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
+      },
+      // Séquence d'onboarding/upsell des communes gratuites (voir backoffice/onboarding-drip.ts) —
+      // mêmes fonctions génériques, juste 4 cle de plus.
+      onboarding_relance_j3: {
+        variantes: [], editeeId: null,
+        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
+        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
+      },
+      onboarding_checkin_j7: {
+        variantes: [], editeeId: null,
+        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
+        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
+      },
+      onboarding_encouragement_j7: {
+        variantes: [], editeeId: null,
+        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
+        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
+      },
+      onboarding_upsell: {
+        variantes: [], editeeId: null,
+        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
+        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
+      },
+    },
+    testEmailDest: '',
     modeEditeurEmail: 'visuel', // 'visuel' | 'code'
     modeleEnCours: false,
     modeleMsg: '',
@@ -21,7 +111,6 @@ function espaceModelesEmail() {
     modeEditeurFiche: 'visuel', // 'visuel' | 'code'
     modeleFicheEnCours: false,
     modeleFicheMsg: '',
-    contenuTexteEnCours: false,
     contenuTexteMsg: '',
     testEmailEnCours: false,
     testEmailMsg: '',
@@ -94,21 +183,6 @@ function espaceModelesEmail() {
         this.modeleFicheMsg = e.message || 'Échec';
       } finally {
         this.modeleFicheEnCours = false;
-      }
-    },
-
-    // Popup « module verrouillé » + checklist de démarrage (voir contenu-texte.ts) — un seul
-    // bouton enregistre les deux, même endroit d'édition que les autres modèles.
-    async enregistrerContenuTexte() {
-      this.contenuTexteEnCours = true;
-      this.contenuTexteMsg = '';
-      try {
-        await boFetch('/administration/contenu-texte', { method: 'PUT', body: JSON.stringify(this.contenuTexte) });
-        this.contenuTexteMsg = 'Textes enregistrés.';
-      } catch (e) {
-        this.contenuTexteMsg = e.message || 'Échec';
-      } finally {
-        this.contenuTexteEnCours = false;
       }
     },
 

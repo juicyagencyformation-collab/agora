@@ -5,6 +5,7 @@
 function espaceArgent() {
   return {
     // ── État ──
+    chiffreAffaires: null,
     nouveauDevisLibre: { nom_destinataire: '', adresse_destinataire: '', objet: '', montant_ht: '', taux_tva: 0, duree_engagement_mois: null, validite_jours: 30 },
     // — Toutes les factures (vue d'ensemble, communes + libres) — voir allerToutesFactures()
     toutesFacturesListe: [],

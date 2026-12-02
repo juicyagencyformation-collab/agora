@@ -1,0 +1,96 @@
+<!-- frontend/backoffice/vues/fiche/commune-echanges.html — fiche — onglet « echanges », section commune (commune-echanges). Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche/commune-echanges.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+          <div x-show="ongletFiche === 'echanges'">
+          <template x-if="onboardingDrip">
+            <div>
+              <div class="bo-section-titre">Séquence onboarding / upsell</div>
+              <div class="bo-carte" style="padding:14px 18px">
+                <div class="bo-info" style="margin-bottom:10px">
+                  Compte créé <strong x-text="onboardingDrip.jours_depuis_creation"></strong> jour(s) avant aujourd'hui
+                  (<span x-text="formatDate(onboardingDrip.commune.created_at)"></span>) —
+                  forfait <strong x-text="onboardingDrip.commune.forfait || '—'"></strong>.
+                </div>
+
+                <div style="font-weight:600; font-size:13px; margin-bottom:4px">Événements d'activation</div>
+                <template x-if="onboardingDrip.evenements.length === 0"><div class="bo-vide" style="margin-bottom:10px">Aucun pour l'instant.</div></template>
+                <div style="margin-bottom:10px" x-show="onboardingDrip.evenements.length">
+                  <template x-for="(ev, i) in onboardingDrip.evenements" :key="i">
+                    <div class="bo-info" x-text="ev.event_type + ' — ' + formatDateHeure(ev.created_at)"></div>
+                  </template>
+                </div>
+
+                <div style="font-weight:600; font-size:13px; margin-bottom:4px">Emails de la séquence déjà envoyés</div>
+                <template x-if="onboardingDrip.emails_envoyes.length === 0"><div class="bo-vide" style="margin-bottom:10px">Aucun pour l'instant.</div></template>
+                <div style="margin-bottom:14px" x-show="onboardingDrip.emails_envoyes.length">
+                  <template x-for="(em, i) in onboardingDrip.emails_envoyes" :key="i">
+                    <div class="bo-info" x-text="em.email_type + ' — ' + formatDateHeure(em.sent_at)"></div>
+                  </template>
+                </div>
+
+                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="declencherSequenceOnboardingMaintenant()" :disabled="onboardingDripEnCours"
+                        x-text="onboardingDripEnCours ? 'Exécution…' : '▶ Lancer la séquence maintenant'"></button>
+                <span class="bo-info" style="margin-left:8px" x-text="onboardingDripMsg"></span>
+                <div class="bo-info" style="margin-top:8px">
+                  ⚠️ Traite TOUTES les communes éligibles à cet instant, pas seulement celle-ci — de vrais emails
+                  peuvent partir. Utile pour tester : modifie <code>created_at</code> de cette commune dans Supabase
+                  (ou ajoute des lignes dans <code>activation_events</code>), reviens ici pour vérifier l'état
+                  ci-dessus, puis clique.
+                </div>
+
+                <template x-if="onboardingDripRapport">
+                  <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--bo-border)">
+                    <div style="font-weight:600; font-size:13px; margin-bottom:8px">Détail du dernier passage</div>
+                    <template x-for="cle in ['email_2', 'email_3', 'email_4', 'email_5']" :key="cle">
+                      <div style="margin-bottom:10px">
+                        <div class="bo-info" x-text="cle + ' — ' + onboardingDripRapport[cle].candidates + ' candidat(s), ' + onboardingDripRapport[cle].eligibles + ' envoyé(s)' + (onboardingDripRapport[cle].erreur ? ' — ERREUR : ' + onboardingDripRapport[cle].erreur : '')"></div>
+                        <template x-for="(l, i) in onboardingDripRapport[cle].lignes" :key="i">
+                          <div style="font-size:12px; color:var(--bo-text-faible); padding-left:10px" x-text="l.commune_nom + ' — ' + l.resultat"></div>
+                        </template>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+
+          <div class="bo-tiroir">
+            <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('activite_commune')">
+              <span>Activité récente<span class="bo-tiroir__compte" x-show="activiteCommune.length" x-text="'— ' + activiteCommune.length"></span></span>
+              <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.activite_commune}">▸</span>
+            </button>
+            <div class="bo-tiroir__corps" x-show="tiroirsOuverts.activite_commune">
+              <div class="bo-info" style="margin-bottom:8px">Inscriptions et publications de cette commune, 90 derniers jours.</div>
+              <template x-for="e in activiteCommune" :key="e.type + e.created_at + (e.auteur_nom || '')">
+                <div class="bo-timeline-item">
+                  <span class="bo-timeline__type"><span class="bo-badge" x-text="iconeTypeActivite(e.type) + ' ' + libelleTypeActivite(e.type)"></span></span>
+                  <div class="bo-timeline__corps">
+                    <div>
+                      <span x-text="e.auteur_nom || '—'"></span>
+                      <template x-if="e.titre"><span> — <span x-text="e.titre"></span></span></template>
+                    </div>
+                    <div class="bo-timeline__meta" x-text="formatDateHeure(e.created_at)"></div>
+                  </div>
+                </div>
+              </template>
+              <template x-if="activiteCommune.length === 0"><div class="bo-vide">Aucune activité sur les 90 derniers jours.</div></template>
+            </div>
+          </div>
+
+          <template x-if="doublons && doublons.length">
+            <div>
+              <div class="bo-section-titre" x-text="'Doublons potentiels — ' + doublons.length"></div>
+              <div class="bo-carte" style="padding:14px 18px">
+                <div class="bo-info" style="margin-bottom:8px">Comptes partageant le même nom + prénom. <strong>Homonymes possibles — à vérifier</strong> (ce n'est pas une preuve de multi-compte).</div>
+                <template x-for="(g, i) in doublons" :key="i">
+                  <div style="padding:10px 0; border-top:1px solid var(--bo-border)">
+                    <div style="font-weight:600" x-text="g.prenom + ' ' + g.nom + ' — ' + g.comptes.length + ' comptes'"></div>
+                    <template x-for="(cpt, j) in g.comptes" :key="j">
+                      <div class="bo-info" x-text="'• ' + cpt.email + ' · ' + cpt.role + ' · inscrit le ' + formatDate(cpt.created_at)"></div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+
+          </div>

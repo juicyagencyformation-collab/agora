@@ -1,0 +1,471 @@
+<!-- frontend/backoffice/vues/fiche/commune-dossier.html — fiche — onglet « dossier », section commune (commune-dossier). Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche/commune-dossier.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+          <div x-show="ongletFiche === 'dossier'">
+          <!-- Preuve d'acceptation des CGU + accord de sous-traitance RGPD (backoffice/preuves-cgu.ts,
+               migration 108) : à produire en cas de contrôle, y compris pour une commune en gratuit. -->
+          <!-- Abonnement en 4 gestes (2026-11-20) : une seule action affichée à la fois.
+               Devis (formule + fondatrice, prix du barème) → bon de commande → activer et facturer
+               (POST /administration/communes/:id/activer-abonnement) → Chorus Pro → payée. -->
+          <div class="bo-section-titre" style="margin-top:0">💶 Abonnement</div>
+          <div class="bo-carte bo-abo">
+            <div class="bo-abo__etat" x-text="resumeAbonnement()"></div>
+            <ol class="bo-abo__etapes" x-show="!(gratuiteParConvention() &amp;&amp; etapeAbonnement() === 0)">
+              <template x-for="(e, i) in ['Devis', 'Bon de commande', 'Activation et facture', 'Chorus Pro puis payée']" :key="i">
+                <li :class="{ 'bo-abo__etape--faite': etapeAbonnement() > i, 'bo-abo__etape--active': etapeAbonnement() === i }" x-text="e"></li>
+              </template>
+            </ol>
+
+            <!-- 1. Devis -->
+            <template x-if="etapeAbonnement() === 0">
+              <div>
+                <!-- Fondatrice en formule gratuite (convention, migration 120) : rien à facturer ; le devis
+                     reste accessible, replié, si la mairie décide de s'abonner. -->
+                <div class="bo-info" style="margin-bottom:8px" x-show="gratuiteParConvention()">
+                  🎁 Formule gratuite (convention fondatrice) : rien à facturer. Les onglets offerts se gèrent dans la convention, plus bas.</div>
+                <details :open="!gratuiteParConvention()">
+                <summary x-show="gratuiteParConvention()" style="cursor:pointer; font-weight:600; margin-bottom:8px">Passer au payant (créer un devis)</summary>
+                <div class="bo-abo__ligne">
+                  <div class="bo-champ-inline">
+                    <label style="margin-top:0">Formule</label>
+                    <select x-model="abo.formule" @change="recalculerAbonnement()" style="width:auto">
+                      <option value="autonomie">Autonomie</option>
+                      <option value="accompagne">Accompagné</option>
+                    </select>
+                  </div>
+                  <label class="bo-abo__case">
+                    <input type="checkbox" x-model="abo.fondatrice" @change="recalculerAbonnement()" style="width:auto" />
+                    Commune fondatrice (−35 % à vie)
+                  </label>
+                  <div class="bo-champ-inline">
+                    <label style="margin-top:0">Montant par an (€)</label>
+                    <input type="number" min="0" step="0.01" x-model="abo.montant" style="width:120px" />
+                  </div>
+                  <button class="bo-btn bo-btn--compact" @click="creerDevisAbonnement()" :disabled="abo.enCours"
+                          x-text="fiche.commune.prix_annuel_ttc ? 'Créer le devis de renouvellement' : 'Créer le devis'"></button>
+                </div>
+                <div class="bo-info" x-show="abo.fondatrice &amp;&amp; prixConvention(abo.formule) !== null">
+                  Prix inscrit dans la convention de la commune, modifiable.</div>
+                <div class="bo-info" x-show="!(abo.fondatrice &amp;&amp; prixConvention(abo.formule) !== null) &amp;&amp; prixAbonnement(abo.formule, abo.fondatrice) === null">
+                  Sur devis ou population inconnue : saisis le montant convenu avec la mairie.</div>
+                <div class="bo-info" x-show="!(abo.fondatrice &amp;&amp; prixConvention(abo.formule) !== null) &amp;&amp; prixAbonnement(abo.formule, abo.fondatrice) !== null">
+                  Prix du barème pour <span x-text="(fiche.commune.population || 0).toLocaleString('fr-FR')"></span> habitants, modifiable.</div>
+                <div class="bo-info" x-show="abo.formule === 'autonomie' &amp;&amp; estGratuitAVie(fiche.commune.population)">
+                  Moins de <span x-text="baremeTarifaire.seuil_gratuite"></span> habitants : Autonomie gratuite à vie. Pas de devis ni de facture : passer la commune en version complète (onglet Configuration) et enregistrer la formule Autonomie.</div>
+                <div class="bo-info" style="color:#b54708" x-show="abo.fondatrice &amp;&amp; convention?.statut !== 'signee'">
+                  ⚠️ Commune fondatrice : la convention (plus bas) doit être signée avant d'activer.</div>
+                </details>
+              </div>
+            </template>
+
+            <!-- 2. Bon de commande -->
+            <template x-if="etapeAbonnement() === 1">
+              <div>
+                <p style="margin:0 0 10px">Devis <b x-text="devisAbonnement().numero"></b> (<span x-text="euros(Number(devisAbonnement().montant_ttc))"></span>) :
+                  enregistre-le en PDF et envoie-le à la mairie. Quand elle renvoie le devis signé ou un bon de commande :</p>
+                <div class="bo-abo__ligne">
+                  <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=devis&amp;id=' + devisAbonnement().id" target="_blank">📄 Devis (PDF)</a>
+                  <input type="text" x-model="abo.reference" placeholder="Référence du bon de commande (facultatif)" maxlength="150" style="flex:1; min-width:180px" />
+                  <button class="bo-btn bo-btn--compact" @click="bonCommandeAbonnement()" :disabled="abo.enCours">✅ Bon de commande reçu</button>
+                  <button class="bo-btn bo-btn--sec bo-btn--compact" @click="abandonnerDevisAbonnement()" :disabled="abo.enCours">Abandonner</button>
+                </div>
+              </div>
+            </template>
+
+            <!-- 3. Activer et facturer -->
+            <template x-if="etapeAbonnement() === 2">
+              <div class="bo-abo__ligne">
+                <span>Bon de commande reçu pour le devis <b x-text="devisAbonnement().numero"></b>.</span>
+                <button class="bo-btn bo-btn--compact" @click="activerAbonnement()" :disabled="abo.enCours">🚀 Activer l'abonnement et facturer</button>
+              </div>
+            </template>
+
+            <!-- 4. Chorus Pro puis payée -->
+            <template x-if="etapeAbonnement() === 3">
+              <div>
+                <p style="margin:0 0 10px">Facture <b x-text="factureAPayer().numero"></b> (<span x-text="factureAPayer().total_avoirs_ttc > 0 ? 'reste ' + euros(resteFacture(factureAPayer())) + ' après avoir' : euros(Number(factureAPayer().montant_ttc))"></span>),
+                  <span x-text="factureAPayer().statut === 'deposee_chorus' ? 'déposée sur Chorus Pro : en attente du paiement.' : 'à déposer sur Chorus Pro (dépôt manuel du PDF).'"></span></p>
+                <div class="bo-abo__ligne">
+                  <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=facture&amp;id=' + factureAPayer().id" target="_blank">📄 Facture (PDF)</a>
+                  <button class="bo-btn bo-btn--sec bo-btn--compact" x-show="factureAPayer().statut === 'emise'" @click="marquerFactureAbonnement('deposee_chorus')" :disabled="abo.enCours">Déposée sur Chorus Pro</button>
+                  <button class="bo-btn bo-btn--compact" @click="marquerFactureAbonnement('payee')" :disabled="abo.enCours">💶 Payée</button>
+                  <button class="bo-btn bo-btn--sec bo-btn--compact" x-show="estAdmin()" @click="ouvrirAvoirs(factureAPayer())" title="Facture erronée ou à réduire : l'annuler en tout ou partie">Avoir…</button>
+                </div>
+              </div>
+            </template>
+            <div class="bo-info" style="margin-top:8px" x-show="abo.msg" x-text="abo.msg"></div>
+          </div>
+
+          <div class="bo-section-titre">⚖️ Accord de sous-traitance RGPD (CGU, article 10)</div>
+          <div class="bo-carte" style="padding:14px 18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+            <div>
+              <template x-if="fiche?.acceptation_cgu?.derniere">
+                <div>
+                  <div style="font-weight:600"
+                    x-text="(fiche.acceptation_cgu.derniere.version === fiche.acceptation_cgu.version_en_vigueur ? '✅ ' : '🕓 ') + 'Accepté le ' + new Date(fiche.acceptation_cgu.derniere.created_at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })"></div>
+                  <div class="bo-info" x-text="'Par ' + (fiche.acceptation_cgu.derniere.nom_affiche || 'compte anonymisé') + ' (' + fiche.acceptation_cgu.derniere.role + ') — CGU du ' + new Date(fiche.acceptation_cgu.derniere.version + 'T12:00:00').toLocaleDateString('fr-FR', { dateStyle: 'long' })
+                    + (fiche.acceptation_cgu.derniere.version === fiche.acceptation_cgu.version_en_vigueur ? '' : ' : la version en vigueur sera demandée à la prochaine ouverture de l’app')"></div>
+                  <div class="bo-info" style="color:#b54708" x-show="!fiche.acceptation_cgu.par_maire">
+                    ⚠️ Pas encore accepté par le maire lui-même : seul le maire (ou un élu qu'il a délégué) engage la commune. Demandez-lui son accord.</div>
+                </div>
+              </template>
+              <template x-if="fiche && !fiche.acceptation_cgu?.derniere">
+                <div>
+                  <div style="font-weight:600">⚠️ Aucune acceptation enregistrée</div>
+                  <div class="bo-info">Elle sera demandée au premier compte mairie (maire, élu, admin) qui ouvrira l'app.</div>
+                </div>
+              </template>
+              <!-- Lien d'accord du maire (routes/accord-maire.ts) : un clic pour lui, sans compte. -->
+              <template x-if="fiche?.acceptation_cgu?.derniere_demande_maire && !fiche.acceptation_cgu.par_maire">
+                <div class="bo-info" x-text="'✉️ Lien d’accord envoyé au maire le ' + new Date(fiche.acceptation_cgu.derniere_demande_maire.created_at).toLocaleDateString('fr-FR', { dateStyle: 'long' }) + ' à ' + fiche.acceptation_cgu.derniere_demande_maire.envoye_a + ' — pas encore cliqué'"></div>
+              </template>
+              <div class="bo-info" x-show="accordMaireMsg" x-text="accordMaireMsg"></div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap">
+              <button class="bo-btn bo-btn--sec bo-btn--compact" x-show="fiche && !fiche.acceptation_cgu?.par_maire" @click="demanderAccordMaire()" :disabled="accordMaireEnCours"
+                title="Envoie au maire, à l'adresse de la mairie, un lien pour donner l'accord de la commune en un clic, sans compte">✉️ Demander l'accord du maire</button>
+              <a class="bo-btn bo-btn--compact" :href="'/backoffice/document?type=preuve-cgu&id=' + fiche?.commune.id" target="_blank" rel="noopener" style="text-decoration:none">📄 Attestation (PDF)</a>
+            </div>
+          </div>
+
+          <!-- Dossier documentaire (backoffice/documents-commune.ts) : documents signés, stockage privé -->
+          <div class="bo-section-titre">📁 Documents signés</div>
+          <div class="bo-carte" style="padding:14px 18px; margin-bottom:16px">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:10px">
+              <div class="bo-info">Conservés dans un espace privé (jamais accessible par une adresse publique) : téléchargement depuis le backoffice uniquement. Pour le classeur papier : imprimez la page de garde, puis chaque pièce.</div>
+              <a class="bo-btn bo-btn--compact" :href="'/backoffice/document?type=dossier&id=' + fiche?.commune.id" target="_blank" rel="noopener" style="text-decoration:none">🖨 Page de garde du dossier</a>
+            </div>
+            <template x-if="documents.length === 0"><div class="bo-vide" style="margin-bottom:12px">Aucun document pour l'instant.</div></template>
+            <table x-show="documents.length > 0" style="margin-bottom:14px">
+              <thead><tr><th>Document</th><th>Signé le</th><th>Fichier</th><th>Déposé le</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="d in documents" :key="d.id">
+                  <tr style="cursor:default">
+                    <td><div x-text="typesDocuments[d.type] || d.type"></div><div class="bo-info" x-show="d.libelle" x-text="d.libelle"></div></td>
+                    <td x-text="d.signe_le ? formatDate(d.signe_le) : '—'"></td>
+                    <td><span x-text="d.nom_fichier" style="word-break:break-all"></span> <span class="bo-info" x-text="'(' + tailleLisible(d.taille_octets) + ')'"></span></td>
+                    <td x-text="formatDate(d.created_at)"></td>
+                    <td style="white-space:nowrap">
+                      <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/api/backoffice/documents/' + d.id + '/fichier?affichage=1'" target="_blank" rel="noopener" style="text-decoration:none" title="Ouvre le document pour l'imprimer (Ctrl+P)">🖨 Imprimer</a>
+                      <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/api/backoffice/documents/' + d.id + '/fichier'" style="text-decoration:none">⬇ Télécharger</a>
+                      <button class="bo-btn bo-btn--sec bo-btn--compact" x-show="estAdmin()" @click="supprimerDocument(d)">Supprimer</button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <form @submit.prevent="deposerDocument($event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end">
+              <label style="margin:0">Type<br>
+                <select x-model="docForm.type" style="width:auto">
+                  <template x-for="(libelle, cle) in typesDocuments" :key="cle"><option :value="cle" x-text="libelle"></option></template>
+                </select>
+              </label>
+              <label style="margin:0">Précision (facultatif)<br><input type="text" x-model="docForm.libelle" maxlength="150" placeholder="ex. délibération n° 2026-12" style="width:220px"></label>
+              <label style="margin:0">Signé le<br><input type="date" x-model="docForm.signe_le" style="width:auto"></label>
+              <label style="margin:0">Fichier (PDF, JPEG, PNG, 10 Mo max)<br><input type="file" accept="application/pdf,image/jpeg,image/png" required></label>
+              <button class="bo-btn bo-btn--compact" :disabled="docEnCours" x-text="docEnCours ? 'Envoi…' : 'Déposer'"></button>
+              <span class="bo-info" x-text="docMsg"></span>
+            </form>
+          </div>
+
+          <div class="bo-section-titre" style="margin-top:20px">Abonnement</div>
+          <div class="bo-info" style="margin:-8px 0 10px" x-show="fiche?.commune.forfait === 'Gratuit' || fiche?.commune.forfait === 'Fondateur'">
+            Commune sur le palier <span x-text="fiche?.commune.forfait"></span> — un prix/échéance renseigné ici n'a normalement pas lieu d'être
+            (passer en Version complète dans l'onglet Configuration d'abord si elle doit être facturée).
+          </div>
+          <div class="bo-carte" style="padding:16px 18px">
+            <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; margin-bottom:10px">
+              <div class="bo-champ-inline">
+                <label style="margin-top:0">Formule</label>
+                <select x-model="fiche.commune.formule" style="width:auto">
+                  <option value="">Personnalisé</option>
+                  <option value="gratuit">Gratuit (convention fondatrice)</option>
+                  <option value="autonomie">Autonomie</option>
+                  <option value="accompagne">Accompagné</option>
+                  <option value="premium">Premium</option>
+                </select>
+              </div>
+              <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0" x-show="fiche.commune.formule === 'premium'">
+                <input type="checkbox" x-model="premiumPremiereAnnee" style="width:auto" /> 1re année (chasse au trésor incluse)
+              </label>
+            </div>
+            <div class="bo-info" style="margin-bottom:10px" x-show="fiche.commune.formule && fiche.commune.formule !== 'gratuit'">
+              Prix suggéré pour <span x-text="fiche.commune.population || 0"></span> hab. :
+              <strong x-text="formaterPrixApercu(calculerPrixFormule(fiche.commune.formule, fiche.commune.population, premiumPremiereAnnee))"></strong> TTC/an
+              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="appliquerTarifFormule()" style="margin-left:8px">Appliquer ce tarif</button>
+            </div>
+            <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end">
+              <div class="bo-champ-inline">
+                <label style="margin-top:0">Prix TTC / an</label>
+                <input type="number" min="0" step="10" x-model="fiche.commune.prix_annuel_ttc" placeholder="—" />
+              </div>
+              <div class="bo-champ-inline">
+                <label style="margin-top:0">Engagement</label>
+                <select x-model.number="fiche.commune.duree_engagement_mois" style="width:auto">
+                  <option :value="12">1 an</option>
+                  <!-- Engagement 3 ans abandonné le 2026-11-04 (le site annonce « sans engagement de durée ») :
+                       l'option ne reste visible que pour une commune déjà engagée ainsi (Eaucourt). -->
+                  <template x-if="Number(fiche.commune.duree_engagement_mois) === 36"><option :value="36">3 ans (engagement en cours)</option></template>
+                </select>
+              </div>
+              <div class="bo-champ-inline">
+                <label style="margin-top:0">Prochaine échéance</label>
+                <input type="date" x-model="fiche.commune.prochaine_echeance" />
+              </div>
+              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="enregistrerAbonnement()" :disabled="abonnementEnCours">Enregistrer</button>
+              <button class="bo-btn bo-btn--compact" @click="marquerAbonnementPaye()" :disabled="abonnementEnCours || !fiche?.commune.prochaine_echeance">✓ Marquer payé</button>
+            </div>
+            <div style="margin-top:10px">
+              <span class="bo-info" x-text="abonnementMsg"></span>
+              <span x-show="fiche?.commune.prochaine_echeance" :class="classeEcheance(fiche?.commune.prochaine_echeance)" x-text="fiche?.commune.prochaine_echeance ? ' · ' + joursAvantEcheance(fiche.commune.prochaine_echeance) + ' jour(s) avant échéance' : ''"></span>
+            </div>
+          </div>
+
+          <!-- Convention « Commune fondatrice » (worker/src/backoffice/conventions.ts) -->
+          <div class="bo-section-titre">📝 Convention Commune fondatrice</div>
+          <div class="bo-carte" style="padding:16px 18px; margin-bottom:16px">
+            <template x-if="!convention">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
+                <div class="bo-info">Pas encore de convention. Elle se génère à partir de la fiche, et la secrétaire de mairie peut compléter elle-même les informations manquantes depuis un lien.</div>
+                <button class="bo-btn bo-btn--compact" @click="creerConvention()" :disabled="conventionEnCours">Préparer la convention</button>
+              </div>
+            </template>
+            <template x-if="convention">
+              <div style="display:flex; flex-direction:column; gap:12px">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
+                  <div>
+                    <span class="bo-statut" :class="'bo-statut--' + ({ brouillon: 'a_contacter', envoyee: 'relance', signee: 'gagne', annulee: 'perdu' })[convention.statut]" x-text="({ brouillon: 'Brouillon', envoyee: 'Envoyée', signee: 'Signée', annulee: 'Annulée' })[convention.statut]"></span>
+                    <span class="bo-statut" x-text="libelleFormule(convention.formule || 'autonomie')"></span>
+                    <span class="bo-statut bo-statut--gagne" x-show="convention.formule !== 'gratuit' && convention.premiere_annee_offerte">1re année offerte</span>
+                    <span class="bo-statut bo-statut--gagne" x-show="convention.formule === 'gratuit' && convention.onglets_offerts?.length" x-text="'Offerts : ' + libellesOngletsOfferts()"></span>
+                    <span class="bo-statut" x-show="convention.prix_annuel_fondateur" x-text="Number(convention.prix_annuel_fondateur).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' € / an'"></span>
+                    <span class="bo-info" style="margin-left:8px" x-text="'Commune fondatrice n° ' + (convention.numero_fondatrice || '?') + ' / 10' + (convention.signee_le ? ' · signée le ' + formatDate(convention.signee_le) : '') + (convention.envoyee_le && !convention.signee_le ? ' · envoyée le ' + formatDate(convention.envoyee_le) : '')"></span>
+                    <span class="bo-statut bo-statut--relance" x-show="convention.texte_personnalise_le" title="Texte réécrit à la main : les champs ci-dessous ne le modifient plus">✏️ Texte personnalisé</span>
+                  </div>
+                  <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=convention&id=' + convention.id" target="_blank"
+                     x-text="convention.signature_prestataire_le || ['signee', 'annulee'].includes(convention.statut) ? '📄 Voir la convention + DPA' : '📄 Voir / modifier le texte de la convention'"></a>
+                </div>
+                <div class="bo-info" style="color:#b54708" x-show="convention.texte_personnalise_le && !convention.signature_prestataire_le">
+                  ✏️ Texte personnalisé le <span x-text="formatDateHeure(convention.texte_personnalise_le)"></span> : les champs ci-dessous (prix, signataire, conditions…) ne modifient plus le texte. Pour reprendre leurs valeurs, « Revenir au texte automatique » depuis la convention.</div>
+
+                <!-- Signature électronique du Prestataire (conventions.ts, /:id/signer) : fige convention + DPA -->
+                <div class="bo-carte" style="padding:12px 14px; background:var(--bo-bg)" x-show="convention.statut !== 'annulee'">
+                  <template x-if="!convention.signature_prestataire_le">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+                      <div class="bo-info">Une fois tout rempli et relu : signez électroniquement. La convention et le DPA sont alors figés tels quels, puis vous les enregistrez en PDF pour les envoyer à la mairie par mail.</div>
+                      <button class="bo-btn bo-btn--compact" x-show="estAdmin()" @click="signerConvention()" :disabled="conventionEnCours">✍️ Signer et figer</button>
+                    </div>
+                  </template>
+                  <template x-if="convention.signature_prestataire_le">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+                      <div>
+                        <div style="font-weight:600; color:var(--bo-vert)" x-text="'✍️ Signée électroniquement par vous le ' + formatDateHeure(convention.signature_prestataire_le)"></div>
+                        <div class="bo-info" style="font-family:monospace; word-break:break-all" x-text="'Empreinte : ' + convention.signature_prestataire_empreinte"></div>
+                        <div class="bo-info">Document figé : enregistrez-le en PDF depuis « Voir la convention + DPA » et envoyez-le à la mairie. Ses informations ne sont plus modifiables.</div>
+                      </div>
+                      <button class="bo-btn bo-btn--sec bo-btn--compact" x-show="estAdmin() && convention.statut !== 'signee'" @click="annulerSignatureConvention()" :disabled="conventionEnCours">Annuler ma signature</button>
+                    </div>
+                  </template>
+                </div>
+
+                <!-- Mise en service de l'offre (conventions.ts, /:id/mettre-en-service) : onglets offerts datés ;
+                     le cron les reconduit (formule gratuite, tacite) ou les ferme le lendemain de la date -->
+                <div class="bo-carte" style="padding:12px 14px; background:var(--bo-bg)" x-show="offreAMettreEnService() && convention.statut !== 'annulee'">
+                  <div style="font-weight:600; margin-bottom:4px">🎁 Mise en service de l'offre</div>
+                  <template x-if="ongletsOffertsEnCours().length">
+                    <div style="margin-bottom:6px">
+                      <div class="bo-info" x-text="'En service : ' + ongletsOffertsEnCours().map(o => libelleOnglet(o.cle)).join(', ') + ' offert(s) jusqu’au ' + formatDate(ongletsOffertsEnCours()[0].offert_jusqu_au) + ' inclus.'"></div>
+                      <div class="bo-info" x-text="etatReconduction()"></div>
+                    </div>
+                  </template>
+                  <div class="bo-info" style="margin-bottom:6px" x-show="!ongletsOffertsEnCours().length" x-text="texteMiseEnService()"></div>
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap" x-show="estAdmin()">
+                    <label style="margin:0; font-size:13px">À partir du</label>
+                    <input type="date" x-model="miseEnServiceDebut" style="width:auto" />
+                    <button class="bo-btn bo-btn--sec bo-btn--compact" @click="mettreEnServiceOffre()" :disabled="conventionEnCours" x-text="ongletsOffertsEnCours().length ? 'Remettre en service' : 'Mettre en service'"></button>
+                    <button class="bo-btn bo-btn--sec bo-btn--compact" x-show="convention.formule === 'gratuit' && ongletsOffertsEnCours().length" @click="basculerReconduction()" :disabled="conventionEnCours"
+                            x-text="convention.offre_non_reconduite ? '🔁 Reprendre la reconduction' : '⏹ Ne pas reconduire'"></button>
+                  </div>
+                </div>
+
+                <div>
+                  <div style="font-weight:600; margin-bottom:6px" x-text="'Informations à réunir (' + elementsConvention().filter(e => e.fait && !e.facultatif).length + ' / ' + elementsConvention().filter(e => !e.facultatif).length + ')'"></div>
+                  <!-- Liste de haut en bas (demandé par Léandre le 2026-11-23) : obligatoires d'abord, facultatifs ensuite. -->
+                  <div style="display:flex; flex-direction:column; gap:4px">
+                    <template x-for="e in [...elementsConvention()].sort((a, b) => (!!a.facultatif) - (!!b.facultatif))" :key="e.libelle">
+                      <div style="font-size:13px" :style="e.fait ? '' : (e.facultatif ? 'color:var(--bo-text-faible)' : 'font-weight:600')" x-text="(e.fait ? '✅ ' : '⬜ ') + e.libelle + (e.facultatif ? ' (facultatif)' : '')"></div>
+                    </template>
+                  </div>
+                </div>
+
+                <template x-if="!['signee', 'annulee'].includes(convention.statut)">
+                  <div>
+                    <div style="font-weight:600; margin-bottom:4px">Lien pour la secrétaire de mairie</div>
+                    <div class="bo-info" style="margin-bottom:6px">Elle y remplit elle-même ce qui manque, sans compte, et peut revenir autant de fois que nécessaire. Le lien cesse de fonctionner une fois la convention signée.</div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap">
+                      <input type="text" readonly :value="lienConvention()" style="flex:1; min-width:220px; font-size:12.5px" @focus="$event.target.select()" />
+                      <button class="bo-btn bo-btn--sec bo-btn--compact" @click="copierLienConvention()">Copier le lien</button>
+                    </div>
+                    <div class="bo-info" style="margin-top:4px" x-text="convention.formulaire_rempli_le ? '✉️ Réponses reçues de la mairie le ' + formatDateHeure(convention.formulaire_rempli_le) : 'La mairie n\'a encore rien transmis.'"></div>
+                  </div>
+                </template>
+
+                <details>
+                  <summary style="cursor:pointer; font-weight:600">Modifier les informations et le statut</summary>
+                  <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:4px 14px; margin-top:10px">
+                    <div class="bo-champ-inline"><label>Statut</label>
+                      <select x-model="convention.statut"><option value="brouillon">Brouillon</option><option value="envoyee">Envoyée</option><option value="signee">Signée</option><option value="annulee">Annulée</option></select></div>
+                    <div class="bo-champ-inline" x-show="convention.statut === 'signee'"><label>Signée le</label><input type="date" x-model="convention.signee_le" /></div>
+                    <div class="bo-champ-inline"><label>Formule</label>
+                      <select x-model="convention.formule">
+                        <option value="gratuit">Gratuit + onglets offerts</option>
+                        <option value="autonomie">Autonomie</option>
+                        <option value="accompagne">Accompagné</option>
+                      </select></div>
+                    <label style="grid-column:1/-1; display:flex; align-items:center; gap:8px; font-size:13px; margin:4px 0" x-show="convention.formule !== 'gratuit'"><input type="checkbox" x-model="convention.premiere_annee_offerte" style="width:auto; margin:0" /> Première année offerte (accès complet 12 mois, puis abonnement)</label>
+                    <div style="grid-column:1/-1; margin:0 0 6px 0" x-show="convention.formule === 'gratuit'">
+                      <div class="bo-info" style="margin-bottom:4px">Onglets payants offerts en plus de la version gratuite : 12 mois, reconduits tacitement 3 fois (4 ans au maximum).</div>
+                      <div style="display:flex; flex-wrap:wrap; gap:4px 16px">
+                        <template x-for="cle in ongletsPayants()" :key="cle">
+                          <label style="display:flex; align-items:center; gap:6px; font-weight:400; font-size:13px; margin:0">
+                            <input type="checkbox" :checked="(convention.onglets_offerts || []).includes(cle)" @change="basculerOngletOffert(cle)" style="width:auto; margin:0" />
+                            <span x-text="libelleOnglet(cle)"></span>
+                          </label>
+                        </template>
+                      </div>
+                    </div>
+                    <div class="bo-champ-inline" style="grid-column:1/-1"><label x-text="'Prix fondateur inscrit dans cette convention (€ par an, offre ' + (convention.formule === 'accompagne' ? 'Accompagné' : 'Autonomie') + (convention.formule === 'gratuit' ? ', si la commune s’abonne' : '') + ')'"></label>
+                      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+                        <input type="number" min="0" step="0.01" x-model="convention.prix_annuel_fondateur" placeholder="vide = « grille du site − 35 % »" style="width:220px" />
+                        <button type="button" class="bo-btn bo-btn--sec bo-btn--compact" @click="convention.prix_annuel_fondateur = prixFondateurExact()"
+                                x-text="'Calculer : ' + (convention.formule === 'accompagne' ? 'Accompagné' : 'Autonomie') + ' − 35 % = ' + prixFondateurExact().toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' €'"></button>
+                      </div>
+                    </div>
+                    <div class="bo-champ-inline" style="grid-column:1/-1"><label>Conditions particulières (ajoutées telles quelles en article 6 ; une ligne vide = nouveau paragraphe)</label>
+                      <textarea x-model="convention.conditions_particulieres" rows="4" maxlength="4000" placeholder="ex. Le Prestataire assure une séance de prise en main en mairie."></textarea>
+                    </div>
+                    <div class="bo-champ-inline"><label>N° de commune fondatrice</label>
+                      <select x-model.number="convention.numero_fondatrice">
+                        <template x-for="n in [1,2,3,4,5,6,7,8,9,10]" :key="n"><option :value="n" :disabled="conventionNumerosPris.includes(n)" :selected="convention.numero_fondatrice === n" x-text="n + (conventionNumerosPris.includes(n) ? ' (pris)' : '')"></option></template>
+                      </select></div>
+                    <div class="bo-champ-inline"><label>Signataire</label><input type="text" x-model="convention.signataire_nom" /></div>
+                    <div class="bo-champ-inline"><label>Qualité</label><input type="text" x-model="convention.signataire_qualite" placeholder="maire" /></div>
+                    <div class="bo-champ-inline"><label>N° de délibération</label><input type="text" x-model="convention.deliberation_reference" /></div>
+                    <div class="bo-champ-inline"><label>Date de délibération</label><input type="date" x-model="convention.deliberation_date" /></div>
+                    <div class="bo-champ-inline"><label>Reconduction</label>
+                      <select x-model="convention.option_reconduction"><option value="">À choisir</option><option value="tacite">Tacite (jusqu'à 4 ans)</option><option value="annuelle">Annuelle (décision chaque année)</option></select></div>
+                    <div class="bo-champ-inline"><label>SIRET de la commune</label><input type="text" x-model="convention.siret_commune" /></div>
+                    <div class="bo-champ-inline"><label>Code service Chorus Pro</label><input type="text" x-model="convention.code_service_chorus" /></div>
+                    <div class="bo-champ-inline"><label>Contact facturation</label><input type="text" x-model="convention.facturation_nom" /></div>
+                    <div class="bo-champ-inline"><label>Email facturation</label><input type="email" x-model="convention.facturation_email" /></div>
+                    <div class="bo-champ-inline"><label>Mise en service souhaitée</label><input type="date" x-model="convention.date_debut_souhaitee" /></div>
+                    <div class="bo-champ-inline"><label>Citer la commune</label>
+                      <select x-model="convention.citation_autorisee"><option value="">Pas encore répondu</option><option value="true">Oui</option><option value="false">Non</option></select></div>
+                  </div>
+                  <div style="display:flex; gap:10px; align-items:center; margin-top:10px">
+                    <button class="bo-btn bo-btn--compact" @click="enregistrerConvention()" :disabled="conventionEnCours">Enregistrer</button>
+                    <span class="bo-info" x-text="conventionMsg"></span>
+                  </div>
+                </details>
+              </div>
+            </template>
+          </div>
+
+          <div class="bo-section-titre">Devis &amp; facturation</div>
+          <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px">
+            <div>
+              <div style="font-weight:600">Contrat de sous-traitance RGPD (DPA)</div>
+              <div class="bo-info">Pré-rempli avec les infos connues de la commune — à relire et compléter avant tout envoi.</div>
+            </div>
+            <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=contrat-dpa&id=' + fiche.commune.id" target="_blank">📄 Générer le contrat DPA</a>
+          </div>
+
+          <div class="bo-carte" style="padding:16px 18px">
+            <div class="bo-info" style="margin-bottom:12px">
+              Une facture adressée à cette commune doit être déposée sur <strong>Chorus Pro</strong> (obligatoire
+              pour toute administration publique depuis 2020) — ce backoffice génère le PDF conforme, le dépôt reste manuel.
+            </div>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--bo-border)">
+              <div class="bo-champ-inline">
+                <label style="margin-top:0">Préremplir depuis une formule</label>
+                <select x-model="devisFormule" style="width:auto">
+                  <option value="">— Personnalisé —</option>
+                  <option value="autonomie">Autonomie</option>
+                  <option value="accompagne">Accompagné</option>
+                  <option value="premium">Premium</option>
+                </select>
+              </div>
+              <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0" x-show="devisFormule === 'premium'">
+                <input type="checkbox" x-model="premiumPremiereAnnee" style="width:auto" /> 1re année (chasse au trésor incluse)
+              </label>
+              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="preremplirDevis()" :disabled="!devisFormule">Préremplir</button>
+              <span class="bo-info" x-show="devisFormule" x-text="'Calculé pour ' + (fiche.commune.population || 0) + ' hab. — objet et montant restent modifiables ci-dessous.'"></span>
+            </div>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px">
+              <div class="bo-champ-inline" style="flex:2; min-width:200px">
+                <label style="margin-top:0">Objet</label>
+                <input type="text" x-model="nouveauDevis.objet" placeholder="ex. Abonnement annuel — Version complète" />
+              </div>
+              <div class="bo-champ-inline">
+                <label style="margin-top:0">Montant HT</label>
+                <input type="number" min="0" step="10" x-model.number="nouveauDevis.montant_ht" style="width:110px" />
+              </div>
+              <div class="bo-champ-inline">
+                <label style="margin-top:0">TVA %</label>
+                <input type="number" min="0" max="100" step="0.1" x-model.number="nouveauDevis.taux_tva" style="width:80px" />
+              </div>
+              <button class="bo-btn bo-btn--compact" @click="creerDevis()" :disabled="devisEnCours || !nouveauDevis.objet || !nouveauDevis.montant_ht">Créer le devis</button>
+            </div>
+            <span class="bo-info" x-text="devisMsg"></span>
+
+            <table style="margin-top:10px" x-show="devisListe.length">
+              <thead><tr><th>N°</th><th>Objet</th><th>Montant TTC</th><th>Statut</th><th>Bon de commande</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="d in devisListe" :key="d.id">
+                  <tr style="cursor:default">
+                    <td x-text="d.numero"></td>
+                    <td x-text="d.objet"></td>
+                    <td x-text="d.montant_ttc.toLocaleString('fr-FR') + ' €'"></td>
+                    <td>
+                      <select x-model="d.statut" @change="changerStatutDevis(d)" style="width:auto">
+                        <template x-for="s in ['envoye','accepte','refuse','expire']" :key="s">
+                          <option :value="s" :selected="s === d.statut" x-text="s"></option>
+                        </template>
+                      </select>
+                    </td>
+                    <td>
+                      <span x-show="d.bon_commande_recu_le" class="bo-info" x-text="'Reçu · ' + formatDate(d.bon_commande_recu_le)"></span>
+                      <button x-show="!d.bon_commande_recu_le" class="bo-btn bo-btn--sec bo-btn--compact" @click="enregistrerBonCommande(d)">Marquer reçu</button>
+                    </td>
+                    <td style="display:flex; gap:6px">
+                      <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=devis&id=' + d.id" target="_blank">Voir / PDF</a>
+                      <button x-show="d.statut === 'accepte' && d.bon_commande_recu_le && !d.facture_id" class="bo-btn bo-btn--compact" @click="genererFacture(d)">Facturer</button>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+
+            <table style="margin-top:16px" x-show="facturesListe.length">
+              <thead><tr><th>N°</th><th>Objet</th><th>Montant TTC</th><th>Échéance</th><th>Statut</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="f in facturesListe" :key="f.id">
+                  <tr style="cursor:default">
+                    <td x-text="f.numero"></td>
+                    <td x-text="f.objet"></td>
+                    <td><span x-text="f.montant_ttc.toLocaleString('fr-FR') + ' €'"></span><div class="bo-info" x-show="f.total_avoirs_ttc > 0" x-text="'avoir −' + euros(f.total_avoirs_ttc) + (f.statut === 'annulee' ? '' : ' · reste ' + euros(f.reste_ttc))"></div></td>
+                    <td x-text="formatDate(f.date_echeance)"></td>
+                    <td>
+                      <span class="bo-statut bo-statut--perdu" x-show="f.statut === 'annulee'">Annulée (avoir)</span>
+<select x-show="f.statut !== 'annulee'" x-model="f.statut" @change="changerStatutFacture(f)" style="width:auto">
+                        <template x-for="s in ['emise','deposee_chorus','payee']" :key="s">
+                          <option :value="s" :selected="s === f.statut" x-text="libelleStatutFacture(s)"></option>
+                        </template>
+                      </select>
+                    </td>
+                    <td style="display:flex; gap:6px"><a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=facture&id=' + f.id" target="_blank">Voir / PDF</a><button class="bo-btn bo-btn--sec bo-btn--compact" x-show="estAdmin() || (f.avoirs || []).length" @click="ouvrirAvoirs(f)" x-text="(f.avoirs || []).length ? 'Avoirs (' + f.avoirs.length + ')' : 'Avoir…'"></button></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          </div>

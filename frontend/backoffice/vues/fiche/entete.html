@@ -1,0 +1,66 @@
+<!-- frontend/backoffice/vues/fiche/entete.html — fiche — en-tête, onglets et parcours. Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche/entete.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+          <!-- En-tête : branding commune si cliente, sinon identité du prospect -->
+          <template x-if="fiche">
+            <div class="bo-fiche-entete">
+              <img class="bo-logo" :src="fiche?.commune.logo_url || '/icons/icon-192.png'" alt="" />
+              <div>
+                <div class="bo-titre" x-text="fiche?.commune.nom"></div>
+                <div class="bo-sous">
+                  <span x-text="'/' + fiche?.commune.slug"></span>
+                  <template x-if="fiche?.commune.email_mairie"><span> · <span x-text="fiche?.commune.email_mairie"></span></span></template>
+                </div>
+                <!-- Favori d'une commune sans fiche prospect (migration 099) ; sinon les étoiles sont
+                     dans la partie Prospection, sur la fiche prospect. -->
+                <div x-show="!prospect" title="Favori" style="margin-top:4px">
+                  <template x-for="n in [1,2,3,4,5]" :key="n">
+                    <span style="cursor:pointer; font-size:18px; color:#f0b400" @click="definirEtoilesCommune(n)"
+                          x-text="n <= (fiche?.commune.etoiles || 0) ? '★' : '☆'"></span>
+                  </template>
+                </div>
+                <!-- Statut de l'espace (migration 100) : officiel = adopté par la mairie ; citoyen =
+                     ouvert par les habitants, bandeau « non géré par la mairie » dans l'app. -->
+                <div style="margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+                  <span class="bo-badge" :class="fiche?.commune.espace_officiel ? 'bo-badge--ok' : ''"
+                        x-text="fiche?.commune.espace_officiel ? '🏛 Espace officiel (adopté par la mairie)' : '🏘 Espace citoyen (non géré par la mairie)'"></span>
+                  <button class="bo-btn bo-btn--sec bo-btn--compact" @click="basculerEspaceOfficiel()"
+                          x-text="fiche?.commune.espace_officiel ? 'Repasser en espace citoyen' : 'Marquer comme officiel'"></button>
+                </div>
+              </div>
+            </div>
+          </template>
+          <template x-if="!fiche && prospect">
+            <div class="bo-fiche-entete">
+              <div>
+                <div class="bo-titre" x-text="prospect.nom"></div>
+                <div class="bo-sous" x-text="'INSEE ' + prospect.code_insee + ' · Dépt ' + prospect.departement + (prospect.population ? ' · ' + prospect.population.toLocaleString('fr-FR') + ' hab.' : '')"></div>
+              </div>
+            </div>
+          </template>
+
+          <!-- Onglets de la fiche (commune cliente uniquement) — chaque bloc ci-dessous porte un
+               x-show sur ongletFiche ; une fiche de simple prospect reste d'un seul tenant. -->
+          <template x-if="fiche">
+            <nav class="bo-onglets-fiche" role="tablist">
+              <template x-for="o in ONGLETS_FICHE" :key="o[0]">
+                <button type="button" role="tab" :aria-selected="ongletFiche === o[0]" :class="{ actif: ongletFiche === o[0] }"
+                        @click="ongletFiche = o[0]" x-text="o[1]"></button>
+              </template>
+            </nav>
+          </template>
+
+          <!-- Parcours : étape calculée + prochaine action (backoffice/suivi-communes.ts, calculerParcours) -->
+          <template x-if="fiche && demarrage && demarrage.parcours">
+            <div class="bo-carte bo-parcours" x-show="ongletFiche === 'ensemble'">
+              <div>
+                <div class="bo-info">Étape</div>
+                <div class="bo-parcours__etape" x-text="demarrage.parcours.libelle"></div>
+              </div>
+              <div x-show="demarrage.parcours.prochaine_action" style="flex:1; min-width:240px">
+                <div class="bo-info">Prochaine action</div>
+                <div style="font-weight:600" x-text="demarrage.parcours.prochaine_action"></div>
+              </div>
+              <button class="bo-btn bo-btn--sec bo-btn--compact" x-show="demarrage.parcours.onglet"
+                      @click="ongletFiche = demarrage.parcours.onglet"
+                      x-text="'Ouvrir l’onglet ' + ((ONGLETS_FICHE.find((o) => o[0] === demarrage.parcours.onglet) || [])[1] || '')"></button>
+            </div>
+          </template>

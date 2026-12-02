@@ -1,0 +1,80 @@
+<!-- frontend/backoffice/vues/utilisateurs.html — écran « 👥 Utilisateurs » (toutes communes). Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/utilisateurs.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+      <!-- Vue : tous les utilisateurs (toutes communes) -->
+      <template x-if="!chargement && vue === 'utilisateurs_global'">
+        <div>
+          <div class="bo-entete">
+            <div>
+              <div class="bo-titre">Utilisateurs</div>
+              <div class="bo-sous" x-text="totalUtilisateursGlobal.toLocaleString('fr-FR') + ' compte(s) correspondant aux filtres'"></div>
+            </div>
+          </div>
+          <div class="bo-erreur" x-show="erreurChargement" x-text="erreurChargement" style="margin-bottom:16px"></div>
+
+          <div class="bo-outils" x-show="statsUtilisateurs" style="gap:18px; margin-bottom:12px">
+            <span class="bo-info"><strong x-text="(statsUtilisateurs?.total ?? 0).toLocaleString('fr-FR')"></strong> comptes</span>
+            <span class="bo-info"><strong x-text="(statsUtilisateurs?.nouveaux_7j ?? 0).toLocaleString('fr-FR')"></strong> inscrits sur 7 jours</span>
+            <span class="bo-info"><strong x-text="(statsUtilisateurs?.actifs_30j ?? 0).toLocaleString('fr-FR')"></strong> actifs sur 30 jours</span>
+          </div>
+
+          <div class="bo-outils" style="flex-wrap:wrap">
+            <input type="text" x-model="filtresUtilisateursGlobal.recherche" @input.debounce.400ms="appliquerFiltresUtilisateursGlobal()" placeholder="Rechercher (nom, email)" />
+            <select x-model="filtresUtilisateursGlobal.commune_id" @change="appliquerFiltresUtilisateursGlobal()">
+              <option value="">Toutes les communes</option>
+              <template x-for="cm in communesAvecInscrits()" :key="cm.id"><option :value="cm.id" x-text="cm.nom"></option></template>
+            </select>
+            <select x-model="filtresUtilisateursGlobal.role" @change="appliquerFiltresUtilisateursGlobal()">
+              <option value="">Tous les rôles</option>
+              <template x-for="r in rolesGerables.concat(['superadmin'])" :key="r"><option :value="r" x-text="libelleRole(r)"></option></template>
+            </select>
+            <select x-model="filtresUtilisateursGlobal.statut" @change="appliquerFiltresUtilisateursGlobal()">
+              <option value="comptes">Comptes en service</option>
+              <option value="bloques">Bloqués</option>
+              <option value="anonymises">Anonymisés (RGPD)</option>
+            </select>
+            <label class="bo-info" style="display:flex; align-items:center; gap:6px; margin:0">
+              <input type="checkbox" x-model="filtresUtilisateursGlobal.techniques" @change="appliquerFiltresUtilisateursGlobal()" style="width:auto" />
+              Comptes techniques
+            </label>
+          </div>
+
+          <div class="bo-carte">
+            <table>
+              <thead>
+                <tr>
+                  <template x-for="col in [['nom','Nom'],['email','Email'],['commune','Commune'],['role','Rôle'],['inscription','Inscrit le'],['connexion','Dernière connexion']]" :key="col[0]">
+                    <th @click="trierUtilisateursGlobal(col[0])" style="cursor:pointer; user-select:none; white-space:nowrap" title="Trier"
+                        x-text="col[1] + flecheTriUtilisateurs(col[0])"></th>
+                  </template>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="u in utilisateursGlobal" :key="u.id">
+                  <tr @click="ouvrirUtilisateurGlobal(u)" :style="(u.role === 'superadmin' || u.compte_supprime_le) ? 'cursor:default; opacity:.7' : ''"
+                      :title="u.role === 'superadmin' ? 'Compte superadmin : lecture seule' : (u.compte_supprime_le ? 'Compte anonymisé' : '')">
+                    <td class="bo-nom-commune">
+                      <span x-text="u.prenom + ' ' + u.nom"></span>
+                      <span x-show="u.bloque_le" class="bo-statut" style="margin-left:6px; background:#fee2e2; color:#b91c1c" :title="u.bloque_motif || ''">Bloqué</span>
+                    </td>
+                    <td x-text="u.email"></td>
+                    <td x-text="u.commune_nom"></td>
+                    <td><span class="bo-statut" :class="'bo-statut--' + u.role" x-text="libelleRole(u.role)"></span></td>
+                    <td x-text="formatDate(u.created_at)"></td>
+                    <td><span :class="{ 'bo-vide': !u.derniere_connexion_streak }" x-text="u.derniere_connexion_streak ? formatDate(u.derniere_connexion_streak) : '—'"></span></td>
+                  </tr>
+                </template>
+                <template x-if="utilisateursGlobal.length === 0">
+                  <tr><td colspan="6" class="bo-vide" style="text-align:center">Aucun utilisateur.</td></tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="bo-outils" x-show="totalUtilisateursGlobal > 0" style="justify-content:space-between; margin-top:14px">
+            <span class="bo-info" x-text="'page ' + pageUtilisateursGlobal + ' sur ' + nbPagesUtilisateursGlobal()"></span>
+            <div style="display:flex; gap:8px">
+              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="allerPageUtilisateursGlobal(-1)" :disabled="pageUtilisateursGlobal <= 1">← Précédent</button>
+              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="allerPageUtilisateursGlobal(1)" :disabled="pageUtilisateursGlobal >= nbPagesUtilisateursGlobal()">Suivant →</button>
+            </div>
+          </div>
+        </div>
+      </template>

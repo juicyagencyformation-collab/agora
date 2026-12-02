@@ -1,0 +1,16 @@
+<!-- frontend/backoffice/vues/reglages.html — écran « ⚙️ Réglages ». Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/reglages.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+      <!-- Vue : Réglages (configuration globale, rarement modifiée) -->
+      <template x-if="!chargement && vue === 'reglages'">
+        <div>
+          <div class="bo-entete">
+            <div>
+              <div class="bo-titre">Réglages</div>
+              <div class="bo-sous">Configuration globale de la plateforme — s'applique à toutes les communes.</div>
+            </div>
+          </div>
+
+          <div data-inclure="vues/reglages/compte-et-tarifs.html"></div>
+
+          <div data-inclure="vues/reglages/modeles.html"></div>
+        </div>
+      </template>

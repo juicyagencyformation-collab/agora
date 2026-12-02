@@ -1,0 +1,26 @@
+<!-- frontend/backoffice/vues/fiche/commune-utilisateurs.html — fiche — onglet « utilisateurs », section commune (commune-utilisateurs). Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche/commune-utilisateurs.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
+          <div x-show="ongletFiche === 'utilisateurs'">
+          <div class="bo-section-titre">Répartition des rôles</div>
+          <div class="bo-repartition">
+            <template x-for="(nb, role) in (fiche?.citoyens.par_role || {})" :key="role">
+              <span class="bo-badge" x-text="role + ' · ' + nb"></span>
+            </template>
+            <template x-if="Object.keys(fiche?.citoyens.par_role || {}).length === 0"><span class="bo-vide">Aucun compte.</span></template>
+          </div>
+
+          <div class="bo-section-titre" x-text="'Avis des citoyens (' + fiche?.avis.nb + ')'"></div>
+          <div class="bo-carte" style="padding:0 18px">
+            <template x-for="(a, i) in (fiche?.avis.liste || [])" :key="i">
+              <div class="bo-avis-item">
+                <div class="bo-avis-item__tete">
+                  <span class="bo-note" :class="classeNote(a.note)" x-text="'★ ' + a.note + '/5'"></span>
+                  <span class="bo-avis-item__date" x-text="formatDate(a.created_at)"></span>
+                </div>
+                <div x-text="a.commentaire || '(sans commentaire)'" :class="{ 'bo-vide': !a.commentaire }"></div>
+              </div>
+            </template>
+            <template x-if="fiche?.avis.nb === 0">
+              <div class="bo-avis-item bo-vide">Aucun avis déposé.</div>
+            </template>
+          </div>
+          </div>

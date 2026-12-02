@@ -5,54 +5,10 @@
 function espaceReglages() {
   return {
     // ── État ──
-    chiffreAffaires: null,
-    modele: { objet: '', corps_html: '', preview_text: '', angle_teste: '', signature_image_url: null, logo_image_url: null },
-    variantes: [],          // liste courte des variantes de l'email de présentation (A/B testing)
-    vueVarianteEmail: 'edition', // 'edition' | 'comparaison' — bascule dans le tiroir Modèle d'email
-    apercuInboxMode: 'mobile', // 'mobile' | 'desktop' — bascule de l'aperçu boîte de réception
-    // Modèles génériques (bienvenue à la 1ère inscription, relance douce en cas d'inactivité) :
-    // même mécanisme A/B que l'email de présentation ci-dessus (table modeles_email, routes
-    // /administration/modeles-email/:cle), mais fonctions partagées entre les deux plutôt que
-    // dupliquées — voir chargerModelesGeneriques et consorts.
-    modelesGeneriques: {
-      bienvenue_inscription: {
-        variantes: [], editeeId: null,
-        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
-        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
-      },
-      relance_inactivite: {
-        variantes: [], editeeId: null,
-        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
-        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
-      },
-      // Séquence d'onboarding/upsell des communes gratuites (voir backoffice/onboarding-drip.ts) —
-      // mêmes fonctions génériques, juste 4 cle de plus.
-      onboarding_relance_j3: {
-        variantes: [], editeeId: null,
-        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
-        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
-      },
-      onboarding_checkin_j7: {
-        variantes: [], editeeId: null,
-        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
-        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
-      },
-      onboarding_encouragement_j7: {
-        variantes: [], editeeId: null,
-        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
-        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
-      },
-      onboarding_upsell: {
-        variantes: [], editeeId: null,
-        modele: { nom: '', objet: '', corps_html: '', preview_text: '', angle_teste: '' },
-        enCours: false, msg: '', vue: 'edition', testEnCours: false, testMsg: '', modeEditeur: 'visuel',
-      },
-    },
     contenuTexte: {
       popup_verrouille_titre: '', popup_verrouille_corps: '',
       checklist_titre: '', checklist_item_profil: '', checklist_item_agenda: '', checklist_item_article: '', checklist_item_dechets: '', checklist_item_collegue: '',
     },
-    testEmailDest: '',
     baremeEnCours: false,
     baremeMsg: '',
     // Textes des 3 offres (landing page) — voir GET/PUT /administration/offres-tarifaires-texte
@@ -82,8 +38,24 @@ function espaceReglages() {
     // Le cadre est blanc à l'écran mais l'image exportée est transparente, recadrée au plus près du
     // tracé (bornes suivies pendant le dessin) pour rester nette une fois réduite dans la convention.
     padVide: true,
+    contenuTexteEnCours: false,
 
     // ── Fonctions ──
+    // Popup « module verrouillé » + checklist de démarrage (voir contenu-texte.ts) — un seul
+    // bouton enregistre les deux, même endroit d'édition que les autres modèles.
+    async enregistrerContenuTexte() {
+      this.contenuTexteEnCours = true;
+      this.contenuTexteMsg = '';
+      try {
+        await boFetch('/administration/contenu-texte', { method: 'PUT', body: JSON.stringify(this.contenuTexte) });
+        this.contenuTexteMsg = 'Textes enregistrés.';
+      } catch (e) {
+        this.contenuTexteMsg = e.message || 'Échec';
+      } finally {
+        this.contenuTexteEnCours = false;
+      }
+    },
+
     async enregistrerOngletsGratuits() {
       if (!confirm('Les modules ajoutés seront activés pour toutes les communes gratuites. Les modules retirés seront désactivés seulement pour les communes gratuites jamais utilisées (celles qui ont de vrais comptes les gardent). Continuer ?')) return;
       this.ongletsGratuitsEnCours = true;
