@@ -7,7 +7,7 @@
      couleur, offre fondatrice, QR code → plateforme-agora.fr/?c=<code INSEE> (accueil à son nom,
      formulaire de demande prérempli). Paramètres : ?prospect=<uuid> ou ?commune=<uuid>.
      &modele=partage (2026-12-03) : une seule page, que la commune partage à ses voisines et à son réseau
-     (« Notre commune a son application. Et la vôtre ? »), QR code vers le site.
+     (« Notre commune a son application. Et la vôtre ? »), QR code vers /rejoindre (choix de la commune, inscription).
      Données : GET /api/backoffice/plaquette (worker/src/backoffice/plaquette.ts), session staff.
      Rendu : backoffice/js/affiche-mairie.js. Écrans : /img/modules/*.webp (démo Bonvivre). -->
 <html lang="fr">
@@ -179,6 +179,6 @@
 
   <script src="/backoffice/vendor/qrcode.min.js?v=20260818-3"></script>
   <script src="/backoffice/js/api.js?v=20261120-1"></script>
-  <script src="/backoffice/js/affiche-mairie.js?v=20261203-5"></script>
+  <script src="/backoffice/js/affiche-mairie.js?v=20261203-6"></script>
 </body>
 </html>

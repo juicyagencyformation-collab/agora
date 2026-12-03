@@ -77,9 +77,10 @@ function espaceFiche() {
     fermeture: { ouvert: false, dateRetour: '', enCours: false },
     // Brouillon Outlook (.eml) — voir preparerBrouillonOutlook()
     outlook: { ouvert: false, modele: 'presentation', modeleLibre: '', objet: '', message: '', inclureCarte: true,
-      docs: { fiche: false, affiche: false, explorez: false, stickers: false, dossier: false, plaquette: true }, enCours: false, msg: '' },
-    DOCUMENTS_OUTLOOK: [['plaquette', '📘 Plaquette'], ['dossier', '📜 Dossier conseil'], ['fiche', '🖨 Fiche + QR'],
-      ['affiche', '🪧 Affiche habitants'], ['explorez', '🗺️ Affiche « Explorez le village »'], ['stickers', '🏷 Stickers']],
+      docs: { mairie: true, partage: false, stickers: false }, enCours: false, msg: '' },
+    // Pièces jointes du brouillon Outlook (2026-12-03, demandé par Léandre) : les deux affiches et les
+    // stickers à 1 par page ; même liste que DOCUMENTS_PDF côté Worker (documents-pdf.ts).
+    DOCUMENTS_OUTLOOK: [['mairie', '🪧 Affiche mairie'], ['partage', '📣 Affiche à partager'], ['stickers', '🏷 Stickers (1 par page)']],
     // Résultat d'un appel téléphonique — voir POST /prospects/:id/resultat-appel.
     appel: { resultat: '', date: '', heure: '', note: '', enCours: false, msg: '' },
     carteVisiteHtml: null,

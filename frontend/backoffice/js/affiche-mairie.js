@@ -154,8 +154,8 @@ const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-labe
   // — Modèle « à partager » (?modele=partage, 2026-12-03, demandé par Léandre) : une commune qui utilise
   // l'appli la fait connaître à ses voisines et à son réseau d'élus. Même base que l'affiche mairie, message
   // retourné (« Et la vôtre ? »). Aucune citation inventée : seulement des faits. Offre fondatrice avec les
-  // places restantes RÉELLES, sans prix (il dépend de la commune du lecteur). QR code vers le site, où chacun
-  // cherche SA commune (toutes ont déjà leur espace depuis le 2026-11-06). Une seule page, pas de verso.
+  // places restantes RÉELLES, sans prix (il dépend de la commune du lecteur). QR code vers /rejoindre : chacun
+  // choisit SA commune (toutes ont déjà leur espace depuis le 2026-11-06) et s'inscrit. Une seule page.
   const partage = params.get('modele') === 'partage';
   const de = /^[aeiouyhàâäéèêëîïôöûùü]/i.test(nomBrut) ? 'd’' : 'de ';
   const offreOuverte = new Date().toISOString().slice(0, 10) <= (f.fin || '2027-03-31');
@@ -180,14 +180,15 @@ const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-labe
     <div class="pied">
       <div class="qr" data-qr></div>
       <div class="appel">
-        <h2>Votre commune, en ligne <em>sous 48 heures.</em></h2>
-        <p>Scannez le QR code, cherchez votre commune et demandez son activation. Nous vous rappelons pour la préparer avec vous, puis vous la pilotez seul.</p>
+        <h2>Trouvez votre commune, <em>inscrivez-vous.</em></h2>
+        <p>Scannez le QR code : choisissez votre commune et créez votre compte, gratuitement. Vous êtes élu(e) ? Nous vous rappelons pour activer l’espace officiel de votre commune.</p>
         ${contacts}
       </div>
       <div class="mention">Léandre Sallé, entrepreneur individuel · élu à Eaucourt-sur-Somme · données hébergées dans l'UE · paiement via Chorus Pro · écrans de démo</div>
     </div>
   </section>`;
-  const cibleQrAffiche = partage ? 'https://plateforme-agora.fr/' : cibleQr;
+  // QR code de l'affiche à partager : choix de la commune puis inscription (rejoindre.html), demandé le 2026-12-03.
+  const cibleQrAffiche = partage ? 'https://plateforme-agora.fr/rejoindre' : cibleQr;
 
   zone.innerHTML = partage ? rectoPartage : recto + verso;
   chargement.remove();

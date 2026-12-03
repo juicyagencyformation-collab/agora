@@ -412,7 +412,7 @@ function espaceProspection() {
     // La plaquette se fabrique toujours ; les autres documents demandent l'espace de la commune
     // (plus jamais créé automatiquement depuis le 2026-11-25).
     documentOutlookDisponible(cle) {
-      return cle === 'plaquette' || !!this.prospect?.commune_slug;
+      return cle === 'mairie' || !!this.prospect?.commune_slug;
     },
     // Télécharge le brouillon .eml (worker : POST /prospection/prospects/:id/brouillon-outlook). Réponse
     // en fichier, pas en JSON : appel direct (avec un rafraîchissement de session si besoin).

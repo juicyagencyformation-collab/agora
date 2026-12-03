@@ -1722,7 +1722,7 @@ app.post('/prospects/:id/brouillon-outlook', async (c) => {
   }
 
   const indisponibles = documents.filter((d) => !documentDisponible(d, slug));
-  if (indisponibles.length) return c.json({ erreur: 'Ces documents demandent l\'espace de la commune, qui n\'existe pas encore : seule la plaquette peut être jointe.' }, 400);
+  if (indisponibles.length) return c.json({ erreur: 'Ces documents demandent l\'espace de la commune, qui n\'existe pas encore : seule l\'affiche mairie peut être jointe.' }, 400);
   let pieces: Awaited<ReturnType<typeof fabriquerPdfDocuments>>;
   try {
     pieces = await fabriquerPdfDocuments(c.env, c.get('staff_id'), { slug, nom: prospect.nom, prospectId: id }, documents);

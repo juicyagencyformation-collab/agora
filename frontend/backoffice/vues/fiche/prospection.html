@@ -86,7 +86,7 @@
                     </label>
                   </template>
                 </div>
-                <div class="bo-info" style="margin-top:4px" x-show="!prospect.commune_slug">Fiche, affiches, stickers et dossier demandent l'espace de la commune, qui n'existe pas encore : seule la plaquette peut être jointe.</div>
+                <div class="bo-info" style="margin-top:4px" x-show="!prospect.commune_slug">L'affiche à partager et les stickers demandent l'espace de la commune, qui n'existe pas encore : seule l'affiche mairie peut être jointe.</div>
                 <div style="display:flex; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap">
                   <button class="bo-btn bo-btn--compact" @click="preparerBrouillonOutlook()" :disabled="outlook.enCours || (outlook.modele === 'libre' && (!outlook.objet.trim() || !outlook.message.trim()))"
                           x-text="outlook.enCours ? 'Préparation… (environ 5 s par pièce jointe)' : '📥 Télécharger le brouillon Outlook'"></button>

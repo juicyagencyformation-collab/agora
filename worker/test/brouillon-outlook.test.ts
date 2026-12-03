@@ -86,8 +86,9 @@ describe('route du brouillon Outlook', () => {
     expect((await preparer({ modele: 'libre', objet: 'x', message: 'y' })).status).toBe(409);
     db.desinscriptions_email = [];
     expect((await preparer({ modele: 'libre', objet: 'x' })).status).toBe(400);
-    expect((await preparer({ modele: 'libre', objet: 'x', message: 'y', documents: ['affiche'] })).status).toBe(400);
+    expect((await preparer({ modele: 'libre', objet: 'x', message: 'y', documents: ['partage'] })).status).toBe(400);
     expect((await preparer({ modele: 'libre', objet: 'x', message: 'y', documents: ['inconnu'] })).status).toBe(400);
+    expect((await preparer({ modele: 'libre', objet: 'x', message: 'y', documents: ['plaquette'] })).status).toBe(400); // retirée le 2026-12-03
     expect(db.prospect_interactions).toHaveLength(0);
   });
 
@@ -103,8 +104,8 @@ describe('route du brouillon Outlook', () => {
     expect(db.prospect_interactions[0].contenu).not.toContain('activée');
   });
 
-  it('plaquette demandée sans navigateur Cloudflare : message clair, rien de noté', async () => {
-    const res = await preparer({ modele: 'libre', objet: 'x', message: 'y', documents: ['plaquette'] });
+  it('affiche mairie demandée sans navigateur Cloudflare : message clair, rien de noté', async () => {
+    const res = await preparer({ modele: 'libre', objet: 'x', message: 'y', documents: ['mairie'] });
     expect(res.status).toBe(502);
     expect((await res.json() as any).erreur).toContain('PDF indisponible');
     expect(db.prospect_interactions).toHaveLength(0);
