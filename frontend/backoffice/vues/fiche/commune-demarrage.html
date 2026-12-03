@@ -52,6 +52,8 @@
                   <span class="bo-kit__icone">📘</span><b>Plaquette</b><small>Présentation en 4 pages, personnalisée</small></a>
                 <a class="bo-kit__outil" :href="'/backoffice/affiche-mairie?commune=' + encodeURIComponent(fiche?.commune.id || '')" target="_blank" rel="noopener">
                   <span class="bo-kit__icone">🪧</span><b>Affiche mairie</b><small>Recto-verso pour inviter les habitants</small></a>
+                <a class="bo-kit__outil" :href="'/backoffice/affiche-mairie?modele=partage&commune=' + encodeURIComponent(fiche?.commune.id || '')" target="_blank" rel="noopener">
+                  <span class="bo-kit__icone">📣</span><b>Affiche à partager</b><small>Pour les communes voisines et son réseau d’élus</small></a>
               </div>
             </div>
           </section>

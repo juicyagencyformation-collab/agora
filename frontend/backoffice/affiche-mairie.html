@@ -6,6 +6,8 @@
      l'icône de la commune et l'appli à ses couleurs. Personnalisé : nom, logo (ou blason à l'initiale),
      couleur, offre fondatrice, QR code → plateforme-agora.fr/?c=<code INSEE> (accueil à son nom,
      formulaire de demande prérempli). Paramètres : ?prospect=<uuid> ou ?commune=<uuid>.
+     &modele=partage (2026-12-03) : une seule page, que la commune partage à ses voisines et à son réseau
+     (« Notre commune a son application. Et la vôtre ? »), QR code vers le site.
      Données : GET /api/backoffice/plaquette (worker/src/backoffice/plaquette.ts), session staff.
      Rendu : backoffice/js/affiche-mairie.js. Écrans : /img/modules/*.webp (démo Bonvivre). -->
 <html lang="fr">
@@ -90,6 +92,10 @@
     .offre--gratuit li i { background: #fff; }
     .option-patrimoine { font-size: 3.3mm; line-height: 1.45; color: var(--muted); padding: 0 1mm; }
     .option-patrimoine b { color: var(--navy); }
+    /* Affiche à partager (?modele=partage) : titre plus long, un peu plus petit. */
+    .affiche--partage h1 { font-size: 9.6mm; width: 98mm; }
+    .affiche--partage .badge { background: rgba(244,165,41,.2); color: #ffd28a; }
+    .affiche--partage .badge::before { background: var(--orange); }
     .coupon { display: grid; grid-template-columns: auto 1fr; align-items: center; border-radius: 5mm; overflow: hidden; color: #fff;
       background: linear-gradient(115deg, #d9512b 0%, var(--coral) 40%, var(--orange) 100%); box-shadow: 0 1.5mm 4mm rgba(232,98,58,.25); }
     .coupon .remise { padding: 2.6mm 3.4mm; font-family: Fraunces, serif; font-weight: 800; font-size: 7.4mm; line-height: .95; text-align: center; }
@@ -173,6 +179,6 @@
 
   <script src="/backoffice/vendor/qrcode.min.js?v=20260818-3"></script>
   <script src="/backoffice/js/api.js?v=20261120-1"></script>
-  <script src="/backoffice/js/affiche-mairie.js?v=20261203-4"></script>
+  <script src="/backoffice/js/affiche-mairie.js?v=20261203-5"></script>
 </body>
 </html>

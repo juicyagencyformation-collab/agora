@@ -64,18 +64,8 @@ const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-labe
   // Offres en deux colonnes (2026-12-03) : gratuit = informer, version complète = faire vivre le village
   // (positionnement de l'offre), au lieu de 14 pastilles à lire une à une.
   const ligne = (ic, t) => `<li><i>${ic}</i><span>${t}</span></li>`;
-
-  const recto = `
-  <section class="affiche">
-    <div class="haut">
-      <div class="marque"><img src="/icons/agora-icone-1024-fond-transparent.png" alt="">Plateforme-Agora</div>
-      <div class="badge">Conçue par un élu de la Somme</div>
-      <h1>La place du village, <em>dans chaque poche.</em></h1>
-      <p class="accroche"><b>${nom} a déjà son espace.</b> Activez-le : la mairie informe, les habitants participent, les associations font vivre le village. Simple à piloter, sans compétence technique.</p>
-      <div class="telephones">${ecran('agenda', false)}${ecran('actualites', true)}${ecran('alertes', false)}</div>
-      <div class="vague"></div>
-    </div>
-    <div class="corps">
+  // Les deux offres + l'option patrimoine : communes à l'affiche mairie et à l'affiche à partager.
+  const blocOffres = (couponHtml) => `
       <div class="offres">
         <div class="offre offre--gratuit">
           <div class="offre__tete"><b>Gratuit</b><span>sans limite de temps</span></div>
@@ -89,10 +79,24 @@ const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-labe
           <div class="offre__but">Faire vivre le village</div>
           <div class="offre__plus">Tout le gratuit, plus :</div>
           <ul>${ligne('💬', 'Mur des voisins et coups de main')}${ligne('📊', 'Sondages et conseil municipal')}${ligne('🏪', 'Associations et commerces')}${ligne('🕯️', 'Mémoire du village')}${ligne('🎨', 'Votre logo et vos couleurs')}</ul>
-          ${coupon}
+          ${couponHtml}
         </div>
       </div>
       <p class="option-patrimoine"><b>En option</b> · Nous créons avec vous la balade du patrimoine de votre commune : un parcours sourcé (église, lavoir, moulin…) à jouer en famille et avec les écoles.</p>
+`;
+
+  const recto = `
+  <section class="affiche">
+    <div class="haut">
+      <div class="marque"><img src="/icons/agora-icone-1024-fond-transparent.png" alt="">Plateforme-Agora</div>
+      <div class="badge">Conçue par un élu de la Somme</div>
+      <h1>La place du village, <em>dans chaque poche.</em></h1>
+      <p class="accroche"><b>${nom} a déjà son espace.</b> Activez-le : la mairie informe, les habitants participent, les associations font vivre le village. Simple à piloter, sans compétence technique.</p>
+      <div class="telephones">${ecran('agenda', false)}${ecran('actualites', true)}${ecran('alertes', false)}</div>
+      <div class="vague"></div>
+    </div>
+    <div class="corps">
+      ${blocOffres(coupon)}
     </div>
     <div class="pied">
       <div class="qr" data-qr></div>
@@ -147,14 +151,52 @@ const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-labe
     </div>
   </section>`;
 
-  zone.innerHTML = recto + verso;
+  // — Modèle « à partager » (?modele=partage, 2026-12-03, demandé par Léandre) : une commune qui utilise
+  // l'appli la fait connaître à ses voisines et à son réseau d'élus. Même base que l'affiche mairie, message
+  // retourné (« Et la vôtre ? »). Aucune citation inventée : seulement des faits. Offre fondatrice avec les
+  // places restantes RÉELLES, sans prix (il dépend de la commune du lecteur). QR code vers le site, où chacun
+  // cherche SA commune (toutes ont déjà leur espace depuis le 2026-11-06). Une seule page, pas de verso.
+  const partage = params.get('modele') === 'partage';
+  const de = /^[aeiouyhàâäéèêëîïôöûùü]/i.test(nomBrut) ? 'd’' : 'de ';
+  const offreOuverte = new Date().toISOString().slice(0, 10) <= (f.fin || '2027-03-31');
+  const couponPartage = offreOuverte && places > 0 ? `
+    <div class="coupon">
+      <div class="remise">−35 %<small>À VIE</small></div>
+      <div class="detail"><em>🏅 Offre de lancement</em><b>Devenez commune fondatrice</b><span>${places === 1 ? 'Dernière place' : `Plus que ${places} places sur ${f.places_total}`} · jusqu'au 31 mars 2027</span></div>
+    </div>` : '';
+  const rectoPartage = `
+  <section class="affiche affiche--partage">
+    <div class="haut">
+      <div class="marque"><img src="/icons/agora-icone-1024-fond-transparent.png" alt="">Plateforme-Agora</div>
+      <div class="badge">Partagé par la commune ${de}${nom}</div>
+      <h1>Notre commune a son application.<br><em>Et la vôtre&nbsp;?</em></h1>
+      <p class="accroche"><b>${nom} utilise Plateforme-Agora</b> : la mairie informe, les habitants s’entraident, les associations font vivre le village, dans une application à ses couleurs. <b>Votre commune a déjà son espace :</b> il ne reste qu’à l’activer.</p>
+      <div class="telephones">${ecran('agenda', false)}${ecran('actualites', true)}${ecran('alertes', false)}</div>
+      <div class="vague"></div>
+    </div>
+    <div class="corps">
+      ${blocOffres(couponPartage)}
+    </div>
+    <div class="pied">
+      <div class="qr" data-qr></div>
+      <div class="appel">
+        <h2>Votre commune, en ligne <em>sous 48 heures.</em></h2>
+        <p>Scannez le QR code, cherchez votre commune et demandez son activation. Nous vous rappelons pour la préparer avec vous, puis vous la pilotez seul.</p>
+        ${contacts}
+      </div>
+      <div class="mention">Léandre Sallé, entrepreneur individuel · élu à Eaucourt-sur-Somme · données hébergées dans l'UE · paiement via Chorus Pro · écrans de démo</div>
+    </div>
+  </section>`;
+  const cibleQrAffiche = partage ? 'https://plateforme-agora.fr/' : cibleQr;
+
+  zone.innerHTML = partage ? rectoPartage : recto + verso;
   chargement.remove();
-  document.title = `Affiche — ${nomBrut}`;
-  etat.textContent = `Affiche de ${nomBrut} · ${logo ? 'logo de la commune' : 'blason à l’initiale (aucun logo envoyé)'} · QR code → ${cibleQr.replace('https://', '')}`;
+  document.title = partage ? `Affiche à partager — ${nomBrut}` : `Affiche — ${nomBrut}`;
+  etat.textContent = `${partage ? 'Affiche à partager' : 'Affiche'} de ${nomBrut} · ${logo ? 'logo de la commune' : 'blason à l’initiale (aucun logo envoyé)'} · QR code → ${cibleQrAffiche.replace('https://', '')}`;
 
   if (typeof qrcode === 'function') {
     const qr = qrcode(0, 'M');
-    qr.addData(cibleQr);
+    qr.addData(cibleQrAffiche);
     qr.make();
     document.querySelectorAll('[data-qr]').forEach((el) => { el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); });
     // Verso : compte Instagram de Plateforme-Agora (demandé par Léandre le 2026-12-01).
