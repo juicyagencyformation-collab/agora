@@ -383,7 +383,7 @@ async function chargerProfil() {
         <div class="cibles-invitation"><span>Message tout prêt pour :</span>
           <button type="button" data-cible-invitation="foyer">🏠 Mon foyer</button>
           <button type="button" data-cible-invitation="voisin">🏡 Un voisin</button>
-          <button type="button" data-cible-invitation="commercant">🥖 Un commerçant</button>
+          <button type="button" data-cible-invitation="ami">💌 Un ami ou une amie</button>
         </div>
         <button type="button" id="btn-qr-commune" class="bouton-pilule-profil" style="margin-top:8px;color:var(--eau);border-color:var(--eauL);">📱 Montrer mon QR code</button>
       </div>
@@ -475,7 +475,7 @@ const TEXTES_INVITATION = {
   general: 'Je t\'invite sur Plateforme-Agora, l\'application des villages : actualités de la mairie, entraide, agenda, balades… Choisis ta commune et crée ton compte :',
   foyer: 'Je me suis inscrit sur l\'application de notre village : alertes, poubelles, agenda, quiz du jour… Inscris-toi aussi, ça prend une minute :',
   voisin: 'Bonjour ! Notre village a son application (perdu/trouvé, entraide, agenda, alertes). Plus on est nombreux, plus elle est utile : rejoignez-nous !',
-  commercant: 'Bonjour ! Le village a son application et les habitants s\'y retrouvent chaque jour. Inscrivez-vous : votre commerce pourra y être visible.',
+  ami: 'Coucou ! J\'utilise Plateforme-Agora, l\'appli des villages : actus de la mairie, entraide, agenda, quiz du jour… Inscris-toi dans TA commune, où qu\'elle soit en France, ça prend une minute :',
 };
 async function partagerLienInvitation(cible) {
   const texte = TEXTES_INVITATION[typeof cible === 'string' ? cible : 'general'] || TEXTES_INVITATION.general;

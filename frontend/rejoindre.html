@@ -95,8 +95,17 @@
     .invitation-ami > span { font-size: 22px; line-height: 1.2; }
     .invitation-ami p { flex: 1; margin: 0; font-size: 13.5px; line-height: 1.5; color: #6b5a2a; }
     .invitation-ami strong { color: var(--navy); display: block; }
-    .btn-meme-commune { width: 100%; margin-top: 8px; background: var(--white); color: var(--navy); border: 1.5px solid var(--navy); padding: 10px 14px; border-radius: 10px; font: 600 14px 'Inter', sans-serif; cursor: pointer; }
-    .btn-meme-commune[hidden] { display: none; }
+    /* Invitation d'un proche (2026-12-03) : la recherche est mise en avant — le proche cherche SA commune ;
+       « J'habite moi aussi à… » reste possible mais discret, sous la recherche, pour qu'on ne le touche
+       pas par réflexe quand on habite ailleurs. */
+    .etiquette-recherche { display: block; margin: 0 0 6px; font: 700 13px 'Inter', sans-serif; color: var(--navy); }
+    .etiquette-recherche[hidden] { display: none; }
+    #champ-recherche.mise-en-avant { border: 2px solid var(--green); box-shadow: 0 0 0 4px var(--green-light); animation: lueur-recherche 1.2s ease-in-out 2; }
+    @keyframes lueur-recherche { 50% { box-shadow: 0 0 0 9px rgba(46,171,123,.18); } }
+    @media (prefers-reduced-motion: reduce) { #champ-recherche.mise-en-avant { animation: none; } }
+    .zone-meme-commune { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed #d9dee5; text-align: center; font-size: 12.5px; color: var(--text-muted); }
+    .zone-meme-commune[hidden] { display: none; }
+    .btn-meme-commune { display: inline-block; width: auto; max-width: 100%; margin-top: 6px; background: none; color: var(--navy); border: 1px solid #cfd6df; padding: 7px 12px; border-radius: 999px; font: 500 13px 'Inter', sans-serif; cursor: pointer; }
     .titre-etape { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.1rem; color: var(--navy); margin: 0 0 14px; text-align: center; }
   </style>
 </head>
@@ -117,12 +126,16 @@
       <!-- Lien d'invitation d'un proche (?ami=CODE, migration 126) : il choisit SA commune. -->
       <div id="invitation-ami" class="invitation-ami" hidden>
         <span>🤝</span>
-        <p><strong>Un proche vous invite sur Plateforme-Agora.</strong> Choisissez votre commune, où qu'elle soit en France.</p>
-        <button type="button" id="btn-meme-commune" class="btn-meme-commune" hidden></button>
+        <p><strong>Un proche vous invite sur Plateforme-Agora.</strong> Cherchez d'abord <b>votre</b> commune ci-dessous : chacun s'inscrit dans la sienne, où qu'elle soit en France.</p>
       </div>
+      <label for="champ-recherche" id="etiquette-recherche" class="etiquette-recherche" hidden>🔎 Votre commune</label>
       <input type="text" id="champ-recherche" placeholder="Nom de votre commune ou code postal…" autocomplete="off">
       <ul class="liste-resultats" id="liste-resultats" hidden></ul>
       <p id="zone-message"></p>
+      <div id="zone-meme-commune" class="zone-meme-commune" hidden>
+        Même village que la personne qui vous invite ?<br>
+        <button type="button" id="btn-meme-commune" class="btn-meme-commune"></button>
+      </div>
     </div>
 
     <div id="etape-introuvable" hidden>
@@ -341,13 +354,15 @@
     })();
     if (codeAmi && !tokenActivation) {
       document.getElementById('invitation-ami').hidden = false;
+      document.getElementById('etiquette-recherche').hidden = false;
+      champRecherche.classList.add('mise-en-avant');
       fetch(`${window.API_BASE}/decouverte/parrainage/${codeAmi}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((info) => {
           if (!info?.prospect) return;
           const btn = document.getElementById('btn-meme-commune');
-          btn.textContent = `📍 J'habite moi aussi à ${info.nom || info.prospect.nom}`;
-          btn.hidden = false;
+          btn.textContent = `📍 Oui, j'habite moi aussi à ${info.nom || info.prospect.nom}`;
+          document.getElementById('zone-meme-commune').hidden = false;
           btn.addEventListener('click', () => ouvrirDemande(info.prospect));
         })
         .catch(() => { /* la recherche reste possible */ });
