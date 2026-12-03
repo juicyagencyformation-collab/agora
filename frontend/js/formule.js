@@ -188,14 +188,24 @@ async function completerPopupModuleVerrouille(overlay, cleApi) {
   const infos = await chargerInfosFormule();
   if (!infos || !overlay.isConnected) return;
   const corps = overlay.querySelector('.corps-modale-formulaire');
-  const description = DESCRIPTIONS_ONGLETS_FORMULE[cleApi]?.[2];
+  // La mairie a ici tout ce qu'il faut (prix, offre, bouton) : le texte général de la fenêtre, qui
+  // renvoie vers un email, s'efface (il reste pour les habitants, qui n'ont pas ce bloc).
+  corps.querySelector('.texte-popup-verrouille')?.setAttribute('hidden', '');
   const bloc = document.createElement('div');
   bloc.className = 'complement-popup-formule';
+  const fondateur = prixFondateur(infos, 'autonomie');
+  const coupon = fondatriceProposee(infos) && !infos.sur_devis ? `
+    <div class="coupon-fondatrice-formule coupon-popup-formule">
+      <span class="remise">−35 %<small>à vie</small></span>
+      <span class="detail"><em>🏅 Commune fondatrice</em>
+        ${fondateur ? `<b>${eurosCentimes(fondateur)} / an <s>${euros(infos.prix_annuels.autonomie)}</s></b>
+        <span>en ${escapeAttr(infos.offres.autonomie.label)}, à vie · ${infos.fondatrice.places_total} places jusqu’au 31 mars 2027</span>`
+          : `<b>−35 % à vie sur la version complète</b><span>${infos.fondatrice.places_total} places jusqu’au 31 mars 2027</span>`}</span>
+    </div>` : '';
   bloc.innerHTML = `
-    ${description ? `<p class="apport-module-formule">${escapeAttr(description)}</p>` : ''}
+    ${coupon}
     ${infos.formule === 'gratuite' ? (infos.sur_devis ? '<p>Pour votre commune : tarif <b>sur devis</b>.</p>'
-      : `<p>Pour votre commune : <b>${escapeAttr(infos.offres.autonomie.label)} ${prixAn(infos, 'autonomie')}</b> ou <b>${escapeAttr(infos.offres.accompagne.label)} ${prixAn(infos, 'accompagne')}</b>.</p>`) : ''}
-    ${fondatriceProposee(infos) ? `<p class="fondatrice-popup-formule">🏅 Commune fondatrice : −35 % à vie${prixFondateur(infos, 'autonomie') ? `, soit ${eurosCentimes(prixFondateur(infos, 'autonomie'))}/an en ${escapeAttr(infos.offres.autonomie.label)}` : ''} (offre de lancement).</p>` : ''}
+      : `<p>Inclus dans <b>${escapeAttr(infos.offres.autonomie.label)} ${prixAn(infos, 'autonomie')}</b> et <b>${escapeAttr(infos.offres.accompagne.label)} ${prixAn(infos, 'accompagne')}</b> pour votre commune.</p>`) : ''}
     ${infos.demande_en_cours ? `<p class="demande-en-cours-formule">⏳ Demande envoyée le ${dateCourte(infos.demande_en_cours.created_at)} : l’équipe vous rappelle très vite.</p>` : ''}
     ${infos.peut_demander ? '<button type="button" class="btn-demander-formule">Demander à changer de formule</button>' : ''}
     <button type="button" class="btn-voir-formules">Voir ce que comprend chaque formule</button>

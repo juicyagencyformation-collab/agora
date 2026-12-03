@@ -315,16 +315,27 @@ async function ouvrirModaleModuleVerrouille(cleHtml) {
   const textes = await chargerContenuTexteCitoyen();
   const titre = textes.popup_verrouille_titre || REPLI_POPUP_VERROUILLE_TITRE;
   const corps = (textes.popup_verrouille_corps || REPLI_POPUP_VERROUILLE_CORPS).replace(/\{\{module\}\}/g, libelle);
-  const overlay = ouvrirModaleFormulaire(titre, corps);
+  const overlay = ouvrirModaleFormulaire(titre, `<div class="texte-popup-verrouille">${corps}</div>`);
   const zoneCorps = overlay.querySelector('.corps-modale-formulaire');
-  // Montrer le module plutôt que le décrire : sa capture dans la démo, en tête de la fenêtre.
+  // Compris d'un coup d'œil (2026-12-03, demandé par Léandre) : en tête, le module — icône, nom, ce
+  // qu'il apporte — et une vignette de la démo qui s'ouvre en grand au toucher (au lieu d'une grande
+  // capture qui repoussait tout le reste sous le pli).
   const capture = CAPTURES_MODULES[cleHtml];
-  if (capture && zoneCorps) {
-    const apercu = document.createElement('figure');
-    apercu.className = 'apercu-module-verrouille';
-    apercu.innerHTML = `<div class="tel-apercu-module"><img src="/img/modules/${capture}.webp?v=20261203-1" alt="Aperçu du module ${escapeAttr(libelle)}"></div>
-      <figcaption>Aperçu dans Bonvivre, notre commune de démonstration</figcaption>`;
-    zoneCorps.prepend(apercu);
+  const description = (typeof DESCRIPTIONS_ONGLETS_FORMULE !== 'undefined' && DESCRIPTIONS_ONGLETS_FORMULE[cleApi]) || null;
+  if (zoneCorps && (capture || description)) {
+    const urlCapture = capture ? `/img/modules/${capture}.webp?v=20261203-1` : null;
+    const tete = document.createElement('div');
+    tete.className = 'tete-module-verrouille';
+    tete.innerHTML = `
+      ${urlCapture ? `<button type="button" class="vignette-module-verrouille" aria-label="Agrandir l’aperçu du module ${escapeAttr(libelle)}">
+        <img src="${urlCapture}" alt=""><span>🔍 Agrandir</span></button>` : ''}
+      <div class="texte-module-verrouille">
+        <b>${description ? `${description[0]} ` : ''}${escapeAttr(description ? description[1] : libelle)}</b>
+        ${description?.[2] ? `<p>${escapeAttr(description[2])}</p>` : ''}
+        ${urlCapture ? '<small>Aperçu dans Bonvivre, notre commune de démonstration.</small>' : ''}
+      </div>`;
+    tete.querySelector('.vignette-module-verrouille')?.addEventListener('click', () => ouvrirLightbox(urlCapture));
+    zoneCorps.prepend(tete);
   }
   const lienModules = () => {
     if (!zoneCorps || !overlay.isConnected) return;
