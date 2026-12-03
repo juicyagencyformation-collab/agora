@@ -322,7 +322,7 @@ async function ouvrirModaleModuleVerrouille(cleHtml) {
   if (capture && zoneCorps) {
     const apercu = document.createElement('figure');
     apercu.className = 'apercu-module-verrouille';
-    apercu.innerHTML = `<div class="tel-apercu-module"><img src="/img/modules/${capture}.webp?v=20261129-2" alt="Aperçu du module ${escapeAttr(libelle)}"></div>
+    apercu.innerHTML = `<div class="tel-apercu-module"><img src="/img/modules/${capture}.webp?v=20261203-1" alt="Aperçu du module ${escapeAttr(libelle)}"></div>
       <figcaption>Aperçu dans Bonvivre, notre commune de démonstration</figcaption>`;
     zoneCorps.prepend(apercu);
   }

@@ -45,7 +45,7 @@ const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-labe
     ? `<span class="icone-appli logo ${classe}"><img src="${logo}" alt=""></span>`
     : `<span class="icone-appli ${classe}">${blason('#fff')}</span>`;
   const entete = `<div class="entete-commune"><span class="ecusson">${ecusson}</span><b>${nom}</b></div>`;
-  const ecran = (cap, avecEntete) => `<div class="tel"><div class="vue"><img src="/img/modules/${cap}.webp?v=20261129-2" alt="">${avecEntete ? entete : ''}</div></div>`;
+  const ecran = (cap, avecEntete) => `<div class="tel"><div class="vue"><img src="/img/modules/${cap}.webp?v=20261203-1" alt="">${avecEntete ? entete : ''}</div></div>`;
   const puce = (ic, t) => `<span class="puce"><i>${ic}</i>${t}</span>`;
   const contacts = '<div class="contacts"><span>📞 06 48 06 10 97</span><span>✉️ contact@plateforme-agora.fr</span><span>🌐 plateforme-agora.fr</span></div>';
   const marquePA = '<span class="marque"><img src="/icons/agora-icone-1024-fond-transparent.png" alt="">Plateforme-Agora</span>';
@@ -127,7 +127,7 @@ const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-labe
     <h1>L'application de <em>${nom}</em></h1>
     <p class="chapeau">Vos habitants installent l'application de leur commune, pas une application de plus.</p>
     <div class="scene">
-      <div class="appli"><div class="vue"><img src="/img/modules/dechets.webp?v=20261129-2" alt="">${entete}</div></div>
+      <div class="appli"><div class="vue"><img src="/img/modules/dechets.webp?v=20261203-1" alt="">${entete}</div></div>
       <div class="bulle">Votre logo, sur le téléphone de chaque habitant ↓</div>
       <div class="accueil-tel"><div class="ecran">
         <span class="ilot"></span>
