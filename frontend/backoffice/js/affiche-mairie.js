@@ -54,12 +54,12 @@ const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-labe
   const cibleQr = c.code_insee ? `https://plateforme-agora.fr/?c=${encodeURIComponent(c.code_insee)}` : 'https://plateforme-agora.fr/#demande';
 
   const places = Number(f.places_restantes) || 0;
-  // Coupon simplifié (2026-12-03, demandé par Léandre) : une seule idée par ligne. « Facture déposée
-  // sur Chorus Pro » se lisait comme un fait accompli : le mode de paiement passe en mention, en bas.
+  // Coupon fondatrice (2026-12-03, demandé par Léandre) : DANS la carte « Version complète », car l'offre
+  // ne concerne pas la version gratuite. Une idée par ligne ; le mode de paiement est dans la mention du bas.
   const coupon = f.proposee ? `
     <div class="coupon">
       <div class="remise">−35 %<small>À VIE</small></div>
-      <div class="detail"><em>🏅 Offre de lancement</em><b>Devenez commune fondatrice</b><span>${f.convention_en_cours ? 'Votre convention de commune fondatrice est en préparation' : `Plus que ${places} place${places > 1 ? 's' : ''} sur ${f.places_total} · jusqu'au 31 mars 2027`}</span></div>
+      <div class="detail"><em>🏅 Offre de lancement</em><b>Devenez commune fondatrice</b><span>${f.convention_en_cours ? 'Votre convention est en préparation' : `Plus que ${places} place${places > 1 ? 's' : ''} sur ${f.places_total} · jusqu'au 31 mars 2027`}</span></div>
     </div>` : '';
   // Offres en deux colonnes (2026-12-03) : gratuit = informer, version complète = faire vivre le village
   // (positionnement de l'offre), au lieu de 14 pastilles à lire une à une.
@@ -82,16 +82,17 @@ const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-labe
           <div class="offre__but">Informer</div>
           <div class="offre__plus">L'essentiel, pour toujours :</div>
           <ul>${ligne('📰', 'Actualités et agenda')}${ligne('🚨', 'Alertes et signalements')}${ligne('🗑️', 'Déchets, météo et vigilances')}${ligne('🗺️', 'Balades du patrimoine et énigmes')}${ligne('🏅', 'Badges et niveaux')}</ul>
+          <div class="offre__pied">✓ Sans engagement · en ligne sous 48 h</div>
         </div>
         <div class="offre offre--complete">
           <div class="offre__tete"><b>Version complète</b></div>
           <div class="offre__but">Faire vivre le village</div>
           <div class="offre__plus">Tout le gratuit, plus :</div>
           <ul>${ligne('💬', 'Mur des voisins et coups de main')}${ligne('📊', 'Sondages et conseil municipal')}${ligne('🏪', 'Associations et commerces')}${ligne('🕯️', 'Mémoire du village')}${ligne('🎨', 'Votre logo et vos couleurs')}</ul>
+          ${coupon}
         </div>
       </div>
       <p class="option-patrimoine"><b>En option</b> · Nous créons avec vous la balade du patrimoine de votre commune : un parcours sourcé (église, lavoir, moulin…) à jouer en famille et avec les écoles.</p>
-      ${coupon}
     </div>
     <div class="pied">
       <div class="qr" data-qr></div>

@@ -69,7 +69,12 @@
     .icone-appli.logo img { width: 78%; height: 78%; object-fit: contain; }
     /* Offres en deux colonnes (2026-12-03) : gratuit = informer, version complète = faire vivre le village. */
     .offres { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 1mm; }
-    .offre { border-radius: 5mm; padding: 4.4mm 5mm 4.6mm; background: #fff; border: .4mm solid var(--border); }
+    .offre { display: flex; flex-direction: column; border-radius: 5mm; padding: 4.4mm 5mm 4.6mm; background: #fff; border: .4mm solid var(--border); }
+    /* Bas des cartes, alignés : « sans engagement » côté gratuit, coupon fondatrice côté version complète. */
+    .offre__pied { margin-top: auto; padding: 2.6mm 3.4mm; border-radius: 3.4mm; background: #fff; border: .3mm dashed color-mix(in srgb, var(--green) 45%, #fff);
+      font-size: 3.4mm; font-weight: 700; color: var(--green-dark); text-align: center; }
+    .offre .coupon { margin-top: auto; }
+    .offre ul { margin-bottom: 3.4mm; }
     .offre--gratuit { border-color: color-mix(in srgb, var(--green) 45%, #fff); background: color-mix(in srgb, var(--green) 6%, #fff); }
     .offre--complete { border-color: color-mix(in srgb, var(--navy) 30%, #fff); }
     .offre__tete { display: flex; align-items: baseline; gap: 2.4mm; flex-wrap: wrap; }
@@ -86,13 +91,13 @@
     .option-patrimoine { font-size: 3.3mm; line-height: 1.45; color: var(--muted); padding: 0 1mm; }
     .option-patrimoine b { color: var(--navy); }
     .coupon { display: grid; grid-template-columns: auto 1fr; align-items: center; border-radius: 5mm; overflow: hidden; color: #fff;
-      background: linear-gradient(115deg, #d9512b 0%, var(--coral) 40%, var(--orange) 100%); box-shadow: 0 3mm 8mm rgba(232,98,58,.3); }
-    .coupon .remise { padding: 3.2mm 6mm; font-family: Fraunces, serif; font-weight: 800; font-size: 11mm; line-height: .95; text-align: center; }
-    .coupon .remise small { display: block; font-family: Inter, sans-serif; font-size: 2.8mm; letter-spacing: .14em; margin-top: 1.5mm; }
-    .coupon .detail { padding: 3.5mm 5mm; border-left: .5mm dashed rgba(255,255,255,.55); }
-    .coupon em { font-style: normal; font-size: 2.8mm; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .9; }
-    .coupon b { display: block; font-family: Fraunces, serif; font-size: 5.6mm; margin-top: .8mm; }
-    .coupon span { display: block; font-size: 3.3mm; margin-top: .8mm; opacity: .95; }
+      background: linear-gradient(115deg, #d9512b 0%, var(--coral) 40%, var(--orange) 100%); box-shadow: 0 1.5mm 4mm rgba(232,98,58,.25); }
+    .coupon .remise { padding: 2.6mm 3.4mm; font-family: Fraunces, serif; font-weight: 800; font-size: 7.4mm; line-height: .95; text-align: center; }
+    .coupon .remise small { display: block; font-family: Inter, sans-serif; font-size: 2.3mm; letter-spacing: .12em; margin-top: 1mm; }
+    .coupon .detail { padding: 2.4mm 3.4mm; border-left: .5mm dashed rgba(255,255,255,.55); }
+    .coupon em { font-style: normal; font-size: 2.4mm; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+    .coupon b { display: block; font-family: Fraunces, serif; font-size: 4.2mm; line-height: 1.15; margin-top: .6mm; }
+    .coupon span { display: block; font-size: 2.9mm; margin-top: .6mm; opacity: .95; }
 
     /* — Recto : pied (QR code) — */
     .pied { flex: none; background: var(--navy); color: #fff; padding: 5mm 14mm 4mm; display: grid; grid-template-columns: 40mm 1fr; gap: 7mm; align-items: center; }
@@ -168,6 +173,6 @@
 
   <script src="/backoffice/vendor/qrcode.min.js?v=20260818-3"></script>
   <script src="/backoffice/js/api.js?v=20261120-1"></script>
-  <script src="/backoffice/js/affiche-mairie.js?v=20261203-3"></script>
+  <script src="/backoffice/js/affiche-mairie.js?v=20261203-4"></script>
 </body>
 </html>
