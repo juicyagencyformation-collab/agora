@@ -187,6 +187,12 @@ button.tuile-oeil:focus-visible { outline: 2px solid var(--eau); outline-offset:
 .bloc-date-oeil { flex-shrink: 0; width: 46px; text-align: center; background: var(--eauXL); border-radius: 10px; padding: 5px 0; color: var(--eau); }
 .bloc-date-oeil b { display: block; font-family: 'Playfair Display', serif; font-size: 20px; line-height: 1; }
 .bloc-date-oeil small { font-size: 10px; font-weight: 700; text-transform: uppercase; }
+/* Prochain événement avec photo (2026-12-03) : vignette carrée, date en pastille posée dessus. */
+.vignette-oeil { position: relative; flex-shrink: 0; width: 72px; height: 72px; border-radius: 12px; overflow: hidden; background: var(--eauXL); }
+.vignette-oeil img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.date-vignette-oeil { position: absolute; left: 4px; bottom: 4px; padding: 2px 6px; border-radius: 8px; background: rgba(255,255,255,.94);
+  color: var(--eau); font-size: 10px; font-weight: 700; text-transform: uppercase; line-height: 1.2; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+.date-vignette-oeil b { font-family: 'Playfair Display', serif; font-size: 14px; }
 .titre-calendrier-dechets { font-size: 13px; color: var(--eau); margin: 10px 0 6px; }
 
 .rangee-actions-rapides-accueil { display: flex; gap: 8px; width: 100%; margin: 6px 0 16px; }

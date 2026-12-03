@@ -697,13 +697,19 @@ function majVoletMairieAccueil() {
 // compteur). Une tuile n'apparaît que si elle a quelque chose à dire ; repli "Tout est calme"
 // sinon. Le prochain événement occupe toute la largeur ; s'il reste un nombre impair de petites
 // tuiles, la dernière s'étire aussi, pour ne jamais laisser de trou dans la grille.
-function creerTuileCoupOeil({ couleur, etiquette, valeur, sous = '', action = '', date = null, large = false, onClick = null }) {
+// image (2026-12-03, demandé par Léandre) : la photo de l'événement remplace le bloc date, la date
+// restant lisible dans une pastille posée dessus ; si l'image ne charge pas, retour au bloc date.
+function creerTuileCoupOeil({ couleur, etiquette, valeur, sous = '', action = '', date = null, image = null, large = false, onClick = null }) {
   const tuile = document.createElement(onClick ? 'button' : 'div');
   if (onClick) { tuile.type = 'button'; tuile.addEventListener('click', onClick); }
   tuile.className = `tuile-oeil${large ? ' tuile-oeil--large' : ''}`;
   tuile.style.setProperty('--c', couleur);
+  const blocDate = date ? `<span class="bloc-date-oeil"><b>${date.jour}</b><small>${date.mois}</small></span>` : '';
+  const visuel = image && date
+    ? `<span class="vignette-oeil"><img src="${escapeAttr(image)}" alt="" loading="lazy"><span class="date-vignette-oeil"><b>${date.jour}</b> ${date.mois}</span></span>`
+    : blocDate;
   tuile.innerHTML = `
-    ${date ? `<span class="bloc-date-oeil"><b>${date.jour}</b><small>${date.mois}</small></span>` : ''}
+    ${visuel}
     <span class="tuile-oeil-texte">
       <span class="tuile-oeil-etiquette">${etiquette}</span>
       <strong class="tuile-oeil-valeur">${valeur}</strong>
@@ -711,6 +717,9 @@ function creerTuileCoupOeil({ couleur, etiquette, valeur, sous = '', action = ''
       ${action ? `<span class="tuile-oeil-action">${action}</span>` : ''}
     </span>
   `;
+  tuile.querySelector('.vignette-oeil img')?.addEventListener('error', (e) => {
+    e.target.closest('.vignette-oeil').outerHTML = blocDate;
+  }, { once: true });
   return tuile;
 }
 
@@ -753,6 +762,7 @@ async function chargerResumes(promesseDechets) {
     tuiles.push(creerTuileCoupOeil({
       couleur: 'var(--eau)', etiquette: 'Prochain événement', valeur: escapeAttr(prochainEvt.titre), sous: details, large: true,
       date: { jour: debut.getDate(), mois: debut.toLocaleDateString('fr-FR', { month: 'short' }) },
+      image: /^https:\/\//.test(prochainEvt.photo_url || '') ? prochainEvt.photo_url : null,
       onClick: () => activerOnglet('agenda'),
     }));
   }
