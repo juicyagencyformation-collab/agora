@@ -133,6 +133,8 @@ function renderSondageJoli({ id, question, choix, totalVotes, mesVotes, multiCho
   const boutonEntete = wrap.querySelector('.sondage-entete');
   const zoneOptions = wrap.querySelector('.sondage-options-volet');
 
+  // Un seul envoi à la fois : un 2e toucher rapide partirait avec des choix périmés.
+  let envoiEnCours = false;
   function rendreOptions() {
     zoneOptions.innerHTML = '';
     choix.forEach((c) => {
@@ -150,9 +152,14 @@ function renderSondageJoli({ id, question, choix, totalVotes, mesVotes, multiCho
         const nouveauxVotes = multiChoix
           ? (choisi ? mesVotes.filter((v) => v !== c.id) : [...mesVotes, c.id])
           : [c.id];
-        if (!nouveauxVotes.length) return;
+        if (!nouveauxVotes.length || envoiEnCours) return;
         sondagesOuvertsMemoire.add(id); // on vient d'interagir : rester ouvert au rechargement
-        await onVoter(nouveauxVotes);
+        envoiEnCours = true;
+        wrap.classList.add('sondage-envoi');
+        try { await onVoter(nouveauxVotes); } finally {
+          envoiEnCours = false;
+          wrap.classList.remove('sondage-envoi');
+        }
       });
       zoneOptions.appendChild(barre);
     });

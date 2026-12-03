@@ -455,24 +455,53 @@ app.post('/:id/vote', async (c) => {
   const user_id = c.get('user_id');
   const article_id = c.req.param('id');
 
-  const schema = z.object({ choix_ids: z.array(z.string().uuid()).min(1) });
-  const body = schema.safeParse(await c.req.json());
+  const schema = z.object({ choix_ids: z.array(z.string().uuid()).min(1).max(20) });
+  const body = schema.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
+  const choixIds = [...new Set(body.data.choix_ids)];
 
   const [sondage] = await supabaseSelect(c.env, 'article_sondages', {
-    select: 'id,multi_choix',
+    select: 'id,multi_choix,closes_at',
     commune_id: `eq.${commune_id}`, article_id: `eq.${article_id}`,
   });
   if (!sondage) return c.json({ erreur: 'Sondage introuvable' }, 404);
-  if (!sondage.multi_choix && body.data.choix_ids.length > 1) {
+  if (sondage.closes_at && new Date(sondage.closes_at) < new Date()) {
+    return c.json({ erreur: 'Sondage clôturé' }, 400);
+  }
+  if (!sondage.multi_choix && choixIds.length > 1) {
     return c.json({ erreur: 'Une seule réponse autorisée pour ce sondage' }, 400);
   }
+  // Seulement des choix de CE sondage (sinon l'identifiant d'un choix d'un autre sondage passait).
+  const choixSondage = await supabaseSelect(c.env, 'article_sondage_choix', {
+    select: 'id,label,ordre', commune_id: `eq.${commune_id}`, sondage_id: `eq.${sondage.id}`, order: 'ordre.asc',
+  });
+  if (choixIds.some((id) => !choixSondage.some((ch: any) => ch.id === id))) {
+    return c.json({ erreur: 'Choix invalide' }, 400);
+  }
 
-  await supabaseInsert(c.env, 'article_sondage_votes', body.data.choix_ids.map((choix_id) => ({
+  // Le vote REMPLACE les votes précédents de la personne (comme au Thermomètre) : l'app envoie la
+  // liste complète des choix cochés. Avant le 2026-12-03 on ne faisait qu'ajouter : au 2e choix d'un
+  // sondage à plusieurs réponses, le 1er était réinséré (refusé, déjà voté) et rien ne passait ; sur
+  // un sondage à réponse unique, changer d'avis ajoutait un 2e vote.
+  await supabaseDelete(c.env, 'article_sondage_votes', {
+    commune_id: `eq.${commune_id}`, sondage_id: `eq.${sondage.id}`, user_id: `eq.${user_id}`,
+  });
+  await supabaseInsert(c.env, 'article_sondage_votes', choixIds.map((choix_id) => ({
     commune_id, sondage_id: sondage.id, choix_id, user_id,
   })));
 
-  return c.json({ ok: true });
+  // Résultats à jour : l'app met le sondage à jour sur place (sans recharger la liste ni refermer la carte).
+  const votes = await supabaseSelect(c.env, 'article_sondage_votes', {
+    select: 'choix_id,user_id', commune_id: `eq.${commune_id}`, sondage_id: `eq.${sondage.id}`,
+  });
+  return c.json({
+    ok: true,
+    sondage: {
+      choix: choixSondage.map((ch: any) => ({ id: ch.id, label: ch.label, total: votes.filter((v: any) => v.choix_id === ch.id).length })),
+      total_votes: votes.length,
+      mes_votes: votes.filter((v: any) => v.user_id === user_id).map((v: any) => v.choix_id),
+    },
+  });
 });
 
 // POST /:id/lu — marque un article comme lu (première fois uniquement). +1 XP, et vérifie

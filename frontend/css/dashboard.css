@@ -2783,3 +2783,6 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .vignette-date-autour.en-cours span { font-size: 9.5px; text-transform: none; }
 .description-evenement-autour { font-size: 13px; color: var(--boue); margin: 6px 0 0; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
 .description-evenement-autour.depliee { -webkit-line-clamp: unset; display: block; }
+
+/* Sondage : vote en cours d'envoi (2026-12-03) — un toucher à la fois. */
+.carte-sondage-jolie.sondage-envoi .option-sondage-barre { opacity: .6; pointer-events: none; }

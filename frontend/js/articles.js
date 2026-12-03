@@ -258,8 +258,10 @@ function remplirContenuDeplie(zone, article) {
   }
 }
 
+// Vote : le sondage est remplacé SUR PLACE par les résultats renvoyés (2026-12-03). Avant, toute la
+// liste était rechargée et la carte de l'actu se refermait à chaque choix.
 function renderSondageArticle(sondage, articleId) {
-  return renderSondageJoli({
+  const bloc = renderSondageJoli({
     id: `article-${sondage.id}`,
     question: sondage.question,
     choix: sondage.choix || [],
@@ -267,14 +269,21 @@ function renderSondageArticle(sondage, articleId) {
     mesVotes: sondage.mes_votes || [],
     multiChoix: sondage.multi_choix,
     onVoter: async (choix_ids) => {
-      await appelApi(`/${window.COMMUNE_SLUG}/actus/${articleId}/vote`, {
+      const res = await appelApi(`/${window.COMMUNE_SLUG}/actus/${articleId}/vote`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ choix_ids }),
       });
-      chargerArticles();
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.sondage) {
+        afficherToastMessage(typeof data?.erreur === 'string' ? data.erreur : 'Vote non enregistré, réessayez.', 'erreur');
+        return;
+      }
+      Object.assign(sondage, data.sondage); // l'actu garde les bons résultats si on la replie/déplie
+      bloc.replaceWith(renderSondageArticle(sondage, articleId));
     },
   });
+  return bloc;
 }
 
 // ── Modal de création ──

@@ -5,6 +5,38 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-03 — Actus : impossible de cocher un 2e choix dans un sondage, la carte se refermait
+
+**Gravité :** moyenne (votes perdus ou faussés, pas de fuite de données)
+**Fichiers :** `worker/src/routes/actus.ts` (POST `/:id/vote`), `frontend/js/articles.js`, `frontend/js/utils.js`
+
+### Symptôme
+Dans une actu avec un sondage à plusieurs réponses, toucher un 2e choix ne l'enregistrait pas et refermait la
+carte de l'actu (signalé par Léandre).
+
+### Cause
+Deux défauts cumulés :
+1. L'app envoie la liste COMPLÈTE des choix cochés, mais le serveur se contentait de les AJOUTER : au 2e choix,
+   le 1er était réinséré, refusé par la contrainte UNIQUE (déjà voté), et tout l'envoi échouait. Sur un sondage
+   à réponse unique, changer d'avis ajoutait au contraire un 2e vote (deux réponses au lieu d'une). Le serveur
+   acceptait aussi l'identifiant d'un choix d'un autre sondage et ignorait la date de clôture.
+2. Après chaque vote, l'app rechargeait toute la liste des actus : la carte repartait repliée.
+
+### Correction
+- Serveur : le vote REMPLACE les votes précédents de la personne (comme au Thermomètre), refuse un choix
+  étranger au sondage et un sondage clôturé, et renvoie les résultats à jour.
+- App : le sondage est remplacé sur place avec ces résultats (la carte reste ouverte) ; un seul envoi à la fois
+  (un 2e toucher rapide partait avec des choix périmés) ; message d'erreur si le vote échoue.
+
+### Vérification
+`worker/test/vote-sondage-actu.test.ts` (5 tests) : 4 en échec sur l'ancienne version, tous verts sur la nouvelle.
+
+### À retenir
+Les votes multi-choix déjà faussés avant ce correctif (doubles réponses sur un sondage à réponse unique) restent
+en base ; ils se corrigent d'eux-mêmes au prochain vote de la personne.
+
+---
+
 ## 2026-12-02 — Backoffice : « ← Retour à la commune » menait à un écran vide
 
 **Gravité :** faible (navigation, aucune donnée touchée)
