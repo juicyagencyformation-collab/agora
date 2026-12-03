@@ -85,6 +85,7 @@ function renderAnnonce(annonce) {
       <div class="texte-entete-article">
         <div class="badges-event-compact">
           ${annonce.pourvu ? '<span class="badge-statut-alerte badge-statut-resolue">✅ Pourvu</span>' : ''}
+          ${annonce.messages_non_lus ? `<span class="badge-messages-non-lus" title="Messages non lus">💬 ${annonce.messages_non_lus}</span>` : ''}
           <span class="badge-type-annonce">${estOffre ? '🎁 Offre' : '🙋 Demande'}</span>
           ${annonce.categorie && annonce.categorie !== 'autre' ? `<span class="badge-categorie-article" style="color:${couleur};background:${couleur}1A;">${LABELS_CATEGORIE[annonce.categorie]}</span>` : ''}
         </div>
@@ -141,13 +142,51 @@ function renderAnnonce(annonce) {
               zoneInterets.innerHTML = '<p class="detail-annonce" style="opacity:.7;">Personne n\'a encore exprimé d\'intérêt.</p>';
               return;
             }
+            const estAuteur = annonce.user_id === window.USER_ID;
             zoneInterets.innerHTML = `<div class="label-champ-edition">Personnes intéressées (${data.interets.length})</div>`
               + data.interets.map((i) => `
-                <div class="carte-interet-coup-de-main">
+                <div class="carte-interet-coup-de-main" data-interet-id="${escapeAttr(i.id)}">
                   <strong>${escapeAttr(i.prenom)} ${escapeAttr(i.nom)}</strong>
                   ${i.message ? `<p>${texteAvecLiensCliquables(i.message)}</p>` : ''}
+                  ${estAuteur ? '<div class="zone-conversation"></div>' : ''}
+                  ${(i.messages_signales || []).map((m) => `
+                    <div class="message-signale-revue" data-message-id="${escapeAttr(m.id)}">
+                      <div class="label-champ-edition">⚠️ Message signalé (${m.de_l_auteur ? 'écrit par l’auteur de l’annonce' : `écrit par ${escapeAttr(i.prenom)}`})</div>
+                      <p>${escapeAttr(m.texte)}</p>
+                      <div class="actions-interet-coup-de-main">
+                        <button type="button" data-action="retablir">Rétablir</button>
+                        <button type="button" data-action="supprimer">Supprimer</button>
+                      </div>
+                    </div>`).join('')}
                 </div>
               `).join('');
+            // Conversation privée avec chaque personne intéressée (auteur seulement) : ouverte
+            // d'office s'il y a des messages non lus.
+            if (estAuteur) {
+              data.interets.forEach((i) => {
+                const zoneConv = zoneInterets.querySelector(`[data-interet-id="${CSS.escape(i.id)}"] .zone-conversation`);
+                dessinerConversation(zoneConv, annonce, i.id, {
+                  nomAutre: i.prenom, nbMessages: i.nb_messages || 0, nonLus: i.non_lus || 0, fermee: i.conversation_fermee,
+                });
+              });
+            }
+            // Revue mairie d'un message signalé (règle 4) : rétablir ou supprimer.
+            zoneInterets.querySelectorAll('.message-signale-revue').forEach((bloc) => {
+              const url = `/${window.COMMUNE_SLUG}/coups-de-main/${annonce.id}/messages/${bloc.dataset.messageId}`;
+              bloc.querySelector('[data-action="retablir"]').addEventListener('click', async () => {
+                const res = await appelApi(`${url}/retablir`, { method: 'POST' });
+                if (!res.ok) { afficherToastMessage('Échec du rétablissement.', 'erreur'); return; }
+                afficherToastMessage('Message rétabli, conversation rouverte.', 'succes');
+                bloc.remove();
+              });
+              bloc.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
+                if (!confirm('Supprimer ce message ? La conversation restera fermée.')) return;
+                const res = await appelApi(url, { method: 'DELETE' });
+                if (!res.ok) { afficherToastMessage('Échec de la suppression.', 'erreur'); return; }
+                afficherToastMessage('Message supprimé.', 'succes');
+                bloc.remove();
+              });
+            });
           });
       }
 
@@ -233,10 +272,17 @@ function dessinerInteret(zone, annonce) {
         <button type="button" data-action="modifier">✏️ Modifier</button>
         <button type="button" data-action="retirer">Retirer</button>
       </div>
+      ${envoye.id ? '<div class="zone-conversation"></div>' : ''}
     `;
+    // Conversation privée avec l'auteur (2026-12-03) : ouverte d'office s'il a répondu.
+    if (envoye.id) {
+      dessinerConversation(zone.querySelector('.zone-conversation'), annonce, envoye.id, {
+        nomAutre: annonce.auteur_prenom, nonLus: annonce.messages_non_lus || 0,
+      });
+    }
     zone.querySelector('[data-action="modifier"]').addEventListener('click', () => afficherFormulaire(true));
     zone.querySelector('[data-action="retirer"]').addEventListener('click', async () => {
-      if (!confirm('Retirer votre intérêt ? L’auteur ne le verra plus.')) return;
+      if (!confirm('Retirer votre intérêt ? L’auteur ne le verra plus et votre conversation sera effacée.')) return;
       const res = await appelApi(url, { method: 'DELETE' });
       if (!res.ok) { afficherToastMessage('Échec du retrait.', 'erreur'); return; }
       annonce.mon_interet = null;
@@ -252,7 +298,7 @@ function dessinerInteret(zone, annonce) {
   function afficherFormulaire(modification) {
     zone.innerHTML = `
       <div class="formulaire-interet-coup-de-main">
-        <textarea class="message-interet-coup-de-main" placeholder="Message pour l'auteur (optionnel) — vos coordonnées si vous voulez qu'on vous rappelle" maxlength="500"></textarea>
+        <textarea class="message-interet-coup-de-main" placeholder="Message pour l'auteur (optionnel) — il pourra vous répondre ici, dans l'appli" maxlength="500"></textarea>
         <div class="actions-interet-coup-de-main">
           <button type="button" class="btn-envoyer-interet-coup-de-main">${modification ? 'Enregistrer' : 'Envoyer'}</button>
           <button type="button" data-action="annuler">Annuler</button>
@@ -272,7 +318,8 @@ function dessinerInteret(zone, annonce) {
         body: JSON.stringify({ message: message || undefined }),
       });
       if (res.ok) {
-        annonce.mon_interet = { message: message || null };
+        const retour = await res.json().catch(() => ({}));
+        annonce.mon_interet = { id: modification ? annonce.mon_interet?.id : retour.id, message: message || null };
         afficherToastMessage(modification ? 'Message modifié.' : 'Intérêt envoyé !', 'succes');
         dessinerInteret(zone, annonce);
       } else {
@@ -280,6 +327,121 @@ function dessinerInteret(zone, annonce) {
         afficherToastMessage(typeof d.erreur === 'string' ? d.erreur : 'Échec de l’envoi.', 'erreur');
         bouton.disabled = false;
       }
+    });
+  }
+}
+
+// Conversation privée entre l'auteur d'une annonce et UNE personne intéressée (2026-12-03,
+// migration 135) : visible de ces deux personnes seulement, chaque message notifie l'autre.
+// Repliée derrière un bouton (sobriété), ouverte d'office s'il y a des messages non lus.
+// Le destinataire peut signaler un message (règle 4) : masqué tout de suite, conversation fermée,
+// la mairie tranche. Pas de temps réel (règle 10) : le fil se recharge à chaque ouverture.
+function dessinerConversation(zone, annonce, interetId, { nomAutre = '', nbMessages = 0, nonLus = 0, fermee = false } = {}) {
+  if (!zone) return;
+  const base = `/${window.COMMUNE_SLUG}/coups-de-main/${annonce.id}`;
+  const prenom = escapeAttr(nomAutre || 'cette personne');
+  let ouvert = false;
+
+  function libelleBouton() {
+    if (nonLus) return `💬 ${nonLus} nouveau${nonLus > 1 ? 'x' : ''} message${nonLus > 1 ? 's' : ''}`;
+    return nbMessages ? `💬 Conversation (${nbMessages})` : `💬 Écrire à ${prenom}`;
+  }
+
+  zone.innerHTML = `
+    <button type="button" class="btn-ouvrir-conversation${nonLus ? ' non-lu' : ''}" aria-expanded="false">${libelleBouton()}</button>
+    <div class="fil-conversation" hidden></div>
+  `;
+  const bouton = zone.querySelector('.btn-ouvrir-conversation');
+  const fil = zone.querySelector('.fil-conversation');
+  bouton.addEventListener('click', () => basculer());
+  if (nonLus) basculer();
+
+  function basculer() {
+    ouvert = !ouvert;
+    fil.hidden = !ouvert;
+    bouton.setAttribute('aria-expanded', String(ouvert));
+    if (ouvert) charger();
+  }
+
+  // Après lecture : la pastille « 💬 n » de la carte perd les messages de ce fil.
+  function marquerLus() {
+    if (!nonLus) return;
+    const carte = zone.closest('[data-annonce-id]');
+    const badge = carte?.querySelector('.badge-messages-non-lus');
+    annonce.messages_non_lus = Math.max(0, (annonce.messages_non_lus || 0) - nonLus);
+    if (badge) {
+      if (annonce.messages_non_lus) badge.textContent = `💬 ${annonce.messages_non_lus}`;
+      else badge.remove();
+    }
+    nonLus = 0;
+    bouton.classList.remove('non-lu');
+    bouton.innerHTML = libelleBouton();
+  }
+
+  async function charger() {
+    fil.innerHTML = '<p class="detail-annonce" style="opacity:.7;">Chargement…</p>';
+    const res = await appelApi(`${base}/interets/${interetId}/messages`);
+    if (!res.ok) { fil.innerHTML = '<p class="detail-annonce">Conversation indisponible pour le moment.</p>'; return; }
+    const data = await res.json();
+    nbMessages = data.messages.filter((m) => !m.masque).length;
+    marquerLus();
+    dessiner(data.messages, data.fermee);
+  }
+
+  function bulle(m) {
+    if (m.masque) return '<div class="bulle-message masquee">Message masqué après un signalement.</div>';
+    const heure = new Date(m.created_at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return `
+      <div class="bulle-message${m.moi ? ' moi' : ''}" data-message-id="${escapeAttr(m.id || '')}">
+        <p>${texteAvecLiensCliquables(m.texte)}</p>
+        <span class="meta-bulle">${heure}${m.moi ? '' : ' · <button type="button" class="lien-signaler-message">Signaler</button>'}</span>
+      </div>`;
+  }
+
+  function dessiner(messages, estFermee) {
+    fil.innerHTML = `
+      <div class="liste-bulles">
+        ${messages.length ? messages.map(bulle).join('') : `<p class="detail-annonce aide-conversation">Seuls vous et ${prenom} voyez cette conversation. Donnez par exemple un numéro ou un moment pour vous retrouver.</p>`}
+      </div>
+      ${estFermee
+        ? '<p class="detail-annonce aide-conversation">Conversation fermée après un signalement : la mairie l’examine.</p>'
+        : `<div class="formulaire-conversation">
+            <textarea maxlength="1000" placeholder="Votre message pour ${prenom}…"></textarea>
+            <div class="actions-interet-coup-de-main"><button type="button" class="btn-envoyer-interet-coup-de-main">Envoyer</button></div>
+          </div>`}
+    `;
+    fil.querySelectorAll('.lien-signaler-message').forEach((lien) => {
+      lien.addEventListener('click', async () => {
+        if (!confirm('Signaler ce message à la mairie ? Il sera masqué tout de suite et la conversation fermée.')) return;
+        const id = lien.closest('.bulle-message').dataset.messageId;
+        const res = await appelApi(`${base}/messages/${id}/signaler`, { method: 'POST' });
+        if (!res.ok) { afficherToastMessage('Échec du signalement.', 'erreur'); return; }
+        afficherToastMessage('Message signalé à la mairie.', 'succes');
+        charger();
+      });
+    });
+    const champ = fil.querySelector('textarea');
+    const envoyer = fil.querySelector('.btn-envoyer-interet-coup-de-main');
+    if (!champ || !envoyer) return;
+    envoyer.addEventListener('click', async () => {
+      const texte = champ.value.trim();
+      if (!texte) { champ.focus(); return; }
+      envoyer.disabled = true;
+      const res = await appelApi(`${base}/interets/${interetId}/messages`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texte }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        afficherToastMessage(typeof d.erreur === 'string' ? d.erreur : 'Message non envoyé.', 'erreur');
+        envoyer.disabled = false;
+        return;
+      }
+      const { message } = await res.json();
+      messages = messages.concat(message);
+      nbMessages += 1;
+      bouton.innerHTML = libelleBouton();
+      dessiner(messages, false);
+      afficherToastMessage(`Message envoyé à ${nomAutre || 'cette personne'}.`, 'succes');
     });
   }
 }

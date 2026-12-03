@@ -63,7 +63,7 @@ app.get('/', async (c) => {
 
   const idsAuteurs = [...new Set(annonces.map((a: any) => a.user_id))];
   const idsAnnonces = annonces.map((a: any) => a.id).join(',');
-  const [auteurs, reactions, mesInterets] = await Promise.all([
+  const [auteurs, reactions, mesInterets, nonLus] = await Promise.all([
     supabaseSelect(c.env, 'users', {
       select: COLONNES_NOM_PUBLIC, commune_id: `eq.${commune_id}`, id: `in.(${idsAuteurs.join(',')})`,
     }),
@@ -74,18 +74,27 @@ app.get('/', async (c) => {
     // Son propre intérêt déjà exprimé : permet au client d'afficher « Modifier / Retirer »
     // au lieu du bouton « Je suis intéressé(e) » (qui répondrait « déjà exprimé »).
     supabaseSelect(c.env, 'coups_de_main_interets', {
-      select: 'annonce_id,message', commune_id: `eq.${commune_id}`,
+      select: 'id,annonce_id,message', commune_id: `eq.${commune_id}`,
       user_id: `eq.${c.get('user_id')}`, annonce_id: `in.(${idsAnnonces})`,
     }),
+    // Messages privés non lus (migration 135) : on ne garde ci-dessous que ceux des conversations
+    // de l'utilisateur (ses annonces, ou ses intérêts), pour la pastille « 💬 n » de la carte.
+    supabaseSelect(c.env, 'coups_de_main_messages', {
+      select: 'annonce_id,interet_id', commune_id: `eq.${commune_id}`, annonce_id: `in.(${idsAnnonces})`,
+      user_id: `neq.${c.get('user_id')}`, lu_at: 'is.null', masque: 'eq.false',
+    }).catch(() => [] as any[]),
   ]);
+  const mesIdsInterets = new Set(mesInterets.map((i: any) => i.id));
   const result = annonces.map((a: any) => {
     const auteur = auteurs.find((u: any) => u.id === a.user_id);
     const monInteret = mesInterets.find((i: any) => i.annonce_id === a.id);
+    const estAuteur = a.user_id === c.get('user_id');
     return {
       ...a,
       ...(({ prenom: auteur_prenom, nom: auteur_nom }) => ({ auteur_prenom, auteur_nom }))(nomPublic(auteur, c.get('user_id'))),
       reactions: resumerReactions(reactions.filter((r: any) => r.annonce_id === a.id), c.get('user_id')),
-      mon_interet: monInteret ? { message: monInteret.message } : null,
+      mon_interet: monInteret ? { id: monInteret.id, message: monInteret.message } : null,
+      messages_non_lus: nonLus.filter((m: any) => m.annonce_id === a.id && (estAuteur || mesIdsInterets.has(m.interet_id))).length,
     };
   });
 
@@ -291,7 +300,7 @@ app.post('/:id/interet', async (c) => {
   });
   if (dejaEnvoye) return c.json({ erreur: 'Vous avez déjà exprimé votre intérêt pour cette annonce' }, 400);
 
-  await supabaseInsert(c.env, 'coups_de_main_interets', {
+  const [interet] = await supabaseInsert(c.env, 'coups_de_main_interets', {
     commune_id, annonce_id, user_id, message: body.data.message?.trim() || null,
   });
 
@@ -301,7 +310,8 @@ app.post('/:id/interet', async (c) => {
     `/index.html?onglet=coups-de-main&type=annonce&id=${annonce_id}`,
   ));
 
-  return c.json({ ok: true }, 201);
+  // id : le client ouvre ensuite la conversation avec l'auteur sans recharger la liste.
+  return c.json({ ok: true, id: interet?.id ?? null }, 201);
 });
 
 // PATCH /:id/interet — modifier le message de son propre intérêt. Pas de nouvelle notification
@@ -357,7 +367,7 @@ app.get('/:id/interets', async (c) => {
   }
 
   const interets = await supabaseSelect(c.env, 'coups_de_main_interets', {
-    select: 'id,user_id,message,created_at', commune_id: `eq.${commune_id}`,
+    select: 'id,user_id,message,conversation_fermee,created_at', commune_id: `eq.${commune_id}`,
     annonce_id: `eq.${annonce_id}`, order: 'created_at.asc',
   });
   if (!interets.length) return c.json({ interets: [] });
@@ -366,12 +376,169 @@ app.get('/:id/interets', async (c) => {
   const utilisateurs = await supabaseSelect(c.env, 'users', {
     select: 'id,prenom,nom', commune_id: `eq.${commune_id}`, id: `in.(${idsUsers.join(',')})`,
   });
+  // Conversations (migration 135) : l'auteur voit combien de messages il n'a pas lus dans chacune ;
+  // un gestionnaire ne voit QUE les messages signalés (revue mairie), jamais le reste d'un échange privé.
+  const estAuteur = annonce.user_id === user_id;
+  const messages = await supabaseSelect(c.env, 'coups_de_main_messages', {
+    select: 'id,interet_id,user_id,texte,masque,lu_at', commune_id: `eq.${commune_id}`, annonce_id: `eq.${annonce_id}`,
+    order: 'created_at.asc',
+  });
   const result = interets.map((i: any) => {
     const u = utilisateurs.find((u: any) => u.id === i.user_id);
-    return { ...i, prenom: u?.prenom ?? '?', nom: u?.nom ?? '' };
+    const siens = messages.filter((m: any) => m.interet_id === i.id);
+    return {
+      ...i, prenom: u?.prenom ?? '?', nom: u?.nom ?? '',
+      conversation_fermee: !!i.conversation_fermee,
+      nb_messages: estAuteur ? siens.filter((m: any) => !m.masque).length : undefined,
+      non_lus: estAuteur ? siens.filter((m: any) => m.user_id !== user_id && !m.lu_at && !m.masque).length : undefined,
+      messages_signales: estGestionnaire(role)
+        ? siens.filter((m: any) => m.masque).map((m: any) => ({ id: m.id, texte: m.texte, de_l_auteur: m.user_id === annonce.user_id }))
+        : undefined,
+    };
   });
 
   return c.json({ interets: result });
+});
+
+// ── Conversation privée auteur ↔ personne intéressée (2026-12-03, migration 135) ──
+// Une conversation par intérêt, visible de ces DEUX personnes seulement (pas même d'un gestionnaire,
+// qui ne voit qu'un message signalé). Chaque message notifie l'autre. Règle 4 : le destinataire peut
+// signaler un message → masqué tout de suite, conversation fermée, mairie notifiée pour trancher.
+// Pas d'XP. Anti-insistance : 20 messages par personne et par conversation sur 24 heures.
+const MESSAGES_PAR_JOUR = 20;
+const messageSchema = z.object({ texte: z.string().trim().min(1).max(1000) });
+
+// Annonce + intérêt de la commune, et seulement si l'utilisateur est l'un des deux participants.
+async function conversation(c: any, annonce_id: string, interet_id: string) {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const [[annonce], [interet]] = await Promise.all([
+    supabaseSelect(c.env, 'coups_de_main', { select: 'id,user_id,titre', commune_id: `eq.${commune_id}`, id: `eq.${annonce_id}` }),
+    supabaseSelect(c.env, 'coups_de_main_interets', {
+      select: 'id,user_id,conversation_fermee', commune_id: `eq.${commune_id}`, annonce_id: `eq.${annonce_id}`, id: `eq.${interet_id}`,
+    }),
+  ]);
+  if (!annonce || !interet || (user_id !== annonce.user_id && user_id !== interet.user_id)) return null;
+  return { annonce, interet, autre: user_id === annonce.user_id ? interet.user_id : annonce.user_id };
+}
+
+const lienAnnonce = (annonce_id: string) => `/index.html?onglet=coups-de-main&type=annonce&id=${annonce_id}`;
+
+// GET /:id/interets/:interetId/messages — le fil, du plus ancien au plus récent ; marque comme lus
+// les messages reçus. Un message signalé n'est plus montré (ni à l'un ni à l'autre) : seulement sa place.
+app.get('/:id/interets/:interetId/messages', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const conv = await conversation(c, c.req.param('id'), c.req.param('interetId'));
+  if (!conv) return c.json({ erreur: 'Conversation introuvable' }, 404);
+
+  const messages = await supabaseSelect(c.env, 'coups_de_main_messages', {
+    select: 'id,user_id,texte,masque,created_at', commune_id: `eq.${commune_id}`, interet_id: `eq.${conv.interet.id}`,
+    order: 'created_at.asc',
+  });
+  if (messages.some((m: any) => m.user_id !== user_id)) {
+    await supabaseUpdate(c.env, 'coups_de_main_messages', { lu_at: new Date().toISOString() }, {
+      commune_id: `eq.${commune_id}`, interet_id: `eq.${conv.interet.id}`, user_id: `neq.${user_id}`, lu_at: 'is.null',
+    });
+  }
+  return c.json({
+    messages: messages.map((m: any) => ({
+      id: m.id, moi: m.user_id === user_id, masque: !!m.masque, texte: m.masque ? null : m.texte, created_at: m.created_at,
+    })),
+    fermee: !!conv.interet.conversation_fermee,
+  });
+});
+
+// POST /:id/interets/:interetId/messages — écrire à l'autre personne (notifiée).
+app.post('/:id/interets/:interetId/messages', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const conv = await conversation(c, c.req.param('id'), c.req.param('interetId'));
+  if (!conv) return c.json({ erreur: 'Conversation introuvable' }, 404);
+  if (conv.interet.conversation_fermee) {
+    return c.json({ erreur: 'Conversation fermée après un signalement : la mairie l’examine.' }, 403);
+  }
+  const body = messageSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!body.success) return c.json({ erreur: 'Message vide ou trop long (1 000 caractères maximum).' }, 400);
+
+  const depuis = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const recents = await supabaseSelect(c.env, 'coups_de_main_messages', {
+    select: 'id', commune_id: `eq.${commune_id}`, interet_id: `eq.${conv.interet.id}`,
+    user_id: `eq.${user_id}`, created_at: `gte.${depuis}`,
+  });
+  if (recents.length >= MESSAGES_PAR_JOUR) {
+    return c.json({ erreur: 'Vous avez déjà envoyé beaucoup de messages aujourd’hui : laissez le temps de répondre.' }, 429);
+  }
+
+  const [message] = await supabaseInsert(c.env, 'coups_de_main_messages', {
+    commune_id, annonce_id: conv.annonce.id, interet_id: conv.interet.id, user_id, texte: body.data.texte,
+  });
+  c.executionCtx.waitUntil(envoyerNotificationAUtilisateurs(
+    c.env, commune_id, [conv.autre], '💬 Nouveau message — Entraide', conv.annonce.titre, lienAnnonce(conv.annonce.id),
+  ).catch(() => {}));
+
+  return c.json({ message: { id: message?.id, moi: true, masque: false, texte: body.data.texte, created_at: message?.created_at ?? new Date().toISOString() } }, 201);
+});
+
+// POST /:id/messages/:messageId/signaler — par le DESTINATAIRE seulement : masqué tout de suite,
+// conversation fermée, gestionnaires notifiés (règle 4).
+app.post('/:id/messages/:messageId/signaler', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const [message] = await supabaseSelect(c.env, 'coups_de_main_messages', {
+    select: 'id,interet_id,user_id', commune_id: `eq.${commune_id}`, annonce_id: `eq.${c.req.param('id')}`, id: `eq.${c.req.param('messageId')}`,
+  });
+  if (!message) return c.json({ erreur: 'Message introuvable' }, 404);
+  const conv = await conversation(c, c.req.param('id'), message.interet_id);
+  if (!conv || message.user_id === user_id) return c.json({ erreur: 'Message introuvable' }, 404);
+
+  await Promise.all([
+    supabaseUpdate(c.env, 'coups_de_main_messages', { masque: true, signale_par: user_id }, { id: `eq.${message.id}`, commune_id: `eq.${commune_id}` }),
+    supabaseUpdate(c.env, 'coups_de_main_interets', { conversation_fermee: true }, { id: `eq.${conv.interet.id}`, commune_id: `eq.${commune_id}` }),
+  ]);
+  c.executionCtx.waitUntil((async () => {
+    const gestionnaires = await supabaseSelect(c.env, 'users', {
+      select: 'id', commune_id: `eq.${commune_id}`, role: 'in.(admin,elu,maire,superadmin)', notif_signalements: 'eq.true',
+    });
+    await envoyerNotificationAUtilisateurs(
+      c.env, commune_id, gestionnaires.map((g: any) => g.id).filter((id: string) => id !== user_id),
+      '⚠️ Message signalé — Entraide', conv.annonce.titre, lienAnnonce(conv.annonce.id),
+    );
+  })().catch(() => {}));
+  return c.json({ ok: true });
+});
+
+// Revue mairie d'un message signalé : rétablir (la conversation rouvre) ou supprimer (signalement
+// fondé : la conversation reste fermée).
+async function messageSignale(c: any) {
+  if (!estGestionnaire(c.get('role'))) return { erreur: c.json({ erreur: 'Réservé à la mairie' }, 403) };
+  const [message] = await supabaseSelect(c.env, 'coups_de_main_messages', {
+    select: 'id,interet_id', commune_id: `eq.${c.get('commune_id')}`, annonce_id: `eq.${c.req.param('id')}`,
+    id: `eq.${c.req.param('messageId')}`, masque: 'eq.true',
+  });
+  if (!message) return { erreur: c.json({ erreur: 'Message signalé introuvable' }, 404) };
+  return { message };
+}
+
+app.post('/:id/messages/:messageId/retablir', async (c) => {
+  const { erreur, message } = await messageSignale(c);
+  if (erreur) return erreur;
+  const commune_id = c.get('commune_id');
+  await supabaseUpdate(c.env, 'coups_de_main_messages', { masque: false, signale_par: null }, { id: `eq.${message.id}`, commune_id: `eq.${commune_id}` });
+  const encore = await supabaseSelect(c.env, 'coups_de_main_messages', {
+    select: 'id', commune_id: `eq.${commune_id}`, interet_id: `eq.${message.interet_id}`, masque: 'eq.true',
+  });
+  if (!encore.length) {
+    await supabaseUpdate(c.env, 'coups_de_main_interets', { conversation_fermee: false }, { id: `eq.${message.interet_id}`, commune_id: `eq.${commune_id}` });
+  }
+  return c.json({ ok: true });
+});
+
+app.delete('/:id/messages/:messageId', async (c) => {
+  const { erreur, message } = await messageSignale(c);
+  if (erreur) return erreur;
+  await supabaseDelete(c.env, 'coups_de_main_messages', { id: `eq.${message.id}`, commune_id: `eq.${c.get('commune_id')}` });
+  return c.json({ ok: true });
 });
 
 export default app;

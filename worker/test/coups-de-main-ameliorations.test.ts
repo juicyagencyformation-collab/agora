@@ -241,7 +241,7 @@ describe('PATCH et DELETE /:id/interet', () => {
   it('retire son intérêt, et GET / indique mon_interet', async () => {
     semer();
     const avant = await (await coupsDeMain.request('/', { ...(await cookiePour('c1', 'voisin')) }, ENV)).json();
-    expect(avant.annonces[0].mon_interet).toEqual({ message: 'Dispo samedi' });
+    expect(avant.annonces[0].mon_interet).toEqual({ id: 'i1', message: 'Dispo samedi' });
 
     const res = await coupsDeMain.request('/a1/interet', { method: 'DELETE', ...(await cookiePour('c1', 'voisin')) }, ENV);
     expect(res.status).toBe(200);
