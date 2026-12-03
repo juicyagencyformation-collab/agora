@@ -50,7 +50,7 @@
                   Prix du barème pour <span x-text="(fiche.commune.population || 0).toLocaleString('fr-FR')"></span> habitants, modifiable.</div>
                 <div class="bo-info" x-show="abo.formule === 'autonomie' &amp;&amp; estGratuitAVie(fiche.commune.population)">
                   Moins de <span x-text="baremeTarifaire.seuil_gratuite"></span> habitants : Autonomie gratuite à vie. Pas de devis ni de facture : passer la commune en version complète (onglet Configuration) et enregistrer la formule Autonomie.</div>
-                <div class="bo-info" style="color:#b54708" x-show="abo.fondatrice &amp;&amp; convention?.statut !== 'signee'">
+                <div class="bo-info" style="color:var(--bo-jaune)" x-show="abo.fondatrice &amp;&amp; convention?.statut !== 'signee'">
                   ⚠️ Commune fondatrice : la convention (plus bas) doit être signée avant d'activer.</div>
                 </details>
               </div>
@@ -160,7 +160,7 @@
             </div>
           </div>
 
-          <div class="bo-section-titre">⚖️ Accord de sous-traitance RGPD (CGU, article 10)</div>
+          <div class="bo-section-titre">⚖️ Sous-traitance RGPD : accord (CGU, article 10) et contrat DPA</div>
           <div class="bo-carte" style="padding:14px 18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
             <div>
               <template x-if="fiche?.acceptation_cgu?.derniere">
@@ -169,7 +169,7 @@
                     x-text="(fiche.acceptation_cgu.derniere.version === fiche.acceptation_cgu.version_en_vigueur ? '✅ ' : '🕓 ') + 'Accepté le ' + new Date(fiche.acceptation_cgu.derniere.created_at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })"></div>
                   <div class="bo-info" x-text="'Par ' + (fiche.acceptation_cgu.derniere.nom_affiche || 'compte anonymisé') + ' (' + fiche.acceptation_cgu.derniere.role + ') — CGU du ' + new Date(fiche.acceptation_cgu.derniere.version + 'T12:00:00').toLocaleDateString('fr-FR', { dateStyle: 'long' })
                     + (fiche.acceptation_cgu.derniere.version === fiche.acceptation_cgu.version_en_vigueur ? '' : ' : la version en vigueur sera demandée à la prochaine ouverture de l’app')"></div>
-                  <div class="bo-info" style="color:#b54708" x-show="!fiche.acceptation_cgu.par_maire">
+                  <div class="bo-info" style="color:var(--bo-jaune)" x-show="!fiche.acceptation_cgu.par_maire">
                     ⚠️ Pas encore accepté par le maire lui-même : seul le maire (ou un élu qu'il a délégué) engage la commune. Demandez-lui son accord.</div>
                 </div>
               </template>
@@ -190,6 +190,14 @@
                 title="Envoie au maire, à l'adresse de la mairie, un lien pour donner l'accord de la commune en un clic, sans compte">✉️ Demander l'accord du maire</button>
               <a class="bo-btn bo-btn--compact" :href="'/backoffice/document?type=preuve-cgu&id=' + fiche?.commune.id" target="_blank" rel="noopener" style="text-decoration:none">📄 Attestation (PDF)</a>
             </div>
+          </div>
+
+          <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px">
+            <div>
+              <div style="font-weight:600">Contrat de sous-traitance RGPD (DPA)</div>
+              <div class="bo-info">Pré-rempli avec les infos connues de la commune — à relire et compléter avant tout envoi.</div>
+            </div>
+            <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=contrat-dpa&id=' + fiche.commune.id" target="_blank">📄 Générer le contrat DPA</a>
           </div>
 
           <!-- Dossier documentaire (backoffice/documents-commune.ts) : documents signés, stockage privé -->
@@ -256,7 +264,7 @@
                   <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=convention&id=' + convention.id" target="_blank"
                      x-text="convention.signature_prestataire_le || ['signee', 'annulee'].includes(convention.statut) ? '📄 Voir la convention + DPA' : '📄 Voir / modifier le texte de la convention'"></a>
                 </div>
-                <div class="bo-info" style="color:#b54708" x-show="convention.texte_personnalise_le && !convention.signature_prestataire_le">
+                <div class="bo-info" style="color:var(--bo-jaune)" x-show="convention.texte_personnalise_le && !convention.signature_prestataire_le">
                   ✏️ Texte personnalisé le <span x-text="formatDateHeure(convention.texte_personnalise_le)"></span> : les champs ci-dessous (prix, signataire, conditions…) ne modifient plus le texte. Pour reprendre leurs valeurs, « Revenir au texte automatique » depuis la convention.</div>
 
                 <!-- Signature électronique du Prestataire (conventions.ts, /:id/signer) : fige convention + DPA -->
@@ -382,36 +390,21 @@
             </template>
           </div>
 
-          <div class="bo-section-titre">Devis &amp; facturation</div>
-          <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px">
-            <div>
-              <div style="font-weight:600">Contrat de sous-traitance RGPD (DPA)</div>
-              <div class="bo-info">Pré-rempli avec les infos connues de la commune — à relire et compléter avant tout envoi.</div>
-            </div>
-            <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=contrat-dpa&id=' + fiche.commune.id" target="_blank">📄 Générer le contrat DPA</a>
-          </div>
+          <!-- Prestations ponctuelles (2026-12-03) : sans durée d'engagement, leur paiement ne touche jamais
+               l'échéance. L'abonnement annuel passe uniquement par « 💶 Abonnement » (le préremplissage par
+               formule d'ici créait des devis d'abonnement que ce bloc ne suivait pas : retiré). -->
+          <div class="bo-section-titre">🧾 Autres devis et factures</div>
 
           <div class="bo-carte" style="padding:16px 18px">
             <div class="bo-info" style="margin-bottom:12px">
-              Une facture adressée à cette commune doit être déposée sur <strong>Chorus Pro</strong> (obligatoire
-              pour toute administration publique depuis 2020) — ce backoffice génère le PDF conforme, le dépôt reste manuel.
-            </div>
-            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--bo-border)">
-              <div class="bo-champ-inline">
-                <label style="margin-top:0">Préremplir depuis une formule</label>
-                <select x-model="devisFormule" style="width:auto">
-                  <option value="">— Personnalisé —</option>
-                  <option value="autonomie">Autonomie</option>
-                  <option value="accompagne">Accompagné</option>
-                </select>
-              </div>
-              <button class="bo-btn bo-btn--sec bo-btn--compact" @click="preremplirDevis()" :disabled="!devisFormule">Préremplir</button>
-              <span class="bo-info" x-show="devisFormule" x-text="'Calculé pour ' + (fiche.commune.population || 0) + ' hab. — objet et montant restent modifiables ci-dessous.'"></span>
+              Prestations <strong>ponctuelles</strong> (option patrimoine, accompagnement sur place…) : leur paiement ne touche pas
+              l'échéance d'abonnement. L'abonnement annuel passe par « 💶 Abonnement » en haut de l'onglet. Toute facture à une
+              commune se dépose sur <strong>Chorus Pro</strong> (PDF conforme généré ici, dépôt manuel).
             </div>
             <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px">
               <div class="bo-champ-inline" style="flex:2; min-width:200px">
                 <label style="margin-top:0">Objet</label>
-                <input type="text" x-model="nouveauDevis.objet" placeholder="ex. Abonnement annuel — Version complète" />
+                <input type="text" x-model="nouveauDevis.objet" placeholder="ex. Création du parcours patrimoine" />
               </div>
               <div class="bo-champ-inline">
                 <label style="margin-top:0">Montant HT</label>
@@ -431,12 +424,12 @@
                 <template x-for="d in devisListe" :key="d.id">
                   <tr style="cursor:default">
                     <td x-text="d.numero"></td>
-                    <td x-text="d.objet"></td>
-                    <td x-text="d.montant_ttc.toLocaleString('fr-FR') + ' €'"></td>
+                    <td><span x-text="d.objet"></span><div class="bo-info" x-show="d.formule">💶 abonnement (suivi en haut de l'onglet)</div></td>
+                    <td x-text="euros(Number(d.montant_ttc))"></td>
                     <td>
                       <select x-model="d.statut" @change="changerStatutDevis(d)" style="width:auto">
                         <template x-for="s in ['envoye','accepte','refuse','expire']" :key="s">
-                          <option :value="s" :selected="s === d.statut" x-text="s"></option>
+                          <option :value="s" :selected="s === d.statut" x-text="libelleStatutDevis(s)"></option>
                         </template>
                       </select>
                     </td>
@@ -459,12 +452,12 @@
                 <template x-for="f in facturesListe" :key="f.id">
                   <tr style="cursor:default">
                     <td x-text="f.numero"></td>
-                    <td x-text="f.objet"></td>
-                    <td><span x-text="f.montant_ttc.toLocaleString('fr-FR') + ' €'"></span><div class="bo-info" x-show="f.total_avoirs_ttc > 0" x-text="'avoir −' + euros(f.total_avoirs_ttc) + (f.statut === 'annulee' ? '' : ' · reste ' + euros(f.reste_ttc))"></div></td>
+                    <td><span x-text="f.objet"></span><div class="bo-info" x-text="f.duree_engagement_mois ? '💶 abonnement' : 'prestation ponctuelle'"></div></td>
+                    <td><span x-text="euros(Number(f.montant_ttc))"></span><div class="bo-info" x-show="f.total_avoirs_ttc > 0" x-text="'avoir −' + euros(f.total_avoirs_ttc) + (f.statut === 'annulee' ? '' : ' · reste ' + euros(f.reste_ttc))"></div></td>
                     <td x-text="formatDate(f.date_echeance)"></td>
                     <td>
                       <span class="bo-statut bo-statut--perdu" x-show="f.statut === 'annulee'">Annulée (avoir)</span>
-<select x-show="f.statut !== 'annulee'" x-model="f.statut" @change="changerStatutFacture(f)" style="width:auto">
+                      <select x-show="f.statut !== 'annulee'" x-model="f.statut" @change="changerStatutFacture(f)" style="width:auto">
                         <template x-for="s in ['emise','deposee_chorus','payee']" :key="s">
                           <option :value="s" :selected="s === f.statut" x-text="libelleStatutFacture(s)"></option>
                         </template>

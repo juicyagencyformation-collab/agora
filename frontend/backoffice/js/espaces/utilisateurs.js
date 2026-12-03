@@ -212,6 +212,7 @@ function espaceUtilisateurs() {
     async rafraichirCompteursCommune() {
       try {
         this.fiche = await boFetch('/administration/communes/' + this.communeActiveId);
+        this.normaliserFicheCommune();
         // Une formule ou un forfait qui vient de changer coche/décoche des étapes de démarrage.
         boFetch('/suivi/communes/' + this.communeActiveId + '/demarrage').then((d) => { this.demarrage = d; }).catch(() => {});
         const parRole = this.fiche.citoyens.par_role || {};

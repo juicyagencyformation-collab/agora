@@ -147,9 +147,10 @@ function reponseApi(chemin) {
     };
   }
   if (p === '/administration/factures') return { factures: [
-    { id: 'f1', numero: 'F-2026-0007', nom_destinataire: 'Commune de Village-Test', objet: 'Abonnement Autonomie 2026-2027', montant_ttc: 250, date_echeance: IL_Y_A(12).slice(0, 10), statut: 'emise', commune_id: 'c1', total_avoirs_ttc: 0, avoirs: [] },
-    { id: 'f2', numero: 'F-2026-0006', nom_destinataire: 'Commune de Saint-Valery-les-Prés', objet: 'Abonnement Accompagné — fondatrice', montant_ttc: 412.5, date_echeance: IL_Y_A(-20).slice(0, 10), statut: 'deposee_chorus', commune_id: 'c2', total_avoirs_ttc: 0, avoirs: [] },
-    { id: 'f3', numero: 'F-2026-0005', nom_destinataire: 'Commune de Bourg-Éveillé', objet: 'Abonnement Autonomie', montant_ttc: 250, date_echeance: IL_Y_A(40).slice(0, 10), statut: 'payee', commune_id: 'c3', total_avoirs_ttc: 0, avoirs: [] },
+    { id: 'f1', numero: 'F-2026-0007', nom_destinataire: 'Commune de Village-Test', objet: 'Abonnement Autonomie 2026-2027', montant_ttc: 250, date_echeance: IL_Y_A(12).slice(0, 10), statut: 'emise', commune_id: 'c1', duree_engagement_mois: 12, total_avoirs_ttc: 0, avoirs: [] },
+    { id: 'f2', numero: 'F-2026-0006', nom_destinataire: 'Commune de Saint-Valery-les-Prés', objet: 'Abonnement Accompagné — fondatrice', montant_ttc: 412.5, date_echeance: IL_Y_A(-20).slice(0, 10), statut: 'deposee_chorus', commune_id: 'c2', duree_engagement_mois: 12, total_avoirs_ttc: 0, avoirs: [] },
+    { id: 'f3', numero: 'F-2026-0005', nom_destinataire: 'Commune de Bourg-Éveillé', objet: 'Abonnement Autonomie', montant_ttc: 250, date_echeance: IL_Y_A(40).slice(0, 10), statut: 'payee', commune_id: 'c3', duree_engagement_mois: 12, total_avoirs_ttc: 0, avoirs: [] },
+    { id: 'f5', numero: 'F-2026-0008', nom_destinataire: 'Commune de Village-Test', objet: 'Création du parcours patrimoine', montant_ttc: 1800, date_echeance: IL_Y_A(-25).slice(0, 10), statut: 'emise', commune_id: 'c1', duree_engagement_mois: null, total_avoirs_ttc: 0, avoirs: [] },
     { id: 'f4', numero: 'F-2026-0004', nom_destinataire: 'Association du Patrimoine', objet: 'Site vitrine', montant_ttc: 900, date_echeance: IL_Y_A(60).slice(0, 10), statut: 'annulee', commune_id: null, total_avoirs_ttc: 900, reste_ttc: 0, avoirs: [{ id: 'a1' }] },
   ] };
   if (p === '/administration/devis') return { devis: [

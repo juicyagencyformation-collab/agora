@@ -31,7 +31,7 @@ C'est l'écran par lequel commencer chaque journée. Il regroupe tout ce qui att
 | ✉ Relances par email en retard | Arriéré des envois par email (toute la France, 200 lignes au plus) | Plus traité en priorité : les relances se font par téléphone. Le bouton **"Tout traiter"** (max 40 par clic) envoie le bon email (présentation si jamais activé, relance J+3 si déjà activé) — **jamais sans l'accord de Léandre** (relances par email suspendues depuis le 5 novembre 2026) |
 | 🕓 Refus à relancer | Prospects "perdus" dont la relance (~10 mois après refus) arrive à échéance | **Jamais en lot.** Ouvre chaque fiche individuellement, retravaille le contact à la main |
 | 📥 Réponses reçues à traiter | Emails entrants des mairies non encore traités | Voir §3 ci-dessous |
-| 💰 Facturation à traiter | Échéances d'abonnement à 60 jours + factures non soldées | Voir §6.4 (Devis & facturation) |
+| 💰 Facturation à traiter | Échéances d'abonnement à 60 jours + factures non soldées | Voir §6.4 (Abonnement, autres devis et factures) |
 | ⚠ Onboarding bloqué | Communes actives avec de l'activité mais aucun contact joignable par email | Va dans "Gérer les utilisateurs" de la commune et promeus le bon citoyen en admin/élu (voir §6.5) |
 | ✉ Emails rejetés (bounces) | Adresses ayant rejeté un envoi (non compté dans le badge « Aujourd'hui » depuis le 19 novembre 2026 : ce sont surtout les rejets des envois d'août) | Bouton **"Corriger via l'annuaire"** relance l'enrichissement officiel (service-public.fr) pour tenter de réparer l'adresse automatiquement |
 
@@ -208,9 +208,9 @@ Choisis une formule (Autonomie/Accompagné/Premium) → le prix suggéré se cal
 
 ⚠️ **La formule enregistrée active des services, ce n'est pas qu'une étiquette de prix** : la **modération automatique des photos** ne tourne que pour Autonomie, Accompagné et Premium, et le **bilan mensuel** par email que pour Accompagné et Premium. Une commune payante sans formule choisie n'a ni l'un ni l'autre — toujours choisir et enregistrer la formule sur la fiche d'une commune qui paie (ou fondatrice).
 
-### 6.4 Devis & facturation
+### 6.4 Abonnement, autres devis et factures
 
-Pour un abonnement, utiliser le bloc **« 💶 Abonnement »** (§4) : il fait tout ce qui suit en quatre gestes. La section « Devis & facturation » plus bas dans l'onglet Dossier reste pour les cas particuliers (prestation hors abonnement, montant libre, Premium).
+Pour un abonnement, utiliser **uniquement** le bloc **« 💶 Abonnement »** (§4) : il fait tout en quatre gestes, et seul son paiement avance l'échéance d'abonnement. La section **« 🧾 Autres devis et factures »** plus bas dans l'onglet Dossier sert aux **prestations ponctuelles** (option patrimoine, accompagnement sur place…) : leur paiement ne touche jamais l'échéance (depuis le 3 décembre 2026 ; avant, payer une telle facture faisait sauter un an d'abonnement).
 
 Cycle complet, intégré dans la fiche commune :
 
@@ -219,10 +219,10 @@ Devis : envoyé → accepté → (bon de commande reçu) → Facturer
 Facture : émise → déposée sur Chorus Pro → payée
 ```
 
-1. **Créer un devis** : le bloc "Préremplir depuis une formule" calcule objet + montant automatiquement (modifiable ensuite).
+1. **Créer un devis** : objet et montant libres (l'ancien « Préremplir depuis une formule » est retiré : un abonnement passe par « 💶 Abonnement »).
 2. Une fois le devis **accepté**, marque le **bon de commande comme reçu** avant de pouvoir facturer.
 3. **"Facturer"** n'apparaît que si : accepté + bon de commande reçu + pas déjà facturé.
-4. Une facture "**payée**" avance automatiquement la prochaine échéance d'abonnement de la commune — pas besoin de le refaire à la main dans l'onglet Abonnement.
+4. Une facture d'**abonnement** "**payée**" avance automatiquement la prochaine échéance de la commune (pas besoin de le refaire à la main) ; une prestation ponctuelle, jamais. Les tableaux indiquent « 💶 abonnement » ou « prestation ponctuelle » sous chaque objet.
 5. **Le dépôt du PDF sur Chorus Pro reste entièrement manuel** — aucune intégration automatique (obligatoire pour toute administration publique depuis 2020).
 
 ### 6.5 Gérer les utilisateurs d'une commune
@@ -268,7 +268,7 @@ Entrée **"👥 Utilisateurs"** du menu : tous les comptes, **toutes communes co
 
 ### 6.7 Statut client
 
-`active` / `suspendue` / `résiliée`. ⚠️ Résilier une commune qui payait réellement génère un événement de churn suivi dans les stats — jamais si elle était déjà gratuite.
+`active` / `suspendue` / `résiliée` (onglet Configuration). ⚠️ « Suspendue » et « Résiliée » **ferment l'application à tous les habitants** de la commune : une confirmation est demandée. Résilier une commune qui payait réellement génère un événement de churn suivi dans les stats — jamais si elle était déjà gratuite. Le **forfait** se corrige dans un menu (Gratuit, Version complète, Fondateur) ; pour changer d'offre, utiliser les préréglages ou « 💶 Abonnement ».
 
 ### 6.8 RGPD
 

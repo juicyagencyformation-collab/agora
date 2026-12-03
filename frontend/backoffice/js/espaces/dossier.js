@@ -7,7 +7,7 @@ function espaceDossier() {
     // ── État ──
     abonnementEnCours: false,
     abonnementMsg: '',
-    nouveauDevis: { objet: '', montant_ht: '', taux_tva: 0, duree_engagement_mois: 12, validite_jours: 30 },
+    nouveauDevis: { objet: '', montant_ht: '', taux_tva: 0, duree_engagement_mois: null, validite_jours: 30 },
     // Bloc « 💶 Abonnement » (onglet Dossier) : devis → bon de commande → activer et facturer → payée.
     abo: { formule: 'autonomie', fondatrice: false, montant: '', reference: '', enCours: false, msg: '' },
     devisListe: [],
@@ -86,6 +86,7 @@ function espaceDossier() {
         boFetch('/administration/devis?' + requete),
         boFetch('/administration/factures?' + requete),
       ]);
+      if (communeId && this.communeActiveId !== communeId) return; // fiche quittée entre-temps
       this.devisListe = d.devis;
       this.facturesListe = f.factures;
     },
@@ -321,8 +322,10 @@ function espaceDossier() {
     devisAbonnement() {
       return this.devisListe.find((d) => d.formule && !d.facture_id && !['refuse', 'expire'].includes(d.statut)) || null;
     },
+    // Facture d'abonnement à encaisser (durée d'engagement renseignée) : une prestation ponctuelle
+    // (option patrimoine…) reste dans « Autres devis et factures » et n'avance jamais l'échéance.
     factureAPayer() {
-      return this.facturesListe.find((f) => !['payee', 'annulee'].includes(f.statut)) || null;
+      return this.facturesListe.find((f) => f.duree_engagement_mois && !['payee', 'annulee'].includes(f.statut)) || null;
     },
     // 0 devis à créer · 1 bon de commande attendu · 2 à activer · 3 facture à encaisser
     etapeAbonnement() {
@@ -418,25 +421,19 @@ function espaceDossier() {
         }
       });
     },
-    // Préremplit objet + montant HT à partir d'une formule (Autonomie/Accompagné) et de
-    // la population de la commune — un raccourci de saisie, pas un champ mémorisé sur le devis
-    // (contrairement à fiche.commune.formule) : objet/montant_ht restent modifiables ensuite comme
-    // avant. taux_tva à 0 par défaut sur ce formulaire (communes) : montant_ht = montant final.
-    preremplirDevis() {
-      const prix = this.calculerPrixFormule(this.devisFormule, this.fiche.commune.population, this.premiumPremiereAnnee);
-      if (prix === null) return;
-      this.nouveauDevis.objet = 'Abonnement annuel — ' + this.libelleFormule(this.devisFormule);
-      this.nouveauDevis.montant_ht = Math.round(prix);
-    },
+    // « Autres devis et factures » : prestations PONCTUELLES (option patrimoine, accompagnement sur
+    // place…), sans durée d'engagement — leur paiement ne touche pas l'échéance. L'abonnement annuel
+    // passe uniquement par le bloc « 💶 Abonnement » (le préremplissage par formule d'ici, retiré le
+    // 2026-12-03, créait des devis d'abonnement que ce bloc ne suivait pas).
     async creerDevis() {
       this.devisEnCours = true;
       this.devisMsg = '';
       try {
         await boFetch('/administration/devis', {
           method: 'POST',
-          body: JSON.stringify({ ...this.nouveauDevis, commune_id: this.fiche.commune.id, nom_destinataire: this.fiche.commune.nom }),
+          body: JSON.stringify({ ...this.nouveauDevis, duree_engagement_mois: null, commune_id: this.fiche.commune.id, nom_destinataire: this.fiche.commune.nom }),
         });
-        this.nouveauDevis = { objet: '', montant_ht: '', taux_tva: 0, duree_engagement_mois: 12, validite_jours: 30 };
+        this.nouveauDevis = { objet: '', montant_ht: '', taux_tva: 0, duree_engagement_mois: null, validite_jours: 30 };
         await this.chargerDevisFactures(this.fiche.commune.id);
         this.devisMsg = 'Devis créé.';
       } catch (e) {

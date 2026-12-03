@@ -5,6 +5,37 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-03 — Fiche commune (backoffice) : payer une prestation ponctuelle faisait sauter un an d'abonnement
+
+**Gravité :** élevée (échéance d'abonnement faussée d'un an, sans signal) — repéré lors de la revue de la fiche commune
+**Fichiers :** `worker/src/backoffice/facturation.ts`, `frontend/backoffice/js/espaces/dossier.js`, `vues/fiche/commune-dossier.html`
+
+### Symptôme
+Aucun constaté en production, mais : passer à « payée » N'IMPORTE QUELLE facture d'une commune (option patrimoine,
+prestation) avançait sa prochaine échéance d'abonnement de 12 mois ; le bloc « 💶 Abonnement » prenait aussi cette
+facture pour celle de l'abonnement.
+
+### Cause
+`PATCH /factures/:id` avançait l'échéance dès qu'une facture avait une commune, en retombant sur 12 mois par défaut ;
+le formulaire de devis de la fiche envoyait en plus toujours une durée d'engagement de 12 mois.
+
+### Correction
+Seule une facture d'abonnement (durée d'engagement renseignée) avance l'échéance au paiement, ou la recule par un
+avoir. Les devis « Autres devis et factures » de la fiche partent sans durée d'engagement ; le bloc Abonnement ne
+suit que les factures d'abonnement ; chaque ligne indique « 💶 abonnement » ou « prestation ponctuelle ».
+Revue de la fiche dans le même commit : statut Suspendue/Résiliée confirmé (l'app fermait à tous les habitants sur un
+clic), forfait en menu validé par le serveur, email de présentation Resend retiré (brouillons Outlook), chargement
+en parallèle sans mélange entre deux fiches.
+
+### Vérification
+`worker/test/avoirs.test.ts` (prestation ponctuelle payée puis annulée : échéance intacte), `forfait-commune.test.ts`,
+filet du backoffice (38 écrans).
+
+### À retenir
+Les factures d'abonnement émises avant ce correctif portent bien une durée (12 mois) : aucun changement pour elles.
+
+---
+
 ## 2026-12-03 — Actus : impossible de cocher un 2e choix dans un sondage, la carte se refermait
 
 **Gravité :** moyenne (votes perdus ou faussés, pas de fuite de données)

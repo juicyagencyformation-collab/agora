@@ -126,7 +126,7 @@
               <template x-if="avoirFenetre.facture.payee_le">
                 <div>
                   <div class="bo-info" style="margin-top:6px">Facture déjà payée : l'avoir sera à rembourser par virement (puis « Remboursé » ci-dessus).</div>
-                  <label style="display:flex; align-items:center; gap:8px; margin-top:6px" x-show="!avoirFenetre.partiel && avoirFenetre.facture.commune_id">
+                  <label style="display:flex; align-items:center; gap:8px; margin-top:6px" x-show="!avoirFenetre.partiel && avoirFenetre.facture.commune_id && avoirFenetre.facture.duree_engagement_mois">
                     <input type="checkbox" x-model="avoirFenetre.reculer" style="width:auto; margin:0" />
                     Reculer l'échéance de la commune d'autant : le paiement l'avait avancée
                   </label>
@@ -213,10 +213,10 @@
        et des fonctions, que backoffice() (js/app.js, chargé en dernier) fusionne en un seul composant Alpine. -->
   <script src="/backoffice/js/espaces/aujourdhui.js?v=20261202-5"></script>
   <script src="/backoffice/js/espaces/communes.js?v=20261202-6"></script>
-  <script src="/backoffice/js/espaces/fiche-commune.js?v=20261202-5"></script>
-  <script src="/backoffice/js/espaces/dossier.js?v=20261202-4"></script>
+  <script src="/backoffice/js/espaces/fiche-commune.js?v=20261203-1"></script>
+  <script src="/backoffice/js/espaces/dossier.js?v=20261203-1"></script>
   <script src="/backoffice/js/espaces/prospection.js?v=20261202-5"></script>
-  <script src="/backoffice/js/espaces/utilisateurs.js?v=20261202-3"></script>
+  <script src="/backoffice/js/espaces/utilisateurs.js?v=20261203-1"></script>
   <script src="/backoffice/js/espaces/activite.js?v=20261202-5"></script>
   <script src="/backoffice/js/espaces/avis.js?v=20261202-3"></script>
   <script src="/backoffice/js/espaces/vie-plateforme.js?v=20261202-1"></script>
@@ -229,6 +229,6 @@
   <script src="/backoffice/js/app.js?v=20261203-1"></script>
   <!-- Écrans dans vues/*.html (2026-12-02) : js/vues.js insère chaque <div data-inclure> puis charge Alpine
        (alpine.min.js n'est donc plus appelé directement ici). Retouche d'un fichier de vues/ : changer ce ?v=. -->
-  <script src="/backoffice/js/vues.js?v=20261203-1"></script>
+  <script src="/backoffice/js/vues.js?v=20261203-2"></script>
 </body>
 </html>

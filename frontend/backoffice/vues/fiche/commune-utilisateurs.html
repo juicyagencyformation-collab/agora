@@ -8,6 +8,23 @@
             <template x-if="Object.keys(fiche?.citoyens.par_role || {}).length === 0"><span class="bo-vide">Aucun compte.</span></template>
           </div>
 
+          <template x-if="doublons && doublons.length">
+            <div>
+              <div class="bo-section-titre" x-text="'Doublons potentiels — ' + doublons.length"></div>
+              <div class="bo-carte" style="padding:14px 18px">
+                <div class="bo-info" style="margin-bottom:8px">Comptes partageant le même nom + prénom. <strong>Homonymes possibles — à vérifier</strong> (ce n'est pas une preuve de multi-compte).</div>
+                <template x-for="(g, i) in doublons" :key="i">
+                  <div style="padding:10px 0; border-top:1px solid var(--bo-border)">
+                    <div style="font-weight:600" x-text="g.prenom + ' ' + g.nom + ' — ' + g.comptes.length + ' comptes'"></div>
+                    <template x-for="(cpt, j) in g.comptes" :key="j">
+                      <div class="bo-info" x-text="'• ' + cpt.email + ' · ' + cpt.role + ' · inscrit le ' + formatDate(cpt.created_at)"></div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </template>
+
           <div class="bo-section-titre" x-text="'Avis des citoyens (' + fiche?.avis.nb + ')'"></div>
           <div class="bo-carte" style="padding:0 18px">
             <template x-for="(a, i) in (fiche?.avis.liste || [])" :key="i">

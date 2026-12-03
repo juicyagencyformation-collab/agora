@@ -1,22 +1,19 @@
 <!-- frontend/backoffice/vues/fiche/commune-configuration.html — fiche — onglet « configuration », section commune (commune-configuration). Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche/commune-configuration.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
           <div x-show="ongletFiche === 'configuration'">
+          <!-- Statut client (2026-12-03) : « Suspendue » / « Résiliée » ferment l'app à tous les habitants
+               (middleware/tenant.ts) → confirmation obligatoire (changerStatutClient). L'ancien bouton
+               « ✉ Envoyer la présentation » (Resend, depuis le domaine) est retiré : les emails aux mairies
+               se préparent dans Outlook, onglet Échanges. -->
           <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap">
-            <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap">
-              <div>
-                <div style="font-weight:600; margin-bottom:6px">Statut client</div>
-                <select x-model="fiche.commune.statut_client" @change="majStatutClient()" style="width:auto; min-width:160px">
-                  <option value="active">Active</option>
-                  <option value="suspendue">Suspendue</option>
-                  <option value="resiliee">Résiliée</option>
-                </select>
-              </div>
-              <div>
-                <div style="font-weight:600; margin-bottom:6px">Présentation</div>
-                <button class="bo-btn bo-btn--sec bo-btn--compact" @click="envoyerPresentationCommune()" :disabled="presentEnCours"
-                        x-text="presentEnCours ? 'Envoi…' : '✉ Envoyer la présentation'"></button>
-              </div>
+            <div>
+              <div style="font-weight:600; margin-bottom:6px">Statut client</div>
+              <select :value="fiche?.commune.statut_client" @change="changerStatutClient($event)" style="width:auto; min-width:160px" aria-label="Statut client">
+                <option value="active">Active</option>
+                <option value="suspendue">Suspendue</option>
+                <option value="resiliee">Résiliée</option>
+              </select>
             </div>
-            <span class="bo-info" x-text="presentMsg"></span>
+            <div class="bo-info" style="flex:1; min-width:220px; max-width:520px">« Suspendue » et « Résiliée » ferment l'application à tous les habitants de la commune (un message « service suspendu » s'affiche). Une confirmation est demandée.</div>
           </div>
 
           <div class="bo-section-titre">⚙️ Configurer la commune</div>
@@ -24,7 +21,7 @@
             <div class="bo-info" style="margin-bottom:12px">Mêmes réglages que l'onglet « Ma commune » de l'application, sans se connecter au compte de la mairie. Déchets, vigilance météo et contact RGPD : passer par « Se connecter en tant que ».</div>
 
             <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-bottom:16px">
-              <div style="width:72px; height:72px; border-radius:12px; background:rgba(127,127,127,.12); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0">
+              <div style="width:72px; height:72px; border-radius:12px; background:var(--bo-surface-2); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0">
                 <template x-if="fiche?.commune.logo_url"><img :src="fiche.commune.logo_url" alt="Logo" style="max-width:100%; max-height:100%; object-fit:contain"></template>
                 <template x-if="!fiche?.commune.logo_url"><span class="bo-vide" style="font-size:11px">Aucun logo</span></template>
               </div>
@@ -88,10 +85,14 @@
                 </label>
               </template>
             </div>
+            <div class="bo-info" style="margin-bottom:8px">Correction manuelle du forfait (sans toucher aux modules) et quota de stockage. Pour changer d'offre : les préréglages ci-dessus, ou « 💶 Abonnement » dans le Dossier.</div>
             <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end">
               <div class="bo-champ-inline">
                 <label style="margin-top:0">Forfait</label>
-                <input type="text" x-model="forfaitNom" placeholder="ex. Essentiel" />
+                <select x-model="forfaitNom" style="width:auto" aria-label="Forfait">
+                  <option value="">— Aucun —</option>
+                  <template x-for="v in forfaitsProposes()" :key="v"><option :value="v" :selected="v === forfaitNom" x-text="FORFAITS.includes(v) ? v : v + ' (ancienne valeur)'"></option></template>
+                </select>
               </div>
               <div class="bo-champ-inline">
                 <label style="margin-top:0">Quota (Go)</label>

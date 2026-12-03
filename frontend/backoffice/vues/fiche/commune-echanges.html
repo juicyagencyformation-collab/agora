@@ -1,21 +1,18 @@
 <!-- frontend/backoffice/vues/fiche/commune-echanges.html — fiche — onglet « echanges », section commune (commune-echanges). Morceau de index.html (découpé le 2026-12-02), inséré par js/vues.js à la place de <div data-inclure="vues/fiche/commune-echanges.html"> AVANT le démarrage d’Alpine : mêmes variables et fonctions que le reste de la page. -->
           <div x-show="ongletFiche === 'echanges'">
+          <!-- Séquence d'onboarding : coupée depuis le 2026-11-05, simple historique — replié (2026-12-03). -->
           <template x-if="onboardingDrip">
-            <div>
-              <div class="bo-section-titre">Séquence onboarding / upsell</div>
-              <div class="bo-carte" style="padding:14px 18px">
-                <!-- Séquence coupée depuis le 2026-11-05 (aucune relance automatique) : historique en lecture
-                     seule ; le bouton « Lancer la séquence maintenant » a été retiré le 2026-12-02. -->
-                <div class="bo-alerte bo-alerte--orange" style="margin-bottom:12px">
-                  <strong>⏸ Séquence désactivée depuis le 5 novembre 2026</strong>
-                  <span class="bo-info">Aucun email automatique ne part plus (relances J+3, J+7, proposition payante). Ci-dessous : l'historique, pour mémoire.</span>
-                </div>
+            <div class="bo-tiroir">
+              <button type="button" class="bo-tiroir__entete" @click="toggleTiroir('historique_sequence')">
+                <span>⏸ Séquence d'onboarding (désactivée) — historique<span class="bo-tiroir__compte" x-show="onboardingDrip.emails_envoyes.length" x-text="'— ' + onboardingDrip.emails_envoyes.length + ' email(s)'"></span></span>
+                <span class="bo-tiroir__chevron" :class="{ouvert: tiroirsOuverts.historique_sequence}">▸</span>
+              </button>
+              <div class="bo-tiroir__corps" x-show="tiroirsOuverts.historique_sequence">
+                <div class="bo-info" style="margin-bottom:10px">Aucun email automatique ne part plus depuis le 5 novembre 2026 (relances J+3, J+7, proposition payante). Pour mémoire :</div>
                 <div class="bo-info" style="margin-bottom:10px">
                   Compte créé <strong x-text="onboardingDrip.jours_depuis_creation"></strong> jour(s) avant aujourd'hui
-                  (<span x-text="formatDate(onboardingDrip.commune.created_at)"></span>) —
-                  forfait <strong x-text="onboardingDrip.commune.forfait || '—'"></strong>.
+                  (<span x-text="formatDate(onboardingDrip.commune.created_at)"></span>).
                 </div>
-
                 <div style="font-weight:600; font-size:13px; margin-bottom:4px">Événements d'activation</div>
                 <template x-if="onboardingDrip.evenements.length === 0"><div class="bo-vide" style="margin-bottom:10px">Aucun pour l'instant.</div></template>
                 <div style="margin-bottom:10px" x-show="onboardingDrip.evenements.length">
@@ -23,15 +20,11 @@
                     <div class="bo-info" x-text="ev.event_type + ' — ' + formatDateHeure(ev.created_at)"></div>
                   </template>
                 </div>
-
                 <div style="font-weight:600; font-size:13px; margin-bottom:4px">Emails de la séquence déjà envoyés</div>
-                <template x-if="onboardingDrip.emails_envoyes.length === 0"><div class="bo-vide" style="margin-bottom:10px">Aucun pour l'instant.</div></template>
-                <div style="margin-bottom:14px" x-show="onboardingDrip.emails_envoyes.length">
-                  <template x-for="(em, i) in onboardingDrip.emails_envoyes" :key="i">
-                    <div class="bo-info" x-text="em.email_type + ' — ' + formatDateHeure(em.sent_at)"></div>
-                  </template>
-                </div>
-
+                <template x-if="onboardingDrip.emails_envoyes.length === 0"><div class="bo-vide">Aucun.</div></template>
+                <template x-for="(em, i) in onboardingDrip.emails_envoyes" :key="i">
+                  <div class="bo-info" x-text="em.email_type + ' — ' + formatDateHeure(em.sent_at)"></div>
+                </template>
               </div>
             </div>
           </template>
@@ -59,21 +52,5 @@
             </div>
           </div>
 
-          <template x-if="doublons && doublons.length">
-            <div>
-              <div class="bo-section-titre" x-text="'Doublons potentiels — ' + doublons.length"></div>
-              <div class="bo-carte" style="padding:14px 18px">
-                <div class="bo-info" style="margin-bottom:8px">Comptes partageant le même nom + prénom. <strong>Homonymes possibles — à vérifier</strong> (ce n'est pas une preuve de multi-compte).</div>
-                <template x-for="(g, i) in doublons" :key="i">
-                  <div style="padding:10px 0; border-top:1px solid var(--bo-border)">
-                    <div style="font-weight:600" x-text="g.prenom + ' ' + g.nom + ' — ' + g.comptes.length + ' comptes'"></div>
-                    <template x-for="(cpt, j) in g.comptes" :key="j">
-                      <div class="bo-info" x-text="'• ' + cpt.email + ' · ' + cpt.role + ' · inscrit le ' + formatDate(cpt.created_at)"></div>
-                    </template>
-                  </div>
-                </template>
-              </div>
-            </div>
-          </template>
 
           </div>

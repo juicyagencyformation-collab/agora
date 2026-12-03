@@ -497,12 +497,14 @@ app.patch('/factures/:id', async (c) => {
     // commune : elle reste indéfiniment "en retard" (badge santé, "Facturation à traiter")
     // malgré le paiement (bug constaté le 2026-08-18 — les deux façons de "marquer payé", ici
     // et via le bouton dédié sur l'onglet Abonnement, ne se synchronisaient pas).
-    if (maj[0].commune_id) {
+    // Seulement une facture d'ABONNEMENT (durée d'engagement renseignée) : une prestation ponctuelle
+    // (option patrimoine…) faisait jusqu'au 2026-12-03 sauter un an d'abonnement à son paiement.
+    if (maj[0].commune_id && maj[0].duree_engagement_mois) {
       const [commune] = await supabaseSelect(c.env, 'communes', {
         select: 'prochaine_echeance', id: `eq.${maj[0].commune_id}`,
       });
       const base = commune?.prochaine_echeance ? new Date(commune.prochaine_echeance) : new Date();
-      base.setMonth(base.getMonth() + (maj[0].duree_engagement_mois || 12));
+      base.setMonth(base.getMonth() + maj[0].duree_engagement_mois);
       await supabaseUpdate(c.env, 'communes', {
         prochaine_echeance: base.toISOString().slice(0, 10), derniere_relance_echeance_le: null,
       }, { id: `eq.${maj[0].commune_id}` });
@@ -540,7 +542,8 @@ app.post('/factures/:id/avoirs', exigerAdmin, async (c) => {
   }
   const solde = montant === reste;
   const taux = Number(facture.taux_tva) || 0;
-  const reculer = !!body.data.reculer_echeance && solde && !!facture.payee_le && !!facture.commune_id;
+  // Seulement une facture d'abonnement : c'est la seule dont le paiement a avancé l'échéance.
+  const reculer = !!body.data.reculer_echeance && solde && !!facture.payee_le && !!facture.commune_id && !!facture.duree_engagement_mois;
   const maintenant = new Date().toISOString();
 
   const [avoir] = await supabaseInsert(c.env, 'avoirs', {

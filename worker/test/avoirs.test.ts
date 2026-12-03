@@ -141,6 +141,17 @@ describe('PATCH /factures/:id', () => {
     await patcher(`/factures/${FACTURE}`, { statut: 'payee' });
     expect(db.communes[0].prochaine_echeance).toBe('2028-11-20');
   });
+
+  // 2026-12-03 : une prestation ponctuelle (option patrimoine…) n'a pas de durée d'engagement ; son
+  // paiement (ou son annulation) ne touche jamais l'échéance d'abonnement de la commune.
+  it('une prestation ponctuelle payée ou annulée ne touche pas l’échéance d’abonnement', async () => {
+    db.factures[0].duree_engagement_mois = null;
+    await patcher(`/factures/${FACTURE}`, { statut: 'payee' });
+    expect(db.communes[0].prochaine_echeance).toBe('2027-11-20');
+    expect((await emettre({ motif: 'Prestation annulée', reculer_echeance: true })).status).toBe(201);
+    expect(db.communes[0].prochaine_echeance).toBe('2027-11-20');
+    expect(db.avoirs[0].echeance_reculee).toBe(false);
+  });
 });
 
 describe('export CSV', () => {

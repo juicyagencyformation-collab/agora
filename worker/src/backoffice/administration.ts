@@ -273,6 +273,10 @@ async function adressesDesinscritesCommune(env: any, commune: any): Promise<stri
 
 // PATCH /communes/:id/forfait — définit le forfait (nom libre) et le quota de stockage (Go).
 // Chaîne/valeur vide → efface le champ (null).
+// Valeurs lues partout (chiffre d'affaires, anomalies, « Communes », santé) : 'Gratuit', 'Fondateur',
+// tout le reste compte comme payant. Un champ libre laissait passer « fondateur » ou « gratuit » en
+// minuscules, comptés comme payants (2026-12-03) : seules ces valeurs, ou celle déjà enregistrée.
+export const FORFAITS = ['Gratuit', 'Version complète', 'Fondateur'] as const;
 const forfaitSchema = z.object({
   forfait: z.string().max(60).optional().nullable(),
   quota_go: z.number().min(0).max(10000).optional().nullable(),
@@ -284,7 +288,14 @@ app.patch('/communes/:id/forfait', async (c) => {
   if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
 
   const patch: Record<string, unknown> = {};
-  if (body.data.forfait !== undefined) patch.forfait = body.data.forfait?.trim() || null;
+  if (body.data.forfait !== undefined) {
+    const forfait = body.data.forfait?.trim() || null;
+    if (forfait && !(FORFAITS as readonly string[]).includes(forfait)) {
+      const [actuelle] = await supabaseSelect(c.env, 'communes', { select: 'forfait', id: `eq.${id}` });
+      if (actuelle?.forfait !== forfait) return c.json({ erreur: `Forfait inconnu : choisir ${FORFAITS.join(', ')}.` }, 400);
+    }
+    patch.forfait = forfait;
+  }
   if (body.data.quota_go !== undefined) patch.quota_go = body.data.quota_go ?? null;
   if (Object.keys(patch).length === 0) return c.json({ erreur: 'Aucun champ à mettre à jour' }, 400);
 
@@ -580,21 +591,10 @@ app.patch('/communes/:id/statut', async (c) => {
   return c.json({ ok: true, statut_client: body.data.statut_client });
 });
 
-// POST /communes/:id/envoyer-presentation — envoie l'email de présentation (modèle enregistré)
-// à la commune, à tout moment. Destinataire : email de contact, sinon email mairie.
-app.post('/communes/:id/envoyer-presentation', async (c) => {
-  const id = c.req.param('id');
-  const [commune] = await supabaseSelect(c.env, 'communes', {
-    select: 'nom,slug,contact_email,email_mairie', id: `eq.${id}`,
-  });
-  if (!commune) return c.json({ erreur: 'Commune introuvable' }, 404);
-
-  const destinataire = commune.contact_email || commune.email_mairie;
-  if (!destinataire) return c.json({ erreur: 'Aucun email de contact pour cette commune (renseigne un contact ou un email mairie).' }, 422);
-
-  await envoyerPresentation(c.env, destinataire, contextePresentation(c.env.FRONTEND_URL, commune.nom, commune.slug));
-  return c.json({ ok: true, email: destinataire });
-});
+// (POST /communes/:id/envoyer-presentation retiré le 2026-12-03 : il envoyait l'email commercial de
+// présentation par Resend, depuis le domaine. Depuis le 2026-11-25, les emails aux mairies se
+// préparent en brouillon Outlook (fiche → Échanges → « 📝 Préparer dans Outlook ») — mémoire
+// « Brouillon Outlook », domaine sorti de la liste Spamhaus le 2026-11-05.)
 
 // GET /modele-email — variante ACTIVE de l'email de présentation (enregistrée, ou défaut de
 // secours). Conservé pour l'aperçu / l'envoi de test, qui n'ont besoin que du modèle courant.

@@ -34,12 +34,11 @@ function espaceFiche() {
     presetMsg: '',
     ongletsCommune: [],
     onboardingDrip: null,
-    presentEnCours: false,
-    presentMsg: '',
+    // Valeurs du forfait lues partout (CA, anomalies, santé) : même liste que FORFAITS côté Worker.
+    FORFAITS: ['Gratuit', 'Version complète', 'Fondateur'],
     // Coché par défaut : une commune qui passe en Premium le fait pour la 1re fois la plupart du
     // temps (création de la chasse au trésor) — à décocher à la main pour un renouvellement.
     premiumPremiereAnnee: true,
-    devisFormule: '', // formule utilisée pour préremplir objet/montant_ht du devis, voir preremplirDevis()
     // — Convention « Commune fondatrice » de la fiche ouverte — voir creerConvention()
     convention: null,
     conventionNumerosPris: [],
@@ -121,7 +120,6 @@ function espaceFiche() {
       this.accesGeneres = null;
       this.lienConnexionGenere = null;
       this.forfaitMsg = '';
-      this.presentMsg = '';
       this.frequentation = null;
       this.rapport = null;
       this.convention = null;
@@ -149,56 +147,26 @@ function espaceFiche() {
           }
         }
         if (communeId) {
-          this.fiche = await boFetch('/administration/communes/' + communeId);
-          // Fiable dès l'ouverture de la fiche, pas seulement après avoir ouvert le panneau
-          // Utilisateurs — rafraichirCompteursCommune() (statut, forfait, abonnement...) en
-          // dépend et échouait silencieusement tant que ce panneau n'avait jamais été ouvert.
+          // Rien de la commune précédente ne doit rester affiché pendant le chargement de celle-ci.
+          Object.assign(this, {
+            demarrage: null, ongletsCommune: [], onboardingDrip: null, documents: [], devisListe: [], facturesListe: [],
+            conventionNumerosPris: [], conventionOngletsGratuits: [], devisMsg: '',
+            nouveauDevis: { objet: '', montant_ht: '', taux_tva: 0, duree_engagement_mois: null, validite_jours: 30 },
+          });
+          // Fiable dès l'ouverture de la fiche : rafraichirCompteursCommune() (statut, forfait,
+          // abonnement...) en dépend, et chaque réponse tardive est ignorée si on a changé de fiche.
           this.communeActiveId = communeId;
+          this.fiche = await boFetch('/administration/communes/' + communeId);
+          this.normaliserFicheCommune();
           this.forfaitNom = this.fiche.commune.forfait || '';
           this.forfaitQuota = this.fiche.commune.quota_go ?? '';
-          if (!this.fiche.commune.statut_client) this.fiche.commune.statut_client = 'active';
-          if (!this.fiche.commune.formule) this.fiche.commune.formule = '';
           this.premiumPremiereAnnee = true;
-          this.devisFormule = this.fiche.commune.formule;
           this.initAbonnement();
           this.qrCommune = this.genererQr(location.origin + '/' + this.fiche.commune.slug + '/');
-          this.demarrage = null;
-          boFetch('/suivi/communes/' + communeId + '/demarrage')
-            .then((d) => { if (this.communeActiveId === communeId) this.demarrage = d; })
-            .catch(() => {});
-          this.chargerDocuments(communeId);
-          try { this.frequentation = await boFetch('/administration/communes/' + communeId + '/frequentation'); } catch {}
-          try { this.doublons = (await boFetch('/administration/communes/' + communeId + '/doublons')).doublons; } catch {}
-          try { this.activiteCommune = (await boFetch('/administration/activite?commune_id=' + communeId + '&depuis=90')).evenements; } catch {}
-          try { this.rgpd = await boFetch('/administration/communes/' + communeId + '/rgpd'); } catch {}
-          try {
-            const rc = await boFetch('/conventions/commune/' + communeId);
-            this.convention = this.conventionPourFormulaire(rc.convention);
-            this.conventionNumerosPris = rc.numeros_pris;
-            this.conventionOngletsGratuits = rc.onglets_gratuits || [];
-          } catch { this.convention = null; }
-          // Le prix fondateur de la convention (ex. 188,50 €) prime sur le barème : recalcul une fois chargée.
-          this.initAbonnement();
-          this.nouveauDevis = { objet: '', montant_ht: '', taux_tva: 0, duree_engagement_mois: 12, validite_jours: 30 };
-          this.devisMsg = '';
-          try { await this.chargerDevisFactures(communeId); } catch {}
-          try { this.ongletsCommune = (await boFetch('/administration/communes/' + communeId + '/onglets')).onglets; } catch {}
-          try { this.onboardingDrip = await boFetch('/administration/onboarding-drip/communes/' + communeId); } catch { this.onboardingDrip = null; }
-          // Entré par la commune (pas par le prospect) : retrouve le prospect lié s'il existe,
-          // pour afficher aussi la section Prospection sur la même fiche.
-          if (!this.prospect) {
-            try {
-              const hp = await boFetch('/administration/communes/' + communeId + '/historique-prospection');
-              if (hp.prospect) {
-                const dp = await boFetch('/prospection/prospects/' + hp.prospect.id);
-                this.prospect = dp.prospect;
-                this.interactions = dp.interactions;
-              }
-            } catch {}
-          }
-          if (this.prospect) {
-            try { this.carteVisiteHtml = (await boFetch('/prospection/prospects/' + this.prospect.id + '/carte-visite')).html; } catch {}
-          }
+          // La fiche s'affiche tout de suite ; le reste arrive en parallèle (avant le 2026-12-03 :
+          // une quinzaine de requêtes l'une après l'autre, écran vide jusqu'à la dernière).
+          this.chargement = false;
+          await this.chargerAnnexesFiche(communeId);
         }
       } catch (e) {
         // Sans ce catch, un échec (session expirée, réseau...) laissait la vue sur la fiche avec
@@ -214,34 +182,72 @@ function espaceFiche() {
     async ouvrirFiche(communeId) {
       await this.ouvrirFicheUnifiee({ communeId });
     },
+    // Valeurs par défaut des <select> (statut, formule) : aussi après chaque rechargement de la fiche.
+    normaliserFicheCommune() {
+      const c = this.fiche?.commune;
+      if (!c) return;
+      if (!c.statut_client) c.statut_client = 'active';
+      if (!c.formule) c.formule = '';
+    },
+    // Tout ce qui complète la fiche, en parallèle ; une réponse qui arrive après un changement de
+    // fiche est ignorée (sinon les données d'une commune pouvaient s'afficher sur une autre).
+    async chargerAnnexesFiche(communeId) {
+      const actuelle = () => this.communeActiveId === communeId && this.vue === 'fiche_unifiee';
+      const charger = (chemin, appliquer, siEchec) => boFetch(chemin)
+        .then((r) => { if (actuelle()) appliquer(r); })
+        .catch(() => { if (actuelle() && siEchec) siEchec(); });
+      const base = '/administration/communes/' + communeId;
+      await Promise.all([
+        charger('/suivi/communes/' + communeId + '/demarrage', (d) => { this.demarrage = d; }),
+        this.chargerDocuments(communeId),
+        charger(base + '/frequentation', (r) => { this.frequentation = r; }),
+        charger(base + '/doublons', (r) => { this.doublons = r.doublons; }),
+        charger('/administration/activite?commune_id=' + communeId + '&depuis=90', (r) => { this.activiteCommune = r.evenements; }),
+        charger(base + '/rgpd', (r) => { this.rgpd = r; }),
+        charger('/conventions/commune/' + communeId, (rc) => {
+          this.convention = this.conventionPourFormulaire(rc.convention);
+          this.conventionNumerosPris = rc.numeros_pris;
+          this.conventionOngletsGratuits = rc.onglets_gratuits || [];
+          // Le prix fondateur de la convention (ex. 188,50 €) prime sur le barème : recalcul une fois chargée.
+          this.initAbonnement();
+        }, () => { this.convention = null; }),
+        this.chargerDevisFactures(communeId).catch(() => {}),
+        charger(base + '/onglets', (r) => { this.ongletsCommune = r.onglets; }),
+        charger('/administration/onboarding-drip/communes/' + communeId, (r) => { this.onboardingDrip = r; }, () => { this.onboardingDrip = null; }),
+        // Entré par la commune (pas par le prospect) : retrouve le prospect lié s'il existe, pour
+        // afficher aussi la section Prospection sur la même fiche.
+        this.prospect ? null : boFetch(base + '/historique-prospection')
+          .then((hp) => (hp.prospect ? boFetch('/prospection/prospects/' + hp.prospect.id) : null))
+          .then((dp) => { if (dp && actuelle() && !this.prospect) { this.prospect = dp.prospect; this.interactions = dp.interactions; } })
+          .catch(() => {}),
+      ]);
+      if (this.prospect && actuelle()) {
+        await charger('/prospection/prospects/' + this.prospect.id + '/carte-visite', (r) => { this.carteVisiteHtml = r.html; });
+      }
+    },
 
-    // Le <select> est lié en x-model : fiche.commune.statut_client affiche déjà la nouvelle
-    // valeur avant même que cet appel ne parte. rafraichirCompteursCommune() resynchronise sur
-    // la vérité serveur dans les deux cas — si le PATCH échoue, ça annule le changement optimiste
-    // au lieu de le laisser affiché sans être enregistré (voir son commentaire).
-    async majStatutClient() {
+    // Statut client : « Suspendue » ou « Résiliée » ferme l'application à TOUS les habitants
+    // (middleware/tenant.ts) — jamais sur un simple clic dans la liste (2026-12-03). Le <select> n'est
+    // pas lié en x-model : on n'affiche la nouvelle valeur qu'une fois confirmée et enregistrée.
+    async changerStatutClient(evenement) {
+      const commune = this.fiche.commune;
+      const nouveau = evenement.target.value;
+      const avant = commune.statut_client;
+      if (nouveau === avant) return;
+      const message = nouveau === 'active'
+        ? `Réactiver ${commune.nom} ? L'application rouvre pour tous ses habitants.`
+        : `${nouveau === 'suspendue' ? 'Suspendre' : 'Résilier'} ${commune.nom} ?\n\nL'application sera FERMÉE pour tous ses habitants (message « service suspendu »)`
+          + (nouveau === 'resiliee' ? ', et la résiliation comptera dans le churn si la commune payait.' : '.');
+      if (!confirm(message)) { evenement.target.value = avant; return; }
       try {
-        await boFetch('/administration/communes/' + this.fiche.commune.id + '/statut', {
-          method: 'PATCH', body: JSON.stringify({ statut_client: this.fiche.commune.statut_client }),
+        await boFetch('/administration/communes/' + commune.id + '/statut', {
+          method: 'PATCH', body: JSON.stringify({ statut_client: nouveau }),
         });
       } catch (e) {
         alert(e.message || 'Mise à jour impossible');
       } finally {
         await this.rafraichirCompteursCommune();
-      }
-    },
-
-    async envoyerPresentationCommune() {
-      if (!confirm('Envoyer l\'email de présentation à cette commune ?')) return;
-      this.presentEnCours = true;
-      this.presentMsg = '';
-      try {
-        const r = await boFetch('/administration/communes/' + this.fiche.commune.id + '/envoyer-presentation', { method: 'POST' });
-        this.presentMsg = 'Présentation envoyée à ' + r.email;
-      } catch (e) {
-        this.presentMsg = e.message || 'Envoi impossible';
-      } finally {
-        this.presentEnCours = false;
+        evenement.target.value = this.fiche.commune.statut_client;
       }
     },
 
@@ -294,7 +300,13 @@ function espaceFiche() {
       }
     },
 
+    // Liste du menu « Forfait » : les valeurs connues, plus l'ancienne valeur d'une commune qui en a une autre.
+    forfaitsProposes() {
+      const actuel = this.fiche?.commune?.forfait;
+      return actuel && !this.FORFAITS.includes(actuel) ? [...this.FORFAITS, actuel] : this.FORFAITS;
+    },
     async enregistrerForfait() {
+      if (!confirm('Changer le forfait à la main, sans toucher aux modules ? Pour un vrai changement d’offre, utiliser plutôt les préréglages au-dessus (ou « 💶 Abonnement » dans le Dossier).')) return;
       this.forfaitEnCours = true;
       this.forfaitMsg = '';
       try {
