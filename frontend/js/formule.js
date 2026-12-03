@@ -57,7 +57,9 @@ function texteUrgenceFondatrice(infos) {
   const f = infos.fondatrice;
   if (f.convention_en_cours) return 'Votre place est réservée : convention en préparation.';
   const jours = Math.max(0, Math.ceil((Date.parse(f.fin + 'T23:59:59') - Date.now()) / 86400000));
-  const places = f.places_restantes === 1 ? 'Dernière place' : `Plus que ${f.places_restantes} places sur ${f.places_total}`;
+  // Serveur pas encore à jour (nombre absent) : « 10 places », jamais « undefined ».
+  const places = typeof f.places_restantes !== 'number' ? `${f.places_total} places seulement`
+    : f.places_restantes === 1 ? 'Dernière place' : `Plus que ${f.places_restantes} places sur ${f.places_total}`;
   return `${places} · jusqu’au 31 mars 2027${jours <= 365 ? ` (J-${jours})` : ''}`;
 }
 const eurosCentimes = (n) => n.toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }) + ' €';
