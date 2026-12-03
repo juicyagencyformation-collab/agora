@@ -81,7 +81,7 @@ const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-labe
           <div class="offre__tete"><b>Gratuit</b><span>sans limite de temps</span></div>
           <div class="offre__but">Informer</div>
           <div class="offre__plus">L'essentiel, pour toujours :</div>
-          <ul>${ligne('📰', 'Actualités et agenda')}${ligne('🚨', 'Alertes et signalements')}${ligne('🗑️', 'Déchets, météo et vigilances')}${ligne('🗺️', 'Chasse au trésor et énigmes')}${ligne('🏅', 'Badges et niveaux')}</ul>
+          <ul>${ligne('📰', 'Actualités et agenda')}${ligne('🚨', 'Alertes et signalements')}${ligne('🗑️', 'Déchets, météo et vigilances')}${ligne('🗺️', 'Balades du patrimoine et énigmes')}${ligne('🏅', 'Badges et niveaux')}</ul>
         </div>
         <div class="offre offre--complete">
           <div class="offre__tete"><b>Version complète</b></div>
@@ -90,7 +90,7 @@ const logoInstagram = `<svg class="logo-instagram" viewBox="0 0 48 48" aria-labe
           <ul>${ligne('💬', 'Mur des voisins et coups de main')}${ligne('📊', 'Sondages et conseil municipal')}${ligne('🏪', 'Associations et commerces')}${ligne('🕯️', 'Mémoire du village')}${ligne('🎨', 'Votre logo et vos couleurs')}</ul>
         </div>
       </div>
-      <p class="option-patrimoine"><b>En option</b> · Le patrimoine en balade : un parcours sourcé (église, lavoir, moulin…) à jouer en famille et avec les écoles.</p>
+      <p class="option-patrimoine"><b>En option</b> · Nous créons avec vous la balade du patrimoine de votre commune : un parcours sourcé (église, lavoir, moulin…) à jouer en famille et avec les écoles.</p>
       ${coupon}
     </div>
     <div class="pied">
