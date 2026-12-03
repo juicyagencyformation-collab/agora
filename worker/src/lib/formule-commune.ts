@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { supabaseSelect } from '../db';
 import {
   chargerBareme, calculerPrixAutonomie, calculerPrixAccompagne, estSurDevis, chargerOffresTexte, structurerOffresTexte,
-  calculerPrixFondateur, PLACES_FONDATRICES, FIN_OFFRE_FONDATRICE,
+  calculerPrixFondateur, PLACES_FONDATRICES, FIN_OFFRE_FONDATRICE, etatOffreFondatrice,
 } from '../backoffice/tarification';
 import { TOUS_LES_ONGLETS } from '../backoffice/administration';
 
@@ -45,7 +45,7 @@ export function demandeEnCours(demandes: { statut: string; created_at: string }[
 }
 
 export async function infosFormule(env: any, commune_id: string, role: string) {
-  const [[commune], onglets, demandes, bareme, textes, conventions] = await Promise.all([
+  const [[commune], onglets, demandes, bareme, textes, offre] = await Promise.all([
     supabaseSelect(env, 'communes', { select: 'nom,population,formule,forfait,telephone_mairie', id: `eq.${commune_id}` }),
     supabaseSelect(env, 'onglets_config', { select: 'cle,actif', commune_id: `eq.${commune_id}` }),
     supabaseSelect(env, 'demandes_formule', {
@@ -53,10 +53,9 @@ export async function infosFormule(env: any, commune_id: string, role: string) {
     }).catch(() => [] as any[]),
     chargerBareme(env),
     chargerOffresTexte(env),
-    // Convention de CETTE commune seulement (prix fondateur inscrit) ; jamais celles des autres
-    // communes : le nombre de places restantes n'est donc pas affiché dans l'app (règle 2).
-    supabaseSelect(env, 'conventions', { select: 'prix_annuel_fondateur,statut', commune_id: `eq.${commune_id}`, statut: 'neq.annulee' })
-      .catch(() => [] as any[]),
+    // Places restantes : un seul nombre compté sur toutes les communes (exception à la règle 2 validée
+    // par Léandre le 2026-12-03, voir etatOffreFondatrice) ; en cas d'échec, pas d'offre affichée.
+    etatOffreFondatrice(env, commune_id).catch(() => null),
   ]);
   // Un onglet sans ligne en base est actif (même règle que GET /moderation/onglets).
   const presents = new Set(onglets.map((o: any) => o.cle));
@@ -72,11 +71,11 @@ export async function infosFormule(env: any, commune_id: string, role: string) {
   const surDevis = estSurDevis(population, bareme);
   // Offre fondatrice (2026-12-03, demandé par Léandre) : mêmes prix que le site et la plaquette —
   // barème −35 %, ou le prix de la convention de la commune s'il est plus bas (Autonomie).
-  const [convention] = conventions;
+  const convention = offre?.convention ?? null;
   const prixConvention = Number(convention?.prix_annuel_fondateur) > 0 ? Number(convention.prix_annuel_fondateur) : null;
   const fondateurAutonomie = prixAutonomie === 0 ? 0
     : prixConvention !== null ? Math.min(prixConvention, calculerPrixFondateur(prixAutonomie)) : calculerPrixFondateur(prixAutonomie);
-  const offreOuverte = new Date().toISOString().slice(0, 10) <= FIN_OFFRE_FONDATRICE;
+  const placesRestantes = offre?.placesRestantes ?? 0;
   return {
     formule,
     onglets_inclus: ongletsUtiles.filter((o: any) => o.actif).map((o: any) => o.cle),
@@ -86,9 +85,11 @@ export async function infosFormule(env: any, commune_id: string, role: string) {
     sur_devis: surDevis,
     prix_annuels: { autonomie: prixAutonomie, accompagne: prixAccompagne },
     fondatrice: {
-      // Pour une commune qui peut encore choisir (gratuite ou Autonomie), tant que l'offre est ouverte.
-      proposee: offreOuverte && !surDevis && (formule === 'gratuite' || formule === 'autonomie'),
+      // Pour une commune qui peut encore choisir (gratuite ou Autonomie), tant que l'offre est ouverte
+      // et qu'il reste une place (ou que la commune a déjà sa convention) : le compteur est réel.
+      proposee: !!offre?.ouverte && !surDevis && (formule === 'gratuite' || formule === 'autonomie') && (placesRestantes > 0 || !!convention),
       convention_en_cours: !!convention,
+      places_restantes: placesRestantes,
       places_total: PLACES_FONDATRICES,
       fin: FIN_OFFRE_FONDATRICE,
       prix_annuels: { autonomie: fondateurAutonomie, accompagne: calculerPrixFondateur(prixAccompagne) },

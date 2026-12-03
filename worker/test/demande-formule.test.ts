@@ -21,6 +21,8 @@ const ENV: any = { SUPABASE_URL: 'https://fake.supabase.test', SUPABASE_SERVICE_
 function correspond(valeur: any, filtre: string): boolean {
   if (filtre.startsWith('eq.')) return String(valeur) === filtre.slice(3);
   if (filtre.startsWith('in.(')) return filtre.slice(4, -1).split(',').includes(String(valeur));
+  if (filtre.startsWith('neq.')) return String(valeur) !== filtre.slice(4);
+  if (filtre === 'not.is.null') return valeur !== null && valeur !== undefined;
   return true;
 }
 function filtrer(table: Ligne[], params: URLSearchParams) {
@@ -102,19 +104,30 @@ describe('formule affichée', () => {
   });
 
   // 2026-12-03 : l'offre fondatrice dans le volet, aux prix du site (barème −35 %), ou au prix de la
-  // convention de la commune s'il est plus bas ; jamais de lecture des conventions d'autres communes.
+  // convention de la commune s'il est plus bas ; places restantes RÉELLES (un nombre compté sur toutes
+  // les communes, exception à la règle 2 validée par Léandre), jamais le prix d'une autre commune.
   it('GET /formule : offre fondatrice au prix du site, ou de la convention si plus bas', async () => {
-    db.conventions = [{ commune_id: 'c-autre', prix_annuel_fondateur: 1, statut: 'signee' }];
+    db.conventions = [
+      { commune_id: 'c-autre', numero_fondatrice: 1, prix_annuel_fondateur: 1, statut: 'signee' },
+      { commune_id: 'c-annulee', numero_fondatrice: 2, statut: 'annulee' },
+    ];
     const data = await (await appel('/formule', 'maire')).json();
     expect(data.fondatrice).toMatchObject({
-      proposee: true, convention_en_cours: false, places_total: 10, fin: '2027-03-31',
+      proposee: true, convention_en_cours: false, places_restantes: 9, places_total: 10, fin: '2027-03-31',
       prix_annuels: { autonomie: 162.5, accompagne: 292.5 },
     });
-    db.conventions.push({ commune_id: 'c-1', prix_annuel_fondateur: 150, statut: 'brouillon' });
+    expect(JSON.stringify(data)).not.toContain('c-autre');
+    db.conventions.push({ commune_id: 'c-1', numero_fondatrice: 3, prix_annuel_fondateur: 150, statut: 'brouillon' });
     const avecConvention = await (await appel('/formule', 'maire')).json();
-    expect(avecConvention.fondatrice).toMatchObject({ convention_en_cours: true, prix_annuels: { autonomie: 150 } });
+    expect(avecConvention.fondatrice).toMatchObject({ convention_en_cours: true, places_restantes: 8, prix_annuels: { autonomie: 150 } });
     db.communes[0].formule = 'accompagne';
     expect((await (await appel('/formule', 'maire')).json()).fondatrice.proposee).toBe(false);
+  });
+
+  it('offre retirée quand les 10 places sont prises (sauf pour une commune qui a déjà sa convention)', async () => {
+    db.conventions = Array.from({ length: 10 }, (_, k) => ({ commune_id: 'autre-' + k, numero_fondatrice: k + 1, statut: 'signee' }));
+    const complet = await (await appel('/formule', 'maire')).json();
+    expect(complet.fondatrice).toMatchObject({ proposee: false, places_restantes: 0 });
   });
 
   it('au-delà du seuil du barème (5 000 par défaut, réglable) : sur devis', async () => {

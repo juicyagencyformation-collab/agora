@@ -50,9 +50,16 @@ function libelleFormule(infos) {
 const dateCourte = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
 // Offre « Commune fondatrice » (2026-12-03, demandé par Léandre) : mêmes mots et mêmes prix que le site
-// (barème −35 %, ou prix de la convention de la commune s'il est plus bas). Pas de places restantes :
-// il faudrait lire les conventions des autres communes (règle 2) ; comme le site, « 10 places ».
+// (barème −35 %, ou prix de la convention de la commune s'il est plus bas). Argument d'urgence : places
+// restantes RÉELLES (comptées sur toutes les communes côté serveur, un seul nombre) et jours restants.
 const fondatriceProposee = (infos) => !!infos.fondatrice?.proposee;
+function texteUrgenceFondatrice(infos) {
+  const f = infos.fondatrice;
+  if (f.convention_en_cours) return 'Votre place est réservée : convention en préparation.';
+  const jours = Math.max(0, Math.ceil((Date.parse(f.fin + 'T23:59:59') - Date.now()) / 86400000));
+  const places = f.places_restantes === 1 ? 'Dernière place' : `Plus que ${f.places_restantes} places sur ${f.places_total}`;
+  return `${places} · jusqu’au 31 mars 2027${jours <= 365 ? ` (J-${jours})` : ''}`;
+}
 const eurosCentimes = (n) => n.toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }) + ' €';
 function prixFondateur(infos, cle) {
   const prix = infos.fondatrice?.prix_annuels?.[cle];
@@ -60,13 +67,11 @@ function prixFondateur(infos, cle) {
 }
 function htmlCouponFondatrice(infos) {
   if (!fondatriceProposee(infos)) return '';
-  const fin = new Date(infos.fondatrice.fin + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   return `
     <div class="coupon-fondatrice-formule">
       <span class="remise">−35 %<small>à vie</small></span>
       <span class="detail"><em>🏅 Offre de lancement</em><b>Devenez commune fondatrice</b>
-        <span>${infos.fondatrice.convention_en_cours ? 'Votre convention de commune fondatrice est en préparation.'
-          : `Sur la version complète, pour les ${infos.fondatrice.places_total} premières communes qui s’engagent avant le ${fin}.`}</span></span>
+        <span>−35 % à vie sur la version complète. <strong>${texteUrgenceFondatrice(infos)}</strong></span></span>
     </div>`;
 }
 
@@ -133,7 +138,7 @@ function ouvrirDemandeFormule(infos) {
         ${option('accompagne', `${escapeAttr(infos.offres.accompagne.label)} · ${prixAn(infos, 'accompagne')}${avecFondateur('accompagne')}`, escapeAttr(infos.offres.accompagne.titre), true)}
         ${option('conseil', 'Je ne sais pas encore', 'Conseillez-moi au téléphone', false)}
       </div>
-      ${fondatriceProposee(infos) ? '<p class="note-formule fondatrice-demande-formule">🏅 Offre de lancement : −35 % à vie en devenant commune fondatrice. Nous en parlerons à l’appel.</p>' : ''}
+      ${fondatriceProposee(infos) ? `<p class="note-formule fondatrice-demande-formule">🏅 Offre de lancement : −35 % à vie en devenant commune fondatrice. ${texteUrgenceFondatrice(infos)}. Nous en parlerons à l’appel.</p>` : ''}
       <label for="tel-demande-formule" class="label-formule">Téléphone pour vous rappeler</label>
       <input type="tel" id="tel-demande-formule" required maxlength="30" value="${escapeAttr(infos.telephone_mairie || '')}">
       <label for="msg-demande-formule" class="label-formule">Un mot à ajouter (facultatif)</label>
@@ -199,8 +204,8 @@ async function completerPopupModuleVerrouille(overlay, cleApi) {
       <span class="remise">−35 %<small>à vie</small></span>
       <span class="detail"><em>🏅 Commune fondatrice</em>
         ${fondateur ? `<b>${eurosCentimes(fondateur)} / an <s>${euros(infos.prix_annuels.autonomie)}</s></b>
-        <span>en ${escapeAttr(infos.offres.autonomie.label)}, à vie · ${infos.fondatrice.places_total} places jusqu’au 31 mars 2027</span>`
-          : `<b>−35 % à vie sur la version complète</b><span>${infos.fondatrice.places_total} places jusqu’au 31 mars 2027</span>`}</span>
+        <span>en ${escapeAttr(infos.offres.autonomie.label)}, à vie</span><span class="urgence-fondatrice">${texteUrgenceFondatrice(infos)}</span>`
+          : `<b>−35 % à vie sur la version complète</b><span class="urgence-fondatrice">${texteUrgenceFondatrice(infos)}</span>`}</span>
     </div>` : '';
   bloc.innerHTML = `
     ${coupon}

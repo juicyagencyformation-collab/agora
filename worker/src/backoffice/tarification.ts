@@ -102,6 +102,27 @@ export const REDUCTION_FONDATEUR = 0.35;
 export const PLACES_FONDATRICES = 10;
 export const FIN_OFFRE_FONDATRICE = '2027-03-31';
 
+// État de l'offre pour UNE commune : sa convention (prix fondateur inscrit) et les places restantes.
+// Les places prises sont comptées sur TOUTES les communes (conventions non annulées portant un numéro
+// de fondatrice) : lecture inter-communes validée par Léandre le 2026-12-03 pour l'app (volet « Votre
+// formule ») — un seul nombre, jamais une ligne, un nom ni un prix d'une autre commune. Sa propre
+// convention occupe sa place. Partagé par la plaquette, l'affiche mairie et l'app : un seul calcul.
+export async function etatOffreFondatrice(env: any, communeId: string | null) {
+  const [prises, siennes] = await Promise.all([
+    supabaseSelect(env, 'conventions', { select: 'commune_id', statut: 'neq.annulee', numero_fondatrice: 'not.is.null' }),
+    communeId
+      ? supabaseSelect(env, 'conventions', { select: 'prix_annuel_fondateur,statut', commune_id: `eq.${communeId}`, statut: 'neq.annulee' })
+      : Promise.resolve([] as any[]),
+  ]);
+  const [convention] = siennes;
+  const placesRestantes = Math.max(0, PLACES_FONDATRICES - prises.filter((p: any) => p.commune_id !== communeId).length - (convention ? 1 : 0));
+  return {
+    convention: convention ?? null,
+    placesRestantes,
+    ouverte: new Date().toISOString().slice(0, 10) <= FIN_OFFRE_FONDATRICE,
+  };
+}
+
 export function calculerPrixFondateur(prix: number): number {
   return Math.round(prix * (1 - REDUCTION_FONDATEUR) * 100) / 100;
 }

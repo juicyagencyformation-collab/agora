@@ -95,6 +95,12 @@ commune (`partages_masques`, aucune écriture chez l'autre). Décisions tracées
    `worker/src/routes/rituels.ts` compte les réponses de TOUTES les communes à la question du jour
    (lecture seule, un total anonyme par choix, jamais une ligne ni un nom). Aucune autre lecture
    inter-communes dans ce fichier ; ne pas étendre à d'autres données.
+   **Places fondatrices restantes (validé par Léandre le 2026-12-03) :** le volet « Votre formule » de l'app
+   (`GET /:slug/commune/formule`, réservé aux comptes mairie) affiche le nombre RÉEL de places de commune
+   fondatrice restantes, compté sur les conventions de TOUTES les communes par `etatOffreFondatrice`
+   (`worker/src/backoffice/tarification.ts`, calcul unique partagé avec la plaquette et l'affiche) : un seul
+   nombre, jamais une ligne, un nom ni un prix d'une autre commune. Argument d'urgence voulu par Léandre :
+   le compteur doit rester vrai (jamais de rareté inventée). Test : `worker/test/demande-formule.test.ts`.
    **Espace Explorateurs (validé par Léandre le 2026-11-05, migration 098) :** les gens de passage
    (touristes, camping-caristes) s'inscrivent dans la commune spéciale `explorateurs`
    (niveau_national=true, aucun contenu de village) puis jouent partout via cette même exception.

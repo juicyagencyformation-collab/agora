@@ -2019,6 +2019,8 @@ form .choix-formule input { width: auto; margin: 3px 0 0; display: inline; accen
 .texte-module-verrouille p { margin: 4px 0 0; font-size: 15.5px; line-height: 1.35; color: var(--boue); font-weight: 500; }
 .texte-module-verrouille small { display: block; margin-top: 6px; font-size: 11.5px; color: var(--roseau); line-height: 1.35; }
 .coupon-popup-formule { margin: 0; }
+.coupon-fondatrice-formule .urgence-fondatrice, .coupon-fondatrice-formule strong { display: inline-block; margin-top: 2px; font-weight: 700; opacity: 1; }
+.coupon-fondatrice-formule .urgence-fondatrice { padding: 2px 8px; border-radius: 100px; background: rgba(255,255,255,.22); width: fit-content; }
 .coupon-popup-formule b s { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; opacity: .8; margin-left: 4px; }
 .complement-popup-formule p { margin: 0; font-size: 13px; color: var(--roseau); }
 .apport-module-formule { background: var(--eauXL); border-radius: 12px; padding: 9px 11px; color: var(--boue) !important; }

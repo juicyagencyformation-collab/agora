@@ -16,7 +16,7 @@ import { NOMS_DEPARTEMENTS } from '../lib/regions';
 import { chargerOngletsGratuits } from './administration';
 import {
   chargerBareme, chargerOffresTexte, structurerOffresTexte, calculerPrixAutonomie, calculerPrixAccompagne,
-  calculerPrixFondateur, estGratuitAVie, estSurDevis, PLACES_FONDATRICES, FIN_OFFRE_FONDATRICE,
+  calculerPrixFondateur, estGratuitAVie, estSurDevis, PLACES_FONDATRICES, FIN_OFFRE_FONDATRICE, etatOffreFondatrice,
 } from './tarification';
 
 const app = new Hono();
@@ -47,14 +47,11 @@ app.get('/', async (c) => {
   }
 
   const communeId = commune?.id ?? null;
-  const [bareme, offresBrutes, ongletsGratuits, prises, conventions] = await Promise.all([
+  const [bareme, offresBrutes, ongletsGratuits, offre] = await Promise.all([
     chargerBareme(c.env),
     chargerOffresTexte(c.env),
     chargerOngletsGratuits(c.env),
-    supabaseSelect(c.env, 'conventions', { select: 'commune_id', statut: 'neq.annulee', numero_fondatrice: 'not.is.null' }),
-    communeId
-      ? supabaseSelect(c.env, 'conventions', { select: 'prix_annuel_fondateur,statut', commune_id: `eq.${communeId}`, statut: 'neq.annulee' })
-      : Promise.resolve([] as any[]),
+    etatOffreFondatrice(c.env, communeId),
   ]);
 
   const nom = commune?.nom || prospect?.nom || '';
@@ -67,12 +64,10 @@ app.get('/', async (c) => {
 
   // Fondatrice : le prix de la convention de la commune prime s'il est plus bas que le barème −35 %
   // (même règle que prixConvention dans backoffice/js/espaces/dossier.js).
-  const [convention] = conventions;
+  const { convention, placesRestantes, ouverte: offreOuverte } = offre;
   const prixConvention = Number(convention?.prix_annuel_fondateur) > 0 ? Number(convention.prix_annuel_fondateur) : null;
   const fondateurAutonomie = gratuiteAVie ? 0
     : prixConvention !== null ? Math.min(prixConvention, calculerPrixFondateur(autonomie)) : calculerPrixFondateur(autonomie);
-  const placesRestantes = Math.max(0, PLACES_FONDATRICES - prises.filter((p: any) => p.commune_id !== communeId).length - (convention ? 1 : 0));
-  const offreOuverte = new Date().toISOString().slice(0, 10) <= FIN_OFFRE_FONDATRICE;
 
   return c.json({
     commune: {
