@@ -97,6 +97,11 @@ export function calculerPrixAccompagne(habitants: number, b: BaremeTarifaire): n
 // Commune fondatrice : −35 % à vie sur la grille publique (conventions, et `a * 0.65` dans
 // accueil.html), au centime près, jamais arrondi à l'euro (ex. 188,50 €).
 export const REDUCTION_FONDATEUR = 0.35;
+// Offre « Commune fondatrice » telle qu'annoncée publiquement (site, affiche, plaquette, app) :
+// 10 places, jusqu'au 31 mars 2027, −35 % à vie sur la version complète.
+export const PLACES_FONDATRICES = 10;
+export const FIN_OFFRE_FONDATRICE = '2027-03-31';
+
 export function calculerPrixFondateur(prix: number): number {
   return Math.round(prix * (1 - REDUCTION_FONDATEUR) * 100) / 100;
 }

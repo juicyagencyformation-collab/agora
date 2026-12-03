@@ -14,6 +14,7 @@ import { LIBELLES_ONGLETS } from './convention-document';
 import { peutReconduireOffre, RECONDUCTIONS_MAX } from './conventions';
 import { SLUGS_COMMUNES_TEST } from '../lib/communes-test';
 import { FORMULES_SOUHAITEES, JOURS_VALIDITE_DEMANDE } from '../lib/formule-commune';
+import { PLACES_FONDATRICES } from './tarification';
 import { santeDatatourisme } from '../lib/agenda-tourisme';
 
 const app = new Hono();
@@ -22,7 +23,6 @@ app.use('*', backofficeMiddleware);
 // Au-delà, la page d'accueil du site dit « nous consulter » : une fondatrice plus grande est
 // probablement une erreur de saisie ou un test (cas d'Istres, 44 000 habitants, 2026-11-03).
 const POPULATION_MAX_FONDATRICE = 8000;
-const PLACES_FONDATRICES = 10;
 const JOURS_CONVENTION_EN_ATTENTE = 30;
 
 export type Anomalie = { code: string; gravite: 'haute' | 'moyenne' | 'info'; commune_id: string | null; commune_nom: string | null; commune_slug: string | null; message: string };

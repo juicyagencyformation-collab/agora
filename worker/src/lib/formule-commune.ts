@@ -8,7 +8,10 @@
 // enregistrés dans le backoffice, voir backoffice/tarification.ts), pour que tout colle.
 import { z } from 'zod';
 import { supabaseSelect } from '../db';
-import { chargerBareme, calculerPrixAutonomie, calculerPrixAccompagne, estSurDevis, chargerOffresTexte, structurerOffresTexte } from '../backoffice/tarification';
+import {
+  chargerBareme, calculerPrixAutonomie, calculerPrixAccompagne, estSurDevis, chargerOffresTexte, structurerOffresTexte,
+  calculerPrixFondateur, PLACES_FONDATRICES, FIN_OFFRE_FONDATRICE,
+} from '../backoffice/tarification';
 import { TOUS_LES_ONGLETS } from '../backoffice/administration';
 
 // Une demande en attente depuis plus longtemps n'est plus « en cours » : la mairie peut redemander.
@@ -42,7 +45,7 @@ export function demandeEnCours(demandes: { statut: string; created_at: string }[
 }
 
 export async function infosFormule(env: any, commune_id: string, role: string) {
-  const [[commune], onglets, demandes, bareme, textes] = await Promise.all([
+  const [[commune], onglets, demandes, bareme, textes, conventions] = await Promise.all([
     supabaseSelect(env, 'communes', { select: 'nom,population,formule,forfait,telephone_mairie', id: `eq.${commune_id}` }),
     supabaseSelect(env, 'onglets_config', { select: 'cle,actif', commune_id: `eq.${commune_id}` }),
     supabaseSelect(env, 'demandes_formule', {
@@ -50,6 +53,10 @@ export async function infosFormule(env: any, commune_id: string, role: string) {
     }).catch(() => [] as any[]),
     chargerBareme(env),
     chargerOffresTexte(env),
+    // Convention de CETTE commune seulement (prix fondateur inscrit) ; jamais celles des autres
+    // communes : le nombre de places restantes n'est donc pas affiché dans l'app (règle 2).
+    supabaseSelect(env, 'conventions', { select: 'prix_annuel_fondateur,statut', commune_id: `eq.${commune_id}`, statut: 'neq.annulee' })
+      .catch(() => [] as any[]),
   ]);
   // Un onglet sans ligne en base est actif (même règle que GET /moderation/onglets).
   const presents = new Set(onglets.map((o: any) => o.cle));
@@ -60,16 +67,31 @@ export async function infosFormule(env: any, commune_id: string, role: string) {
   const population = commune?.population ?? null;
   const enCours = demandeEnCours(demandes);
   const offres = structurerOffresTexte(textes);
+  const prixAutonomie = calculerPrixAutonomie(population ?? 0, bareme);
+  const prixAccompagne = calculerPrixAccompagne(population ?? 0, bareme);
+  const surDevis = estSurDevis(population, bareme);
+  // Offre fondatrice (2026-12-03, demandé par Léandre) : mêmes prix que le site et la plaquette —
+  // barème −35 %, ou le prix de la convention de la commune s'il est plus bas (Autonomie).
+  const [convention] = conventions;
+  const prixConvention = Number(convention?.prix_annuel_fondateur) > 0 ? Number(convention.prix_annuel_fondateur) : null;
+  const fondateurAutonomie = prixAutonomie === 0 ? 0
+    : prixConvention !== null ? Math.min(prixConvention, calculerPrixFondateur(prixAutonomie)) : calculerPrixFondateur(prixAutonomie);
+  const offreOuverte = new Date().toISOString().slice(0, 10) <= FIN_OFFRE_FONDATRICE;
   return {
     formule,
     onglets_inclus: ongletsUtiles.filter((o: any) => o.actif).map((o: any) => o.cle),
     onglets_verrouilles: verrouilles,
     population,
     // Au-delà du seuil du barème : le volet affiche « sur devis » au lieu des prix calculés.
-    sur_devis: estSurDevis(population, bareme),
-    prix_annuels: {
-      autonomie: calculerPrixAutonomie(population ?? 0, bareme),
-      accompagne: calculerPrixAccompagne(population ?? 0, bareme),
+    sur_devis: surDevis,
+    prix_annuels: { autonomie: prixAutonomie, accompagne: prixAccompagne },
+    fondatrice: {
+      // Pour une commune qui peut encore choisir (gratuite ou Autonomie), tant que l'offre est ouverte.
+      proposee: offreOuverte && !surDevis && (formule === 'gratuite' || formule === 'autonomie'),
+      convention_en_cours: !!convention,
+      places_total: PLACES_FONDATRICES,
+      fin: FIN_OFFRE_FONDATRICE,
+      prix_annuels: { autonomie: fondateurAutonomie, accompagne: calculerPrixFondateur(prixAccompagne) },
     },
     offres: { autonomie: offres.autonomie, accompagne: offres.accompagne },
     telephone_mairie: commune?.telephone_mairie ?? '',

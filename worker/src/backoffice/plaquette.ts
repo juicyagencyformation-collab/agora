@@ -16,12 +16,8 @@ import { NOMS_DEPARTEMENTS } from '../lib/regions';
 import { chargerOngletsGratuits } from './administration';
 import {
   chargerBareme, chargerOffresTexte, structurerOffresTexte, calculerPrixAutonomie, calculerPrixAccompagne,
-  calculerPrixFondateur, estGratuitAVie, estSurDevis,
+  calculerPrixFondateur, estGratuitAVie, estSurDevis, PLACES_FONDATRICES, FIN_OFFRE_FONDATRICE,
 } from './tarification';
-
-// Offre « Commune fondatrice » telle qu'annoncée publiquement : 10 places, jusqu'au 31 mars 2027.
-export const PLACES_FONDATRICES = 10;
-export const FIN_OFFRE_FONDATRICE = '2027-03-31';
 
 const app = new Hono();
 app.use('*', backofficeMiddleware);

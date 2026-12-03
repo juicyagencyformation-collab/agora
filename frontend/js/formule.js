@@ -49,6 +49,27 @@ function libelleFormule(infos) {
 }
 const dateCourte = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
+// Offre « Commune fondatrice » (2026-12-03, demandé par Léandre) : mêmes mots et mêmes prix que le site
+// (barème −35 %, ou prix de la convention de la commune s'il est plus bas). Pas de places restantes :
+// il faudrait lire les conventions des autres communes (règle 2) ; comme le site, « 10 places ».
+const fondatriceProposee = (infos) => !!infos.fondatrice?.proposee;
+const eurosCentimes = (n) => n.toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }) + ' €';
+function prixFondateur(infos, cle) {
+  const prix = infos.fondatrice?.prix_annuels?.[cle];
+  return fondatriceProposee(infos) && prix > 0 ? prix : null;
+}
+function htmlCouponFondatrice(infos) {
+  if (!fondatriceProposee(infos)) return '';
+  const fin = new Date(infos.fondatrice.fin + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `
+    <div class="coupon-fondatrice-formule">
+      <span class="remise">−35 %<small>à vie</small></span>
+      <span class="detail"><em>🏅 Offre de lancement</em><b>Devenez commune fondatrice</b>
+        <span>${infos.fondatrice.convention_en_cours ? 'Votre convention de commune fondatrice est en préparation.'
+          : `Sur la version complète, pour les ${infos.fondatrice.places_total} premières communes qui s’engagent avant le ${fin}.`}</span></span>
+    </div>`;
+}
+
 function htmlCarteOffre(infos, cle) {
   const offre = infos.offres[cle];
   const prix = infos.prix_annuels[cle];
@@ -62,6 +83,7 @@ function htmlCarteOffre(infos, cle) {
       <span class="montant-offre-formule">${euros(prix)} <small>/ an</small></span>
       <span class="mois-offre-formule">soit ${euros(prix / 12)} / mois</span>
       ${infos.population ? `<span class="hab-offre-formule">${parHabitantMois(prix, infos.population)}</span>` : ''}`}
+      ${prixFondateur(infos, cle) ? `<span class="fondateur-offre-formule">Commune fondatrice : <b>${eurosCentimes(prixFondateur(infos, cle))}</b> / an, à vie</span>` : ''}
       <details class="detail-offre-formule"><summary>Ce qui est compris</summary><ul>${offre.features.map((f) => `<li>${escapeAttr(f)}</li>`).join('')}</ul></details>
     </div>`;
 }
@@ -88,6 +110,7 @@ async function chargerPanneauFormule() {
       </details>` : ''}
     ${cartes.length ? `
       <p class="groupe-formule">Prix pour votre commune${infos.population ? ` (${infos.population.toLocaleString('fr-FR')} habitants)` : ''}</p>
+      ${htmlCouponFondatrice(infos)}
       <div class="cartes-offres-formule">${cartes.map((c) => htmlCarteOffre(infos, c)).join('')}</div>
       <p class="note-formule">Facturé annuellement, déposé sur Chorus Pro. Sans engagement de durée.</p>` : `
       <p class="note-formule">Votre commune a accès à toutes les fonctionnalités de l’application.</p>`}
@@ -99,16 +122,18 @@ async function chargerPanneauFormule() {
 }
 
 function ouvrirDemandeFormule(infos) {
+  const avecFondateur = (cle) => (prixFondateur(infos, cle) ? ` (fondatrice : ${eurosCentimes(prixFondateur(infos, cle))}/an)` : '');
   const option = (valeur, titre, sousTitre, coche) => `
     <label class="choix-formule"><input type="radio" name="formule_souhaitee" value="${valeur}" ${coche ? 'checked' : ''}>
       <span><b>${titre}</b><small>${sousTitre}</small></span></label>`;
   const overlay = ouvrirModaleFormulaire('Changer de formule', `
     <form id="form-demande-formule">
       <div class="choix-formules">
-        ${infos.formule === 'gratuite' ? option('autonomie', `${escapeAttr(infos.offres.autonomie.label)} · ${prixAn(infos, 'autonomie')}`, escapeAttr(infos.offres.autonomie.titre), false) : ''}
-        ${option('accompagne', `${escapeAttr(infos.offres.accompagne.label)} · ${prixAn(infos, 'accompagne')}`, escapeAttr(infos.offres.accompagne.titre), true)}
+        ${infos.formule === 'gratuite' ? option('autonomie', `${escapeAttr(infos.offres.autonomie.label)} · ${prixAn(infos, 'autonomie')}${avecFondateur('autonomie')}`, escapeAttr(infos.offres.autonomie.titre), false) : ''}
+        ${option('accompagne', `${escapeAttr(infos.offres.accompagne.label)} · ${prixAn(infos, 'accompagne')}${avecFondateur('accompagne')}`, escapeAttr(infos.offres.accompagne.titre), true)}
         ${option('conseil', 'Je ne sais pas encore', 'Conseillez-moi au téléphone', false)}
       </div>
+      ${fondatriceProposee(infos) ? '<p class="note-formule fondatrice-demande-formule">🏅 Offre de lancement : −35 % à vie en devenant commune fondatrice. Nous en parlerons à l’appel.</p>' : ''}
       <label for="tel-demande-formule" class="label-formule">Téléphone pour vous rappeler</label>
       <input type="tel" id="tel-demande-formule" required maxlength="30" value="${escapeAttr(infos.telephone_mairie || '')}">
       <label for="msg-demande-formule" class="label-formule">Un mot à ajouter (facultatif)</label>
@@ -170,6 +195,7 @@ async function completerPopupModuleVerrouille(overlay, cleApi) {
     ${description ? `<p class="apport-module-formule">${escapeAttr(description)}</p>` : ''}
     ${infos.formule === 'gratuite' ? (infos.sur_devis ? '<p>Pour votre commune : tarif <b>sur devis</b>.</p>'
       : `<p>Pour votre commune : <b>${escapeAttr(infos.offres.autonomie.label)} ${prixAn(infos, 'autonomie')}</b> ou <b>${escapeAttr(infos.offres.accompagne.label)} ${prixAn(infos, 'accompagne')}</b>.</p>`) : ''}
+    ${fondatriceProposee(infos) ? `<p class="fondatrice-popup-formule">🏅 Commune fondatrice : −35 % à vie${prixFondateur(infos, 'autonomie') ? `, soit ${eurosCentimes(prixFondateur(infos, 'autonomie'))}/an en ${escapeAttr(infos.offres.autonomie.label)}` : ''} (offre de lancement).</p>` : ''}
     ${infos.demande_en_cours ? `<p class="demande-en-cours-formule">⏳ Demande envoyée le ${dateCourte(infos.demande_en_cours.created_at)} : l’équipe vous rappelle très vite.</p>` : ''}
     ${infos.peut_demander ? '<button type="button" class="btn-demander-formule">Demander à changer de formule</button>' : ''}
     <button type="button" class="btn-voir-formules">Voir ce que comprend chaque formule</button>

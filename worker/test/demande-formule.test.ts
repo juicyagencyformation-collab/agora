@@ -101,6 +101,22 @@ describe('formule affichée', () => {
     expect((await appel('/formule', 'citoyen')).status).toBe(403);
   });
 
+  // 2026-12-03 : l'offre fondatrice dans le volet, aux prix du site (barème −35 %), ou au prix de la
+  // convention de la commune s'il est plus bas ; jamais de lecture des conventions d'autres communes.
+  it('GET /formule : offre fondatrice au prix du site, ou de la convention si plus bas', async () => {
+    db.conventions = [{ commune_id: 'c-autre', prix_annuel_fondateur: 1, statut: 'signee' }];
+    const data = await (await appel('/formule', 'maire')).json();
+    expect(data.fondatrice).toMatchObject({
+      proposee: true, convention_en_cours: false, places_total: 10, fin: '2027-03-31',
+      prix_annuels: { autonomie: 162.5, accompagne: 292.5 },
+    });
+    db.conventions.push({ commune_id: 'c-1', prix_annuel_fondateur: 150, statut: 'brouillon' });
+    const avecConvention = await (await appel('/formule', 'maire')).json();
+    expect(avecConvention.fondatrice).toMatchObject({ convention_en_cours: true, prix_annuels: { autonomie: 150 } });
+    db.communes[0].formule = 'accompagne';
+    expect((await (await appel('/formule', 'maire')).json()).fondatrice.proposee).toBe(false);
+  });
+
   it('au-delà du seuil du barème (5 000 par défaut, réglable) : sur devis', async () => {
     expect((await (await appel('/formule', 'maire')).json()).sur_devis).toBe(false);
     db.communes[0].population = 5001;
