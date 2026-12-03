@@ -664,9 +664,12 @@ function espaceProspection() {
           message: `Bonjour,\n\nMerci encore pour notre échange. Pour vous faciliter la tâche auprès de ${this.leMaire()}, voici de quoi lui montrer Plateforme-Agora :\n\n${liens}\n\nEn trois points :\n• C'est gratuit pour démarrer : rien à voter pour essayer.\n• Les habitants sont prévenus directement sur leur téléphone.\n• ${fondateur}\n\nJe peux aussi venir le présenter directement, au moment qui vous arrange.${signature}`,
         };
       }
+      // « Suite à l'appel » réécrit par Léandre le 2026-12-03 : les affiches jointes invitent chacun à
+      // rejoindre sa commune ; elles sont cochées d'office dans le brouillon Outlook (docs).
       return {
         objet: 'Suite à notre appel — Plateforme-Agora',
-        message: `Bonjour,\n\nMerci pour votre accueil au téléphone. Comme convenu, voici de quoi découvrir Plateforme-Agora :\n\n${liens}\n\nLa version gratuite permet de tester sans engagement.${quand ? ` Je vous rappelle ${quand} pour en parler.` : ''}${signature}`,
+        message: `Bonjour Madame,\n\nMerci pour votre accueil au téléphone. Comme convenu, voici de quoi découvrir Plateforme-Agora :\n\n${liens}\n\nEn pièce jointe, les affiches pour partager autour de vous : tout le monde peut rejoindre sa commune, c'est gratuit et ouvert à tous !\n\nBelle journée,\nLéandre Sallé\nCréé avec amour, pour faire vivre les communes.\nConseiller municipal à Eaucourt-sur-Somme`,
+        docs: { mairie: true, partage: !!p.commune_slug, stickers: false },
       };
     },
     ouvrirModeleEmail(cle) {
