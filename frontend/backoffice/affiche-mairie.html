@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!-- frontend/backoffice/affiche-mairie.html — affiche de présentation recto-verso (A4) pour UNE
      commune, à imprimer ou à enregistrer en PDF avant un envoi (2026-11-30, demandé par Léandre).
-     Recto : slogan, écrans de la démo, modules gratuits / version complète, offre fondatrice (places
-     restantes), QR code. Verso : « L'application de <commune> », écran d'accueil d'un téléphone avec
+     Recto : slogan, écrans de la démo, les deux offres en colonnes (gratuit = informer, version complète
+     = faire vivre le village ; simplifié le 2026-12-03), option patrimoine, offre fondatrice, QR code. Verso : « L'application de <commune> », écran d'accueil d'un téléphone avec
      l'icône de la commune et l'appli à ses couleurs. Personnalisé : nom, logo (ou blason à l'initiale),
      couleur, offre fondatrice, QR code → plateforme-agora.fr/?c=<code INSEE> (accueil à son nom,
      formulaire de demande prérempli). Paramètres : ?prospect=<uuid> ou ?commune=<uuid>.
@@ -59,23 +59,32 @@
     .entete-commune b { font-family: Fraunces, serif; font-size: var(--taille-nom, 3mm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* — Recto : corps — */
-    .corps { flex: 1; padding: 0 14mm 4mm; display: flex; flex-direction: column; gap: 3.2mm; }
-    .titre-bloc { font-size: 3.1mm; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--green-dark); margin-bottom: 2.2mm; }
-    .titre-bloc.complet { color: var(--navy); opacity: .75; }
+    .corps { flex: 1; padding: 0 14mm 5mm; display: flex; flex-direction: column; justify-content: space-evenly; gap: 3.2mm; }
     .puces { display: flex; flex-wrap: wrap; gap: 1.8mm; }
     .puce { display: inline-flex; align-items: center; gap: 1.4mm; padding: 1.1mm 2.6mm 1.1mm 1.1mm; border-radius: 100px; font-size: 3.05mm; font-weight: 700; background: #fff; border: .3mm solid var(--border); }
     .puce i { font-style: normal; width: 5.2mm; height: 5.2mm; border-radius: 50%; display: grid; place-items: center; background: var(--cream); font-size: 3.3mm; }
-    .gratuit .puce { background: var(--green); border-color: var(--green); color: #fff; }
-    .gratuit .puce i { background: rgba(255,255,255,.22); }
-    .deux-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
-    .carte { background: #fff; border: .3mm solid var(--border); border-radius: 5mm; padding: 3.6mm 4.4mm; }
-    .carte h3 { font-family: Fraunces, serif; font-size: 4.6mm; line-height: 1.15; }
-    .carte h3 em { color: var(--c); }
-    .carte p { margin-top: 1.5mm; font-size: 3.1mm; line-height: 1.45; color: var(--muted); }
     .icone-appli { float: right; width: 13mm; height: 13mm; border-radius: 3.4mm; background: var(--c); display: grid; place-items: center; margin: 0 0 2mm 3mm; box-shadow: 0 2mm 4mm rgba(27,42,74,.2); overflow: hidden; }
     .icone-appli svg { width: 62%; height: 64%; }
     .icone-appli.logo { background: #fff; border: .3mm solid var(--border); }
     .icone-appli.logo img { width: 78%; height: 78%; object-fit: contain; }
+    /* Offres en deux colonnes (2026-12-03) : gratuit = informer, version complète = faire vivre le village. */
+    .offres { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 1mm; }
+    .offre { border-radius: 5mm; padding: 4.4mm 5mm 4.6mm; background: #fff; border: .4mm solid var(--border); }
+    .offre--gratuit { border-color: color-mix(in srgb, var(--green) 45%, #fff); background: color-mix(in srgb, var(--green) 6%, #fff); }
+    .offre--complete { border-color: color-mix(in srgb, var(--navy) 30%, #fff); }
+    .offre__tete { display: flex; align-items: baseline; gap: 2.4mm; flex-wrap: wrap; }
+    .offre__tete b { font-family: Fraunces, serif; font-weight: 800; font-size: 6mm; line-height: 1.1; }
+    .offre--gratuit .offre__tete b { color: var(--green-dark); }
+    .offre__tete span { font-size: 3.3mm; font-weight: 700; color: var(--green-dark); }
+    .offre__but { margin-top: .6mm; font-size: 3.2mm; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .offre__plus { margin-top: 2.6mm; font-size: 3.4mm; font-weight: 700; color: var(--navy); }
+    .offre ul { list-style: none; padding: 0; margin-top: 2.6mm; display: grid; gap: 2.2mm; }
+    .offre ul { margin-top: 1.6mm; }
+    .offre li { display: flex; align-items: center; gap: 2.6mm; font-size: 3.7mm; font-weight: 600; line-height: 1.25; }
+    .offre li i { font-style: normal; flex: none; width: 7mm; height: 7mm; border-radius: 50%; display: grid; place-items: center; font-size: 3.9mm; background: var(--cream); }
+    .offre--gratuit li i { background: #fff; }
+    .option-patrimoine { font-size: 3.3mm; line-height: 1.45; color: var(--muted); padding: 0 1mm; }
+    .option-patrimoine b { color: var(--navy); }
     .coupon { display: grid; grid-template-columns: auto 1fr; align-items: center; border-radius: 5mm; overflow: hidden; color: #fff;
       background: linear-gradient(115deg, #d9512b 0%, var(--coral) 40%, var(--orange) 100%); box-shadow: 0 3mm 8mm rgba(232,98,58,.3); }
     .coupon .remise { padding: 3.2mm 6mm; font-family: Fraunces, serif; font-weight: 800; font-size: 11mm; line-height: .95; text-align: center; }
@@ -159,6 +168,6 @@
 
   <script src="/backoffice/vendor/qrcode.min.js?v=20260818-3"></script>
   <script src="/backoffice/js/api.js?v=20261120-1"></script>
-  <script src="/backoffice/js/affiche-mairie.js?v=20261201-2"></script>
+  <script src="/backoffice/js/affiche-mairie.js?v=20261203-1"></script>
 </body>
 </html>
