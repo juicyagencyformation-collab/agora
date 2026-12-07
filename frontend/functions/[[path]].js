@@ -182,6 +182,17 @@ async function pageArticlePublic(id, url) {
   });
 }
 
+// Pages du backoffice : aucun AUTRE site ne peut les afficher dans un cadre (clickjacking : une page
+// piège qui pose le backoffice en transparence pour faire cliquer à son insu). 'self' et SAMEORIGIN :
+// le backoffice garde ses propres cadres (aperçus). Ajouté le 2026-12-07 (audit sécurité, demandé par
+// Léandre).
+function sansCadreExterieur(reponse) {
+  const entetes = new Headers(reponse.headers);
+  entetes.set('X-Frame-Options', 'SAMEORIGIN');
+  entetes.set('Content-Security-Policy', "frame-ancestors 'self'");
+  return new Response(reponse.body, { status: reponse.status, statusText: reponse.statusText, headers: entetes });
+}
+
 async function recupererAssetSansRedirection(env, urlCible, profondeur = 0) {
   if (profondeur > 5) return null;
   const reponse = await env.ASSETS.fetch(urlCible);
@@ -242,8 +253,7 @@ export async function onRequest(context) {
     // ouvre l'accueil du backoffice (vécu le 2026-11-26 avec plaquette.html, PDF joints compris).
     const pageCible = ['index', 'connexion', 'fiche', 'document', 'affiche-citoyens', 'dossier-conseil', 'stickers', 'plaquette', 'affiche-mairie'].includes(nom) ? nom : 'index';
     const page = await recupererAssetSansRedirection(context.env, new URL(`/backoffice/${pageCible}.html`, url.origin));
-    if (page) return new Response(page.body, { status: page.status, headers: page.headers });
-    return context.env.ASSETS.fetch(context.request);
+    return sansCadreExterieur(page || await context.env.ASSETS.fetch(context.request));
   }
 
   if (DOSSIERS_STATIQUES.includes(premier) || (segments.length === 1 && premier.includes('.'))) {
