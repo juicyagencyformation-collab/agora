@@ -128,7 +128,8 @@ const nomVillageJeux = () => villageVisite?.nom || window.COMMUNE_NOM || '';
 const libelleTypeParcours = (ch, long = false) => (ch.mode === 'balade'
   ? (long ? '🚶 Balade guidée' : '🚶 Balade')
   : (long ? '🔎 Chasse au trésor' : '🔎 Chasse'));
-const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+// pluriel(n, mot) vient de dashboard.js (chargé avant) : le redéclarer ici fait refuser TOUT ce
+// fichier par le navigateur, et l'app entière ne démarre plus (incident du 2026-12-07).
 const formaterDuree = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}`);
 
 // « 5 étapes · 2,3 km · environ 45 min ». Balade : distance d'étape en étape (ses coordonnées sont

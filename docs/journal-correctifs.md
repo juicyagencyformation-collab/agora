@@ -5,6 +5,40 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-07 — L'accueil de l'app restait vide pour tout le monde (nom déclaré deux fois)
+
+**Gravité :** critique (l'app ne démarrait plus, toutes communes, entre le déploiement 052e870 et ce correctif)
+**Fichiers :** `frontend/js/chasse-tresor.js`, `frontend/index.html` (`?v=`), `frontend/sw.js` (`CACHE_NAME`)
+
+### Symptôme
+Accueil figé : titres « En un coup d'œil » et « À la une » affichés, mais ni bonjour, ni date, ni
+« Chargement… ». Léandre l'a remarqué juste après avoir publié un « Le saviez-vous ? » depuis le backoffice :
+pure coïncidence, l'annonce n'y était pour rien.
+
+### Cause
+La refonte de l'Explorer a ajouté `const pluriel = …` en tête de `chasse-tresor.js`, alors que `dashboard.js`
+(chargé avant) déclare déjà `const pluriel` au niveau global. Deux `const` du même nom entre scripts classiques
+= le navigateur refuse TOUT le second fichier (« Identifier 'pluriel' has already been declared »). Ensuite,
+`initApp` (navigation.js) construit sa liste d'étapes avec `initFormulaireChasse`, devenu inexistant : erreur
+avant `activerOnglet('accueil')`, donc l'accueil ne se charge jamais. L'aperçu de l'Explorer avait été vérifié
+dans un banc de test qui ne chargeait pas `dashboard.js` : le doublon n'y apparaissait pas.
+
+### Correction
+Suppression du doublon dans `chasse-tresor.js` (la fonction de `dashboard.js` est identique), `?v=` de
+`chasse-tresor.js` et `CACHE_NAME` passés à `20261207-2`.
+
+### Vérification
+App entière rejouée dans Chrome sans écran (index.html complet, API simulée, l'annonce exacte) : erreur
+reproduite avant, bonjour + annonce affichés après. Recherche des noms déclarés deux fois au niveau global
+dans tous les scripts chargés par index.html : plus aucun.
+
+### À retenir
+Tous les `frontend/js/*.js` partagent le même espace de noms global. Avant d'ajouter une fonction ou une
+constante au niveau d'un fichier, vérifier que le nom n'existe pas déjà ailleurs, et tester une retouche
+dans l'app complète (tous les scripts de index.html), pas dans un banc qui n'en charge qu'une partie.
+
+---
+
 ## 2026-12-07 — Explorer : les boutons de la carte d'une balade passaient au-dessus de la barre du bas
 
 **Gravité :** faible (gêne visuelle, boutons de la carte cliquables à travers la barre de navigation)
