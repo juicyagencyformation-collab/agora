@@ -234,3 +234,106 @@ describe('verifierAvantPublication', () => {
     ]);
   });
 });
+
+// Photo de couverture d'un parcours (migration 136, refonte d'Explorer du 2026-12-07) : montrée aux
+// habitants, effacée de R2 dès qu'elle ne sert plus, et jamais le fichier d'une autre commune.
+describe('photo de couverture', () => {
+  const COUV = 'c-1/chasses/couv-1.jpeg';
+  const chasse = (id: string) => db.chasses_tresor.find((c) => c.id === id)!;
+
+  it('enregistrée à la création, montrée à la mairie puis aux habitants une fois publié', async () => {
+    const res = await envoyer('POST', '/', { ...PARCOURS, couverture_r2_key: COUV });
+    expect(res.status).toBe(201);
+    const id = (await res.json()).chasse_id;
+    expect(chasse(id)).toMatchObject({ couverture_url: `https://cdn.test/${COUV}`, couverture_r2_key: COUV });
+    expect((await (await requete('/')).json()).brouillons[0].couverture_url).toBe(`https://cdn.test/${COUV}`);
+
+    expect((await envoyer('POST', `/${id}/publier`, {})).status).toBe(200);
+    const habitant = await (await requete('/', {}, 'citoyen', 'habitant')).json();
+    const publie = habitant.chasses.find((c: any) => c.id === id);
+    expect(publie.couverture_url).toBe(`https://cdn.test/${COUV}`);
+    expect(publie).not.toHaveProperty('couverture_r2_key');
+  });
+
+  it('refuse la clé d’un fichier d’une autre commune (création, brouillon, parcours publié)', async () => {
+    const etrangere = 'c-2/chasses/leur-photo.jpeg';
+    expect((await envoyer('POST', '/', { ...PARCOURS, couverture_r2_key: etrangere })).status).toBe(400);
+    const id = await creerBrouillon();
+    expect((await envoyer('PUT', `/${id}`, { ...PARCOURS, couverture_r2_key: etrangere })).status).toBe(400);
+    expect((await envoyer('PATCH', '/ch-publiee', { titre: 'Ancienne', couverture_r2_key: etrangere })).status).toBe(400);
+    expect(chasse('ch-publiee').couverture_r2_key).toBeUndefined();
+    expect(r2.effaces).toEqual([]);
+  });
+
+  it('brouillon : absente = inchangée, remplacée ou retirée = ancienne effacée de R2', async () => {
+    const id = (await (await envoyer('POST', '/', { ...PARCOURS, couverture_r2_key: COUV })).json()).chasse_id;
+    const etapesActuelles = () => db.etapes_chasse.filter((e) => e.chasse_id === id).map((e) => ({ ...etape(e.titre, e.lat), id: e.id, type_contenu: e.type_contenu, contenu: e.contenu, enigme_reponse: e.enigme_reponse ?? undefined }));
+
+    expect((await envoyer('PUT', `/${id}`, { ...PARCOURS, etapes: etapesActuelles() })).status).toBe(200);
+    expect(chasse(id).couverture_r2_key).toBe(COUV);
+    expect(r2.effaces).toEqual([]);
+
+    expect((await envoyer('PUT', `/${id}`, { ...PARCOURS, etapes: etapesActuelles(), couverture_r2_key: 'c-1/chasses/couv-2.jpeg' })).status).toBe(200);
+    expect(chasse(id).couverture_url).toBe('https://cdn.test/c-1/chasses/couv-2.jpeg');
+    expect(r2.effaces).toEqual([COUV]);
+
+    expect((await envoyer('PUT', `/${id}`, { ...PARCOURS, etapes: etapesActuelles(), couverture_r2_key: null })).status).toBe(200);
+    expect(chasse(id)).toMatchObject({ couverture_url: null, couverture_r2_key: null });
+    expect(r2.effaces).toEqual([COUV, 'c-1/chasses/couv-2.jpeg']);
+  });
+
+  it('parcours publié : modifiable (sans toucher la couverture lors d’un archivage), effacée à la suppression', async () => {
+    Object.assign(chasse('ch-publiee'), { couverture_url: `https://cdn.test/${COUV}`, couverture_r2_key: COUV });
+    expect((await envoyer('PATCH', '/ch-publiee', { titre: 'Ancienne', actif: false })).status).toBe(200);
+    expect(chasse('ch-publiee').couverture_r2_key).toBe(COUV);
+    expect(r2.effaces).toEqual([]);
+
+    expect((await envoyer('PATCH', '/ch-publiee', { titre: 'Ancienne', couverture_r2_key: 'c-1/chasses/neuve.jpeg' })).status).toBe(200);
+    expect(chasse('ch-publiee').couverture_url).toBe('https://cdn.test/c-1/chasses/neuve.jpeg');
+    expect(r2.effaces).toEqual([COUV]);
+
+    expect((await requete('/ch-publiee', { method: 'DELETE' })).status).toBe(200);
+    expect(r2.effaces).toEqual([COUV, 'c-1/chasses/neuve.jpeg']);
+  });
+});
+
+// Photos d'étapes (isolation entre communes, 2026-12-07) : une photo NOUVELLE doit venir de la
+// commune ; une photo déjà en place reste acceptée telle quelle, même d'un format plus ancien — les
+// parcours existants restent jouables et modifiables. Jamais d'effacement du fichier d'une autre.
+describe('photos d’étapes : jamais le fichier d’une autre commune', () => {
+  const ETRANGERE = 'c-2/chasses/leur-photo.jpeg';
+  const ANCIENNE = 'ancien-format/photo-etape.jpg';
+
+  it('création : refuse la photo d’une autre commune, accepte la sienne', async () => {
+    const avec = (cle: string) => ({ ...PARCOURS, etapes: [etape('Mairie', LAT, { photo_r2_key: cle }), ...PARCOURS.etapes.slice(1)] });
+    expect((await envoyer('POST', '/', avec(ETRANGERE))).status).toBe(400);
+    expect((await envoyer('POST', '/', avec('c-1/chasses/la-notre.jpeg'))).status).toBe(201);
+    expect(r2.effaces).toEqual([]);
+  });
+
+  it('brouillon : garde une photo déjà en place (ancien format), refuse une photo étrangère', async () => {
+    const id = await creerBrouillon();
+    const premiere = db.etapes_chasse.find((e) => e.chasse_id === id && e.ordre === 0)!;
+    Object.assign(premiere, { photo_r2_key: ANCIENNE, photo_url: `https://cdn.test/${ANCIENNE}` });
+    const etapesAvec = (cle: string) => db.etapes_chasse.filter((e) => e.chasse_id === id).sort((a, b) => a.ordre - b.ordre)
+      .map((e) => ({ ...etape(e.titre, e.lat), id: e.id, type_contenu: e.type_contenu, contenu: e.contenu, enigme_reponse: e.enigme_reponse ?? undefined, ...(e.ordre === 0 ? { photo_r2_key: cle } : {}) }));
+
+    expect((await envoyer('PUT', `/${id}`, { ...PARCOURS, etapes: etapesAvec(ETRANGERE) })).status).toBe(400);
+    expect(premiere.photo_r2_key).toBe(ANCIENNE);
+    expect((await envoyer('PUT', `/${id}`, { ...PARCOURS, etapes: etapesAvec(ANCIENNE) })).status).toBe(200);
+    expect(premiere.photo_r2_key).toBe(ANCIENNE);
+    expect(r2.effaces).toEqual([]);
+  });
+
+  it('parcours publié : l’étape existante reste jouable et modifiable, une photo étrangère est refusée sans rien effacer', async () => {
+    db.etapes_chasse.push({ id: 'et-1', commune_id: 'c-1', chasse_id: 'ch-publiee', ordre: 0, titre: 'Lavoir', indice: 'Près de l’eau', lat: LAT, lng: 1.88, type_contenu: 'texte', contenu: 'Histoire', photo_r2_key: ANCIENNE, photo_url: `https://cdn.test/${ANCIENNE}` });
+    const corps = (cle: string) => ({ titre: 'Lavoir', indice: 'Près de l’eau', lat: LAT, lng: 1.88, type_contenu: 'texte', contenu: 'Histoire', photo_r2_key: cle });
+
+    expect((await envoyer('PATCH', '/ch-publiee/etapes/et-1', corps(ETRANGERE))).status).toBe(400);
+    expect((await envoyer('PATCH', '/ch-publiee/etapes/et-1', corps(ANCIENNE))).status).toBe(200);
+    expect(r2.effaces).toEqual([]);
+
+    const habitant = await (await requete('/', {}, 'citoyen', 'habitant')).json();
+    expect(habitant.chasses.find((c: any) => c.id === 'ch-publiee').etape_suivante.id).toBe('et-1');
+  });
+});

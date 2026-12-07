@@ -22,33 +22,13 @@ function urlJeux(module, chemin = '') {
     : `/${window.COMMUNE_SLUG}/${module}${chemin}`;
 }
 
-// Carte « Vos découvertes » en haut de l'onglet (2026-11-05), rafraîchie après chaque réussite.
-async function chargerProgressionExploration() {
-  const carte = document.getElementById('carte-progression-exploration');
-  if (!carte) return;
-  const res = await appelApi(`/${window.COMMUNE_SLUG}/profil`).catch(() => null);
-  if (!res?.ok) return;
-  const user = await res.json();
-  const etapes = user.etapes_chasse_validees ?? 0;
-  const enigmes = user.enigmes_trouvees ?? 0;
-  const badges = user.parcours?.badges?.length ?? 0;
-  // Compteurs étapes/énigmes/badges retirés (2026-11-30) : score personnel, déjà dans le Profil.
-  // Seul le message d'accueil reste, pour qui n'a encore rien découvert.
-  carte.hidden = etapes + enigmes + badges > 0;
-  carte.innerHTML = '<p>Votre première découverte vous attend&nbsp;: choisissez un parcours ou une énigme.</p>';
-  // La phrase d'accueil ne sert qu'aux nouveaux venus ; l'Explorateur garde la sienne (choix du village).
-  const intro = document.querySelector('#onglet-chasse-tresor > .bandeau-onglet p');
-  if (intro && !window.EST_EXPLORATEUR) intro.hidden = etapes + enigmes + badges > 0;
-}
-
 async function chargerChasses() {
-  // Explorateur sans village choisi : il n'a pas de chasses « chez lui », on l'invite à choisir.
+  // Explorateur sans village choisi : il n'a pas de parcours « chez lui », on l'invite à choisir.
   if (window.EST_EXPLORATEUR && !villageVisite) {
     chassesCache = [];
-    document.getElementById('vue-liste-chasses').hidden = false;
-    document.getElementById('vue-detail-chasse').hidden = true;
-    document.getElementById('liste-chasses').innerHTML =
-      '<p class="dechets-vide">Choisissez le village où vous êtes (bouton « Choisir un village » ci-dessus) pour voir ses chasses au trésor et ses énigmes photo.</p>';
+    brouillonsCache = [];
+    idChasseDetailOuverte = null;
+    renderListeChasses([]);
     return;
   }
   const url = villageVisite
@@ -63,8 +43,6 @@ async function chargerChasses() {
   chassesCache = chasses;
   brouillonsCache = brouillons || [];
   envoyerValidationsEnAttente();
-  const compte = document.getElementById('compte-chasses');
-  if (compte && !modeArchivesChasses) compte.textContent = chasses.length;
 
   if (!modeArchivesChasses && idChasseDetailOuverte) {
     const chasse = chasses.find((c) => c.id === idChasseDetailOuverte);
@@ -76,25 +54,168 @@ async function chargerChasses() {
   renderListeChasses(chasses);
 }
 
+// ── Liste des parcours — refonte du 2026-12-07 (maquette validée par Léandre : « ça doit être
+// beau à voir et donner envie »). UN parcours à la une, en grand (celui en cours, sinon le plus
+// récent pas encore commencé) ; les autres en cartes photo défilantes, sans texte superflu. Ce qui
+// reste à faire passe devant, les parcours terminés ferment la marche. ──
 function renderListeChasses(chasses) {
+  ongletExplorer().classList.remove('detail-parcours-ouvert');
   document.getElementById('vue-liste-chasses').hidden = false;
   document.getElementById('vue-detail-chasse').hidden = true;
+  const une = document.getElementById('une-exploration');
+  const entete = document.getElementById('section-chasses-officielles');
+  const titreSection = entete.querySelector('h4');
+  const compte = document.getElementById('compte-chasses');
   const conteneur = document.getElementById('liste-chasses');
+  une.innerHTML = '';
   conteneur.innerHTML = '';
-  const avecBrouillons = !modeArchivesChasses && !villageVisite && brouillonsCache.length > 0;
-  if (!chasses.length && !avecBrouillons) {
-    conteneur.innerHTML = modeArchivesChasses ? '<p class="dechets-vide">Aucune chasse archivée.</p>' : messageAucunParcours();
+  conteneur.className = 'liste-parcours';
+  // Explorateur sans village : la carte « Choisir un village » prend la place de la une, celle du
+  // bas ferait doublon.
+  document.getElementById('btn-jouer-ailleurs').hidden = !!window.EST_EXPLORATEUR && !villageVisite;
+
+  if (window.EST_EXPLORATEUR && !villageVisite) {
+    entete.hidden = true;
+    une.innerHTML = `
+      <div class="vide-explorer">
+        <div class="illustration-vide-explorer">${illustrationParcours({ id: 'explorateur', mode: 'balade' })}</div>
+        <div class="texte-vide-explorer">
+          <strong>Où êtes-vous ?</strong>
+          <p>Choisissez le village où vous vous trouvez pour voir ses balades, ses chasses au trésor et ses énigmes photo.</p>
+          <button type="button" class="btn-principal-explorer btn-vide-ailleurs">🧭 Choisir un village</button>
+        </div>
+      </div>`;
+    une.querySelector('.btn-vide-ailleurs').addEventListener('click', () => ouvrirRechercheVillage());
+    return;
   }
-  conteneur.querySelector('.btn-vide-creer')?.addEventListener('click', () => ouvrirModaleCreationChasse());
-  conteneur.querySelector('.btn-vide-ailleurs')?.addEventListener('click', () => ouvrirRechercheVillage());
-  // Brouillons en tête du carrousel, comme des cartes à part entière (un bloc englobant y était
-  // traité comme une seule carte étroite et écrasait tout, 2026-11-13).
-  if (avecBrouillons) brouillonsCache.forEach((b) => conteneur.appendChild(renderCarteBrouillon(b)));
-  // Parcours terminés en fin de liste : ce qui reste à faire passe devant (2026-11-30).
-  if (!modeArchivesChasses) chasses = [...chasses].sort((a, b) => (a.etapes_validees >= a.total_etapes) - (b.etapes_validees >= b.total_etapes));
-  chasses.forEach((ch) => conteneur.appendChild(
-    modeArchivesChasses ? renderCarteChasseArchivee(ch) : renderCarteChasseCompacte(ch),
-  ));
+
+  if (modeArchivesChasses) {
+    entete.hidden = false;
+    titreSection.textContent = 'Parcours archivés';
+    compte.textContent = chasses.length ? `${chasses.length} archivé${chasses.length > 1 ? 's' : ''}` : '';
+    conteneur.className = 'liste-archives-parcours';
+    if (!chasses.length) conteneur.innerHTML = '<p class="aide-section-explorer">Aucun parcours archivé.</p>';
+    chasses.forEach((ch) => conteneur.appendChild(renderCarteChasseArchivee(ch)));
+    return;
+  }
+  titreSection.textContent = 'Parcours';
+
+  const brouillons = villageVisite ? [] : brouillonsCache;
+  // 0 = en cours, 1 = pas commencé, 2 = terminé. Tri stable : à égalité, le plus récent d'abord.
+  const etat = (c) => (c.etapes_validees >= c.total_etapes ? 2 : c.etapes_validees > 0 ? 0 : 1);
+  const tries = [...chasses].sort((a, b) => etat(a) - etat(b));
+  const vedette = tries.find((c) => etat(c) < 2) || null;
+  const autres = tries.filter((c) => c !== vedette);
+
+  if (vedette) {
+    une.appendChild(renderUneParcours(vedette));
+  } else if (chasses.length) {
+    une.innerHTML = `<div class="bravo-explorer"><span aria-hidden="true">🏁</span><p><strong>Tous les parcours sont terminés, bravo&nbsp;!</strong> Les énigmes photo vous attendent plus bas.</p></div>`;
+  } else if (!brouillons.length) {
+    une.innerHTML = messageAucunParcours();
+    une.querySelector('.btn-vide-creer')?.addEventListener('click', () => ouvrirModaleCreationChasse());
+    une.querySelector('.btn-vide-ailleurs')?.addEventListener('click', () => ouvrirRechercheVillage());
+  }
+
+  entete.hidden = !autres.length && !brouillons.length;
+  compte.textContent = chasses.length ? `${chasses.length} parcours` : '';
+  brouillons.forEach((b) => conteneur.appendChild(renderCarteBrouillon(b)));
+  autres.forEach((ch) => conteneur.appendChild(renderCarteParcours(ch)));
+}
+
+const ongletExplorer = () => document.getElementById('onglet-chasse-tresor');
+const nomVillageJeux = () => villageVisite?.nom || window.COMMUNE_NOM || '';
+const libelleTypeParcours = (ch, long = false) => (ch.mode === 'balade'
+  ? (long ? '🚶 Balade guidée' : '🚶 Balade')
+  : (long ? '🔎 Chasse au trésor' : '🔎 Chasse'));
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const formaterDuree = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}`);
+
+// « 5 étapes · 2,3 km · environ 45 min ». Balade : distance d'étape en étape (ses coordonnées sont
+// publiques, elles sont sur la carte) et durée à 4,5 km/h + 3 min par découverte. Chasse : les
+// coordonnées restent secrètes (seul l'indice suivant sort du serveur), donc ni distance ni durée.
+function metriquesParcours(ch) {
+  const morceaux = [pluriel(ch.total_etapes, 'étape')];
+  const etapes = [...(ch.etapes || [])].sort((a, b) => a.ordre - b.ordre);
+  if (ch.mode === 'balade' && etapes.length > 1) {
+    let metres = 0;
+    for (let i = 1; i < etapes.length; i++) metres += distanceEtCap(etapes[i - 1].lat, etapes[i - 1].lng, etapes[i].lat, etapes[i].lng).distance;
+    const arrets = etapes.filter((e) => e.type_contenu !== 'aucun').length;
+    const minutes = Math.max(5, Math.ceil((metres / 75 + arrets * 3) / 5) * 5);
+    morceaux.push(formaterDistance(metres < 1000 ? Math.max(50, Math.round(metres / 50) * 50) : metres), `environ ${formaterDuree(minutes)}`);
+  } else if (ch.mode !== 'balade') {
+    morceaux.push('QR codes à trouver');
+  }
+  return morceaux.join(' · ');
+}
+
+// Fond d'une carte de parcours : la photo de couverture choisie par la mairie (migration 136), sinon
+// une illustration dessinée. Jamais la photo d'une étape : c'est la surprise qu'on découvre sur place.
+function fondParcours(ch) {
+  if (ch.couverture_url) return `<img class="fond-parcours" src="${escapeAttr(ch.couverture_url)}" alt="" loading="lazy" decoding="async">`;
+  return illustrationParcours(ch);
+}
+
+// Illustration d'un parcours sans couverture : collines, clocher et chemin (balade) ou chemin
+// pointillé jusqu'à une croix (chasse). Palette et relief tirés de l'id : deux parcours voisins
+// ne se ressemblent pas, et un même parcours garde toujours le même dessin.
+function illustrationParcours(ch) {
+  const balade = ch.mode === 'balade';
+  const graine = [...String(ch.id || 'x')].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const palettes = balade ? [
+    ['#E4EFF2', '#F3E3B5', '#A9C3B0', '#7FA06C', '#4F6E43'],
+    ['#F4EAD5', '#E9C989', '#B7C79A', '#87A26D', '#56733F'],
+    ['#DCEAEE', '#F1DFA8', '#8FB6C0', '#4A8FA0', '#2C5F6E'],
+  ] : [
+    ['#F6EEDC', '#E2C97E', '#CDB58C', '#A88B63', '#6E5640'],
+    ['#EDF3F2', '#EBD49A', '#B9AE92', '#8B7355', '#56463A'],
+    ['#F5E6CF', '#E8BF7D', '#C9A276', '#9C7650', '#5F4631'],
+  ];
+  const [ciel, soleil, loin, milieu, pres] = palettes[graine % palettes.length];
+  const d = (graine >> 3) % 24; // relief
+  const xs = 250 + ((graine >> 5) % 90); // soleil
+  const xc = 70 + ((graine >> 7) % 150); // clocher
+  const yc = 150 - d / 2;
+  const idg = `ciel-${graine}`;
+  const chemin = balade
+    ? `<path d="M30 262 C 95 240 120 222 175 214 S 265 196 300 176" fill="none" stroke="#FAFAF8" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11" opacity=".9"/>
+       <circle cx="300" cy="176" r="7" fill="#FAFAF8"/><circle cx="300" cy="176" r="3" fill="${pres}"/>`
+    : `<path d="M30 262 C 90 236 150 236 190 214 S 270 200 304 180" fill="none" stroke="#FAFAF8" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10" opacity=".9"/>
+       <g stroke="#C0392B" stroke-width="6" stroke-linecap="round"><path d="M296 168 L316 188"/><path d="M316 168 L296 188"/></g>`;
+  return `<svg class="fond-parcours illustration-parcours" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="${idg}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ciel}"/><stop offset="1" stop-color="${soleil}"/></linearGradient></defs>
+    <rect width="400" height="260" fill="url(#${idg})"/>
+    <circle cx="${xs}" cy="${62 + d}" r="30" fill="#FFF8E6" opacity=".85"/>
+    <path d="M0 ${168 - d} C 70 ${132 - d} 140 ${150 - d} 210 ${136 - d} S 330 ${118 - d} 400 ${140 - d} V260 H0Z" fill="${loin}"/>
+    <g fill="${milieu}" opacity=".9"><rect x="${xc}" y="${yc - 30}" width="16" height="34"/><path d="M${xc - 2} ${yc - 30} L${xc + 8} ${yc - 58} L${xc + 18} ${yc - 30}Z"/><rect x="${xc + 16}" y="${yc - 14}" width="26" height="18"/></g>
+    <path d="M0 ${206 - d / 2} C 90 ${168 - d / 2} 170 ${196 - d / 2} 250 ${178 - d / 2} S 360 ${166 - d / 2} 400 ${182 - d / 2} V260 H0Z" fill="${milieu}"/>
+    <g fill="${pres}"><circle cx="${340 - d}" cy="194" r="13"/><rect x="${338 - d}" y="196" width="4" height="16"/><circle cx="${362 - d}" cy="200" r="9"/><rect x="${360 - d}" y="202" width="3" height="12"/></g>
+    <path d="M0 236 C 100 214 200 240 300 224 S 380 218 400 226 V260 H0Z" fill="${pres}"/>
+    ${chemin}
+  </svg>`;
+}
+
+// Le parcours à la une : grande photo, ce qu'on y fait en une ligne, et un seul bouton.
+function renderUneParcours(ch) {
+  const enCours = ch.etapes_validees > 0;
+  const pct = Math.round((ch.etapes_validees / ch.total_etapes) * 100);
+  const el = document.createElement('article');
+  el.className = 'une-parcours';
+  el.innerHTML = `
+    <button type="button" class="couverture-parcours couverture-une" aria-label="Ouvrir « ${escapeAttr(ch.titre)} »">
+      ${fondParcours(ch)}
+      <span class="puce-parcours">${libelleTypeParcours(ch, true)}</span>
+      ${medailleCarteParcours(ch)}
+      <span class="texte-couverture">
+        <span class="surtitre-une">${enCours ? `En cours · étape ${ch.etapes_validees + 1} sur ${ch.total_etapes}` : 'À découvrir'}</span>
+        <span class="titre-couverture">${escapeAttr(ch.titre)}</span>
+        <span class="meta-couverture">${metriquesParcours(ch)}</span>
+        ${enCours ? `<span class="barre-couverture"><span style="width:${pct}%"></span></span>` : ''}
+      </span>
+    </button>
+    <button type="button" class="btn-principal-explorer btn-une-parcours">${enCours ? 'Reprendre' : 'Commencer'} ${ch.mode === 'balade' ? 'la balade' : 'la chasse'}</button>`;
+  el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => ouvrirDetailChasse(ch.id)));
+  return el;
 }
 
 // ── Brouillons (2026-11-13) : créer → tester → publier. Rien n'est visible ni notifié aux
@@ -104,51 +225,49 @@ function renderListeChasses(chasses) {
 function medailleCarteParcours(ch) {
   if (!ch.badge_nom) return '';
   return `<span class="medaille-carte-parcours" title="Badge à gagner : ${escapeAttr(ch.badge_nom)}">${svgMedaille({
-    nom: ch.badge_nom, icone: ch.badge_icone, metal: ch.badge_metal, village_nom: villageVisite?.nom || window.COMMUNE_NOM || '',
+    nom: ch.badge_nom, icone: ch.badge_icone, metal: ch.badge_metal, village_nom: nomVillageJeux(),
   })}</span>`;
 }
 
 function renderCarteBrouillon(brouillon) {
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = `carte-chasse-compacte carte-brouillon${brouillon.badge_nom ? ' avec-medaille' : ''}`;
+  el.className = 'couverture-parcours carte-parcours carte-brouillon';
   el.innerHTML = `
+    ${fondParcours(brouillon)}
+    <span class="puce-parcours puce-brouillon">📝 Brouillon</span>
     ${medailleCarteParcours(brouillon)}
-    <span class="type-parcours type-${brouillon.mode === 'balade' ? 'balade' : 'chasse'}">${brouillon.mode === 'balade' ? '🚶 Balade' : '🔎 Chasse'}</span>
-    <h3>${escapeAttr(brouillon.titre)}</h3>
-    <p class="etat-brouillon">📝 Brouillon · visible par la mairie seulement</p>
-  `;
-  el.addEventListener('click', () => { idChasseDetailOuverte = brouillon.id; renderDetailBrouillon(brouillon); });
+    <span class="texte-couverture">
+      <span class="titre-couverture">${escapeAttr(brouillon.titre)}</span>
+      <span class="meta-couverture">Visible par la mairie seulement</span>
+    </span>`;
+  el.addEventListener('click', () => { idChasseDetailOuverte = brouillon.id; renderDetailBrouillon(brouillon); remonterEnHautExplorer(); });
   return el;
 }
 
 function renderDetailBrouillon(brouillon) {
-  document.getElementById('vue-liste-chasses').hidden = true;
+  preparerDetailParcours();
   const zone = document.getElementById('vue-detail-chasse');
-  zone.hidden = false;
-  arreterSuiviBalade();
-  if (carteBalade) { carteBalade.remove(); carteBalade = null; }
-  document.body.classList.remove('carte-balade-plein-ecran');
   const estBalade = brouillon.mode === 'balade';
 
   zone.innerHTML = `
-    <button type="button" class="btn-retour-detail">← Retour aux parcours</button>
-    <span class="type-parcours type-${estBalade ? 'balade' : 'chasse'}">${estBalade ? '🚶 Balade guidée' : '🔎 Chasse au trésor'}</span>
-    <h3>📝 ${escapeAttr(brouillon.titre)}</h3>
-    ${brouillon.description ? `<p class="texte-multiligne">${texteAvecLiensCliquables(brouillon.description)}</p>` : ''}
-    <p class="indice-etape">Brouillon : visible seulement par la mairie. Testez chaque étape (depuis chez vous ou sur place), puis publiez : les habitants le verront alors, avec une notification.</p>
-    <div class="actions-admin" style="margin-top:12px;">
-      <button class="btn-modifier-brouillon">✏️ Modifier</button>
-      <button class="btn-tester-brouillon">🧪 Tester</button>
-      ${estBalade ? '' : '<button class="btn-voir-qr">Voir les QR codes</button>'}
-      <button class="btn-publier-brouillon">🚀 Publier</button>
-      <button class="btn-supprimer-brouillon">Supprimer le brouillon</button>
+    ${heroParcours(brouillon, '📝 Brouillon · ' + libelleTypeParcours(brouillon), 'Visible par la mairie seulement')}
+    <div class="carte-etape-en-cours carte-brouillon-detail">
+      <p class="aide-brouillon">Les habitants ne voient pas encore ce parcours. <strong>Testez chaque étape</strong> (depuis chez vous ou sur place), puis publiez&nbsp;: ils le verront alors, avec une notification.</p>
+      <button type="button" class="btn-principal-explorer btn-publier-brouillon">🚀 Publier</button>
+      <div class="boutons-secondaires-explorer">
+        <button type="button" class="btn-secondaire-explorer btn-tester-brouillon">🧪 Tester</button>
+        <button type="button" class="btn-secondaire-explorer btn-modifier-brouillon">✏️ Modifier</button>
+        ${estBalade ? '' : '<button type="button" class="btn-secondaire-explorer btn-voir-qr">🔳 QR codes</button>'}
+      </div>
     </div>
-    <div class="liste-qr-etapes"></div>
     <div class="zone-test-brouillon"></div>
+    <div class="liste-qr-etapes"></div>
+    ${brouillon.description ? `<div class="lignes-repliees-explorer"><details class="ligne-repliee" open><summary><span>📜 À propos de ce parcours</span></summary><div class="contenu-replie texte-multiligne">${texteAvecLiensCliquables(brouillon.description)}</div></details></div>` : ''}
+    <button type="button" class="lien-danger-explorer btn-supprimer-brouillon">Supprimer le brouillon</button>
   `;
 
-  zone.querySelector('.btn-retour-detail').addEventListener('click', () => fermerDetailChasse());
+  zone.querySelector('.btn-retour-hero').addEventListener('click', () => fermerDetailChasse());
   zone.querySelector('.btn-modifier-brouillon').addEventListener('click', () => ouvrirModaleCreationChasse(brouillon));
   zone.querySelector('.btn-tester-brouillon').addEventListener('click', () => afficherTestBrouillon(brouillon, zone));
   zone.querySelector('.btn-voir-qr')?.addEventListener('click', () => afficherQrEtapes(brouillon.id, zone));
@@ -160,6 +279,38 @@ function renderDetailBrouillon(brouillon) {
     idChasseDetailOuverte = null;
     chargerChasses();
   });
+}
+
+// Commun aux écrans de détail (parcours publié ou brouillon) : un seul écran à la fois, carte et
+// GPS repartent de zéro (le conteneur est recréé par innerHTML), le reste de l'onglet s'efface.
+function preparerDetailParcours() {
+  if (typeof idEnigmeDetailOuverte !== 'undefined' && idEnigmeDetailOuverte) { idEnigmeDetailOuverte = null; renderListeEnigmes(enigmesCache); }
+  ongletExplorer().classList.add('detail-parcours-ouvert');
+  document.getElementById('vue-liste-chasses').hidden = true;
+  document.getElementById('vue-detail-chasse').hidden = false;
+  arreterSuiviBalade();
+  if (carteBalade) { carteBalade.remove(); carteBalade = null; }
+  document.body.classList.remove('carte-balade-plein-ecran');
+}
+
+// Grande photo d'en-tête d'un parcours, avec le retour en surimpression.
+function heroParcours(ch, puce, meta) {
+  return `
+    <div class="couverture-parcours hero-parcours">
+      ${fondParcours(ch)}
+      <button type="button" class="btn-retour-hero" aria-label="Retour aux parcours" title="Retour aux parcours">←</button>
+      ${medailleCarteParcours(ch)}
+      <div class="texte-couverture">
+        <span class="puce-parcours puce-hero">${escapeAttr(puce)}</span>
+        <h3 class="titre-couverture">${escapeAttr(ch.titre)}</h3>
+        <span class="meta-couverture">${escapeAttr(meta)}</span>
+      </div>
+    </div>`;
+}
+
+function remonterEnHautExplorer() {
+  const haut = ongletExplorer().getBoundingClientRect().top + window.scrollY - 70;
+  if (window.scrollY > haut) window.scrollTo(0, Math.max(0, haut));
 }
 
 // Mode test : chaque étape se rejoue à la demande, dans n'importe quel ordre, sans rien enregistrer
@@ -279,34 +430,44 @@ async function publierBrouillon(brouillon) {
 // Écran vide utile (2026-11-05) : la mairie est invitée à créer son premier parcours, un habitant à
 // jouer chez un voisin en attendant, plutôt qu'un simple « Aucune chasse pour l'instant ».
 function messageAucunParcours() {
-  if (villageVisite) return '<p class="dechets-vide">Ce village n’a pas encore de parcours.</p>';
+  const illustration = `<div class="illustration-vide-explorer">${illustrationParcours({ id: 'aucun-parcours', mode: 'balade' })}</div>`;
+  if (villageVisite) return `<div class="vide-explorer">${illustration}<div class="texte-vide-explorer"><strong>Pas encore de parcours ici</strong><p>Ce village n’a pas encore créé de balade ni de chasse au trésor.</p></div></div>`;
   if (['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE)) {
-    return `<div class="vide-exploration">
-      <p><strong>Aucun parcours pour l'instant.</strong> Créez le premier en quelques minutes : une balade guidée suffit, sans QR code à poser.</p>
-      <button type="button" class="btn-vide-creer bouton-ouvrir-modale">+ Créer un parcours</button>
-      <a href="/guide-communes#b5" target="_blank" rel="noopener">Comment faire ? (mode d’emploi)</a>
+    return `<div class="vide-explorer">${illustration}
+      <div class="texte-vide-explorer">
+        <strong>Créez le premier parcours du village</strong>
+        <p>Quelques minutes suffisent&nbsp;: une balade guidée se fait sans aucun QR code à poser.</p>
+        <button type="button" class="btn-principal-explorer btn-vide-creer">+ Créer un parcours</button>
+        <a href="/guide-communes#b5" target="_blank" rel="noopener">Comment faire&nbsp;? (mode d’emploi)</a>
+      </div>
     </div>`;
   }
-  return `<div class="vide-exploration">
-    <p>La mairie n'a pas encore créé de parcours. En attendant, des villages voisins en proposent peut-être.</p>
-    <button type="button" class="btn-vide-ailleurs filtre-categorie-btn">🧳 Voir les villages voisins</button>
+  return `<div class="vide-explorer">${illustration}
+    <div class="texte-vide-explorer">
+      <strong>Bientôt des balades ici</strong>
+      <p>La mairie n’a pas encore créé de parcours. En attendant, des villages voisins en proposent peut-être.</p>
+      <button type="button" class="btn-secondaire-explorer btn-vide-ailleurs">🧳 Voir les villages voisins</button>
+    </div>
   </div>`;
 }
 
-function renderCarteChasseCompacte(chasse) {
+// Carte photo d'un parcours dans la rangée défilante : le titre, le type, et l'avancement.
+function renderCarteParcours(ch) {
+  const termine = ch.etapes_validees >= ch.total_etapes;
+  const pct = ch.total_etapes ? Math.round((ch.etapes_validees / ch.total_etapes) * 100) : 0;
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = `carte-chasse-compacte${chasse.badge_nom ? ' avec-medaille' : ''}`;
-  const termine = chasse.etapes_validees >= chasse.total_etapes;
-  const pct = chasse.total_etapes ? Math.round((chasse.etapes_validees / chasse.total_etapes) * 100) : 0;
+  el.className = `couverture-parcours carte-parcours${termine ? ' termine' : ''}`;
   el.innerHTML = `
-    ${medailleCarteParcours(chasse)}
-    <span class="type-parcours type-${chasse.mode === 'balade' ? 'balade' : 'chasse'}">${chasse.mode === 'balade' ? '🚶 Balade' : '🔎 Chasse'}</span>
-    <h3>${escapeAttr(chasse.titre)}</h3>
-    <div class="barre-progression-parcours"><span style="width:${pct}%"></span></div>
-    <p>${chasse.etapes_validees} / ${chasse.total_etapes} étape${chasse.total_etapes > 1 ? 's' : ''}${termine ? ' · Terminé 🏁' : ''}</p>
-  `;
-  el.addEventListener('click', () => ouvrirDetailChasse(chasse.id));
+    ${fondParcours(ch)}
+    ${termine ? '<span class="puce-parcours puce-termine">✓ Terminé</span>' : ''}
+    ${medailleCarteParcours(ch)}
+    <span class="texte-couverture">
+      <span class="titre-couverture">${escapeAttr(ch.titre)}</span>
+      <span class="meta-couverture">${libelleTypeParcours(ch)} · ${pluriel(ch.total_etapes, 'étape')}</span>
+      ${!termine && ch.etapes_validees ? `<span class="barre-couverture"><span style="width:${pct}%"></span></span>` : ''}
+    </span>`;
+  el.addEventListener('click', () => ouvrirDetailChasse(ch.id));
   return el;
 }
 
@@ -315,10 +476,11 @@ function renderCarteChasseCompacte(chasse) {
 // jouable — ici on ne peut que la réactiver, pas la rejouer depuis cette carte.
 function renderCarteChasseArchivee(chasse) {
   const el = document.createElement('div');
-  el.className = 'carte-chasse-compacte';
+  el.className = 'ligne-archive-parcours';
   el.innerHTML = `
-    <h3>${escapeAttr(chasse.titre)}</h3>
-    <button type="button" class="btn-reactiver-chasse" style="margin-top:6px;">♻️ Réactiver</button>
+    <span class="couverture-parcours vignette-archive">${fondParcours(chasse)}</span>
+    <span class="texte-archive"><strong>${escapeAttr(chasse.titre)}</strong><small>${libelleTypeParcours(chasse)}</small></span>
+    <button type="button" class="btn-secondaire-explorer btn-reactiver-chasse">♻️ Réactiver</button>
   `;
   el.querySelector('.btn-reactiver-chasse').addEventListener('click', async () => {
     const res = await appelApi(`/${window.COMMUNE_SLUG}/chasses-tresor/${chasse.id}`, {
@@ -327,7 +489,7 @@ function renderCarteChasseArchivee(chasse) {
       body: JSON.stringify({ titre: chasse.titre, description: chasse.description ?? undefined, actif: true }),
     });
     if (res.ok) {
-      afficherToastMessage('Chasse réactivée.', 'succes');
+      afficherToastMessage('Parcours réactivé.', 'succes');
       chargerChasses();
     } else {
       afficherToastMessage('Échec de la réactivation.', 'erreur');
@@ -341,9 +503,10 @@ function initToggleArchivesChasses() {
   if (!btn) return;
   btn.addEventListener('click', () => {
     modeArchivesChasses = !modeArchivesChasses;
-    btn.textContent = modeArchivesChasses ? '← Parcours en cours' : '🗄️ Parcours archivés';
+    btn.textContent = modeArchivesChasses ? '← Parcours en cours' : '🗄️ Archives';
+    ongletExplorer().classList.toggle('mode-archives-parcours', modeArchivesChasses);
     idChasseDetailOuverte = null;
-    chargerChasses();
+    chargerChasses().then(() => document.getElementById('section-chasses-officielles')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   });
 }
 
@@ -354,7 +517,7 @@ function initToggleArchivesChasses() {
 function ouvrirDetailChasse(id) {
   idChasseDetailOuverte = id;
   const chasse = chassesCache.find((c) => c.id === id);
-  if (chasse) renderDetailChasse(chasse);
+  if (chasse) { renderDetailChasse(chasse); remonterEnHautExplorer(); }
 }
 
 function fermerDetailChasse() {
@@ -362,6 +525,7 @@ function fermerDetailChasse() {
   document.body.classList.remove('carte-balade-plein-ecran');
   idChasseDetailOuverte = null;
   renderListeChasses(chassesCache);
+  remonterEnHautExplorer();
 }
 
 // Guidage en direct pendant une balade (2026-11-05) : point « vous êtes ici », distance, direction
@@ -403,94 +567,129 @@ function temperatureDistance(distance, rayon) {
   return { cle: 'froid', texte: '❄️ Froid' };
 }
 
-// Points de progression d'un parcours (●●○○), communs à la chasse et à la balade.
-function pointsProgression(chasse) {
-  const points = Array.from({ length: chasse.total_etapes }, (_, i) => `<span class="${i < chasse.etapes_validees ? 'fait' : ''}"></span>`).join('');
-  return `<div class="points-progression" aria-label="${chasse.etapes_validees} étapes validées sur ${chasse.total_etapes}">${points}<em>${chasse.etapes_validees} / ${chasse.total_etapes}</em></div>`;
+// Avancement en segments (un par étape) ; au-delà de 12 étapes, une barre continue.
+function segmentsProgression(chasse) {
+  const n = chasse.total_etapes;
+  const contenu = n > 12
+    ? `<span class="barre-segments"><span style="width:${Math.round((chasse.etapes_validees / n) * 100)}%"></span></span>`
+    : Array.from({ length: n }, (_, i) => `<span class="${i < chasse.etapes_validees ? 'fait' : ''}"></span>`).join('');
+  return `<span class="segments-progression" aria-label="${chasse.etapes_validees} étapes validées sur ${n}">${contenu}</span>`;
 }
 
 function carnetDecouvertes(chasse) {
   const liste = chasse.decouvertes || [];
-  if (!liste.length) return '';
   return `
-    <details class="carnet-decouvertes">
-      <summary>📖 Carnet de découvertes (${liste.length})</summary>
-      ${liste.map((d, i) => `<button type="button" class="ligne-carnet" data-i="${i}">${d.photo_url ? '📸' : '📜'} Étape ${d.ordre + 1} · ${escapeAttr(d.titre)}</button>`).join('')}
+    <details class="ligne-repliee carnet-decouvertes">
+      <summary><span>📖 Carnet de découvertes</span><em>${liste.length}</em></summary>
+      <div class="contenu-replie">
+        ${liste.length
+          ? liste.map((d, i) => `<button type="button" class="ligne-carnet" data-i="${i}"><span class="numero-carnet">${d.ordre + 1}</span><span>${escapeAttr(d.titre)}</span><span aria-hidden="true">${d.photo_url ? '📸' : '📜'}</span></button>`).join('')
+          : '<p class="aide-repliee">Chaque étape découverte y range son histoire, à relire quand vous voulez.</p>'}
+      </div>
     </details>`;
 }
 
+// « Y aller » : itinéraire à pied dans l'application de cartes du téléphone (Plans sur iPhone, le
+// choix de l'utilisateur sur Android via geo:), Géoportail IGN sur ordinateur.
+function lienItineraire(lat, lng, nom) {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (ios) return `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=w`;
+  if (/Android/i.test(ua)) return `geo:${lat},${lng}?q=${lat},${lng}(${encodeURIComponent(nom || 'Étape')})`;
+  return `https://www.geoportail.gouv.fr/carte?c=${lng},${lat}&z=18&l0=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2::GEOPORTAIL:OGC:WMTS(1)&permalink=yes`;
+}
+
+// ── Écran d'un parcours (refonte 2026-12-07) : grande photo, badge à la clé, l'étape à faire
+// maintenant avec son geste principal, la carte, puis le reste replié. Reste stable pendant tout
+// le flux de validation (rechargé en place, jamais refermé sous les doigts du joueur). ──
 function renderDetailChasse(chasse) {
-  document.getElementById('vue-liste-chasses').hidden = true;
+  preparerDetailParcours();
   const zone = document.getElementById('vue-detail-chasse');
-  zone.hidden = false;
-  // On repart d'une carte neuve à chaque rendu (le conteneur est recréé par innerHTML).
-  arreterSuiviBalade();
-  if (carteBalade) { carteBalade.remove(); carteBalade = null; }
-  document.body.classList.remove('carte-balade-plein-ecran');
 
   const termine = chasse.etapes_validees >= chasse.total_etapes;
   const estGestionnaireChasse = !villageVisite && ['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
   const estBalade = chasse.mode === 'balade';
+  const suivante = chasse.etape_suivante;
+  const numero = suivante ? suivante.ordre + 1 : chasse.total_etapes;
+  const badgeSvg = chasse.badge_nom ? svgMedaille({ nom: chasse.badge_nom, icone: chasse.badge_icone, metal: chasse.badge_metal, village_nom: nomVillageJeux() }) : '';
 
-  const controlesChasse = termine ? '' : `
-    <button class="btn-scanner">📷 Scanner le QR code de l'étape</button>
-    <div id="zone-scanner"></div>
-    <details class="code-manuel">
-      <summary>Problème de scan ?</summary>
-      <form id="form-code-manuel"><input placeholder="Code écrit sous le QR code"><button>Valider</button></form>
-    </details>
-  `;
-  const controlesBalade = `
-    ${termine ? '' : '<div class="guidage-balade" id="guidage-balade" data-etat="attente">📍 Autorisez la localisation pour être guidé jusqu’à la prochaine étape.</div>'}
-    <div class="cadre-carte-balade" id="cadre-carte-balade">
-      <div id="carte-balade"></div>
-      <div class="boutons-carte-balade">
-        ${termine ? '' : '<button type="button" class="btn-carte-balade" id="btn-recentrer-balade" title="Me localiser" aria-label="Me localiser">📍</button>'}
-        <button type="button" class="btn-carte-balade" id="btn-plein-ecran-balade" title="Plein écran" aria-label="Plein écran">⛶</button>
+  const etapeEnCours = termine || !suivante ? '' : `
+    <div class="carte-etape-en-cours">
+      <div class="entete-etape-en-cours">
+        <span>Étape ${numero} sur ${chasse.total_etapes}</span>
+        ${segmentsProgression(chasse)}
       </div>
-    </div>
-    ${!termine && chasse.etape_suivante ? '<button class="btn-arrive">📍 Je suis arrivé à cette étape</button>' : ''}
-  `;
+      <div class="corps-etape-en-cours">
+        <span class="numero-etape-en-cours" aria-hidden="true">${estBalade ? numero : '🔎'}</span>
+        <div>
+          <strong>${estBalade ? escapeAttr(suivante.titre || `Étape ${numero}`) : 'Indice'}</strong>
+          ${suivante.indice ? `<p>${escapeAttr(suivante.indice)}</p>` : ''}
+        </div>
+      </div>
+      ${estBalade ? `
+        <div class="guidage-balade" id="guidage-balade" data-etat="attente">📍 Recherche de votre position…</div>
+        <div class="actions-etape-en-cours">
+          <button type="button" class="btn-principal-explorer btn-arrive">📍 J’y suis</button>
+          <a class="btn-secondaire-explorer btn-y-aller" href="${escapeAttr(lienItineraire(suivante.lat, suivante.lng, suivante.titre))}" target="_blank" rel="noopener">🧭 Y aller</a>
+        </div>` : `
+        <button type="button" class="btn-principal-explorer btn-scanner">📷 Scanner le QR code</button>
+        <div id="zone-scanner"></div>
+        <details class="code-manuel">
+          <summary>Problème de scan&nbsp;?</summary>
+          <form id="form-code-manuel"><input placeholder="Code écrit sous le QR code"><button>Valider</button></form>
+        </details>`}
+    </div>`;
+
+  const fin = !termine ? '' : `
+    <div class="fin-parcours">
+      <span class="drapeau-fin" aria-hidden="true">${badgeSvg || '🏁'}</span>
+      <div>
+        <strong>Parcours terminé, bravo&nbsp;!</strong>
+        <p>Vous avez découvert ${chasse.total_etapes > 1 ? `les ${chasse.total_etapes} étapes` : 'l’étape'} de « ${escapeAttr(chasse.titre)} ».${chasse.badge_nom ? ' Votre badge vous attend dans votre profil.' : ''}</p>
+      </div>
+    </div>`;
 
   zone.innerHTML = `
-    <button type="button" class="btn-retour-detail">← Retour aux parcours</button>
-    <span class="type-parcours type-${estBalade ? 'balade' : 'chasse'}">${estBalade ? '🚶 Balade guidée' : '🔎 Chasse au trésor'}</span>
-    <h3>${escapeAttr(chasse.titre)}</h3>
-    ${chasse.description ? `<p class="texte-multiligne">${texteAvecLiensCliquables(chasse.description)}</p>` : ''}
-    ${pointsProgression(chasse)}
-    ${chasse.badge_nom && !termine ? `<div class="teaser-badge-parcours"><div>${svgMedaille({ nom: chasse.badge_nom, icone: chasse.badge_icone, metal: chasse.badge_metal, village_nom: villageVisite?.nom || window.COMMUNE_NOM || '' })}</div><span>Terminez ce parcours pour gagner le badge <strong>« ${escapeAttr(chasse.badge_nom)} »</strong>.</span></div>` : ''}
-    ${!termine && chasse.etape_suivante ? (estBalade
-      ? `<p class="indice-etape">Prochaine étape : <strong>${escapeAttr(chasse.etape_suivante.titre || '')}</strong>${chasse.etape_suivante.indice ? `<br>${escapeAttr(chasse.etape_suivante.indice)}` : ''}</p>`
-      : `<p class="indice-etape">Indice : ${escapeAttr(chasse.etape_suivante.indice)}</p>`) : ''}
-    ${termine ? `<div class="fin-parcours">🏁 <strong>Parcours terminé !</strong> Vous avez découvert ${chasse.total_etapes > 1 ? `les ${chasse.total_etapes} étapes` : 'l’étape'} de « ${escapeAttr(chasse.titre)} ».</div>` : ''}
-    ${estBalade ? controlesBalade : controlesChasse}
-    ${carnetDecouvertes(chasse)}
-    <button type="button" class="btn-classement-chasse" style="background:transparent;color:var(--eau);border:1.5px solid var(--eauL);margin-top:10px;">🏆 Classement de ce parcours</button>
-    <div id="zone-classement" hidden></div>
+    ${heroParcours(chasse, libelleTypeParcours(chasse, true), metriquesParcours(chasse))}
+    ${chasse.badge_nom && !termine ? `<div class="ligne-badge-parcours"><span class="medaille-ligne-badge">${badgeSvg}</span><span>À la clé&nbsp;: le badge <strong>« ${escapeAttr(chasse.badge_nom)} »</strong></span></div>` : ''}
+    ${fin}
+    ${etapeEnCours}
+    ${estBalade ? `
+      <div class="cadre-carte-balade" id="cadre-carte-balade">
+        <div id="carte-balade"></div>
+        <div class="boutons-carte-balade">
+          ${termine ? '' : '<button type="button" class="btn-carte-balade" id="btn-recentrer-balade" title="Me localiser" aria-label="Me localiser">📍</button>'}
+          <button type="button" class="btn-carte-balade" id="btn-plein-ecran-balade" title="Plein écran" aria-label="Plein écran">⛶</button>
+        </div>
+      </div>` : ''}
+    <div class="lignes-repliees-explorer">
+      ${chasse.description ? `<details class="ligne-repliee" ${chasse.etapes_validees === 0 ? 'open' : ''}><summary><span>📜 À propos de ce parcours</span></summary><div class="contenu-replie texte-multiligne">${texteAvecLiensCliquables(chasse.description)}</div></details>` : ''}
+      ${carnetDecouvertes(chasse)}
+      <details class="ligne-repliee ligne-classement-parcours"><summary><span>🏆 Classement de ce parcours</span></summary><div class="contenu-replie" id="zone-classement"></div></details>
+    </div>
     ${estGestionnaireChasse ? `
-      <div class="actions-admin" style="margin-top:12px;">
-        <button class="btn-modifier-chasse">✏️ Modifier</button>
-        ${estBalade ? '' : '<button class="btn-voir-qr">Voir les QR codes</button>'}
-        <button class="btn-archiver-chasse">📥 Archiver</button>
-        <button class="btn-supprimer-chasse">Supprimer la chasse</button>
+      <div class="bloc-mairie-explorer bloc-mairie-detail">
+        <span class="titre-bloc-mairie">Mairie</span>
+        <div class="boutons-bloc-mairie">
+          <button type="button" class="btn-secondaire-explorer btn-modifier-chasse">✏️ Modifier</button>
+          ${estBalade ? '' : '<button type="button" class="btn-secondaire-explorer btn-voir-qr">🔳 QR codes</button>'}
+          <button type="button" class="btn-secondaire-explorer btn-archiver-chasse">📥 Archiver</button>
+          <button type="button" class="lien-danger-explorer btn-supprimer-chasse">Supprimer</button>
+        </div>
       </div>
       <div class="liste-qr-etapes"></div>
     ` : ''}
   `;
 
-  zone.querySelector('.btn-retour-detail').addEventListener('click', () => fermerDetailChasse());
+  zone.querySelector('.btn-retour-hero').addEventListener('click', () => fermerDetailChasse());
   zone.querySelector('.btn-scanner')?.addEventListener('click', () => ouvrirScanner());
   zone.querySelector('.btn-arrive')?.addEventListener('click', (e) => validerEtapePosition(e.currentTarget.dataset.etape || chasse.etape_suivante.id, null, e.currentTarget));
   zone.querySelectorAll('.ligne-carnet').forEach((b) => b.addEventListener('click', () => afficherContenuRevele(chasse.decouvertes[b.dataset.i])));
-  zone.querySelector('.btn-classement-chasse').addEventListener('click', async () => {
-    const zoneClassement = document.getElementById('zone-classement');
-    zoneClassement.hidden = !zoneClassement.hidden;
-    if (!zoneClassement.hidden) await afficherClassement(chasse.id);
-  });
+  zone.querySelector('.ligne-classement-parcours').addEventListener('toggle', (e) => { if (e.currentTarget.open) afficherClassement(chasse.id); });
   zone.querySelector('.btn-voir-qr')?.addEventListener('click', () => afficherQrEtapes(chasse.id, zone));
   zone.querySelector('.btn-modifier-chasse')?.addEventListener('click', () => ouvrirModaleEditionChasse(chasse));
   zone.querySelector('.btn-archiver-chasse')?.addEventListener('click', async () => {
-    if (!confirm('Retirer cette chasse de la liste ? Son historique et son classement restent conservés, vous pourrez la réactiver depuis « Archives ».')) return;
+    if (!confirm('Retirer ce parcours de la liste ? Son historique et son classement restent conservés, vous pourrez le réactiver depuis « Archives ».')) return;
     const res = await appelApi(`/${window.COMMUNE_SLUG}/chasses-tresor/${chasse.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -499,10 +698,10 @@ function renderDetailChasse(chasse) {
     if (!res.ok) { afficherToastMessage('Échec de l’archivage.', 'erreur'); return; }
     idChasseDetailOuverte = null;
     chargerChasses();
-    afficherToastMessage('Chasse archivée.', 'succes');
+    afficherToastMessage('Parcours archivé.', 'succes');
   });
   zone.querySelector('.btn-supprimer-chasse')?.addEventListener('click', async () => {
-    if (!confirm('Supprimer cette chasse et toutes ses étapes ?')) return;
+    if (!confirm('Supprimer ce parcours et toutes ses étapes ?')) return;
     const res = await appelApi(`/${window.COMMUNE_SLUG}/chasses-tresor/${chasse.id}`, { method: 'DELETE' });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -538,9 +737,9 @@ function initCarteBalade(chasse, termine) {
   const points = etapes.map((e) => [e.lat, e.lng]);
   const nbFaites = etapes.filter((e) => e.validee).length;
   // Chemin déjà parcouru (jusqu'à la prochaine étape incluse) en plein, la suite en pointillés.
-  if (nbFaites) L.polyline(points.slice(0, nbFaites + 1), { color: '#4CAF50', weight: 4, opacity: 0.8 }).addTo(carteBalade);
-  if (nbFaites < points.length) L.polyline(points.slice(Math.max(nbFaites, 0)), { color: '#2C7BE5', weight: 3, opacity: 0.55, dashArray: '6 6' }).addTo(carteBalade);
-  if (prochaine) L.circle([prochaine.lat, prochaine.lng], { radius: chasse.rayon_metres || 50, color: '#2C7BE5', weight: 1, fillOpacity: 0.08 }).addTo(carteBalade);
+  if (nbFaites) L.polyline(points.slice(0, nbFaites + 1), { color: '#5C7A4E', weight: 5, opacity: 0.85 }).addTo(carteBalade);
+  if (nbFaites < points.length) L.polyline(points.slice(Math.max(nbFaites, 0)), { color: '#2C5F6E', weight: 4, opacity: 0.65, dashArray: '1 9', lineCap: 'round' }).addTo(carteBalade);
+  if (prochaine) L.circle([prochaine.lat, prochaine.lng], { radius: chasse.rayon_metres || 50, color: '#2C5F6E', weight: 1.5, dashArray: '4 6', fillColor: '#4A8FA0', fillOpacity: 0.12 }).addTo(carteBalade);
 
   etapes.forEach((e) => {
     const etat = e.validee ? 'validee' : (prochaine && e.id === prochaine.id ? 'prochaine' : 'avenir');
@@ -611,19 +810,30 @@ function initCarteBalade(chasse, termine) {
     if (bouton && !bouton.disabled) {
       bouton.dataset.etape = vise.e.id; // le bouton valide l'étape visée
       bouton.classList.toggle('pret', temp.cle === 'ici');
-      bouton.textContent = temp.cle === 'ici' ? '🎉 Vous y êtes ! Valider l’étape' : `📍 Je suis arrivé (encore ~${formaterDistance(vise.distance)})`;
+      bouton.textContent = temp.cle === 'ici' ? '🎉 Valider l’étape' : '📍 J’y suis';
     }
   };
   const demarrerSuivi = () => {
     if (termine || !navigator.geolocation || suiviPositionBalade != null) return;
     suiviPositionBalade = navigator.geolocation.watchPosition(majPosition, (err) => {
-      if (guidage && err.code === err.PERMISSION_DENIED) {
+      if (!guidage || (err.code !== err.PERMISSION_DENIED && dernierePositionBalade)) return;
+      // Refus, ou aucune position obtenue : le suivi s'arrête et « Réessayer » le relance (le
+      // navigateur redemande l'autorisation, ou le joueur l'a rétablie dans ses réglages).
+      arreterSuiviBalade();
+      guidage.dataset.etat = 'refus';
+      guidage.innerHTML = `<span>${err.code === err.PERMISSION_DENIED
+        ? '📍 Localisation désactivée : activez-la pour être guidé jusqu’à l’étape.'
+        : '📍 Position introuvable pour l’instant (à l’intérieur, sous les arbres ?).'}</span>
+        <button type="button" class="btn-reessayer-guidage">Réessayer</button>`;
+      guidage.querySelector('.btn-reessayer-guidage').addEventListener('click', () => {
         guidage.dataset.etat = 'attente';
-        guidage.textContent = '📍 Localisation refusée : autorisez-la dans les réglages du navigateur pour être guidé.';
-      }
+        guidage.textContent = '📍 Recherche de votre position…';
+        demarrerSuivi();
+      });
     }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
   };
   demarrerSuivi();
+  if (!navigator.geolocation && guidage) guidage.textContent = '📍 Localisation indisponible sur cet appareil : suivez la carte.';
 
   document.getElementById('btn-recentrer-balade')?.addEventListener('click', () => {
     demarrerSuivi();
@@ -737,7 +947,6 @@ function annoncerValidation(data, lieu = '') {
 async function rechargerApresValidation() {
   const avant = chassesCache.find((c) => c.id === idChasseDetailOuverte);
   await chargerChasses();
-  chargerProgressionExploration();
   const apres = chassesCache.find((c) => c.id === idChasseDetailOuverte);
   if (avant && apres && avant.etapes_validees < avant.total_etapes && apres.etapes_validees >= apres.total_etapes) {
     afficherToastMessage(`🏁 Parcours « ${apres.titre} » terminé, bravo !`, 'succes');
@@ -918,37 +1127,43 @@ function afficherContenuRevele(contenu) {
 
 async function afficherClassement(chasseId) {
   const zone = document.getElementById('zone-classement');
-  zone.innerHTML = `<p class="dechets-vide">Chargement…</p>`;
+  zone.innerHTML = '<p class="aide-repliee">Chargement…</p>';
   const res = await appelApi(urlJeux('chasses-tresor', `/${chasseId}/classement`));
-  if (!res.ok) { zone.innerHTML = `<p class="dechets-vide">Classement indisponible pour le moment.</p>`; return; }
+  if (!res.ok) { zone.innerHTML = '<p class="aide-repliee">Classement indisponible pour le moment.</p>'; return; }
   const { classement } = await res.json();
+  zone.innerHTML = classement.length
+    ? listeClassement(classement.map((c) => ({ nom: c.prenom, score: pluriel(c.total_etapes, 'étape') })))
+    : '<p class="aide-repliee">Personne n’a encore validé d’étape : la première place est à prendre&nbsp;!</p>';
+}
 
-  if (!classement.length) {
-    zone.innerHTML = `<p class="dechets-vide">Personne n'a encore validé d'étape sur cette chasse.</p>`;
-    return;
-  }
-
-  zone.innerHTML = classement.map((c, i) => `<p>${i + 1}. ${escapeAttr(c.prenom)} — ${c.total_etapes} étapes</p>`).join('');
+// Podium commun aux classements (parcours, exploration) : médailles pour les trois premiers.
+function listeClassement(lignes) {
+  return `<ol class="classement-explorer">${lignes.map((l, i) => `
+    <li${i < 3 ? ` class="podium-${i + 1}"` : ''}>
+      <span class="rang-classement">${['🥇', '🥈', '🥉'][i] || i + 1}</span>
+      <span class="nom-classement">${escapeAttr(l.nom)}</span>
+      <span class="score-classement">${l.score}</span>
+    </li>`).join('')}</ol>`;
 }
 
 // ── Chasse au trésor : bouton classement (chasses officielles + énigmes photo affichées
 // ensemble sur le même écran, plus de bascule entre sous-onglets) ──
 
 function initSousOngletsChasse() {
-  document.getElementById('btn-classement-exploration')?.addEventListener('click', async () => {
+  const btnClassement = document.getElementById('btn-classement-exploration');
+  btnClassement?.addEventListener('click', async () => {
     const zone = document.getElementById('zone-classement-exploration');
     zone.hidden = !zone.hidden;
+    btnClassement.setAttribute('aria-expanded', String(!zone.hidden));
     if (!zone.hidden) await chargerClassementExploration();
   });
   document.getElementById('btn-jouer-ailleurs')?.addEventListener('click', () => ouvrirRechercheVillage());
   if (window.EST_EXPLORATEUR) {
-    const bandeau = document.querySelector('#onglet-chasse-tresor > .bandeau-onglet');
-    bandeau.querySelector('h3').textContent = 'Jeux des villages';
-    bandeau.querySelector('p').textContent = 'Chasses au trésor et énigmes photo pour découvrir les villages et leur patrimoine : choisissez le village où vous êtes, puis jouez sur place.';
-    document.getElementById('btn-jouer-ailleurs').textContent = '🧭 Choisir un village';
+    document.getElementById('titre-explorer').textContent = 'Jeux des villages';
+    document.getElementById('sous-titre-explorer').textContent = 'Balades, chasses au trésor et énigmes photo, à faire sur place.';
+    document.querySelector('#btn-jouer-ailleurs .titre-autre-village').textContent = 'Changer de village';
+    document.querySelector('#btn-jouer-ailleurs .ic-autre-village').textContent = '🧭';
   }
-  initJumpNavChasse();
-  initScrollSpyChasse();
 }
 
 // ── Jouer dans un autre village : recherche, entrée, sortie ──
@@ -1116,76 +1331,37 @@ function quitterVillage() {
 }
 
 function appliquerModeVillage() {
-  document.getElementById('onglet-chasse-tresor')?.classList.toggle('en-visite', !!villageVisite);
+  ongletExplorer()?.classList.toggle('en-visite', !!villageVisite);
   document.getElementById('zone-classement-exploration').hidden = true;
+  document.getElementById('btn-classement-exploration')?.setAttribute('aria-expanded', 'false');
   const bandeau = document.getElementById('bandeau-village-visite');
   if (!bandeau) return;
   bandeau.hidden = !villageVisite;
   if (!villageVisite) { bandeau.innerHTML = ''; return; }
   bandeau.innerHTML = `
-    <p style="margin:0 0 6px;">🧳 Vous jouez à <strong>${escapeAttr(villageVisite.nom)}</strong>.</p>
-    <p style="margin:0 0 10px;font-size:12px;color:var(--roseau);">Dans ses classements, vous apparaissez comme « ${escapeAttr(villageVisite.mon_nom_public)} » — modifiable dans Profil → Confidentialité. Vos points s'ajoutent à votre compte.</p>
-    <button type="button" class="btn-classement-exploration" id="btn-quitter-village" style="margin:0;">${window.EST_EXPLORATEUR ? '🧭 Changer de village' : '← Revenir à mon village'}</button>
+    <span class="ic-village-visite" aria-hidden="true">🧳</span>
+    <span class="texte-village-visite">
+      <strong>Vous jouez à ${escapeAttr(villageVisite.nom)}</strong>
+      <small>Vous y apparaissez comme « ${escapeAttr(villageVisite.mon_nom_public)} » (Profil → Confidentialité). Vos points s’ajoutent à votre compte.</small>
+    </span>
+    <button type="button" class="btn-secondaire-explorer" id="btn-quitter-village">${window.EST_EXPLORATEUR ? '🧭 Changer' : '← Mon village'}</button>
   `;
   // Un Explorateur n'a pas de village à lui : il change de village au lieu de « rentrer ».
   bandeau.querySelector('#btn-quitter-village').addEventListener('click', () => (window.EST_EXPLORATEUR ? ouvrirRechercheVillage() : quitterVillage()));
 }
 
-// Puces de raccourci "Chasses officielles" / "Énigme photo" : des <button> + scrollIntoView(),
-// pas des <a href="#..."> — un <a> vers une ancre a déjà provoqué une navigation complète au
-// lieu d'un simple défilement sur PWA installée (l'app repartait sur l'onglet Accueil). Même
-// pattern que le deep-link de notification vers ces mêmes sections, voir notifications.js.
-function initJumpNavChasse() {
-  document.querySelectorAll('.chasse-jump-chip[data-cible]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.getElementById(btn.dataset.cible)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  });
-}
-
-// Indicateur "section active" sur la nav de raccourcis : les deux sections (chasses officielles
-// + énigme photo) sont désormais affichées ensemble sur un même écran défilant plutôt que
-// derrière des onglets, donc rien ne montre plus laquelle des deux est sous les yeux une fois
-// qu'on a scrollé — une bande d'activation au centre du viewport tranche entre les deux en-têtes.
-function initScrollSpyChasse() {
-  const chips = {
-    'section-chasses-officielles': document.querySelector('.chasse-jump-chip[data-cible="section-chasses-officielles"]'),
-    'section-trouve-la-photo': document.querySelector('.chasse-jump-chip[data-cible="section-trouve-la-photo"]'),
-  };
-  const cibles = Object.keys(chips).map((id) => document.getElementById(id)).filter(Boolean);
-  if (!cibles.length || !('IntersectionObserver' in window)) return;
-
-  const observateur = new IntersectionObserver((entrees) => {
-    entrees.forEach((entree) => {
-      if (entree.isIntersecting) {
-        Object.values(chips).forEach((chip) => chip?.classList.remove('active'));
-        chips[entree.target.id]?.classList.add('active');
-      }
-    });
-  }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
-
-  cibles.forEach((el) => observateur.observe(el));
-}
-
 // Classement unifié : combine étapes de chasse validées + énigmes trouvées (score additionné).
 async function chargerClassementExploration() {
   const zone = document.getElementById('zone-classement-exploration');
-  zone.innerHTML = `<p class="dechets-vide">Chargement…</p>`;
+  zone.innerHTML = '<p class="aide-repliee">Chargement…</p>';
   const res = await appelApi(`/${window.COMMUNE_SLUG}/chasses-tresor/classement-exploration`);
-  if (!res.ok) { zone.innerHTML = ''; return; }
+  if (!res.ok) { zone.innerHTML = '<p class="aide-repliee">Classement indisponible pour le moment.</p>'; return; }
   const { classement } = await res.json();
-
-  if (!classement.length) {
-    zone.innerHTML = `<p class="dechets-vide">Personne n'a encore de score d'exploration.</p>`;
-    return;
-  }
-
-  zone.innerHTML = classement.map((c, i) => `
-    <div class="ligne-toggle-onglet">
-      <span>${i + 1}. ${escapeAttr(c.prenom)}</span>
-      <span style="font-family:'DM Mono',monospace;font-size:12px;">${c.score} pts (🗺️${c.etapes} · 🧭${c.enigmes})</span>
-    </div>
-  `).join('');
+  zone.innerHTML = `
+    <div class="entete-classement-exploration"><strong>🏆 Les meilleurs explorateurs</strong><small>Étapes de parcours + énigmes trouvées</small></div>
+    ${classement.length
+      ? listeClassement(classement.map((c) => ({ nom: c.prenom, score: `${c.score} pts <small>🗺️ ${c.etapes} · 📸 ${c.enigmes}</small>` })))
+      : '<p class="aide-repliee">Personne n’a encore de score d’exploration : à vous de lancer la course&nbsp;!</p>'}`;
 }
 
 // ── Formulaire de création (admin/superadmin) ──
@@ -1209,8 +1385,9 @@ async function ouvrirModaleCreationChasse(brouillon = null) {
   const estBalade = brouillon?.mode === 'balade';
   const html = `
     <form id="form-modale-chasse">
-      <input type="text" id="titre-chasse-modale" placeholder="Titre de la chasse" maxlength="150" required value="${brouillon ? escapeAttr(brouillon.titre) : ''}">
-      <textarea id="description-chasse-modale" placeholder="Description">${brouillon?.description ? escapeAttr(brouillon.description) : ''}</textarea>
+      <input type="text" id="titre-chasse-modale" placeholder="Titre du parcours" maxlength="150" required value="${brouillon ? escapeAttr(brouillon.titre) : ''}">
+      <textarea id="description-chasse-modale" placeholder="Description : ce qu’on y découvre, en deux ou trois phrases">${brouillon?.description ? escapeAttr(brouillon.description) : ''}</textarea>
+      ${htmlChampCouverture(brouillon)}
       <label style="display:block;margin:8px 0 4px;font-size:13px;color:var(--roseau);">Type</label>
       <select id="mode-chasse-modale">
         <option value="chasse">Chasse au trésor (QR à scanner sur place)</option>
@@ -1230,7 +1407,7 @@ async function ouvrirModaleCreationChasse(brouillon = null) {
       <button type="submit" style="margin-top:12px;">Enregistrer le brouillon</button>
     </form>
   `;
-  const overlay = ouvrirModaleFormulaire(brouillon ? 'Modifier le brouillon' : 'Créer une chasse au trésor', html);
+  const overlay = ouvrirModaleFormulaire(brouillon ? 'Modifier le brouillon' : 'Créer un parcours', html);
   const corps = overlay.querySelector('.corps-modale-formulaire');
   compteurEtapes = 0;
   corps.dataset.mode = estBalade ? 'balade' : 'chasse';
@@ -1239,10 +1416,12 @@ async function ouvrirModaleCreationChasse(brouillon = null) {
     corps.querySelector('#ligne-rayon-balade').style.display = e.target.value === 'balade' ? 'block' : 'none';
     corps.dataset.mode = e.target.value;
     appliquerModeAuxEtapes(corps);
+    rafraichirIllustrationCouverture(corps);
   });
 
   initCarteCreationChasse(corps);
   initVoletBadge(corps);
+  initChampCouverture(corps);
   corps.querySelector('#btn-ajouter-etape-modale').addEventListener('click', () => ajouterLigneEtape(corps));
   if (etapesBrouillon.length) {
     etapesBrouillon.forEach((e) => ajouterLigneEtape(corps, e, true));
@@ -1512,6 +1691,78 @@ function verifierEtapesChasse(corps, creation) {
   return !premiere;
 }
 
+// ── Photo de couverture d'un parcours (migration 136, 2026-12-07) : la première image que voient
+// les habitants, en grand dans l'onglet Explorer. Jamais la photo d'une étape à découvrir (ce
+// serait gâcher la surprise) : c'est rappelé sous le champ. Sans photo, une illustration. ──
+function htmlChampCouverture(ch) {
+  return `
+    <div class="champ-couverture-parcours">
+      <label class="libelle-couverture">🖼️ Photo de couverture <small>(facultative)</small></label>
+      <div class="couverture-parcours apercu-couverture">${ch?.couverture_url ? `<img class="fond-parcours" src="${escapeAttr(ch.couverture_url)}" alt="">` : illustrationParcours(ch || { id: 'nouveau', mode: 'chasse' })}</div>
+      <p class="aide-couverture">Un beau point de vue, la place du village… mais jamais un lieu que les joueurs doivent trouver. Sans photo, l’illustration ci-dessus est affichée.</p>
+      <div class="boutons-couverture">
+        <label class="btn-secondaire-explorer btn-choisir-couverture">📷 ${ch?.couverture_url ? 'Changer la photo' : 'Choisir une photo'}<input type="file" class="fichier-couverture" accept="image/*" hidden></label>
+        ${ch?.couverture_url ? '<button type="button" class="lien-danger-explorer btn-retirer-couverture">Retirer</button>' : ''}
+      </div>
+    </div>`;
+}
+
+// État du champ (dataset.etat) : inchangee | nouvelle | retiree.
+function initChampCouverture(corps) {
+  const champ = corps.querySelector('.champ-couverture-parcours');
+  const apercu = champ.querySelector('.apercu-couverture');
+  const fichier = champ.querySelector('.fichier-couverture');
+  champ.dataset.etat = 'inchangee';
+  champ.dataset.avecPhoto = champ.querySelector('.btn-retirer-couverture') ? '1' : '';
+  const brancherRetrait = (bouton) => bouton.addEventListener('click', () => {
+    champ.dataset.etat = 'retiree';
+    champ.dataset.avecPhoto = '';
+    fichier.value = '';
+    bouton.remove();
+    rafraichirIllustrationCouverture(corps);
+  });
+  const retirer = champ.querySelector('.btn-retirer-couverture');
+  if (retirer) brancherRetrait(retirer);
+  fichier.addEventListener('change', () => {
+    const f = fichier.files[0];
+    if (!f) return;
+    champ.dataset.etat = 'nouvelle';
+    champ.dataset.avecPhoto = '1';
+    apercu.innerHTML = `<img class="fond-parcours" src="${URL.createObjectURL(f)}" alt="">`;
+    if (!champ.querySelector('.btn-retirer-couverture')) {
+      const bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.className = 'lien-danger-explorer btn-retirer-couverture';
+      bouton.textContent = 'Retirer';
+      champ.querySelector('.boutons-couverture').appendChild(bouton);
+      brancherRetrait(bouton);
+    }
+  });
+}
+
+// Sans photo, l'aperçu suit le type choisi (balade ou chasse), comme dans l'onglet.
+function rafraichirIllustrationCouverture(corps) {
+  const champ = corps.querySelector('.champ-couverture-parcours');
+  if (!champ || champ.dataset.avecPhoto) return;
+  champ.querySelector('.apercu-couverture').innerHTML = illustrationParcours({ id: 'nouveau', mode: corps.dataset.mode });
+}
+
+// undefined = inchangée, null = retirée, clé R2 = nouvelle photo envoyée ; false = envoi échoué
+// (l'appelant s'arrête et le dit : rien ne doit être enregistré à moitié).
+async function valeurCouverture(corps) {
+  const champ = corps.querySelector('.champ-couverture-parcours');
+  if (!champ || champ.dataset.etat === 'inchangee') return undefined;
+  if (champ.dataset.etat === 'retiree') return null;
+  try {
+    const compresse = await compresserImage(champ.querySelector('.fichier-couverture').files[0], 1600, 0.82);
+    const res = await appelApi(`/${window.COMMUNE_SLUG}/chasses-tresor/upload-photo`, {
+      method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: compresse,
+    });
+    if (res.ok) return (await res.json()).key;
+  } catch { /* envoi impossible : signalé par l'appelant */ }
+  return false;
+}
+
 // Photo d'une étape de découverte : un fichier choisi est envoyé ; sinon la photo actuelle est
 // conservée (modification), sauf si « Retirer la photo actuelle » est cochée. Renvoie la clé de la
 // photo, null s'il n'y en a pas, false si l'envoi a échoué (l'appelant s'arrête et le dit : une photo
@@ -1541,6 +1792,11 @@ async function soumettreChasse(corps, overlay, brouillonId = null) {
   if (!verifierEtapesChasse(corps, true)) return;
   const badge = valeurVoletBadge(corps);
   if (badge === false) return;
+  const couverture = await valeurCouverture(corps);
+  if (couverture === false) {
+    afficherToastMessage('La photo de couverture n’a pas pu être envoyée : rien n’a été enregistré, réessayez.', 'erreur');
+    return;
+  }
 
   const etapes = [];
   for (const ligne of corps.querySelectorAll('.ligne-etape-chasse')) {
@@ -1580,7 +1836,8 @@ async function soumettreChasse(corps, overlay, brouillonId = null) {
   const res = await appelApi(`/${window.COMMUNE_SLUG}/chasses-tresor${brouillonId ? `/${brouillonId}` : ''}`, {
     method: brouillonId ? 'PUT' : 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ titre, description, mode, rayon_metres, etapes, badge }),
+    // couverture_r2_key absente (undefined, retirée par JSON.stringify) = inchangée.
+    body: JSON.stringify({ titre, description, mode, rayon_metres, etapes, badge, couverture_r2_key: couverture }),
   });
 
   if (res.ok) {
@@ -1609,8 +1866,9 @@ async function ouvrirModaleEditionChasse(chasse) {
 
   const html = `
     <form id="form-modale-edition-chasse">
-      <input type="text" id="titre-chasse-modale" placeholder="Titre de la chasse" maxlength="150" required value="${escapeAttr(chasse.titre)}">
-      <textarea id="description-chasse-modale" placeholder="Description">${chasse.description ? escapeAttr(chasse.description) : ''}</textarea>
+      <input type="text" id="titre-chasse-modale" placeholder="Titre du parcours" maxlength="150" required value="${escapeAttr(chasse.titre)}">
+      <textarea id="description-chasse-modale" placeholder="Description : ce qu’on y découvre, en deux ou trois phrases">${chasse.description ? escapeAttr(chasse.description) : ''}</textarea>
+      ${htmlChampCouverture(chasse)}
       ${estBalade ? `
         <label style="display:block;margin:8px 0 4px;font-size:13px;color:var(--roseau);">Rayon de validation autour de chaque point (mètres)</label>
         <input type="number" id="rayon-chasse-modale" value="${chasse.rayon_metres || 50}" min="20" max="500">
@@ -1625,12 +1883,13 @@ async function ouvrirModaleEditionChasse(chasse) {
       <button type="submit" style="margin-top:12px;">Enregistrer les modifications</button>
     </form>
   `;
-  const overlay = ouvrirModaleFormulaire('Modifier la chasse', html);
+  const overlay = ouvrirModaleFormulaire('Modifier le parcours', html);
   const corps = overlay.querySelector('.corps-modale-formulaire');
   compteurEtapes = 0;
   corps.dataset.mode = estBalade ? 'balade' : 'chasse';
   initCarteCreationChasse(corps);
   initVoletBadge(corps);
+  initChampCouverture(corps);
   etapes.forEach((e) => ajouterLigneEtape(corps, e));
   // Après l'invalidateSize (voir initCarteCreationChasse) : le conteneur doit avoir sa taille
   // réelle pour que fitBounds calcule un zoom correct, pas celle d'une modale encore réduite.
@@ -1654,7 +1913,12 @@ async function soumettreEditionChasse(corps, overlay, chasseId, estBalade) {
   const badge = valeurVoletBadge(corps);
   if (badge === false) return;
 
-  const patchChasse = { titre, description, badge };
+  const couverture = await valeurCouverture(corps);
+  if (couverture === false) {
+    afficherToastMessage('La photo de couverture n’a pas pu être envoyée : rien n’a été enregistré, réessayez.', 'erreur');
+    return;
+  }
+  const patchChasse = { titre, description, badge, couverture_r2_key: couverture };
   if (estBalade) patchChasse.rayon_metres = parseInt(corps.querySelector('#rayon-chasse-modale').value, 10) || 50;
 
   const resChasse = await appelApi(`/${window.COMMUNE_SLUG}/chasses-tresor/${chasseId}`, {

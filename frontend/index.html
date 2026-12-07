@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261130-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261203-6">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261207-1">
 </head>
 <body>
 
@@ -205,49 +205,61 @@
     </section>
 
     <section id="onglet-chasse-tresor" class="onglet-contenu" hidden>
-      <div class="bandeau-onglet bandeau-compact">
-        <h3>Explorer</h3>
-        <!-- Actions secondaires à droite du titre (2026-11-30) ; compteurs étapes/énigmes/badges
-             retirés (score personnel, déjà dans le Profil). -->
-        <div class="pastilles-exploration">
-          <button type="button" id="btn-jouer-ailleurs" class="filtre-categorie-btn">🧳 Villages</button>
-          <button type="button" id="btn-classement-exploration" class="filtre-categorie-btn">🏆 Classement</button>
+      <!-- Refonte du 2026-12-07 (maquette validée par Léandre) : un titre et une seule icône, un
+           parcours à la une en grand, les autres en cartes photo, les énigmes à trouver en grand
+           (le reste replié), puis « autre village » et les outils de la mairie, regroupés en bas.
+           Parcours et énigmes sont dessinés par chasse-tresor.js et enigmes.js. -->
+      <header class="entete-explorer">
+        <div>
+          <h3 id="titre-explorer">Explorer</h3>
+          <p id="sous-titre-explorer">Balades, énigmes et trésors du village.</p>
         </div>
-        <p>Chasses au trésor, balades et énigmes photo.</p>
-      </div>
-      <div id="bandeau-village-visite" class="bandeau-onglet" hidden></div>
-      <div id="carte-progression-exploration" class="carte-progression-exploration" hidden></div>
-      <div id="zone-classement-exploration" hidden></div>
+        <button type="button" id="btn-classement-exploration" class="btn-rond-explorer" aria-label="Classement des explorateurs" aria-expanded="false" title="Classement">🏆</button>
+      </header>
+      <div id="bandeau-village-visite" class="bandeau-village-visite" hidden></div>
+      <div id="zone-classement-exploration" class="zone-classement-exploration" hidden></div>
 
-      <h4 class="sous-titre-chasse" id="section-chasses-officielles">
-        <span class="sous-titre-chasse-icone">🗺️</span>
-        <span>Parcours</span>
-        <span class="chasse-jump-compte" id="compte-chasses">–</span>
-        <span class="sous-titre-chasse-trait"></span>
-        <button type="button" id="btn-ouvrir-creation-chasse" class="btn-creer-mini admin-en-ligne">+ Créer</button>
-      </h4>
       <div id="sous-contenu-chasses">
         <div id="vue-liste-chasses">
+          <div id="une-exploration"></div>
+          <div class="entete-section-explorer" id="section-chasses-officielles" hidden>
+            <h4>Parcours</h4>
+            <span id="compte-chasses"></span>
+          </div>
           <div id="liste-chasses" class="liste-parcours"></div>
         </div>
         <div id="vue-detail-chasse" hidden></div>
-        <!-- Archives : réservé à la mairie, en lien discret sous les parcours (2026-11-30). -->
-        <button type="button" id="btn-toggle-archives-chasses" class="lien-archives-parcours admin-en-ligne">🗄️ Parcours archivés</button>
       </div>
 
-      <h4 class="sous-titre-chasse" id="section-trouve-la-photo">
-        <span class="sous-titre-chasse-icone">📸</span>
-        <span>Énigmes photo</span>
-        <span class="chasse-jump-compte" id="compte-enigmes">–</span>
-        <span class="sous-titre-chasse-trait"></span>
-        <button type="button" id="btn-ouvrir-creation-enigme" class="btn-creer-mini">+ Énigme</button>
-      </h4>
       <div id="sous-contenu-enigmes">
+        <div class="entete-section-explorer" id="section-trouve-la-photo">
+          <h4>Énigmes photo</h4>
+          <span id="compte-enigmes"></span>
+        </div>
         <div id="vue-liste-enigmes">
-          <p id="aide-creation-enigme" style="font-size:12.5px;color:var(--roseau);" hidden>Prenez une photo d’un endroit précis du village&nbsp;: les autres habitants doivent deviner où, en s’y rendant.</p>
+          <p id="aide-enigmes" class="aide-section-explorer" hidden>Où a été prise cette photo&nbsp;? Rendez-vous sur place pour la valider.</p>
           <div id="liste-enigmes" class="grille-enigmes"></div>
+          <div id="autres-enigmes" class="lignes-repliees-explorer" hidden></div>
         </div>
         <div id="vue-detail-enigme" hidden></div>
+      </div>
+
+      <button type="button" id="btn-jouer-ailleurs" class="carte-autre-village">
+        <span class="ic-autre-village" aria-hidden="true">🧳</span>
+        <span class="texte-autre-village">
+          <strong class="titre-autre-village">Jouer dans un autre village</strong>
+          <small>Les balades et énigmes des villages voisins</small>
+        </span>
+        <span class="fleche-autre-village" aria-hidden="true">›</span>
+      </button>
+
+      <!-- Outils de la mairie, regroupés tout en bas (gestionnaires seulement, jamais en visite). -->
+      <div class="bloc-mairie-explorer bloc-mairie-liste">
+        <span class="titre-bloc-mairie">Mairie</span>
+        <div class="boutons-bloc-mairie">
+          <button type="button" id="btn-ouvrir-creation-chasse" class="btn-mairie-principal">+ Créer un parcours</button>
+          <button type="button" id="btn-toggle-archives-chasses" class="btn-secondaire-explorer">🗄️ Archives</button>
+        </div>
       </div>
     </section>
 
@@ -833,14 +845,14 @@
   <script src="/js/coups-de-main.js?v=20261203-1"></script>
   <script src="/js/coups-de-main-form.js?v=20261130-1"></script>
   <script src="/js/badges-parcours.js?v=20261117-5"></script>
-  <script src="/js/chasse-tresor.js?v=20261130-2"></script>
+  <script src="/js/chasse-tresor.js?v=20261207-1"></script>
   <script src="/js/conseil.js?v=20261130-2"></script>
   <script src="/js/annuaire.js?v=20261130-2"></script>
   <script src="/js/bulletin.js?v=20261005-6"></script>
   <script src="/js/journal.js?v=20261116-4"></script>
   <script src="/js/photo-du-jour.js?v=20261130-2"></script>
   <script src="/js/memoire.js?v=20261130-1"></script>
-  <script src="/js/enigmes.js?v=20261201-1"></script>
+  <script src="/js/enigmes.js?v=20261207-1"></script>
   <script src="/js/mot-de-passe.js?v=20261115-1"></script>
   <script src="/js/profil.js?v=20261203-1"></script>
   <script src="/js/notifications.js?v=20261201-2"></script>
@@ -848,6 +860,6 @@
   <script src="/js/formule.js?v=20261203-4"></script>
   <script src="/js/moderation.js?v=20261130-3"></script>
   <script src="/js/participation-citoyenne.js?v=20261122-1"></script>
-  <script src="/js/navigation.js?v=20261203-2"></script>
+  <script src="/js/navigation.js?v=20261207-1"></script>
 </body>
 </html>

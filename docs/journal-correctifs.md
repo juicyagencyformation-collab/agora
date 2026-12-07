@@ -5,6 +5,33 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-07 — Explorer : les boutons de la carte d'une balade passaient au-dessus de la barre du bas
+
+**Gravité :** faible (gêne visuelle, boutons de la carte cliquables à travers la barre de navigation)
+**Fichiers :** `frontend/css/dashboard.css`
+
+### Symptôme
+En faisant défiler l'écran d'une balade, les boutons 📍 et ⛶ de la carte restaient visibles par-dessus la barre
+d'onglets du bas (repéré sur la capture d'écran envoyée par Léandre).
+
+### Cause
+`.boutons-carte-balade` a un `z-index: 500` (pour passer devant la carte Leaflet), mais son cadre
+`.cadre-carte-balade` ne créait pas de contexte d'empilement : le 500 était donc comparé directement au
+`z-index: 100` de la barre du bas.
+
+### Correction
+`isolation: isolate` sur `.cadre-carte-balade` (même solution que `.leaflet-container`, voir le commentaire
+« isolation » plus haut dans `dashboard.css`). Le mode plein écran garde son `z-index: 2000`.
+
+### Vérification
+Rendu headless (390 px, API simulée, données fictives) : la barre du bas recouvre bien la carte et ses boutons.
+
+### À retenir
+Tout bouton posé en `position: absolute` avec un `z-index` élevé au-dessus d'une carte doit être dans un parent
+`isolation: isolate`, sinon il passe devant la barre du bas et les fenêtres.
+
+---
+
 ## 2026-12-03 — Fiche commune (backoffice) : payer une prestation ponctuelle faisait sauter un an d'abonnement
 
 **Gravité :** élevée (échéance d'abonnement faussée d'un an, sans signal) — repéré lors de la revue de la fiche commune

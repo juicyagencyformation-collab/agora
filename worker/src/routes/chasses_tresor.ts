@@ -57,6 +57,8 @@ const champsChasse = {
   rayon_metres: z.number().int().min(20).max(500).default(50),
   // Badge offert à ceux qui terminent (2026-11-15) : absent = inchangé, null = pas de badge.
   badge: badgeSchema.nullable().optional(),
+  // Photo de couverture (migration 136) : absent = inchangée, null = retirée.
+  couverture_r2_key: z.string().max(300).nullable().optional(),
 };
 const MESSAGE_INDICE_CHASSE = 'Chasse au trésor : chaque étape a besoin d’un indice pour trouver le lieu.';
 function indiceExigeEnChasse(ch: { mode: string; etapes: { indice: string }[] }, ctx: z.RefinementCtx) {
@@ -64,6 +66,27 @@ function indiceExigeEnChasse(ch: { mode: string; etapes: { indice: string }[] },
 }
 const creationChasseSchema = z.object({ ...champsChasse, etapes: z.array(etapeSchema).min(1).max(20) }).superRefine(indiceExigeEnChasse);
 const brouillonChasseSchema = z.object({ ...champsChasse, etapes: z.array(etapeBrouillonSchema).min(1).max(20) }).superRefine(indiceExigeEnChasse);
+
+// Photos (couverture, étapes) : une clé NOUVELLE doit venir de /upload-photo de CETTE commune
+// (préfixe imposé par cette route). Sinon une mairie pourrait faire pointer son parcours sur le
+// fichier d'une autre commune — puis le faire effacer en le remplaçant (isolation, 2026-12-07).
+// dejaEnPlace : clés déjà enregistrées sur ce parcours, toujours acceptées telles quelles — un
+// parcours existant (même avec une clé d'un format plus ancien) reste modifiable.
+function cleR2Etrangere(commune_id: string, cle: string | null | undefined, dejaEnPlace: (string | null | undefined)[] = []) {
+  return typeof cle === 'string' && cle !== '' && !cle.startsWith(`${commune_id}/chasses/`) && !dejaEnPlace.includes(cle);
+}
+const couvertureEtrangere = (commune_id: string, cle: string | null | undefined) => cleR2Etrangere(commune_id, cle);
+const MESSAGE_PHOTO_ETRANGERE = 'Photo d’étape invalide : envoyez-la depuis le formulaire du parcours.';
+// Colonnes à écrire : {} si la couverture n'est pas envoyée (inchangée), vides si elle est retirée.
+function colonnesCouverture(env: any, cle: string | null | undefined) {
+  if (cle === undefined) return {};
+  return { couverture_url: cle ? `${env.R2_PUBLIC_BASE}/${cle}` : null, couverture_r2_key: cle };
+}
+// Ancienne couverture remplacée ou retirée : orpheline en R2 si on ne l'efface pas.
+async function effacerAncienneCouverture(env: any, ancienne: string | null | undefined, nouvelle: string | null | undefined) {
+  if (nouvelle !== undefined && ancienne && ancienne !== nouvelle) await deleteObject(env, ancienne);
+}
+const MESSAGE_COUVERTURE_ETRANGERE = 'Photo de couverture invalide : envoyez-la depuis le formulaire du parcours.';
 
 // Ligne etapes_chasse à écrire (création, ou modification d'un brouillon), hors qr_token.
 function ligneEtape(env: any, commune_id: string, chasse_id: string, e: z.infer<typeof etapeSchema>, ordre: number) {
@@ -119,7 +142,7 @@ app.get('/', async (c) => {
   // PATCH /:id. Une chasse archivée n'est jamais jouable ni visible des citoyens.
   if (c.req.query('archivees') === 'true' && estGestionnaire(role)) {
     const chassesArchivees = await supabaseSelect(c.env, 'chasses_tresor', {
-      select: `id,titre,description,actif,mode,rayon_metres,created_at,${COLONNES_BADGE_CHASSE}`,
+      select: `id,titre,description,actif,mode,rayon_metres,couverture_url,created_at,${COLONNES_BADGE_CHASSE}`,
       commune_id: `eq.${commune_id}`,
       actif: 'eq.false',
       brouillon: 'eq.false', // un brouillon n'est pas une archive : il ne doit pas être « réactivable »
@@ -132,7 +155,7 @@ app.get('/', async (c) => {
   if (!estGestionnaire(role)) return c.json({ chasses });
   // Brouillons : gestionnaires uniquement, sans progression (personne ne peut y jouer).
   const brouillons = await supabaseSelect(c.env, 'chasses_tresor', {
-    select: `id,titre,description,mode,rayon_metres,created_at,${COLONNES_BADGE_CHASSE}`,
+    select: `id,titre,description,mode,rayon_metres,couverture_url,created_at,${COLONNES_BADGE_CHASSE}`,
     commune_id: `eq.${commune_id}`,
     brouillon: 'eq.true',
     order: 'created_at.desc',
@@ -145,8 +168,9 @@ app.get('/', async (c) => {
 // donc un seul endroit où vérifier que rien de secret (qr_token, réponses) ne sort.
 export async function listerChassesJouables(env: any, commune_id: string, user_id: string) {
   const chasses = await supabaseSelect(env, 'chasses_tresor', {
-    // Le badge offert est montré avant de jouer (« Terminez pour gagner… ») : rien de secret.
-    select: `id,titre,description,actif,mode,rayon_metres,created_at,${COLONNES_BADGE_CHASSE}`,
+    // Le badge offert est montré avant de jouer (« Terminez pour gagner… ») : rien de secret. La
+    // couverture non plus : c'est la mairie qui la choisit pour présenter le parcours (migration 136).
+    select: `id,titre,description,actif,mode,rayon_metres,couverture_url,created_at,${COLONNES_BADGE_CHASSE}`,
     commune_id: `eq.${commune_id}`,
     actif: 'eq.true',
     order: 'created_at.desc',
@@ -218,13 +242,15 @@ app.post('/', async (c) => {
   const body = creationChasseSchema.safeParse(await c.req.json());
   if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
   const data = body.data;
+  if (couvertureEtrangere(commune_id, data.couverture_r2_key)) return c.json({ erreur: MESSAGE_COUVERTURE_ETRANGERE }, 400);
+  if (data.etapes.some((e) => cleR2Etrangere(commune_id, e.photo_r2_key))) return c.json({ erreur: MESSAGE_PHOTO_ETRANGERE }, 400);
 
   // Toujours créée en brouillon (2026-11-13) : invisible, injouable, sans notification — la mairie
   // la teste puis la publie (POST /:id/publier), qui seul envoie le push.
   const [chasse] = await supabaseInsert(c.env, 'chasses_tresor', {
     commune_id, user_id, titre: data.titre, description: data.description ?? null,
     actif: false, brouillon: true, mode: data.mode, rayon_metres: data.rayon_metres,
-    ...colonnesBadge(data.badge),
+    ...colonnesBadge(data.badge), ...colonnesCouverture(c.env, data.couverture_r2_key),
   });
 
   await supabaseInsert(c.env, 'etapes_chasse', data.etapes.map((e, i) => ({
@@ -245,9 +271,10 @@ app.put('/:id', async (c) => {
   const body = brouillonChasseSchema.safeParse(await c.req.json());
   if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
   const data = body.data;
+  if (couvertureEtrangere(commune_id, data.couverture_r2_key)) return c.json({ erreur: MESSAGE_COUVERTURE_ETRANGERE }, 400);
 
   const [brouillon] = await supabaseSelect(c.env, 'chasses_tresor', {
-    select: 'id', id: `eq.${chasse_id}`, commune_id: `eq.${commune_id}`, brouillon: 'eq.true',
+    select: 'id,couverture_r2_key', id: `eq.${chasse_id}`, commune_id: `eq.${commune_id}`, brouillon: 'eq.true',
   });
   if (!brouillon) return c.json({ erreur: 'Brouillon introuvable (déjà publié ?)' }, 404);
 
@@ -256,11 +283,14 @@ app.put('/:id', async (c) => {
   });
   const idsExistants = new Set(existantes.map((e: any) => e.id));
   if (data.etapes.some((e) => e.id && !idsExistants.has(e.id))) return c.json({ erreur: 'Étape inconnue dans ce brouillon' }, 400);
+  const clesEnPlace = existantes.map((e: any) => e.photo_r2_key);
+  if (data.etapes.some((e) => cleR2Etrangere(commune_id, e.photo_r2_key, clesEnPlace))) return c.json({ erreur: MESSAGE_PHOTO_ETRANGERE }, 400);
 
   await supabaseUpdate(c.env, 'chasses_tresor', {
     titre: data.titre, description: data.description?.trim() || null, mode: data.mode, rayon_metres: data.rayon_metres,
-    ...colonnesBadge(data.badge),
+    ...colonnesBadge(data.badge), ...colonnesCouverture(c.env, data.couverture_r2_key),
   }, { id: `eq.${chasse_id}`, commune_id: `eq.${commune_id}` });
+  await effacerAncienneCouverture(c.env, brouillon.couverture_r2_key, data.couverture_r2_key);
 
   const gardees = new Set(data.etapes.map((e) => e.id).filter(Boolean));
   const retirees = existantes.filter((e: any) => !gardees.has(e.id));
@@ -435,6 +465,7 @@ app.patch('/:id/etapes/:etapeId', async (c) => {
     select: 'photo_r2_key', commune_id: `eq.${commune_id}`, chasse_id: `eq.${chasse_id}`, id: `eq.${etape_id}`,
   });
   if (!etapeActuelle) return c.json({ erreur: 'Étape introuvable' }, 404);
+  if (cleR2Etrangere(commune_id, data.photo_r2_key, [etapeActuelle.photo_r2_key])) return c.json({ erreur: MESSAGE_PHOTO_ETRANGERE }, 400);
   if (!data.indice) {
     const [chasse] = await supabaseSelect(c.env, 'chasses_tresor', {
       select: 'mode', id: `eq.${chasse_id}`, commune_id: `eq.${commune_id}`,
@@ -460,7 +491,7 @@ app.patch('/:id/etapes/:etapeId', async (c) => {
   return c.json({ ok: true });
 });
 
-// POST /upload-photo — image d'une étape (type 'photo'), gestionnaire uniquement.
+// POST /upload-photo — image d'une étape ou couverture d'un parcours, gestionnaire uniquement.
 app.post('/upload-photo', async (c) => {
   const role = c.get('role');
   if (!estGestionnaire(role)) {
@@ -758,6 +789,7 @@ const editionChasseSchema = z.object({
   actif: z.boolean().optional(),
   // Modifiable même publié : les badges déjà gagnés sont des copies, ils ne changent pas.
   badge: badgeSchema.nullable().optional(),
+  couverture_r2_key: z.string().max(300).nullable().optional(),
 });
 
 app.patch('/:id', async (c) => {
@@ -768,6 +800,7 @@ app.patch('/:id', async (c) => {
   const commune_id = c.get('commune_id');
   const body = editionChasseSchema.safeParse(await c.req.json());
   if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
+  if (couvertureEtrangere(commune_id, body.data.couverture_r2_key)) return c.json({ erreur: MESSAGE_COUVERTURE_ETRANGERE }, 400);
 
   // Un brouillon ne s'active jamais par ici : seul POST /:id/publier le rend visible (contrôle +
   // notification). Sinon « Réactiver » contournerait la publication.
@@ -781,11 +814,15 @@ app.patch('/:id', async (c) => {
   const patch: Record<string, unknown> = { titre: body.data.titre, description: body.data.description?.trim() || null };
   if (body.data.rayon_metres !== undefined) patch.rayon_metres = body.data.rayon_metres;
   if (body.data.actif !== undefined) patch.actif = body.data.actif;
-  Object.assign(patch, colonnesBadge(body.data.badge));
+  Object.assign(patch, colonnesBadge(body.data.badge), colonnesCouverture(c.env, body.data.couverture_r2_key));
 
+  const [avant] = body.data.couverture_r2_key === undefined ? [] : await supabaseSelect(c.env, 'chasses_tresor', {
+    select: 'couverture_r2_key', id: `eq.${c.req.param('id')}`, commune_id: `eq.${commune_id}`,
+  });
   await supabaseUpdate(c.env, 'chasses_tresor', patch, {
     id: `eq.${c.req.param('id')}`, commune_id: `eq.${commune_id}`,
   });
+  await effacerAncienneCouverture(c.env, avant?.couverture_r2_key, body.data.couverture_r2_key);
   return c.json({ ok: true });
 });
 
@@ -822,6 +859,10 @@ app.delete('/:id', async (c) => {
   for (const e of etapes) {
     await deleteObject(c.env, e.photo_r2_key);
   }
+  const [chasse] = await supabaseSelect(c.env, 'chasses_tresor', {
+    select: 'couverture_r2_key', id: `eq.${chasse_id}`, commune_id: `eq.${commune_id}`,
+  });
+  if (chasse?.couverture_r2_key) await deleteObject(c.env, chasse.couverture_r2_key);
 
   await supabaseDelete(c.env, 'chasses_tresor', {
     id: `eq.${chasse_id}`, commune_id: `eq.${commune_id}`,

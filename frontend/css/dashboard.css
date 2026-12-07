@@ -38,7 +38,6 @@ h1, h2, h3, h4, p, span, a, button {
 .ligne-dechet-today { background: rgba(226,201,126,.2); }
 .dechets-vide, .dechets-rien { font-size: 12.5px; color: var(--roseau); margin: 4px 2px; }
 
-
 .etape-installation-profil {
   display: flex; align-items: center; gap: 12px; margin: 12px 0;
   background: var(--eauXL); border-radius: 12px; padding: 12px;
@@ -518,28 +517,6 @@ button.tuile-oeil:focus-visible { outline: 2px solid var(--eau); outline-offset:
   border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4);
 }
 
-/* ─── Écrans de détail Chasse au trésor / Énigme photo ─── */
-.carte-chasse-compacte, .carte-enigme-compacte {
-  display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--eauL);
-  border-radius: var(--r); padding: 12px; margin-bottom: 10px; cursor: pointer;
-  font-family: 'DM Sans', sans-serif;
-}
-.carte-chasse-compacte h3 { margin: 0 0 4px; font-family: 'Playfair Display', serif; font-size: 15px; color: var(--boue); }
-.carte-chasse-compacte p { margin: 0; font-size: 12.5px; color: var(--roseau); }
-
-.carte-enigme-compacte { display: flex; gap: 10px; align-items: center; padding: 8px; }
-.carte-enigme-compacte img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
-.texte-carte-enigme-compacte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
-
-.btn-retour-detail {
-  background: transparent; border: none; color: var(--eau); font-weight: 600; font-size: 14px;
-  padding: 0; margin-bottom: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif;
-}
-.image-detail-enigme {
-  width: 100%; max-height: 340px; object-fit: cover; border-radius: 12px;
-  margin-bottom: 10px; cursor: zoom-in; display: block;
-}
-
 /* ─── Bandeau commune de démo (acces_libre) : fin, non bloquant, en haut de l'écran ─── */
 #bandeau-demo {
   display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -757,9 +734,6 @@ button.tuile-oeil:focus-visible { outline: 2px solid var(--eau); outline-offset:
 }
 .sous-onglet-agenda-btn.active, .sous-onglet-memoire-btn.active { background: var(--eau); color: #fff; border-color: var(--eau); }
 
-/* ─── Chasse au trésor : chasses officielles + énigmes photo affichées ensemble sur un même
-   écran (plus de bascule à onglet unique) — une puce de raccourci fait défiler jusqu'à chaque
-   section, dont l'en-tête reprend un badge "pièce" doré pour évoquer le trésor. ─── */
 .btn-classement-exploration {
   width: 100%; margin: 10px 0; padding: 9px 8px;
   background: transparent; color: var(--eau); border: 1.5px solid var(--eauL); border-radius: 100px;
@@ -768,65 +742,14 @@ button.tuile-oeil:focus-visible { outline: 2px solid var(--eau); outline-offset:
 }
 .btn-classement-exploration:hover { background: var(--eauXL); }
 
-/* En visite dans un autre village (voir villageVisite, chasse-tresor.js) : on n'y gère rien et on
-   n'y publie rien — seuls les jeux restent. !important : .form-admin-only est affiché par
-   body.est-admin, qui l'emporterait sinon pour un élu en visite. */
-#onglet-chasse-tresor.en-visite .form-admin-only,
-#onglet-chasse-tresor.en-visite #btn-jouer-ailleurs,
-#onglet-chasse-tresor.en-visite #btn-classement-exploration,
-#onglet-chasse-tresor.en-visite #zone-classement-exploration,
-#onglet-chasse-tresor.en-visite .admin-en-ligne,
-#onglet-chasse-tresor.en-visite #btn-ouvrir-creation-enigme,
-#onglet-chasse-tresor.en-visite #aide-creation-enigme { display: none !important; }
-
 /* Espace Explorateurs (gens de passage, voir worker/src/middleware/explorateurs.ts) : seuls les
    jeux des villages et le profil — ni accueil, ni modules de village, ni publication. */
 .seulement-explorateur { display: none !important; }
 .mode-explorateur .barre-onglets > .seulement-explorateur { display: flex !important; }
 .mode-explorateur .barre-onglets > :not(.seulement-explorateur),
 .mode-explorateur .sidebar-nav button:not([data-onglet="chasse-tresor"]):not([data-onglet="profil"]),
-.mode-explorateur #btn-classement-exploration,
-.mode-explorateur #zone-classement-exploration,
-.mode-explorateur #btn-ouvrir-creation-enigme,
-.mode-explorateur #aide-creation-enigme,
-.mode-explorateur #onglet-chasse-tresor .form-admin-only,
-.mode-explorateur #onglet-chasse-tresor .admin-en-ligne { display: none !important; }
 
-.chasse-jump-nav { display: flex; gap: 8px; margin-bottom: 18px; }
-.chasse-jump-chip {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 9px 10px; border-radius: 100px; border: 1.5px solid var(--eauL);
-  background: #fff; color: var(--eau); font-family: 'DM Sans', sans-serif;
-  font-size: 12px; font-weight: 600; cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
-}
-.chasse-jump-chip:hover { border-color: var(--eau); box-shadow: 0 2px 10px rgba(44,95,110,0.14); }
-.chasse-jump-chip:active { transform: scale(0.97); }
 /* Section actuellement sous les yeux au scroll, voir initScrollSpyChasse(). */
-.chasse-jump-chip.active { background: var(--eau); border-color: var(--eau); color: #fff; }
-.chasse-jump-icone { font-size: 14px; line-height: 1; }
-.chasse-jump-compte {
-  min-width: 20px; height: 20px; padding: 0 5px; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, var(--aube), var(--or));
-  color: var(--boue); font-size: 10.5px; font-weight: 700;
-  /* Police droite : les chiffres de Playfair (hérités du titre) descendaient sous la ligne. */
-  font-family: 'DM Sans', sans-serif; font-variant-numeric: lining-nums tabular-nums; border-radius: 100px;
-}
-
-.sous-titre-chasse {
-  display: flex; align-items: center; gap: 10px; margin: 26px 0 12px;
-  font-family: 'Playfair Display', serif; font-weight: 700; font-size: 15px; color: var(--eau);
-}
-.sous-titre-chasse:first-of-type { margin-top: 4px; }
-.sous-titre-chasse-icone {
-  width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--eauXL); font-size: 15px;
-}
-.sous-titre-chasse-trait {
-  flex: 1; height: 1px; background: linear-gradient(to right, var(--eauL), transparent);
-}
 
 /* Frise chronologique des ancêtres (Mémoire du village) : scroll horizontal natif, portraits
    reliés par une ligne, triés du plus ancien au plus récent. Zéro librairie. */
@@ -1552,140 +1475,352 @@ html.modale-ouverte, html.modale-ouverte body { overflow: hidden; }
   background: rgba(255,255,255,.7); color: var(--roseau); font-size: 13px;
 }
 
-/* ─── Onglet Explorer (2026-11-05) : accueil, parcours, énigmes, balade guidée ─── */
+/* Pastilles d'actions sous un titre d'onglet (Mur des voisins). */
 .pastilles-exploration { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 6px; }
-.admin-en-ligne { display: none; }
-body.est-admin .admin-en-ligne { display: inline-flex; align-items: center; }
-.btn-creer-mini {
-  flex-shrink: 0; border: none; border-radius: 100px; padding: 6px 12px; cursor: pointer;
-  background: var(--eau); color: #fff; font-family: 'DM Sans', sans-serif; font-size: 12.5px; font-weight: 700;
+
+/* ─── Onglet Explorer — refonte du 2026-12-07 (maquette validée par Léandre : « ça doit être beau
+   à voir et donner envie ») : un parcours à la une en grand, les autres en cartes photo, les
+   énigmes à trouver en grand, le reste replié, les outils de la mairie regroupés en bas.
+   Couleurs de la charte uniquement (variables de base.css). ─── */
+#onglet-chasse-tresor { --ombre-carte-explorer: 0 10px 26px rgba(31, 52, 60, .16); --rayon-explorer: 18px; }
+#onglet-chasse-tresor [hidden] { display: none !important; }
+
+/* En-tête : un titre, une phrase, une seule icône. */
+.entete-explorer { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 2px 0 18px; }
+.entete-explorer h3 { margin: 0; font-family: 'Playfair Display', serif; font-weight: 900; font-size: 30px; line-height: 1.1; color: var(--eau); }
+.entete-explorer p { margin: 5px 0 0; font-size: 14px; color: var(--roseau); }
+.btn-rond-explorer {
+  flex-shrink: 0; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1.5px solid var(--eauL); background: #fff; font-size: 20px; line-height: 1;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(44,95,110,.08);
+  transition: transform .15s, box-shadow .15s, background .15s;
 }
-/* Bandeau Explorer resserré (2026-11-17) : les parcours doivent apparaître sans faire défiler. */
-.bandeau-onglet.bandeau-compact { padding: 10px 14px; margin-bottom: 10px; }
-.bandeau-onglet.bandeau-compact h3 { font-size: 20px; margin: 0; }
-.bandeau-onglet.bandeau-compact p { margin: 4px 0 0; }
-.bandeau-onglet.bandeau-compact p[hidden] { display: none; }
-/* « Vos découvertes » : trois cases (étapes, énigmes, badges). */
-.carte-progression-exploration { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 10px; }
-.carte-progression-exploration[hidden] { display: none; }
-.carte-progression-exploration > div, .carte-progression-exploration > button {
-  display: flex; flex-direction: column; align-items: center; gap: 1px; margin: 0; padding: 7px 6px;
-  border-radius: 12px; background: var(--eauXL); border: none; color: var(--boue); font-family: 'DM Sans', sans-serif;
+.btn-rond-explorer:hover { box-shadow: 0 4px 14px rgba(44,95,110,.18); }
+.btn-rond-explorer:active { transform: scale(.94); }
+.btn-rond-explorer[aria-expanded="true"] { background: var(--calc); border-color: var(--aube); }
+
+/* Boutons de l'onglet : un geste principal plein, des gestes secondaires en contour. */
+.btn-principal-explorer, .btn-secondaire-explorer {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0; cursor: pointer;
+  border-radius: 100px; font-family: 'DM Sans', sans-serif; font-weight: 700; text-decoration: none; line-height: 1.2;
+  transition: background .15s, transform .1s, box-shadow .15s;
 }
-.carte-progression-exploration > button { cursor: pointer; background: #FFF8E1; box-shadow: inset 0 0 0 1px var(--aube); }
-.carte-progression-exploration strong { font-family: 'DM Sans', sans-serif; font-variant-numeric: lining-nums tabular-nums; font-size: 18px; color: var(--eau); line-height: 1.2; }
-.carte-progression-exploration span { font-size: 11.5px; color: var(--roseau); }
-.carte-progression-exploration > p { grid-column: 1 / -1; margin: 0; padding: 10px 14px; border-radius: var(--r); background: var(--eauXL); font-size: 13px; color: var(--boue); }
-.btn-archives-mini {
-  flex-shrink: 0; border: 1.5px solid var(--eauL); border-radius: 100px; padding: 5px 10px; cursor: pointer; margin: 0;
-  background: #fff; color: var(--eau); font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
-}
-/* Mini-médaille du badge à gagner, en coin de carte de parcours. */
-.carte-chasse-compacte.avec-medaille { position: relative; }
-.carte-chasse-compacte.avec-medaille h3 { padding-right: 30px; }
-.medaille-carte-parcours { position: absolute; top: 8px; right: 8px; width: 30px; pointer-events: none; }
+.btn-principal-explorer { width: 100%; min-height: 50px; padding: 12px 18px; border: none; background: var(--eau); color: #fff; font-size: 15.5px; box-shadow: 0 6px 16px rgba(44,95,110,.25); }
+.btn-principal-explorer:hover { background: var(--eauM); }
+.btn-principal-explorer:active, .btn-secondaire-explorer:active { transform: scale(.98); }
+.btn-principal-explorer:disabled { opacity: .75; cursor: wait; }
+.btn-secondaire-explorer { min-height: 40px; padding: 8px 16px; border: 1.5px solid var(--eauL); background: #fff; color: var(--eau); font-size: 14px; }
+.btn-secondaire-explorer:hover { background: var(--eauXL); }
+.lien-danger-explorer, .lien-discret-explorer { margin: 0; padding: 8px 4px; border: none; background: none; cursor: pointer; font: 600 13.5px 'DM Sans', sans-serif; }
+.lien-danger-explorer { color: var(--rouge); }
+.lien-discret-explorer { color: var(--roseau); }
+.lien-discret-explorer:disabled { opacity: .6; cursor: default; }
+
+/* Couverture d'un parcours (photo ou illustration) : commune à la une, aux cartes et au détail.
+   Le voile sombre en bas rend le texte lisible sur n'importe quelle photo. */
+.couverture-parcours { position: relative; display: block; overflow: hidden; isolation: isolate; border: none; padding: 0; margin: 0; background: var(--eauL); color: #fff; text-align: left; font-family: 'DM Sans', sans-serif; }
+.couverture-parcours .fond-parcours { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; z-index: -2; transition: transform .5s ease; }
+.couverture-parcours::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(20,30,36,0) 34%, rgba(20,30,36,.78) 100%); }
+button.couverture-parcours { cursor: pointer; }
+@media (hover: hover) { button.couverture-parcours:hover .fond-parcours { transform: scale(1.04); } }
+.texte-couverture { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 4px; }
+.titre-couverture { margin: 0; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 16px; line-height: 1.2; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.25); }
+.meta-couverture { font-size: 12.5px; color: rgba(255,255,255,.9); }
+.surtitre-une { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--aube); }
+.barre-couverture { display: block; height: 4px; margin-top: 4px; border-radius: 4px; background: rgba(255,255,255,.35); overflow: hidden; }
+.barre-couverture span { display: block; height: 100%; border-radius: 4px; background: var(--aube); }
+.puce-parcours { position: absolute; top: 12px; left: 12px; padding: 5px 11px; border-radius: 100px; background: rgba(255,255,255,.94); color: var(--eau); font-size: 12px; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.puce-parcours.puce-termine { background: var(--prairie); color: #fff; }
+.puce-parcours.puce-brouillon { background: var(--calc); color: var(--roseau); }
+.medaille-carte-parcours { position: absolute; top: 10px; right: 10px; width: 42px; pointer-events: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.3)); }
 .medaille-carte-parcours svg { display: block; width: 100%; height: auto; }
 
-/* Parcours : cartes défilantes horizontalement. */
-.liste-parcours { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; }
-.liste-parcours > .carte-chasse-compacte { flex: 0 0 72%; max-width: 260px; margin: 0; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px; }
-.liste-parcours > p, .liste-parcours > .vide-exploration { flex: 1 1 100%; }
-/* Brouillon (mairie seulement) : même carte, bordure en pointillés, mention en bas. */
-.carte-chasse-compacte.carte-brouillon { border: 1.5px dashed var(--eauM); background: var(--blanc); }
-.carte-chasse-compacte .etat-brouillon { margin-top: auto; font-style: italic; }
-.type-parcours {
-  align-self: flex-start; display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
-  text-transform: uppercase; padding: 3px 8px; border-radius: 100px; background: var(--eauXL); color: var(--eau);
-}
-.type-parcours.type-balade { background: #E7F1E3; color: var(--prairie); }
-.barre-progression-parcours { height: 6px; border-radius: 100px; background: var(--eauL); overflow: hidden; }
-.barre-progression-parcours span { display: block; height: 100%; background: var(--prairie); border-radius: 100px; }
-.vide-exploration { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border: 1.5px dashed var(--eauL); border-radius: var(--r); font-size: 13.5px; color: var(--roseau); }
-.vide-exploration p { margin: 0; }
-.vide-exploration .bouton-ouvrir-modale { margin: 0; }
-.vide-exploration a { color: var(--eau); font-size: 13px; }
+/* La une : LA chose à faire maintenant. */
+.une-parcours { display: flex; flex-direction: column; gap: 12px; margin-bottom: 26px; }
+.couverture-une { width: 100%; height: 230px; border-radius: var(--rayon-explorer); box-shadow: var(--ombre-carte-explorer); }
+.couverture-une .texte-couverture { left: 16px; right: 16px; bottom: 16px; }
+.couverture-une .titre-couverture { font-size: 23px; line-height: 1.15; }
+.couverture-une .meta-couverture { font-size: 13.5px; }
+.bravo-explorer { display: flex; gap: 12px; align-items: center; margin-bottom: 22px; padding: 14px 16px; border-radius: var(--rayon-explorer); background: #EEF4EA; color: var(--boue); }
+.bravo-explorer > span { font-size: 26px; }
+.bravo-explorer p { margin: 0; font-size: 14px; line-height: 1.4; }
+.bravo-explorer strong { color: var(--prairie); }
 
-/* Énigmes photo : vignettes en grille. */
-.grille-enigmes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-.grille-enigmes > p { grid-column: 1 / -1; }
-.carte-enigme-vignette { position: relative; aspect-ratio: 1; padding: 0; border: none; border-radius: 12px; overflow: hidden; cursor: pointer; background: var(--eauXL); }
-.carte-enigme-vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Écran vide (pas de parcours, Explorateur sans village) : une illustration et une invitation. */
+.vide-explorer { overflow: hidden; margin-bottom: 26px; border-radius: var(--rayon-explorer); background: #fff; border: 1px solid var(--eauL); box-shadow: 0 4px 16px rgba(44,95,110,.08); }
+.illustration-vide-explorer { position: relative; height: 130px; }
+.illustration-vide-explorer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.texte-vide-explorer { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; }
+.texte-vide-explorer strong { font-family: 'Playfair Display', serif; font-size: 19px; color: var(--eau); }
+.texte-vide-explorer p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--boue); }
+.texte-vide-explorer .btn-principal-explorer { margin-top: 4px; }
+.texte-vide-explorer a { color: var(--eau); font-size: 13px; }
+
+/* Titres de section : titre à gauche, compte discret à droite. */
+.entete-section-explorer { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.entete-section-explorer h4 { margin: 0; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 22px; color: var(--eau); }
+.entete-section-explorer span { font-size: 13px; color: var(--roseau); white-space: nowrap; }
+.aide-section-explorer { margin: -4px 0 12px; font-size: 13.5px; line-height: 1.4; color: var(--boue); }
+
+/* Parcours : des cartes photo qui défilent, et rien d'autre. Le défilement déborde jusqu'au bord
+   de l'écran sur téléphone (la dernière carte « dépasse » : on comprend qu'il y en a d'autres). */
+.liste-parcours { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px 28px 0; padding: 2px 16px 12px 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.liste-parcours::-webkit-scrollbar { display: none; }
+.liste-parcours:empty { display: none; }
+.carte-parcours { flex: 0 0 150px; height: 190px; border-radius: 16px; scroll-snap-align: start; box-shadow: 0 6px 16px rgba(31,52,60,.14); }
+.carte-parcours .titre-couverture { font-size: 16px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.carte-parcours .meta-couverture { font-size: 11.5px; }
+.carte-parcours .puce-parcours { top: 10px; left: 10px; padding: 4px 9px; font-size: 11.5px; }
+.carte-parcours .medaille-carte-parcours { width: 34px; top: 8px; right: 8px; }
+.carte-parcours.termine .fond-parcours { filter: saturate(.75); }
+.carte-parcours.carte-brouillon { outline: 2px dashed var(--eauM); outline-offset: -2px; }
+@media (min-width: 900px) { .liste-parcours { margin-right: 0; padding-right: 2px; } }
+
+/* Archives (mairie) : une ligne par parcours, avec « Réactiver ». */
+.liste-archives-parcours { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+.ligne-archive-parcours { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--eauL); border-radius: 14px; background: #fff; }
+.vignette-archive { flex-shrink: 0; width: 56px; height: 56px; border-radius: 10px; }
+.vignette-archive::after { display: none; }
+.texte-archive { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.texte-archive strong { font-family: 'Playfair Display', serif; font-size: 15px; color: var(--boue); }
+.texte-archive small { font-size: 12px; color: var(--roseau); }
+
+/* Énigmes photo : celles à trouver en grand (2 colonnes), la dernière case invite à proposer. */
+.grille-enigmes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grille-enigmes > .message-enigmes { grid-column: 1 / -1; margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--eauXL); font-size: 14px; line-height: 1.45; color: var(--boue); }
+.carte-enigme-vignette { position: relative; aspect-ratio: 1; margin: 0; padding: 0; border: none; border-radius: 14px; overflow: hidden; cursor: pointer; background: var(--eauL); box-shadow: 0 4px 12px rgba(31,52,60,.12); }
+.carte-enigme-vignette img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+@media (hover: hover) { .carte-enigme-vignette:hover img { transform: scale(1.05); } }
+.puce-nouvelle-enigme { position: absolute; top: 8px; left: 8px; padding: 3px 9px; border-radius: 100px; background: var(--aube); color: var(--boue); font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
 .coche-vignette {
-  position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%;
+  position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%;
   background: var(--prairie); color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center;
   box-shadow: 0 1px 4px rgba(0,0,0,.3);
 }
 .etiquette-vignette {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 5px; font-size: 11px; font-weight: 700; color: #fff;
-  background: linear-gradient(transparent, rgba(0,0,0,.6)); text-align: left;
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 8px; font-size: 11.5px; font-weight: 600; color: #fff;
+  background: linear-gradient(transparent, rgba(20,30,36,.7)); text-align: left;
 }
-.thermo-enigme { margin: 8px 0; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; background: var(--eauXL); color: var(--boue); }
-.thermo-enigme[hidden] { display: none; }
-.thermo-enigme[data-etat="brulant"], .guidage-balade[data-etat="brulant"] { background: #FDE7DF; }
-.thermo-enigme[data-etat="chaud"], .guidage-balade[data-etat="chaud"] { background: #FDF0DC; }
-.thermo-enigme[data-etat="tiede"], .guidage-balade[data-etat="tiede"] { background: #FBF6E2; }
-.thermo-enigme[data-etat="froid"], .guidage-balade[data-etat="froid"] { background: #E5F0F8; }
-.carte-enigme-trouvee { height: 180px; cursor: default; margin: 10px 0; }
+.case-proposer-enigme {
+  aspect-ratio: 1; margin: 0; border-radius: 14px; border: 2px dashed var(--eauL); background: var(--eauXL); color: var(--eau); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px;
+  font: 700 14px 'DM Sans', sans-serif; text-align: center; transition: background .15s, border-color .15s;
+}
+.case-proposer-enigme span:first-child { font-size: 28px; }
+.case-proposer-enigme:hover { background: #fff; border-color: var(--eauM); }
+.btn-plus-enigmes { width: 100%; margin-top: 10px; }
+.grille-enigmes-petite { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.carte-enigme-vignette.petite { border-radius: 10px; box-shadow: none; }
+.carte-enigme-vignette.petite .etiquette-vignette { padding: 14px 6px 5px; font-size: 10.5px; }
+.carte-enigme-vignette.petite .coche-vignette { width: 20px; height: 20px; font-size: 11px; top: 5px; right: 5px; }
 
-/* Détail d'un parcours. */
-.points-progression { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; }
-.points-progression span { width: 12px; height: 12px; border-radius: 50%; background: var(--eauL); }
-.points-progression span.fait { background: var(--prairie); }
-.points-progression em { font-style: normal; font-size: 12.5px; color: var(--roseau); margin-left: 4px; }
-.fin-parcours { margin: 8px 0 12px; padding: 12px 14px; border-radius: var(--r); background: #E7F1E3; color: var(--prairie); font-size: 14px; }
-.carnet-decouvertes { margin: 12px 0 4px; border: 1px solid var(--eauL); border-radius: var(--r); padding: 4px 12px; background: #fff; }
-.carnet-decouvertes summary { cursor: pointer; padding: 8px 0; font-weight: 700; color: var(--eau); }
-.ligne-carnet { display: block; width: 100%; text-align: left; background: none; border: none; border-top: 1px solid var(--eauXL); padding: 9px 0; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13.5px; color: var(--boue); }
-.code-manuel { margin: 8px 0; font-size: 13px; }
+/* Lignes repliées (énigmes trouvées, carnet, à propos, classement) : sobres, une par sujet. */
+.lignes-repliees-explorer { display: flex; flex-direction: column; margin-top: 14px; border: 1px solid var(--eauL); border-radius: 14px; background: #fff; overflow: hidden; }
+.ligne-repliee + .ligne-repliee { border-top: 1px solid var(--eauXL); }
+.ligne-repliee > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; padding: 0 16px; cursor: pointer; font-size: 14.5px; color: var(--boue); }
+.ligne-repliee > summary::-webkit-details-marker { display: none; }
+.ligne-repliee > summary em { font-style: normal; font-size: 13px; color: var(--roseau); }
+.ligne-repliee > summary::after { content: "›"; flex-shrink: 0; margin-left: -4px; font-size: 18px; color: var(--roseau); transition: transform .2s; }
+.ligne-repliee > summary span { flex: 1; }
+.ligne-repliee[open] > summary::after { transform: rotate(90deg); }
+.ligne-repliee[open] > summary { font-weight: 600; color: var(--eau); }
+.contenu-replie { padding: 0 16px 14px; font-size: 14px; line-height: 1.5; color: var(--boue); }
+.aide-repliee { margin: 0; font-size: 13px; line-height: 1.45; color: var(--roseau); }
+.ligne-carnet { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 9px 0; text-align: left; background: none; border: none; border-top: 1px solid var(--eauXL); cursor: pointer; font: 500 14px 'DM Sans', sans-serif; color: var(--boue); }
+.ligne-carnet:first-child { border-top: none; }
+.ligne-carnet > span:nth-child(2) { flex: 1; }
+.numero-carnet { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--prairie); color: #fff; font-size: 12px; font-weight: 700; }
+
+/* « Jouer dans un autre village ». */
+.carte-autre-village { display: flex; align-items: center; gap: 12px; width: 100%; margin: 28px 0 0; padding: 12px 16px; min-height: 60px; border: 1px solid var(--eauL); border-radius: 14px; background: #fff; cursor: pointer; text-align: left; font-family: 'DM Sans', sans-serif; transition: box-shadow .15s; }
+.carte-autre-village:hover { box-shadow: 0 4px 14px rgba(44,95,110,.12); }
+.ic-autre-village { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--eauXL); font-size: 20px; }
+.texte-autre-village { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.texte-autre-village strong { font-size: 14.5px; color: var(--eau); }
+.texte-autre-village small { font-size: 12.5px; color: var(--roseau); }
+.fleche-autre-village { font-size: 20px; color: var(--roseau); }
+
+/* Outils de la mairie, regroupés en bas (gestionnaires seulement, jamais en visite ni Explorateur). */
+.bloc-mairie-explorer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 16px; padding: 12px 16px; border-radius: 14px; background: var(--calc); }
+.bloc-mairie-liste { display: none; }
+body.est-admin .bloc-mairie-liste { display: flex; }
+.titre-bloc-mairie { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--roseau); }
+.boutons-bloc-mairie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.boutons-bloc-mairie .btn-secondaire-explorer { min-height: 36px; padding: 6px 14px; font-size: 13px; }
+.btn-mairie-principal { min-height: 36px; margin: 0; padding: 6px 14px; border: none; border-radius: 100px; background: var(--eau); color: #fff; cursor: pointer; font: 700 13px 'DM Sans', sans-serif; }
+.btn-mairie-principal:hover { background: var(--eauM); }
+
+/* Classement : podium pour les trois premiers. */
+.zone-classement-exploration { margin: -6px 0 22px; padding: 14px 16px; border-radius: var(--rayon-explorer); background: #fff; border: 1px solid var(--aube); box-shadow: 0 6px 18px rgba(139,115,85,.12); }
+.entete-classement-exploration { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.entete-classement-exploration strong { font-family: 'Playfair Display', serif; font-size: 17px; color: var(--eau); }
+.entete-classement-exploration small { font-size: 12px; color: var(--roseau); }
+.classement-explorer { list-style: none; margin: 0; padding: 0; }
+.classement-explorer li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--eauXL); font-size: 14px; }
+.classement-explorer li:first-child { border-top: none; }
+.rang-classement { flex-shrink: 0; width: 28px; text-align: center; font-weight: 700; color: var(--roseau); font-variant-numeric: tabular-nums; }
+.classement-explorer li[class^="podium"] .rang-classement { font-size: 19px; }
+.nom-classement { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--boue); }
+.podium-1 .nom-classement { font-weight: 700; }
+.score-classement { flex-shrink: 0; text-align: right; font-weight: 700; color: var(--eau); font-variant-numeric: tabular-nums; }
+.score-classement small { display: block; font-weight: 500; font-size: 11px; color: var(--roseau); }
+
+/* Bandeau « Vous jouez à … » (visite d'un autre village). */
+.bandeau-village-visite { display: flex; align-items: center; gap: 12px; margin: -4px 0 20px; padding: 12px 14px; border-radius: 14px; background: var(--eauXL); }
+.ic-village-visite { font-size: 24px; flex-shrink: 0; }
+.texte-village-visite { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.texte-village-visite strong { font-size: 14.5px; color: var(--eau); }
+.texte-village-visite small { font-size: 11.5px; line-height: 1.35; color: var(--roseau); }
+.bandeau-village-visite .btn-secondaire-explorer { flex-shrink: 0; min-height: 36px; padding: 6px 12px; font-size: 13px; }
+
+/* Visite d'un autre village : on n'y gère rien et on n'y publie rien, seuls les jeux restent.
+   Espace Explorateurs (gens de passage, voir worker/src/middleware/explorateurs.ts) : idem, sans
+   classement de village. !important : body.est-admin afficherait sinon les outils d'un élu. */
+#onglet-chasse-tresor.en-visite .bloc-mairie-explorer,
+#onglet-chasse-tresor.en-visite #btn-jouer-ailleurs,
+#onglet-chasse-tresor.en-visite #btn-classement-exploration,
+#onglet-chasse-tresor.en-visite #zone-classement-exploration,
+.mode-explorateur #btn-classement-exploration,
+.mode-explorateur #zone-classement-exploration,
+.mode-explorateur #onglet-chasse-tresor .bloc-mairie-explorer { display: none !important; }
+
+/* Un écran de détail ouvert occupe tout l'onglet : le reste s'efface. */
+#onglet-chasse-tresor.detail-parcours-ouvert :is(.entete-explorer, #zone-classement-exploration, #sous-contenu-enigmes, .carte-autre-village, .bloc-mairie-liste),
+#onglet-chasse-tresor.detail-enigme-ouvert :is(.entete-explorer, #zone-classement-exploration, #sous-contenu-chasses, #section-trouve-la-photo, .carte-autre-village, .bloc-mairie-liste),
+#onglet-chasse-tresor.mode-archives-parcours #une-exploration { display: none !important; }
+
+/* Détail d'un parcours : grande photo, l'étape à faire, la carte, puis le reste replié. */
+.hero-parcours { height: 270px; border-radius: var(--rayon-explorer); box-shadow: var(--ombre-carte-explorer); margin-bottom: 16px; }
+.hero-parcours::after { background: linear-gradient(180deg, rgba(20,30,36,.28) 0%, rgba(20,30,36,0) 30%, rgba(20,30,36,.82) 100%); }
+.hero-parcours .texte-couverture { left: 16px; right: 16px; bottom: 18px; gap: 6px; }
+.hero-parcours .titre-couverture { font-weight: 900; font-size: 27px; line-height: 1.1; }
+.hero-parcours .meta-couverture { font-size: 13.5px; }
+.puce-parcours.puce-hero { position: static; align-self: flex-start; }
+.hero-parcours .medaille-carte-parcours { top: 14px; right: 14px; width: 48px; }
+.btn-retour-hero {
+  position: absolute; top: 14px; left: 14px; z-index: 1; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 50%; border: none; cursor: pointer;
+  background: rgba(255,255,255,.94); color: var(--eau); font-size: 21px; font-weight: 700; line-height: 1;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,.18);
+}
+.btn-retour-hero:active { transform: scale(.94); }
+
+.ligne-badge-parcours { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 14px; border-radius: 14px; background: #FBF6E6; border: 1px solid #EFE0AE; font-size: 14px; color: var(--boue); }
+.medaille-ligne-badge { flex-shrink: 0; width: 44px; }
+.medaille-ligne-badge svg { display: block; width: 100%; height: auto; }
+
+.carte-etape-en-cours { display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px; padding: 16px; border-radius: var(--rayon-explorer); background: #fff; border: 1px solid var(--eauL); box-shadow: 0 4px 16px rgba(44,95,110,.07); }
+.entete-etape-en-cours { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.entete-etape-en-cours > span:first-child { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--eau); white-space: nowrap; }
+.segments-progression { display: flex; gap: 4px; flex: 1; justify-content: flex-end; min-width: 0; }
+.segments-progression > span { flex: 0 1 22px; height: 6px; border-radius: 6px; background: var(--eauL); }
+.segments-progression > span.fait { background: var(--prairie); }
+.segments-progression .barre-segments { flex: 0 1 120px; background: var(--eauL); overflow: hidden; }
+.barre-segments span { display: block; height: 100%; background: var(--prairie); }
+.corps-etape-en-cours { display: flex; gap: 14px; align-items: center; }
+.numero-etape-en-cours { flex-shrink: 0; width: 60px; height: 60px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: linear-gradient(150deg, var(--eauXL), var(--eauL)); color: var(--eau); font: 900 26px 'Playfair Display', serif; }
+.corps-etape-en-cours strong { display: block; font-family: 'Playfair Display', serif; font-size: 19px; line-height: 1.2; color: var(--eau); }
+.corps-etape-en-cours p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--boue); }
+.actions-etape-en-cours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.actions-etape-en-cours .btn-secondaire-explorer { min-height: 50px; font-size: 15px; }
+.btn-arrive.pret, .btn-arrive.pret:disabled { background: var(--prairie); box-shadow: 0 6px 16px rgba(92,122,78,.35); }
+.code-manuel { font-size: 13px; }
 .code-manuel summary { cursor: pointer; color: var(--roseau); }
+.code-manuel form { display: flex; gap: 8px; margin-top: 8px; }
+.code-manuel input { flex: 1; margin: 0; }
+.carte-brouillon-detail .aide-brouillon { margin: 0; font-size: 14px; line-height: 1.45; color: var(--boue); }
+.boutons-secondaires-explorer { display: flex; flex-wrap: wrap; gap: 8px; }
+.boutons-secondaires-explorer .btn-secondaire-explorer { flex: 1 1 auto; }
 
-/* Balade guidée : guidage, carte et position du joueur. */
+.fin-parcours { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; padding: 16px; border-radius: var(--rayon-explorer); background: linear-gradient(135deg, #EEF4EA, #FBF6E6); border: 1px solid #DCE7D3; }
+.drapeau-fin { flex-shrink: 0; width: 56px; font-size: 34px; text-align: center; }
+.drapeau-fin svg { display: block; width: 100%; height: auto; }
+.fin-parcours strong { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--prairie); }
+.fin-parcours p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--boue); }
+
+.bloc-mairie-detail { margin-top: 16px; }
+.liste-qr-etapes:not(:empty), .zone-test-brouillon:not(:empty) { margin-top: 12px; }
+#vue-detail-chasse > .lien-danger-explorer { display: block; margin: 14px auto 0; }
+
+/* Balade guidée : guidage en direct, carte et position du joueur. La carte crée son propre
+   contexte d'empilement (isolation) : ses boutons ne passent plus au-dessus de la barre du bas
+   en faisant défiler (bug vu le 2026-12-07). */
 .guidage-balade {
-  display: flex; flex-direction: column; gap: 2px; margin: 8px 0; padding: 10px 14px; border-radius: var(--r);
-  background: var(--eauXL); color: var(--boue); font-size: 13.5px; transition: background .4s;
+  display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 12px;
+  background: var(--eauXL); color: var(--boue); font-size: 13.5px; line-height: 1.4; transition: background .4s;
 }
 .guidage-balade strong { color: var(--eau); }
 .guidage-balade .temperature { font-weight: 700; }
 .guidage-balade[data-etat="ici"] { background: #E7F1E3; }
-.cadre-carte-balade { position: relative; height: 320px; border-radius: 14px; overflow: hidden; margin: 8px 0; }
+.guidage-balade[data-etat="refus"] { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+.btn-reessayer-guidage { flex-shrink: 0; margin: 0; min-height: 36px; padding: 6px 14px; border: none; border-radius: 100px; background: var(--eau); color: #fff; cursor: pointer; font: 600 13px 'DM Sans', sans-serif; }
+.cadre-carte-balade { position: relative; isolation: isolate; height: 260px; margin-bottom: 14px; border-radius: var(--rayon-explorer); overflow: hidden; border: 1px solid var(--eauL); }
 .cadre-carte-balade #carte-balade { height: 100%; }
 .boutons-carte-balade { position: absolute; top: 10px; right: 10px; z-index: 500; display: flex; flex-direction: column; gap: 8px; }
 .btn-carte-balade {
-  width: 40px; height: 40px; border-radius: 50%; border: none; background: #fff; cursor: pointer; font-size: 17px;
-  box-shadow: 0 2px 8px rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; color: var(--eau);
+  width: 40px; height: 40px; margin: 0; padding: 0; border-radius: 12px; border: none; background: #fff; cursor: pointer; font-size: 17px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2); display: flex; align-items: center; justify-content: center; color: var(--eau);
 }
-.cadre-carte-balade.plein-ecran { position: fixed; inset: 0; height: 100vh; height: 100dvh; border-radius: 0; margin: 0; z-index: 2000; }
+.cadre-carte-balade.plein-ecran { position: fixed; inset: 0; height: 100vh; height: 100dvh; border-radius: 0; border: none; margin: 0; z-index: 2000; }
+.pastille-balade.etat-validee { background: var(--prairie); }
+.pastille-balade.etat-prochaine { background: var(--eau); }
+.pastille-balade.etat-avenir { background: #A99A86; }
+
+/* Détail d'une énigme photo. */
+.hero-enigme { position: relative; margin-bottom: 16px; border-radius: var(--rayon-explorer); overflow: hidden; box-shadow: var(--ombre-carte-explorer); background: var(--eauL); }
+.image-detail-enigme { display: block; width: 100%; max-height: 420px; min-height: 220px; object-fit: cover; cursor: zoom-in; }
+.puce-parcours.puce-hero-enigme { top: auto; bottom: 14px; left: 14px; }
+.loupe-enigme { position: absolute; right: 14px; bottom: 14px; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(20,30,36,.55); color: #fff; font-size: 16px; pointer-events: none; }
+.carte-enigme-detail { gap: 10px; }
+.question-enigme { font-family: 'Playfair Display', serif; font-size: 20px; line-height: 1.25; color: var(--eau); }
+.carte-enigme-detail .indice-enigme { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FBF6E6; font-size: 14px; font-style: italic; color: var(--boue); }
+.carte-enigme-detail .meta-enigme { margin: 0; font-size: 13px; color: var(--roseau); }
+.carte-enigme-detail .trouve-enigme { margin: 0; }
+.carte-enigme-detail .thermo-enigme { margin: 0; }
+.carte-enigme-trouvee { height: 180px; cursor: default; margin: 0 0 14px; border-radius: var(--rayon-explorer); }
+.actions-discretes-explorer { display: flex; justify-content: center; gap: 18px; margin-top: 6px; }
+
+/* Photo de couverture dans le formulaire d'un parcours (mairie). */
+.champ-couverture-parcours { margin: 4px 0 12px; }
+.libelle-couverture { display: block; margin: 8px 0 6px; font-size: 13px; color: var(--roseau); }
+.libelle-couverture small { font-size: 12px; }
+.apercu-couverture { height: 150px; border-radius: 14px; }
+.apercu-couverture::after { display: none; }
+.aide-couverture { margin: 8px 0; font-size: 12.5px; line-height: 1.4; color: var(--roseau); }
+.boutons-couverture { display: flex; align-items: center; gap: 10px; }
+.btn-choisir-couverture { cursor: pointer; }
+/* Le vrai champ fichier reste caché : « form input » l'afficherait sinon malgré l'attribut hidden. */
+.btn-choisir-couverture .fichier-couverture { display: none !important; }
+form .boutons-couverture .lien-danger-explorer { background: none; color: var(--rouge); padding: 8px 4px; }
+
+.thermo-enigme { margin: 8px 0; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; background: var(--eauXL); color: var(--boue); }
+.thermo-enigme[data-etat="brulant"], .guidage-balade[data-etat="brulant"] { background: #FDE7DF; }
+.thermo-enigme[data-etat="chaud"], .guidage-balade[data-etat="chaud"] { background: #FDF0DC; }
+.thermo-enigme[data-etat="tiede"], .guidage-balade[data-etat="tiede"] { background: #FBF6E2; }
+.thermo-enigme[data-etat="froid"], .guidage-balade[data-etat="froid"] { background: #E5F0F8; }
+
 body.carte-balade-plein-ecran { overflow: hidden; }
-.btn-arrive.pret, .btn-arrive.pret:disabled { background: var(--prairie); color: #fff; }
 .pastille-balade {
   width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   font-size: 13px; font-weight: 800; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4);
 }
-.pastille-balade.etat-validee { background: var(--prairie); }
-.pastille-balade.etat-prochaine { background: #2C7BE5; }
-.pastille-balade.etat-avenir { background: #8A94A6; }
 .point-vous { display: block; width: 20px; height: 20px; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(26,115,232,.4), 0 1px 4px rgba(0,0,0,.35); }
 @media (prefers-reduced-motion: no-preference) {
   .pastille-balade.etat-prochaine { animation: pulsation-etape 1.6s ease-out infinite; }
-  .btn-arrive.pret { animation: pulsation-etape 1.6s ease-out infinite; }
+  .btn-arrive.pret { animation: pulsation-etape-verte 1.6s ease-out infinite; }
+  .une-parcours .btn-une-parcours { animation: apparition-une .5s ease both .15s; }
+  .une-parcours .couverture-une { animation: apparition-une .5s ease both; }
 }
 @keyframes pulsation-etape {
-  0% { box-shadow: 0 0 0 0 rgba(44,123,229,.55); }
-  70% { box-shadow: 0 0 0 12px rgba(44,123,229,0); }
-  100% { box-shadow: 0 0 0 0 rgba(44,123,229,0); }
+  0% { box-shadow: 0 0 0 0 rgba(44,95,110,.55); }
+  70% { box-shadow: 0 0 0 12px rgba(44,95,110,0); }
+  100% { box-shadow: 0 0 0 0 rgba(44,95,110,0); }
 }
-/* Boutons d'action d'un parcours : le geste principal (scanner / valider) bien visible. */
-.btn-arrive, .btn-scanner {
-  display: block; width: 100%; padding: 13px; margin: 6px 0; border-radius: 100px; border: none; cursor: pointer;
-  background: var(--eau); color: #fff; font-family: 'DM Sans', sans-serif; font-size: 14.5px; font-weight: 700;
+@keyframes pulsation-etape-verte {
+  0% { box-shadow: 0 0 0 0 rgba(92,122,78,.55); }
+  70% { box-shadow: 0 0 0 12px rgba(92,122,78,0); }
+  100% { box-shadow: 0 0 0 0 rgba(92,122,78,0); }
 }
-.btn-arrive:disabled { opacity: .7; cursor: wait; }
-.btn-classement-chasse {
-  display: block; width: 100%; padding: 9px 8px; border-radius: 100px; cursor: pointer;
-  font-family: 'DM Sans', sans-serif; font-size: 12.5px; font-weight: 600;
-}
-.liste-parcours { scrollbar-width: none; }
-.liste-parcours::-webkit-scrollbar { display: none; }
+@keyframes apparition-une { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 /* Point de passage (balisage, changement de direction) : petit rond discret sur la carte. */
 .pastille-balade.passage { width: 16px; height: 16px; border-width: 2px; font-size: 0; }
 .guidage-balade .consigne-balade { font-weight: 600; color: var(--prairie); }
@@ -1816,10 +1951,6 @@ form button.btn-contour-aide-redaction:hover { background: #fff; }
 .metaux-badge button { width: 32px; height: 32px; padding: 0; margin: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #E4DDD0; cursor: pointer; }
 .metaux-badge button[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--eau); }
 .btn-voir-animation-badge { background: transparent !important; color: var(--eau) !important; border: 1.5px solid var(--eauL) !important; }
-
-/* Rappel du badge à gagner, sur la fiche du parcours */
-.teaser-badge-parcours { display: flex; gap: 10px; align-items: center; background: #FFF8E1; border: 1px solid var(--aube); border-radius: 12px; padding: 6px 10px; margin: 10px 0; font-size: 13px; color: var(--boue); }
-.teaser-badge-parcours > div:first-child { width: 44px; flex-shrink: 0; }
 
 /* Animation de déblocage */
 .overlay-badge-parcours {
@@ -2112,7 +2243,6 @@ button.lien-qr-civique:disabled, .lien-qr-texte:disabled { opacity: .6; }
 /* Fiche ouverte : l'extrait de l'en-tête disparaît, la description complète est juste en dessous. */
 .carte-article-compacte.fiche-ouverte .entete-fiche-annuaire .extrait-article-compact { display: none; }
 
-
 /* ─── Accueil redessiné (2026-11-30, maquette validée) ─── */
 .ligne-salut-accueil { margin: 2px 0 12px; }
 .bloc-salut-accueil { min-width: 0; }
@@ -2175,7 +2305,6 @@ button.lien-qr-civique:disabled, .lien-qr-texte:disabled { opacity: .6; }
 .badge-xp-entete { width: 44px; height: 44px; bottom: 7px; right: 12px; }
 .badge-xp-entete .niveau-overlay-badge-xp { width: 19px; height: 19px; font-size: 10px; }
 
-
 /* ─── En-tête commun des modules (2026-11-30, maquette validée) ───
    Titre à gauche, action principale en pastille à droite, une ligne d'explication dessous ;
    remplace le grand encadré qui prenait un tiers de l'écran. */
@@ -2196,8 +2325,6 @@ body.peut-publier-asso #onglet-actualites .bandeau-onglet .form-admin-only { mar
 }
 .bandeau-onglet .bouton-ouvrir-modale[hidden] { display: none; }
 .bouton-ouvrir-modale.bouton-rouge { background: var(--rouge); box-shadow: 0 6px 14px rgba(192, 57, 43, .28); }
-.bandeau-onglet.bandeau-compact:not(#bandeau-village-visite) { padding: 2px 0 0; }
-.bandeau-onglet.bandeau-compact:not(#bandeau-village-visite) h3 { font-size: 26px; }
 
 /* Sous-onglets (Agenda, Mémoire…) : un sélecteur segmenté plutôt que de gros boutons */
 .sous-onglets-chasse { background: var(--eauXL); border-radius: 100px; padding: 4px; gap: 4px; margin-bottom: 10px; }
@@ -2209,7 +2336,6 @@ body.peut-publier-asso #onglet-actualites .bandeau-onglet .form-admin-only { mar
 #btn-toggle-archives-actu { margin: 0 0 10px; }
 /* Bulletin : outil secondaire sous l'en-tête (le bloc admin garde sinon marge et trait) */
 body.est-admin .bloc-outils-bulletin { display: flex; margin: -4px 0 12px; padding: 0; border: 0; }
-
 
 /* ─── Cartes compactes (2026-11-30, maquette validée) ─── */
 /* Ligne d'infos (auteur, échéance, inscrits…) : police normale, pas la machine à écrire */
@@ -2263,16 +2389,6 @@ body.est-admin .bloc-outils-bulletin { display: flex; margin: -4px 0 12px; paddi
 .liste-menu-photo button, .liste-menu-photo .toggle-libre-droit { width: 100%; text-align: left; border: none; background: none; padding: 9px 10px; border-radius: 9px; font-size: 14px; color: var(--boue); font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .liste-menu-photo button:hover, .liste-menu-photo .toggle-libre-droit:hover { background: var(--eauXL); }
 .liste-menu-photo .btn-deflouter-photo { background: none !important; color: var(--admin) !important; }
-
-/* ─── Explorer allégé (2026-11-30) ─── */
-#onglet-chasse-tresor > .bandeau-onglet > h3 { white-space: nowrap; }
-#onglet-chasse-tresor > .bandeau-onglet > .pastilles-exploration { grid-column: 2; grid-row: 1; justify-self: end; margin: 0; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-#onglet-chasse-tresor > .bandeau-onglet > .pastilles-exploration .filtre-categorie-btn { padding: 6px 10px; font-size: 12.5px; }
-#onglet-chasse-tresor > .bandeau-onglet > p[hidden] { display: none; }
-.lien-archives-parcours { margin: 4px 0 0; border: none; background: none; padding: 4px 0; font: 600 13px 'DM Sans', sans-serif; color: var(--eauM); cursor: pointer; }
-#onglet-chasse-tresor .sous-titre-chasse { font-size: 18px; margin: 18px 0 10px; }
-#onglet-chasse-tresor .sous-titre-chasse:first-of-type { margin-top: 2px; }
-#onglet-chasse-tresor .sous-titre-chasse-icone { width: 28px; height: 28px; }
 
 /* ─── « Jouer dans un autre village » (2026-11-30) ─── */
 .recherche-village input { width: 100%; padding: 12px 14px; border: 1.5px solid var(--eauL); border-radius: 100px; font: 500 15px 'DM Sans', sans-serif; background: #fff; color: var(--boue); }
