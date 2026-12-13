@@ -51,14 +51,19 @@ function initOutilsLois() {
   document.getElementById('btn-plus-lois')?.addEventListener('click', () => chargerLois({ suite: true }));
 }
 
-const ICONES_SOURCE = { assemblee_nationale: '🏛️', senat: '🏛️', parlement_europeen: '🇪🇺', jorf: '📰', autre: '📄' };
+// Pictogramme de chaque source (2026-12-13), dessiné dans l'identité Plateforme-Agora
+// (frontend/img/lois) : une forme et une couleur par source, jamais le logo officiel (protégé).
+// Remplace les emoji : 🏛️ servait à la fois à l'Assemblée et au Sénat, 🇪🇺 s'affichait « EU ».
+const SOURCES_AVEC_PICTO = ['assemblee_nationale', 'senat', 'parlement_europeen', 'jorf', 'autre'];
+const pictoSourceLoi = (source) => `/img/lois/${SOURCES_AVEC_PICTO.includes(source) ? source : 'autre'}.svg?v=20261213-1`;
 const LIBELLES_AVIS = { pour: '✅ Pour', contre: '❌ Contre', mitige: '🤷 Mitigé' };
 
 function totalAvisLoi(l) {
   return l.opinion_commune.pour + l.opinion_commune.contre + l.opinion_commune.mitige;
 }
 
-// En-tête compact : pastille de la source, « Source · statut · date », titre sur 3 lignes au plus,
+// En-tête compact : pastille de la source, « Nouveau · source » puis « statut · date » en dessous
+// (2026-12-13 : sur une seule ligne, la date se coupait en « 12 » / « déc. »), titre sur 3 lignes au plus,
 // puis votre avis et le nombre d'avis de la commune.
 function htmlEnteteLoi(l) {
   const dateAffichee = new Date(l.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
@@ -66,9 +71,11 @@ function htmlEnteteLoi(l) {
   const total = totalAvisLoi(l);
   const libelleSource = (LABELS_SOURCE[l.source] || '').replace(/^\S+\s/, '');
   return `
-    <span class="pastille-source-loi source-${escapeAttr(l.source)}" aria-hidden="true">${ICONES_SOURCE[l.source] || '📄'}</span>
+    <img class="pastille-source-loi" src="${pictoSourceLoi(l.source)}" alt="" aria-hidden="true">
+
     <div class="texte-entete-article">
-      <span class="meta-loi">${estNouveau ? '<b class="nouveau-loi">Nouveau</b>' : ''}${escapeAttr(libelleSource)} · ${LABELS_STATUT[l.statut] || ''} · ${dateAffichee}</span>
+      <span class="meta-loi">${estNouveau ? '<b class="nouveau-loi">Nouveau</b>' : ''}${escapeAttr(libelleSource)}</span>
+      <span class="meta-loi">${LABELS_STATUT[l.statut] ? `${LABELS_STATUT[l.statut]} · ` : ''}<span class="date-loi">${dateAffichee}</span></span>
       <h3 class="titre-loi">${escapeAttr(decoderEntitesLoi(l.titre))}</h3>
       ${l.mon_vote || total ? `<span class="resume-avis-loi">${l.mon_vote ? `<b>✓ Votre avis : ${LIBELLES_AVIS[l.mon_vote].replace(/^\S+\s/, '')}</b>` : ''}${l.mon_vote && total ? ' · ' : ''}${total ? `${total} avis ici` : ''}</span>` : ''}
     </div>`;

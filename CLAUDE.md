@@ -9,8 +9,9 @@ PWA mobile-first, assez simple pour qu'un maire non-technophile la gère seul.
 - Toujours répondre en français, de façon directe et concise (pas de remplissage)
 - Toujours expliquer avant de coder quoi que ce soit
 - Si une demande est ambiguë, poser UNE seule question de clarification avant de coder
-- Toujours privilégier la solution la plus simple et professionnelle qui fonctionne (YAGNI)
-  plutôt que la plus complète en théorie
+- Pas de YAGNI, ni en design ni en code (règle retirée par Léandre le 2026-12-13) : faire « au
+  mieux », livrer d'emblée la version la plus propre, complète et soignée, dans le périmètre demandé
+  (pas de fonctionnalité non demandée). La sécurité et les règles non négociables restent au-dessus.
 - Le contenu (listes, formulaires) doit rester visuellement sobre : menus déroulants plutôt
   que tout afficher à plat
 

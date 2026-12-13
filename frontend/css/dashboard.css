@@ -2515,6 +2515,12 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .outils-actus { margin: -2px 0 12px; align-items: center; }
 .outils-actus .filtre-source-articles { margin: 0; width: auto; padding: 6px 30px 6px 12px; border-radius: 100px; border: 1.5px dashed var(--eauL); font: 600 12.5px 'DM Sans', sans-serif; color: var(--eau); background-color: #fff; }
 .outils-actus #btn-toggle-archives-actu { margin: 0; }
+/* Archives des actualités = outil de gestion (retrouver, restaurer un article archivé), pas une
+   lecture pour les habitants (2026-12-13, choix de Léandre). Visibles de la mairie et des
+   responsables d'association / commerce, qui archivent eux aussi leurs publications. */
+#btn-toggle-archives-actu { display: none; }
+body.est-admin #btn-toggle-archives-actu,
+body.peut-publier-asso #btn-toggle-archives-actu { display: inline-block; }
 .entete-article-compact.ligne-actu { display: flex; align-items: center; gap: 11px; }
 .vignette-ligne-actu { width: 68px; height: 68px; flex: none; border-radius: 12px; object-fit: cover; }
 .date-article-banniere { font-family: 'DM Sans', sans-serif !important; }
@@ -2554,11 +2560,10 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .outils-lois { margin: -2px 0 12px; }
 .outils-lois .filtre-source-articles { max-width: 240px !important; }
 .entete-article-compact.entete-loi { display: flex; align-items: flex-start; gap: 11px; }
-.pastille-source-loi { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; background: var(--eauXL); }
-.pastille-source-loi.source-senat { background: #f6ecf3; }
-.pastille-source-loi.source-parlement_europeen { background: #e8eefb; }
-.pastille-source-loi.source-jorf { background: #f4efe4; }
+/* Pictogramme de la source (frontend/img/lois, 2026-12-13) : fond et forme sont dans le SVG. */
+.pastille-source-loi { flex: none; width: 42px; height: 42px; display: block; }
 .meta-loi { display: block; font-size: 11.5px; color: var(--roseau); margin-bottom: 2px; }
+.date-loi { white-space: nowrap; }
 .nouveau-loi { display: inline-block; margin-right: 6px; padding: 0 7px; border-radius: 100px; background: var(--aube); color: var(--boue); font-size: 10.5px; font-weight: 700; }
 .titre-loi { font: 600 14.5px/1.35 'DM Sans', sans-serif; color: var(--boue); margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .carte-loi.ouverte .titre-loi { -webkit-line-clamp: unset; display: block; }

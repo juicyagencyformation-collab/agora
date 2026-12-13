@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <!-- Pictogramme « Sénat » (onglet Lois), dans l'identité Plateforme-Agora : aplats, bleu nuit,
+       liserés blancs. Jamais le logo officiel de l'institution (protégé). -->
+  <rect width="80" height="80" rx="20" fill="#E4F3EC"/>
+  <g fill="#12304F">
+    <rect x="14" y="44" width="52" height="18"/>
+    <rect x="9" y="37" width="14" height="25"/>
+    <rect x="57" y="37" width="14" height="25"/>
+    <path d="M8 38 L12 32 H20 L24 38Z M56 38 L60 32 H68 L72 38Z"/>
+    <rect x="28" y="34" width="24" height="28"/>
+    <rect x="30" y="28" width="20" height="7"/>
+    <rect x="7" y="61" width="66" height="5" rx="2.5"/>
+    <rect x="38" y="8" width="4" height="9" rx="1"/>
+  </g>
+  <path d="M27 29 A13 13 0 0 1 53 29Z" fill="#17967A" stroke="#FFFFFF" stroke-width="2"/>
+  <g fill="#FFFFFF">
+    <rect x="13" y="42" width="6" height="7" rx="3"/><rect x="61" y="42" width="6" height="7" rx="3"/>
+    <rect x="13" y="52" width="6" height="6" rx="1"/><rect x="61" y="52" width="6" height="6" rx="1"/>
+    <rect x="25" y="48" width="2.5" height="7" rx="1.2"/><rect x="52.5" y="48" width="2.5" height="7" rx="1.2"/>
+    <path d="M35 62 V51 a5 5 0 0 1 10 0 V62Z"/>
+    <rect x="31" y="38" width="3" height="7" rx="1.5"/><rect x="46" y="38" width="3" height="7" rx="1.5"/>
+  </g>
+</svg>

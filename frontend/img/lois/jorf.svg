@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <!-- Pictogramme « Journal officiel » (onglet Lois), dans l'identité Plateforme-Agora : aplats, bleu nuit,
+       liserés blancs. Jamais le logo officiel de l'institution (protégé). -->
+  <rect width="80" height="80" rx="20" fill="#FDECE6"/>
+  <path d="M21 13 H50 L60 23 V67 H21Z" fill="#FFFFFF" stroke="#12304F" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M50 13 V23 H60" fill="none" stroke="#12304F" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="26" y="20" width="20" height="11" rx="2" fill="#F26B4F"/>
+  <text x="36" y="28.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="8.5" fill="#FFFFFF">JO</text>
+  <g stroke="#12304F" stroke-width="2.6" stroke-linecap="round"><path d="M27 38 H54 M27 45 H54 M27 52 H48 M27 59 H52"/></g>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <!-- Pictogramme « Autre source (consultations) » (onglet Lois), dans l'identité Plateforme-Agora : aplats, bleu nuit,
+       liserés blancs. Jamais le logo officiel de l'institution (protégé). -->
+  <rect width="80" height="80" rx="20" fill="#F5F0E8"/>
+  <path d="M14 16 H54 a6 6 0 0 1 6 6 V42 a6 6 0 0 1 -6 6 H30 L20 57 V48 H14 a6 6 0 0 1 -6 -6 V22 a6 6 0 0 1 6 -6Z" fill="#FFFFFF" stroke="#12304F" stroke-width="3" stroke-linejoin="round"/>
+  <g stroke="#12304F" stroke-width="2.6" stroke-linecap="round"><path d="M16 26 H51 M16 33 H51 M16 40 H38"/></g>
+  <path d="M44 42 H66 a6 6 0 0 1 6 6 V58 a6 6 0 0 1 -6 6 H64 V71 L56 64 H44 a6 6 0 0 1 -6 -6 V48 a6 6 0 0 1 6 -6Z" fill="#17967A" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+  <g fill="#FFFFFF"><circle cx="48" cy="53" r="2.4"/><circle cx="55" cy="53" r="2.4"/><circle cx="62" cy="53" r="2.4"/></g>
+</svg>
