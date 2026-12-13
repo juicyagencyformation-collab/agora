@@ -623,6 +623,17 @@ async function chargerDechetsDashboard(promesseDechets) {
   zone.innerHTML = `<h4 class="titre-calendrier-dechets">📆 Calendrier des collectes</h4>${detailCollectes}${detailExceptions}`;
 }
 
+// Article sans photo (2026-12-13) : l'illustration dessinée de sa catégorie (frontend/img/articles),
+// plus le logo de la commune en pastille s'il en a un, comme un courrier signé de la mairie.
+// Catégorie absente ou inconnue : la vue du village.
+const ILLUSTRATIONS_CATEGORIE_ARTICLE = ['vie_village', 'projets_travaux', 'environnement', 'agenda', 'info_pratique'];
+function htmlIllustrationArticleSansPhoto(categorie) {
+  const nom = ILLUSTRATIONS_CATEGORIE_ARTICLE.includes(categorie) ? categorie : 'vie_village';
+  const logo = window.COMMUNE_LOGO_URL
+    ? `<img class="logo-une-sans-photo" src="${escapeAttr(window.COMMUNE_LOGO_URL)}" alt="">` : '';
+  return `<img src="/img/articles/${nom}.svg?v=20261213-1" alt="" loading="lazy">${logo}`;
+}
+
 async function chargerDerniereActu() {
   const zone = document.getElementById('carte-derniere-actu');
   if (!zone) return;
@@ -643,7 +654,7 @@ async function chargerDerniereActu() {
     return `
       <button type="button" class="carte-une-accueil" data-article="${escapeAttr(a.id)}">
         <span class="photo-une-accueil"${photo ? '' : ' data-sans-photo'}>
-          ${photo ? `<img src="${escapeAttr(photo)}" alt="" loading="lazy">` : '<span aria-hidden="true">📰</span>'}
+          ${photo ? `<img src="${escapeAttr(photo)}" alt="" loading="lazy">` : htmlIllustrationArticleSansPhoto(a.categorie)}
           ${categorie ? `<em>${escapeAttr(categorie)}</em>` : ''}
         </span>
         <strong>${escapeAttr(a.titre)}</strong>

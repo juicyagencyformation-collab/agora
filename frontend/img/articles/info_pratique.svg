@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 390" preserveAspectRatio="xMidYMid slice">
+  <!-- « Info pratique » : article sans photo. Langage du logo Plateforme-Agora : papier découpé (aplats
+       séparés de liserés blancs), silhouettes bleu nuit, habitants à tête ronde vert / ambre / corail. -->
+  <rect width="840" height="390" fill="#FFFFFF"/>
+  <circle cx="430" cy="180" r="152" fill="#EAF5F1"/>
+  <circle cx="660" cy="86" r="24" fill="#F6A82A"/>
+  <g fill="none" stroke="#12304F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M580 70 l8 6.4 l10.4 -9.600000000000001"/><path d="M720 120 l7 5.6 l9.1 -8.399999999999999"/></g>
+  <path d="M0 232 C140 194 300 204 420 222 C560 244 700 202 840 214 V390 H0Z" fill="#BFE3D5" stroke="#FFFFFF" stroke-width="6"/>
+  <!-- la mairie, en silhouette -->
+  <g fill="#12304F">
+    <rect x="330" y="186" width="180" height="80"/>
+    <rect x="390" y="154" width="60" height="112"/>
+    <path d="M382 158 H458 L420 122Z"/>
+    <rect x="322" y="180" width="196" height="10" rx="2"/>
+  </g>
+  <circle cx="420" cy="146" r="10" fill="#FFFFFF"/>
+  <path d="M420 140 V146 L425 149" fill="none" stroke="#12304F" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="420" y1="124" x2="420" y2="88" stroke="#12304F" stroke-width="4" stroke-linecap="round"/>
+  <rect x="422" y="88" width="10" height="20" fill="#12304F"/><rect x="432" y="88" width="10" height="20" fill="#FFFFFF" stroke="#12304F" stroke-width="1.5"/><rect x="442" y="88" width="10" height="20" fill="#F26B4F"/>
+  <g fill="#FFFFFF"><rect x="344" y="202" width="14" height="22" rx="7"/><rect x="368" y="202" width="14" height="22" rx="7"/><rect x="458" y="202" width="14" height="22" rx="7"/><rect x="482" y="202" width="14" height="22" rx="7"/><rect x="344" y="236" width="14" height="22" rx="2"/><rect x="368" y="236" width="14" height="22" rx="2"/><rect x="458" y="236" width="14" height="22" rx="2"/><rect x="482" y="236" width="14" height="22" rx="2"/></g>
+  <path d="M406 266 V236 a14 14 0 0 1 28 0 V266Z" fill="#F6A82A"/>
+  <rect x="400" y="170" width="40" height="8" rx="2" fill="#FFFFFF"/>
+  <path d="M0 272 C160 240 330 262 480 258 C620 254 720 236 840 246 V390 H0Z" fill="#4DB592" stroke="#FFFFFF" stroke-width="6"/>
+  <path d="M230 258 V209.6" stroke="#12304F" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#17967A" stroke="#FFFFFF" stroke-width="5"><circle cx="212.4" cy="205.2" r="19.8"/><circle cx="247.6" cy="207.4" r="18.04"/><circle cx="230" cy="187.6" r="24.200000000000003"/></g>
+  <path d="M560 186 C582 214 584 236 560 262 C538 236 540 214 560 186Z" fill="#17967A" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M560 224 V268" stroke="#12304F" stroke-width="5" stroke-linecap="round"/>
+  <path d="M282 210 C298 238 300 240 282 266 C266 240 268 238 282 210Z" fill="#17967A" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M282 238 V272" stroke="#12304F" stroke-width="5" stroke-linecap="round"/>
+  <!-- allée vers la mairie -->
+  <path d="M330 396 C360 352 396 320 408 266 H432 C444 320 480 352 510 396Z" fill="#F6A82A" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M-6 324 C120 304 230 314 300 342 C320 352 326 372 328 396 H-6Z" fill="#17967A" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M512 396 C530 352 640 322 846 318 V396Z" fill="#17967A" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+  <!-- panneau : la bulle d'Agora -->
+  <path d="M690 316 V256" stroke="#12304F" stroke-width="7" stroke-linecap="round"/>
+  <path d="M690 160 a44 44 0 1 1 -22 82 l-22 12 l8 -24 a44 44 0 0 1 36 -70Z" fill="#F26B4F" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="690" cy="184" r="7" fill="#FFFFFF"/>
+  <rect x="684" y="196" width="12" height="32" rx="4" fill="#FFFFFF"/>
+  
+    <g transform="translate(620 366) scale(0.9)" fill="#17967A" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">
+      <path d="M-25 10 C-25 -26 -14 -44 0 -44 C14 -44 25 -26 25 10Z"/>
+      <circle cy="-63" r="17"/>
+    </g>
+    <g transform="translate(150 356) scale(0.9)" fill="#F6A82A" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">
+      <path d="M-25 10 C-25 -26 -14 -44 0 -44 C14 -44 25 -26 25 10Z"/>
+      <circle cy="-63" r="17"/>
+    </g>
+</svg>

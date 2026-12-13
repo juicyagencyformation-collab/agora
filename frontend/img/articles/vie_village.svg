@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 390" preserveAspectRatio="xMidYMid slice">
+  <!-- « Vie du village » : article sans photo. Langage du logo Plateforme-Agora : papier découpé (aplats
+       séparés de liserés blancs), silhouettes bleu nuit, habitants à tête ronde vert / ambre / corail. -->
+  <rect width="840" height="390" fill="#FFFFFF"/>
+  <circle cx="560" cy="176" r="156" fill="#EAF5F1"/>
+  <circle cx="660" cy="96" r="26" fill="#F6A82A"/>
+  <g fill="none" stroke="#12304F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M560 70 l10 8 l13 -12"/><path d="M596 92 l7.5 6 l9.75 -9"/><path d="M748 132 l7.5 6 l9.75 -9"/></g>
+  <path d="M0 232 C140 194 300 204 420 222 C560 244 700 202 840 214 V390 H0Z" fill="#BFE3D5" stroke="#FFFFFF" stroke-width="6"/>
+  <g fill="#12304F">
+    <path d="M368 266 V214 L392 192 L416 214 V266Z"/>
+    <path d="M418 266 V196 L444 172 L470 196 V266Z"/>
+    <rect x="468" y="128" width="34" height="138"/>
+    <path d="M462 132 H508 L485 84Z"/>
+    <path d="M504 266 V204 L534 178 L564 204 V266Z"/>
+    <rect x="544" y="180" width="10" height="20"/>
+    <path d="M566 266 V218 L590 196 L614 218 V266Z"/>
+  </g>
+  <path d="M562 220 L590 194 L618 220" fill="none" stroke="#F26B4F" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+  <line x1="485" y1="86" x2="485" y2="58" stroke="#12304F" stroke-width="4" stroke-linecap="round"/>
+  <path d="M487 58 C496 55 501 63 511 60 L511 72 C501 75 496 67 487 70Z" fill="#F26B4F"/>
+  <circle cx="485" cy="152" r="8" fill="#FFFFFF"/>
+  <g fill="#FFFFFF"><rect x="384" y="222" width="9" height="11" rx="1.5"/><rect x="436" y="206" width="9" height="11" rx="1.5"/><rect x="522" y="214" width="9" height="9" rx="1.5"/><rect x="536" y="214" width="9" height="9" rx="1.5"/><rect x="522" y="227" width="9" height="9" rx="1.5"/><rect x="536" y="227" width="9" height="9" rx="1.5"/><rect x="584" y="230" width="9" height="11" rx="1.5"/></g>
+  <path d="M0 272 C160 240 330 262 480 258 C620 254 720 236 840 246 V390 H0Z" fill="#4DB592" stroke="#FFFFFF" stroke-width="6"/>
+  <path d="M168 252 V208" stroke="#12304F" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#17967A" stroke="#FFFFFF" stroke-width="5"><circle cx="152" cy="204" r="18"/><circle cx="184" cy="206" r="16.4"/><circle cx="168" cy="188" r="22"/></g>
+  <path d="M700 168 C726 196 728 236 700 262 C674 236 676 196 700 168Z" fill="#17967A" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M700 215 V268" stroke="#12304F" stroke-width="5" stroke-linecap="round"/>
+  <path d="M742 194 C760 222 762 230 742 256 C724 230 726 222 742 194Z" fill="#17967A" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M742 225 V262" stroke="#12304F" stroke-width="5" stroke-linecap="round"/>
+  <path d="M300 392 C330 344 420 330 468 302 C494 288 510 272 520 258 H538 C536 278 526 298 502 318 C462 352 436 372 428 392Z" fill="#F6A82A" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M0 318 C120 298 220 308 296 336 C322 348 334 370 338 392 H0Z" fill="#17967A" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M548 392 C572 352 660 324 846 316 V396 H548Z" fill="#17967A" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+    <g transform="translate(116 352) scale(1)" fill="#17967A" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">
+      <path d="M-25 10 C-25 -26 -14 -44 0 -44 C14 -44 25 -26 25 10Z"/>
+      <circle cy="-63" r="17"/>
+    </g>
+    <g transform="translate(190 356) scale(1)" fill="#F6A82A" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">
+      <path d="M-13 -30 L-32 -66 M13 -30 L32 -66" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" fill="none"/>
+      <path d="M-13 -30 L-32 -66 M13 -30 L32 -66" stroke="#F6A82A" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M-25 10 C-25 -26 -14 -44 0 -44 C14 -44 25 -26 25 10Z"/>
+      <circle cy="-63" r="17"/>
+    </g>
+    <g transform="translate(644 370) scale(1)" fill="#F26B4F" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">
+      <path d="M-25 10 C-25 -26 -14 -44 0 -44 C14 -44 25 -26 25 10Z"/>
+      <circle cy="-63" r="17"/>
+    </g>
+</svg>

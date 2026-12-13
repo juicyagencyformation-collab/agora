@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 390" preserveAspectRatio="xMidYMid slice">
+  <!-- « Environnement » : article sans photo. Langage du logo Plateforme-Agora : papier découpé (aplats
+       séparés de liserés blancs), silhouettes bleu nuit, habitants à tête ronde vert / ambre / corail. -->
+  <rect width="840" height="390" fill="#FFFFFF"/>
+  <circle cx="430" cy="180" r="150" fill="#EAF5F1"/>
+  <circle cx="640" cy="92" r="26" fill="#F6A82A"/>
+  <g fill="none" stroke="#12304F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M520 80 l10 8 l13 -12"/><path d="M556 104 l7.5 6 l9.75 -9"/><path d="M700 140 l7.5 6 l9.75 -9"/></g>
+  <path d="M0 232 C140 194 300 204 420 222 C560 244 700 202 840 214 V390 H0Z" fill="#BFE3D5" stroke="#FFFFFF" stroke-width="6"/>
+  <path d="M500 236 V200.8" stroke="#12304F" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#17967A" stroke="#FFFFFF" stroke-width="5"><circle cx="487.2" cy="197.6" r="14.4"/><circle cx="512.8" cy="199.2" r="13.12"/><circle cx="500" cy="184.8" r="17.6"/></g>
+  <path d="M560 238 V209.4" stroke="#12304F" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#17967A" stroke="#FFFFFF" stroke-width="5"><circle cx="549.6" cy="206.8" r="11.700000000000001"/><circle cx="570.4" cy="208.1" r="10.66"/><circle cx="560" cy="196.4" r="14.3"/></g>
+  <path d="M620 174 C636 202 638 208 620 234 C604 208 606 202 620 174Z" fill="#17967A" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M620 204 V240" stroke="#12304F" stroke-width="5" stroke-linecap="round"/>
+  <path d="M0 272 C160 240 330 262 480 258 C620 254 720 236 840 246 V390 H0Z" fill="#4DB592" stroke="#FFFFFF" stroke-width="6"/>
+  <path d="M140 262 V209.2" stroke="#12304F" stroke-width="7" stroke-linecap="round"/>
+  <g fill="#17967A" stroke="#FFFFFF" stroke-width="5"><circle cx="120.8" cy="204.4" r="21.6"/><circle cx="159.2" cy="206.8" r="19.68"/><circle cx="140" cy="185.2" r="26.400000000000002"/></g>
+  <path d="M760 174 C782 202 784 228 760 254 C738 228 740 202 760 174Z" fill="#17967A" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M760 214 V260" stroke="#12304F" stroke-width="5" stroke-linecap="round"/>
+  <!-- la rivière -->
+  <path d="M846 270 C700 268 580 286 480 306 C380 326 300 334 200 344 C120 352 50 354 -6 354 V398 H110 C190 388 290 376 380 362 C490 344 580 318 670 302 C740 290 800 288 846 288Z" fill="#12304F" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M700 282 h34 M520 310 h40 M290 344 h38 M120 366 h40" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M110 398 C190 388 290 376 380 362 C490 344 580 318 670 302 C740 290 800 288 846 288 V398Z" fill="#17967A" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M-6 300 C60 292 120 300 170 318 C190 326 196 336 198 344 C150 350 80 354 -6 354Z" fill="#17967A" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+  <!-- roseaux -->
+  <g stroke="#12304F" stroke-width="4" stroke-linecap="round"><path d="M560 352 V288"/><path d="M576 356 V300"/><path d="M592 358 V292"/></g>
+  <g fill="#F26B4F" stroke="#FFFFFF" stroke-width="3"><rect x="555" y="282" width="10" height="28" rx="5"/><rect x="587" y="286" width="10" height="26" rx="5"/></g>
+  <g fill="none" stroke="#4DB592" stroke-width="4" stroke-linecap="round"><path d="M568 356 q-14 -22 -10 -44"/><path d="M584 358 q16 -20 14 -40"/></g>
+  <!-- fleurs -->
+  <g stroke="#FFFFFF" stroke-width="3"><circle cx="700" cy="350" r="7" fill="#F6A82A"/><circle cx="730" cy="364" r="6" fill="#F26B4F"/><circle cx="672" cy="372" r="6" fill="#F6A82A"/><circle cx="40" cy="322" r="6" fill="#F26B4F"/></g>
+  <!-- aigrette -->
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M396 330 L392 362 M406 330 L412 362" stroke="#12304F" stroke-width="3.5"/>
+    <path d="M410 306 C426 294 426 276 416 266 C408 258 412 246 422 244" stroke="#12304F" stroke-width="11"/>
+    <path d="M410 306 C426 294 426 276 416 266 C408 258 412 246 422 244" stroke="#FFFFFF" stroke-width="5.5"/>
+  </g>
+  <path d="M364 318 C370 302 392 296 412 304 C420 310 416 326 400 332 C386 336 370 330 364 318Z" fill="#FFFFFF" stroke="#12304F" stroke-width="3"/>
+  <path d="M366 316 L346 332 L374 326Z" fill="#FFFFFF" stroke="#12304F" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="424" cy="244" r="7.5" fill="#FFFFFF" stroke="#12304F" stroke-width="3"/>
+  <path d="M430 241 L462 247 L430 248Z" fill="#F6A82A"/>
+  
+    <g transform="translate(96 318) scale(0.85)" fill="#F6A82A" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">
+      <path d="M-25 10 C-25 -26 -14 -44 0 -44 C14 -44 25 -26 25 10Z"/>
+      <circle cy="-63" r="17"/>
+    </g>
+</svg>
