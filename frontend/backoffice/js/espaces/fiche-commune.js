@@ -14,6 +14,8 @@ function espaceFiche() {
     rapportMsg: '',
     doublons: [],
     rgpd: null,
+    exportDonneesEnCours: '',  // 'zip' | 'json' pendant la préparation de la restitution
+    exportDonneesMsg: '',
     qrCommune: '',
     activiteCommune: [],       // flux borné à la commune ouverte, pour le tiroir de la fiche
     configCommuneEnCours: false,
@@ -449,6 +451,33 @@ function espaceFiche() {
     pctRgpd(n) {
       const p = this.rgpd && this.rgpd.nb_citoyens;
       return p ? ` (${Math.round((n / p) * 100)} %)` : '';
+    },
+    // Restitution des données (backoffice/export-commune.ts). Par fetch et non par simple lien : la
+    // session (15 min) est renouvelée si besoin, et une erreur s'affiche ici au lieu d'un
+    // téléchargement « Site non disponible » muet (vécu le 2026-12-14).
+    async telechargerExportCommune(format) {
+      this.exportDonneesEnCours = format;
+      this.exportDonneesMsg = '';
+      try {
+        const appel = () => fetch(BO_API + '/export-commune/' + this.fiche.commune.id + (format === 'zip' ? '?format=zip' : ''), { credentials: 'include' });
+        let res = await appel();
+        if (res.status === 401 && await lancerRafraichissement() === 'ok') res = await appel();
+        if (!res.ok) {
+          const e = await res.json().catch(() => ({}));
+          throw new Error((e.erreur || 'Export impossible (erreur ' + res.status + ')') + (e.detail ? ' — ' + e.detail : ''));
+        }
+        const nom = ((res.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/) || [])[1] || 'donnees.' + format;
+        const lien = document.createElement('a');
+        lien.href = URL.createObjectURL(await res.blob());
+        lien.download = nom;
+        document.body.appendChild(lien); lien.click(); lien.remove();
+        setTimeout(() => URL.revokeObjectURL(lien.href), 10000);
+        this.exportDonneesMsg = '✅ « ' + nom + ' » téléchargé.';
+      } catch (e) {
+        this.exportDonneesMsg = '⚠️ ' + (e.message || 'Export impossible');
+      } finally {
+        this.exportDonneesEnCours = '';
+      }
     },
     // — Dossier documentaire (backoffice/documents-commune.ts) : documents signés, bucket privé —
     async chargerDocuments(communeId) {

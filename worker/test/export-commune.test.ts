@@ -181,3 +181,14 @@ describe('GET /export-commune/:id?format=zip', () => {
     expect(db.journal_activite[0].details).toContain('ZIP');
   });
 });
+
+describe('GET /export-commune/:id — erreur lisible', () => {
+  it('renvoie la cause donnée par Supabase (noms de colonnes seulement) au lieu d’un 500 muet', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('{"code":"42703","message":"column users_1.quiz_serie does not exist"}', { status: 400 })));
+    const res = await exportCommune.request('/fay?format=zip', { headers: await session() }, ENV);
+    expect(res.status).toBe(500);
+    const d = await res.json() as any;
+    expect(d.erreur).toBe('Export impossible');
+    expect(d.detail).toContain('quiz_serie does not exist');
+  });
+});

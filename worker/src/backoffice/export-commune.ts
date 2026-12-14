@@ -315,7 +315,16 @@ function lisezMoi(e: Export, date: string): string {
 app.get('/:communeId', async (c) => {
   const communeId = c.req.param('communeId');
   const enZip = c.req.query('format') === 'zip';
-  const e = await chargerExport(c.env, communeId);
+  let e: Export | null;
+  try {
+    e = await chargerExport(c.env, communeId);
+  } catch (err) {
+    // Réservé au staff : la cause renvoyée par Supabase ne cite que des noms de tables et de
+    // colonnes (jamais une donnée), et dit tout de suite quoi corriger (migration non passée, etc.).
+    console.error('Export des données de la commune impossible', err);
+    const detail = String((err as Error)?.message ?? err).replace(/^Supabase select \w+: /, '').slice(0, 400);
+    return c.json({ erreur: 'Export impossible', detail }, 500);
+  }
   if (!e) return c.json({ erreur: 'Commune introuvable' }, 404);
   const aujourdhui = new Date().toISOString().slice(0, 10);
 
