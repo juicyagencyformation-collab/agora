@@ -12,6 +12,7 @@ import { envoyerEmail } from './lib/email';
 import { hasherMotDePasse, verifierMotDePasse } from './lib/password';
 import { OPTIONS_COOKIE, connexionVerrouillee, enregistrerEchecConnexion, effacerEchecsConnexion, MESSAGE_TROP_DE_TENTATIVES } from './lib/securite';
 import { declencherBienvenuePremiereInscription } from './backoffice/onboarding';
+import { construireExportPersonnel } from './lib/export-personnel';
 import { jetonTurnstileValide, saisieTropRapide, plafondInscriptionsAtteint, PLAFOND_INSCRIPTIONS_HEURE, PLAFOND_INSCRIPTIONS_HEURE_EXPLORATEURS } from './lib/anti-robots';
 import { SLUG_EXPLORATEURS } from './middleware/explorateurs';
 import { detacherFichesAssociations } from './lib/associations';
@@ -688,8 +689,8 @@ app.delete('/moi', jwtMiddleware, async (c) => {
   return c.json({ ok: true });
 });
 
-// GET /mes-donnees — droit à la portabilité (RGPD) : export structuré de toutes les
-// données personnelles et contenus liés au compte, dans un format lisible (JSON).
+// GET /mes-donnees — droits d'accès et de portabilité (RGPD art. 15 et 20) : tout ce qui est
+// rattaché au compte, en JSON lisible. Contenu et garde-fous : worker/src/lib/export-personnel.ts.
 app.get('/mes-donnees', jwtMiddleware, async (c) => {
   const commune_id = c.get('commune_id');
   const user_id = c.get('user_id');
@@ -698,80 +699,12 @@ app.get('/mes-donnees', jwtMiddleware, async (c) => {
   // échouer l'export lui-même si la table est absente ou l'insert échoue.
   try { await supabaseInsert(c.env, 'exports_rgpd_donnees', { commune_id, user_id }); } catch { /* non bloquant */ }
 
-  // Résilient : une table absente ou une colonne renommée ne doit jamais faire échouer TOUT
-  // l'export RGPD (droit à la portabilité). La section concernée revient vide, le reste passe.
-  const requete = async (table: string, champs: string) => {
-    try {
-      return await supabaseSelect(c.env, table, {
-        select: champs, user_id: `eq.${user_id}`, commune_id: `eq.${commune_id}`,
-      });
-    } catch (err) {
-      console.warn(`Export RGPD : lecture de "${table}" échouée`, err);
-      return [];
-    }
-  };
-  // Jeux joués dans d'autres communes (routes/jeux_ailleurs.ts) : ces lignes sont enregistrées
-  // chez la commune visitée, donc invisibles du filtre commune_id ci-dessus — mais ce sont bien
-  // les données de la personne, elles font partie de son export.
-  const requeteToutesCommunes = async (table: string, champs: string) => {
-    try {
-      return await supabaseSelect(c.env, table, { select: champs, user_id: `eq.${user_id}` });
-    } catch (err) {
-      console.warn(`Export RGPD : lecture de "${table}" échouée`, err);
-      return [];
-    }
-  };
-
-  const [profil] = await supabaseSelect(c.env, 'users', {
-    select: 'nom,prenom,email,role,xp,niveau,created_at',
-    id: `eq.${user_id}`, commune_id: `eq.${commune_id}`,
-  });
-
-  const [
-    badges, articles, posts, comments, alertes, coupsDeMain, chassesCreees,
-    progressionsChasse, enigmesCreees, enigmesTrouvees, photosDuJour,
-    events, participationsEvents, votesDeliberation, votesSondage, bulletins, ficheAnnuaire,
-    associationsGerees, badgesParcours,
-  ] = await Promise.all([
-    requete('badges_obtenus', 'cle_badge,obtenu_at'),
-    requete('articles', 'id,titre,categorie,created_at'),
-    requete('posts', 'id,contenu,created_at'),
-    requete('comments', 'id,contenu,created_at'),
-    requete('alertes', 'id,titre,description,statut,urgent,created_at'),
-    requete('coups_de_main', 'id,type,titre,description,created_at'),
-    requete('chasses_tresor', 'id,titre,description,created_at'),
-    requeteToutesCommunes('progressions_chasse', 'commune_id,chasse_id,etape_id,validee_at'),
-    requete('photos_enigmes', 'id,indice,created_at'),
-    requeteToutesCommunes('enigme_reussites', 'commune_id,enigme_id,distance_metres'),
-    requete('photos_du_jour', 'id,created_at,libre_de_droit'),
-    requete('events', 'id,titre,date_debut,created_at'),
-    requete('event_attendees', 'event_id,actif,created_at'),
-    requete('votes_deliberation', 'deliberation_id,choix,created_at'),
-    requete('votes', 'sondage_id,choix_id,created_at'),
-    requete('bulletin_municipal', 'id,titre,statut,created_at'),
-    requete('annuaire', 'id,nom,categorie,created_at'),
-    requete('annuaire_responsables', 'fiche_id,statut,created_at'),
-    requete('badges_parcours', 'type,nom,village_nom,parcours_titre,rang,niveau,created_at'),
-  ]);
-
-  return c.json({
-    export_genere_le: new Date().toISOString(),
-    profil,
-    badges,
-    badges_parcours: badgesParcours,
-    contenu_publie: {
-      articles, posts, comments, alertes,
-      coups_de_main: coupsDeMain, chasses_creees: chassesCreees,
-      enigmes_creees: enigmesCreees, bulletins, fiche_annuaire: ficheAnnuaire,
-      associations_gerees: associationsGerees,
-    },
-    participation: {
-      progressions_chasse: progressionsChasse, enigmes_trouvees: enigmesTrouvees,
-      photos_du_jour: photosDuJour, events_crees: events,
-      participations_evenements: participationsEvents,
-      votes_deliberation: votesDeliberation, votes_sondage: votesSondage,
-    },
-  });
+  try {
+    return c.json(await construireExportPersonnel(c.env, commune_id as string, user_id as string));
+  } catch (err) {
+    console.error('Export personnel impossible', err);
+    return c.json({ erreur: 'Vos données ne peuvent pas être préparées pour le moment, réessayez dans un instant.' }, 500);
+  }
 });
 
 export default app;

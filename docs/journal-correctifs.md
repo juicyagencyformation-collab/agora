@@ -5,6 +5,75 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-15 — « Mes données » des habitants incomplet (droit d'accès et de portabilité RGPD)
+
+**Gravité :** importante (obligation légale : art. 15 et 20 du RGPD ; la politique de confidentialité
+promettait un « export complet »)
+**Fichiers :** `worker/src/lib/export-personnel.ts` (nouveau), `worker/src/auth.ts` (`GET /mes-donnees`),
+`worker/test/export-personnel.test.ts`
+
+### Symptôme
+Le fichier « Télécharger mes données » (Mon profil) ne couvrait que 19 tables. Il manquait notamment les
+messages de l'Entraide, le quiz, la question du jour, les commentaires et votes sur les lois, la Mémoire du
+village, les « J'aime », les signalements, les décisions de modération et les acceptations des CGU. Les
+actualités rédigées revenaient toujours vides (cherchées par `user_id` au lieu de `auteur_id`). Une table
+supprimée (`votes_deliberation`) était encore interrogée. Chaque table en erreur revenait vide sans le dire.
+
+### Cause
+Export écrit en août, jamais tenu à jour au fil des modules ; aucun test ne le reliait aux migrations.
+
+### Correction
+- 57 tables, rangées en 6 thèmes avec une légende en clair. Colonnes reprises de l'export de commune
+  (jamais `select=*`), sans celles qui désignent une autre personne (élu qui a répondu, validé, modéré).
+- Entraide : seulement les messages envoyés. Parrainage : jamais le proche invité. Les jeux joués dans
+  d'autres communes sont inclus, avec le nom du village.
+- 8 sous-requêtes au lieu de 21 : une requête par thème, tables embarquées depuis le compte par leur clé
+  étrangère (`table!colonne(…)`).
+- Si un thème échoue, ses tables sont relues une à une, dans un budget. Ce qui reste illisible est nommé
+  dans `incomplet`.
+- `non_inclus` explique ce qui n'est pas remis, et pourquoi.
+
+### Vérification
+- 12 tests, 798 au total.
+- Le test d'inventaire lit toutes les colonnes `REFERENCES users` des migrations : chacune est remise ou
+  écartée avec sa raison.
+- Les 7 requêtes et les 57 relectures de secours ont été validées sur la vraie base avec un identifiant
+  qui ne correspond à aucun compte : zéro ligne lue.
+- Contre-épreuve : une colonne inventée, un embarquement ambigu et une table inexistante sont bien refusés.
+
+### À retenir
+Toute nouvelle table reliée à un compte doit entrer dans `SOURCES`, sinon le test d'inventaire bloque le
+déploiement.
+
+---
+
+## 2026-12-14 — Migration 110 jamais passée : export des données en 500, anonymisation des inactifs muette
+
+**Gravité :** moyenne (aucun compte n'a encore 3 ans d'inactivité : personne n'a été affecté)
+**Fichiers :** aucun (base de données) ; requête de contrôle `Claude outputs/controle-migrations.sql`
+
+### Symptôme
+Restitution des données d'une commune en 500. Le nouveau message d'erreur du bouton affichait :
+« column users_1.avertissement_inactivite_le does not exist ».
+
+### Cause
+La migration 110 (comptes habitants inactifs, 2026-11-20) n'avait jamais été lancée sur la base. Depuis,
+la purge nocturne des comptes inactifs (`purgerHabitantsInactifs`) échouait chaque nuit sans bruit, car
+chaque tâche du cron est isolée.
+
+### Correction
+Migration 110 lancée par Léandre.
+
+### Vérification
+Comparaison de la structure de la base (description OpenAPI de PostgREST : tables et colonnes, aucune
+donnée) avec les 137 migrations : 1 035 tables et colonnes attendues, aucune manquante. Export réussi.
+
+### À retenir
+Une migration oubliée ne se voit pas : le code qui en dépend échoue, et rien ne le signale. En cas de
+doute, relancer la requête de contrôle des migrations, qui ne lit que la structure.
+
+---
+
 ## 2026-12-14 — « Aujourd'hui » du backoffice : deux blocs en erreur 500 (limite de sous-requêtes)
 
 **Gravité :** importante (suivi des communes et statistiques des emails invisibles ; reste du backoffice intact)
