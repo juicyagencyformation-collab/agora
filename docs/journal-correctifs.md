@@ -5,6 +5,67 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-14 — L'export des données d'une commune oubliait 22 tables
+
+**Gravité :** importante (engagement contractuel : convention art. 5, DPA art. 15.1), sans incident connu
+**Fichiers :** `worker/src/backoffice/export-commune.ts`, `worker/src/lib/zip.ts`,
+`worker/test/export-commune.test.ts`, `frontend/backoffice/vues/fiche/commune-rgpd.html`
+
+### Symptôme
+Repéré en relisant le cadrage API : la restitution des données d'une commune (fiche commune → Dossier →
+Vie privée) ne contenait ni les décisions de modération, ni les responsables de fiches d'annuaire, ni la
+question du jour, le quiz, les parrainages, les badges de parcours, etc. Elle ne citait pas non plus ces
+tables parmi les données « non incluses ».
+
+### Cause
+L'inventaire des tables portant `commune_id` datait du 2026-10-26. Les migrations 093 à 135 ont ajouté 22 tables
+(et des colonnes à des tables déjà exportées) sans que la liste soit mise à jour : rien ne le vérifiait.
+
+### Correction
+- 11 tables ajoutées à l'export et les nouvelles colonnes reprises (statut des publications, objets
+  perdus/trouvés, suspensions du Mur, etc.).
+- Les 11 autres sont nommées dans « non inclus » avec leur raison : secrets, données commerciales,
+  copies de sources publiques, et **conversations privées de l'Entraide, jamais remises à la mairie**.
+- Parrainages exportés sans l'identité ni la commune du proche invité (exception de la règle 2).
+- Nouveau format « Dossier pour tableur » (ZIP) : un CSV par table, un LISEZ-MOI en français et le JSON
+  complet. Les cellules commençant par `= + - @` sont neutralisées (injection de formule Excel).
+
+### Vérification
+Test d'inventaire : il lit `db/migrations` et échoue si une table avec `commune_id` n'est ni exportée ni
+exclue. Tests du ZIP (lecture de l'archive, CRC, contenu) et des deux exclusions. ZIP de contrôle ouvert
+par l'Explorateur Windows, accents corrects. Filet du backoffice : 38 écrans sans erreur.
+
+### À retenir
+Toute nouvelle table liée à une commune doit être ajoutée à `TABLES` ou à `NON_INCLUS` de
+`export-commune.ts`. Le test le rappelle désormais en bloquant le déploiement.
+
+---
+
+## 2026-12-14 — Le déploiement du Worker était bloqué par un test périmé
+
+**Gravité :** importante (tout déploiement du Worker bloqué à partir du 2026-12-14, aucun en production touché)
+**Fichiers :** `worker/test/agenda-tourisme.test.ts`
+
+### Symptôme
+`npm test` : 2 échecs dans `agenda-tourisme.test.ts` (« expected [] to have a length of 1 »). Le déploiement
+du Worker lance les tests et s'arrête au premier échec.
+
+### Cause
+L'API DATAtourisme simulée renvoyait un marché de Noël daté en dur du 12 au 13 décembre 2026. Les tests
+d'appel utilisent la vraie date du jour : à partir du 14, l'événement est filtré comme terminé.
+
+### Correction
+L'API simulée renvoie le même événement, mais toujours daté de dans 10 jours.
+
+### Vérification
+Échec reproduit sans le correctif ; 92 fichiers de test et 779 tests verts avec.
+
+### À retenir
+Un test qui passe par la date du jour ne doit jamais s'appuyer sur une date écrite en dur : la calculer à
+partir d'aujourd'hui.
+
+---
+
 ## 2026-12-07 — L'accueil de l'app restait vide pour tout le monde (nom déclaré deux fois)
 
 **Gravité :** critique (l'app ne démarrait plus, toutes communes, entre le déploiement 052e870 et ce correctif)

@@ -17,11 +17,20 @@ const POI = {
   hasMainRepresentation: [{ hasRelatedResource: [{ locator: ['https://cdn.exemple.fr/marche.jpg'] }] }],
 };
 
+// L'API simulée renvoie le même événement, mais toujours À VENIR (dans 10 jours) : les tests
+// d'appel passent par la date du jour réelle, et un événement daté en dur finit par passer
+// (vécu le 2026-12-14 : le marché de Noël des 12-13 décembre filtré comme terminé, tests rouges,
+// déploiement du Worker bloqué).
+function poiAVenir() {
+  const jour = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  return { ...POI, takesPlaceAt: [{ startDate: jour(10), endDate: jour(11), startTime: '10:00:00' }] };
+}
+
 function fetchFake(input: any, init?: any): Promise<Response> {
   const url = new URL(String(input));
   if (url.host === 'api.datatourisme.fr') {
     appelsDatatourisme.push({ url: url.toString(), cle: init?.headers?.['X-API-Key'] ?? null });
-    return Promise.resolve(new Response(JSON.stringify({ objects: [POI], meta: { total: 1 } }), { status: 200 }));
+    return Promise.resolve(new Response(JSON.stringify({ objects: [poiAVenir()], meta: { total: 1 } }), { status: 200 }));
   }
   const table = url.pathname.replace('/rest/v1/', '');
   const t = (db[table] ??= []);

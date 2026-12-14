@@ -6,9 +6,12 @@
               <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px">
                 <div>
                   <div style="font-weight:600">Restitution des données de la commune</div>
-                  <div class="bo-info">Fichier JSON avec tout ce que la commune a confié à la plateforme (habitants, contenus, réglages), sans aucun secret. À envoyer à la mairie sur demande (DPA article 15.1, convention article 5). Chaque export est noté au journal.</div>
+                  <div class="bo-info">Tout ce que la commune a confié à la plateforme (habitants, contenus, réglages), sans aucun secret ni conversation privée entre habitants. À envoyer à la mairie sur demande ou avant l'arrêt du service (DPA article 15.1, convention article 5). Le dossier pour tableur contient un fichier CSV par sujet, un LISEZ-MOI et le fichier complet. Chaque export est noté au journal.</div>
                 </div>
-                <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/api/backoffice/export-commune/' + fiche.commune.id" download>⬇ Exporter les données</a>
+                <div style="display:flex; gap:8px; flex-wrap:wrap">
+                  <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/api/backoffice/export-commune/' + fiche.commune.id + '?format=zip'" download>⬇ Dossier pour tableur (ZIP)</a>
+                  <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/api/backoffice/export-commune/' + fiche.commune.id" download>⬇ Fichier complet (JSON)</a>
+                </div>
               </div>
               <div class="bo-grille-stats">
                 <div class="bo-stat"><div class="bo-stat__val" x-text="rgpd?.nb_exports"></div><div class="bo-stat__lib">Exports de données demandés</div></div>
