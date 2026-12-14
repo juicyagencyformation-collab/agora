@@ -30,6 +30,19 @@ export async function supabaseSelectTout(env: any, table: string, filtres: Recor
   return tout;
 }
 
+// Lignes de plusieurs communes (ou de tout autre identifiant) en un nombre de requêtes qui ne
+// dépend PAS du nombre d'identifiants : un filtre `colonne=in.(…)` par lot de 100 (l'adresse
+// reste courte), chaque lot paginé. À préférer à une boucle « une requête par commune », qui fait
+// sauter la limite de sous-requêtes du Worker dès quelques communes (« Aujourd'hui » en 500 le
+// 2026-12-14, voir docs/journal-correctifs.md).
+export async function supabaseSelectParIds(env: any, table: string, colonne: string, ids: string[], filtres: Record<string, string>): Promise<any[]> {
+  const uniques = [...new Set(ids.filter(Boolean))];
+  const lots: string[][] = [];
+  for (let i = 0; i < uniques.length; i += 100) lots.push(uniques.slice(i, i + 100));
+  const resultats = await Promise.all(lots.map((lot) => supabaseSelectTout(env, table, { ...filtres, [colonne]: `in.(${lot.join(',')})` })));
+  return resultats.flat();
+}
+
 // Compte total de lignes correspondant aux filtres, SANS toutes les charger : PostgREST renvoie
 // le total dans l'en-tête Content-Range quand on demande Prefer: count=exact + Range 0-0.
 export async function supabaseCount(env: any, table: string, filtres: Record<string, string>): Promise<number> {

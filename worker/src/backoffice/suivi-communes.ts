@@ -8,8 +8,8 @@
 import { Hono } from 'hono';
 import { backofficeMiddleware } from '../middleware/backoffice';
 import { z } from 'zod';
-import { supabaseSelect, supabaseSelectTout, supabaseCount, supabaseUpsert, journaliser } from '../db';
-import { infosContratDpa } from './facturation';
+import { supabaseSelect, supabaseSelectTout, supabaseSelectParIds, supabaseCount, supabaseUpsert, journaliser } from '../db';
+import { infosContratDpa, infosContratDpaPlusieurs } from './facturation';
 import { LIBELLES_ONGLETS } from './convention-document';
 import { peutReconduireOffre, RECONDUCTIONS_MAX } from './conventions';
 import { SLUGS_COMMUNES_TEST } from '../lib/communes-test';
@@ -244,10 +244,10 @@ app.get('/anomalies', async (c) => {
   if (!ids.length) return c.json({ anomalies: [...tourisme, ...demandesFormule, ...offresFinProche] });
   const [conventions, dpas] = await Promise.all([
     supabaseSelect(c.env, 'conventions', { select: 'commune_id,statut,created_at', commune_id: `in.(${ids.join(',')})` }),
-    Promise.all(ids.map((id: string) => infosContratDpa(c.env, id))),
+    infosContratDpaPlusieurs(c.env, ids),
   ]);
   const dpaManquants = new Map<string, number>();
-  dpas.forEach((d, i) => { if (d) dpaManquants.set(ids[i], d.champs.filter((ch: any) => !ch.valeur).length); });
+  for (const [id, d] of dpas) dpaManquants.set(id, d.champs.filter((ch: any) => !ch.valeur).length);
   // Plafonds d'inscriptions atteints ces dernières 24 h (lib/anti-robots.ts) : possible attaque de
   // robots, ou vrai succès d'un lancement — dans les deux cas, Léandre doit le savoir.
   const plafonds = await supabaseSelect(c.env, 'journal_activite', {
@@ -262,11 +262,52 @@ app.get('/anomalies', async (c) => {
 });
 
 // Liste de démarrage d'une commune (chaque étape se coche d'elle-même dès qu'elle est faite) et son
-// parcours. Partagée par la fiche (/communes/:id/demarrage) et la liste des communes suivies.
-export async function calculerDemarrage(env: any, id: string) {
-  const [commune] = await supabaseSelect(env, 'communes', {
-    select: 'id,forfait,formule,statut_client,prochaine_echeance,logo_url,horaires_ouverture,telephone_mairie', id: `eq.${id}`,
-  });
+// parcours. Règles dans construireDemarrage, alimentée soit commune par commune (fiche :
+// calculerDemarrage), soit pour toutes les communes d'un coup (liste des communes suivies :
+// calculerDemarrages). Jamais calculerDemarrage en boucle : 7 à 16 requêtes PAR commune faisaient
+// sauter la limite de sous-requêtes du Worker (« Aujourd'hui » en 500, constaté le 2026-12-14).
+const COLONNES_DEMARRAGE = 'id,forfait,formule,statut_client,prochaine_echeance,logo_url,horaires_ouverture,telephone_mairie';
+const FILTRE_HABITANTS = { role: 'eq.citoyen', compte_provisionne: 'not.is.true', compte_supprime_le: 'is.null', compte_visiteur_demo: 'not.is.true' };
+const FILTRE_ACTUALITES = { or: '(section.is.null,section.eq.actualites)' };
+const estPayanteOuFondatrice = (commune: any) => !!commune.forfait && commune.forfait !== 'Gratuit';
+
+type DonneesDemarrage = {
+  connexion: boolean; dechets: number; actualites: number; evenements: number; habitants: number; signalements: number;
+  // Seulement pour une commune payante ou fondatrice :
+  conventions?: { statut: string }[]; manquantsDpa?: number; factures?: number;
+};
+
+export function construireDemarrage(commune: any, d: DonneesDemarrage) {
+  const etapes: { cle: string; groupe: 'mairie' | 'administratif'; libelle: string; fait: boolean; detail?: string }[] = [
+    { cle: 'connexion', groupe: 'mairie', libelle: 'Quelqu’un à la mairie s’est connecté', fait: d.connexion },
+    { cle: 'logo', groupe: 'mairie', libelle: 'Logo de la commune ajouté', fait: !!commune.logo_url },
+    { cle: 'infos', groupe: 'mairie', libelle: 'Horaires et téléphone de la mairie renseignés', fait: !!(commune.horaires_ouverture && commune.telephone_mairie) },
+    { cle: 'dechets', groupe: 'mairie', libelle: 'Calendrier des déchets configuré', fait: d.dechets > 0 },
+    { cle: 'actualite', groupe: 'mairie', libelle: 'Première actualité publiée', fait: d.actualites > 0, detail: d.actualites ? `${d.actualites} publiée(s)` : undefined },
+    { cle: 'evenement', groupe: 'mairie', libelle: 'Premier événement à l’agenda', fait: d.evenements > 0, detail: d.evenements ? `${d.evenements} au total` : undefined },
+    { cle: 'habitants', groupe: 'mairie', libelle: '10 habitants inscrits', fait: d.habitants >= 10, detail: `${d.habitants} inscrit(s)` },
+    { cle: 'signalement', groupe: 'mairie', libelle: 'Premier signalement traité', fait: d.signalements > 0 },
+  ];
+
+  if (estPayanteOuFondatrice(commune)) {
+    const conventions = d.conventions ?? [];
+    const manquantsDpa = d.manquantsDpa ?? 0;
+    etapes.push({ cle: 'formule', groupe: 'administratif', libelle: 'Formule enregistrée (active modération et bilan)', fait: !!commune.formule, detail: commune.formule || undefined });
+    if (commune.forfait === 'Fondateur') {
+      etapes.push({ cle: 'convention', groupe: 'administratif', libelle: 'Convention signée', fait: conventions.some((cv) => cv.statut === 'signee'), detail: conventions[0]?.statut });
+    }
+    etapes.push({ cle: 'dpa', groupe: 'administratif', libelle: 'Contrat DPA complet', fait: manquantsDpa === 0, detail: manquantsDpa ? `${manquantsDpa} information(s) manquante(s)` : undefined });
+    etapes.push({ cle: 'facture', groupe: 'administratif', libelle: 'Première facture émise', fait: (d.factures ?? 0) > 0 });
+  }
+
+  return { etapes, faites: etapes.filter((e) => e.fait).length, total: etapes.length, parcours: calculerParcours(commune, etapes) };
+}
+
+export type Demarrage = ReturnType<typeof construireDemarrage>;
+const manquantsDpaDe = (dpa: any) => (dpa ? dpa.champs.filter((ch: any) => !ch.valeur).length : 0);
+
+export async function calculerDemarrage(env: any, id: string): Promise<Demarrage | null> {
+  const [commune] = await supabaseSelect(env, 'communes', { select: COLONNES_DEMARRAGE, id: `eq.${id}` });
   if (!commune) return null;
   const parCommune = { commune_id: `eq.${id}` };
 
@@ -275,41 +316,74 @@ export async function calculerDemarrage(env: any, id: string) {
       select: 'id', ...parCommune, role: 'in.(admin,elu,maire)', derniere_connexion_streak: 'not.is.null', limit: '1',
     }),
     supabaseCount(env, 'dechets_config', parCommune),
-    supabaseCount(env, 'articles', { ...parCommune, or: '(section.is.null,section.eq.actualites)' }),
+    supabaseCount(env, 'articles', { ...parCommune, ...FILTRE_ACTUALITES }),
     supabaseCount(env, 'events', parCommune),
-    supabaseCount(env, 'users', {
-      ...parCommune, role: 'eq.citoyen', compte_provisionne: 'not.is.true', compte_supprime_le: 'is.null', compte_visiteur_demo: 'not.is.true',
-    }),
+    supabaseCount(env, 'users', { ...parCommune, ...FILTRE_HABITANTS }),
     supabaseCount(env, 'alertes', { ...parCommune, statut: 'eq.resolue' }),
   ]);
+  const donnees: DonneesDemarrage = { connexion: connexions.length > 0, dechets, actualites, evenements, habitants, signalements };
 
-  const etapes: { cle: string; groupe: 'mairie' | 'administratif'; libelle: string; fait: boolean; detail?: string }[] = [
-    { cle: 'connexion', groupe: 'mairie', libelle: 'Quelqu’un à la mairie s’est connecté', fait: connexions.length > 0 },
-    { cle: 'logo', groupe: 'mairie', libelle: 'Logo de la commune ajouté', fait: !!commune.logo_url },
-    { cle: 'infos', groupe: 'mairie', libelle: 'Horaires et téléphone de la mairie renseignés', fait: !!(commune.horaires_ouverture && commune.telephone_mairie) },
-    { cle: 'dechets', groupe: 'mairie', libelle: 'Calendrier des déchets configuré', fait: dechets > 0 },
-    { cle: 'actualite', groupe: 'mairie', libelle: 'Première actualité publiée', fait: actualites > 0, detail: actualites ? `${actualites} publiée(s)` : undefined },
-    { cle: 'evenement', groupe: 'mairie', libelle: 'Premier événement à l’agenda', fait: evenements > 0, detail: evenements ? `${evenements} au total` : undefined },
-    { cle: 'habitants', groupe: 'mairie', libelle: '10 habitants inscrits', fait: habitants >= 10, detail: `${habitants} inscrit(s)` },
-    { cle: 'signalement', groupe: 'mairie', libelle: 'Premier signalement traité', fait: signalements > 0 },
-  ];
-
-  if (commune.forfait && commune.forfait !== 'Gratuit') {
+  if (estPayanteOuFondatrice(commune)) {
     const [conventions, dpa, factures] = await Promise.all([
       supabaseSelect(env, 'conventions', { select: 'statut', ...parCommune, statut: 'neq.annulee' }),
       infosContratDpa(env, id),
       supabaseCount(env, 'factures', parCommune),
     ]);
-    const manquantsDpa = dpa ? dpa.champs.filter((ch: any) => !ch.valeur).length : 0;
-    etapes.push({ cle: 'formule', groupe: 'administratif', libelle: 'Formule enregistrée (active modération et bilan)', fait: !!commune.formule, detail: commune.formule || undefined });
-    if (commune.forfait === 'Fondateur') {
-      etapes.push({ cle: 'convention', groupe: 'administratif', libelle: 'Convention signée', fait: conventions.some((cv: any) => cv.statut === 'signee'), detail: conventions[0]?.statut });
-    }
-    etapes.push({ cle: 'dpa', groupe: 'administratif', libelle: 'Contrat DPA complet', fait: manquantsDpa === 0, detail: manquantsDpa ? `${manquantsDpa} information(s) manquante(s)` : undefined });
-    etapes.push({ cle: 'facture', groupe: 'administratif', libelle: 'Première facture émise', fait: factures > 0 });
+    Object.assign(donnees, { conventions, manquantsDpa: manquantsDpaDe(dpa), factures });
   }
+  return construireDemarrage(commune, donnees);
+}
 
-  return { etapes, faites: etapes.filter((e) => e.fait).length, total: etapes.length, parcours: calculerParcours(commune, etapes) };
+// Toutes les communes demandées en un nombre FIXE de requêtes (16 par lot de 100 communes, plus la
+// pagination), au lieu de 7 à 16 par commune. Mêmes filtres que calculerDemarrage : les lignes
+// sont lues (colonne commune_id seule) puis comptées par commune.
+export async function calculerDemarrages(env: any, ids: string[]): Promise<Map<string, Demarrage>> {
+  const resultat = new Map<string, Demarrage>();
+  if (!ids.length) return resultat;
+  const lire = (table: string, filtres: Record<string, string>) =>
+    supabaseSelectParIds(env, table, 'commune_id', ids, { select: 'commune_id', ...filtres });
+  const [communes, connexions, dechets, actualites, evenements, habitants, signalements] = await Promise.all([
+    supabaseSelectParIds(env, 'communes', 'id', ids, { select: COLONNES_DEMARRAGE }),
+    lire('users', { role: 'in.(admin,elu,maire)', derniere_connexion_streak: 'not.is.null' }),
+    lire('dechets_config', {}),
+    lire('articles', FILTRE_ACTUALITES),
+    lire('events', {}),
+    lire('users', FILTRE_HABITANTS),
+    lire('alertes', { statut: 'eq.resolue' }),
+  ]);
+
+  const payantes = communes.filter(estPayanteOuFondatrice).map((cm: any) => cm.id);
+  const [conventions, dpas, factures] = payantes.length
+    ? await Promise.all([
+      supabaseSelectParIds(env, 'conventions', 'commune_id', payantes, { select: 'commune_id,statut', statut: 'neq.annulee' }),
+      infosContratDpaPlusieurs(env, payantes),
+      supabaseSelectParIds(env, 'factures', 'commune_id', payantes, { select: 'commune_id' }),
+    ])
+    : [[] as any[], new Map(), [] as any[]];
+
+  const compter = (lignes: any[]) => {
+    const n = new Map<string, number>();
+    for (const l of lignes) n.set(l.commune_id, (n.get(l.commune_id) ?? 0) + 1);
+    return n;
+  };
+  const [nConnexions, nDechets, nActualites, nEvenements, nHabitants, nSignalements, nFactures] =
+    [connexions, dechets, actualites, evenements, habitants, signalements, factures].map(compter);
+
+  for (const commune of communes) {
+    const id = commune.id;
+    const donnees: DonneesDemarrage = {
+      connexion: (nConnexions.get(id) ?? 0) > 0, dechets: nDechets.get(id) ?? 0, actualites: nActualites.get(id) ?? 0,
+      evenements: nEvenements.get(id) ?? 0, habitants: nHabitants.get(id) ?? 0, signalements: nSignalements.get(id) ?? 0,
+    };
+    if (estPayanteOuFondatrice(commune)) {
+      Object.assign(donnees, {
+        conventions: conventions.filter((cv: any) => cv.commune_id === id),
+        manquantsDpa: manquantsDpaDe(dpas.get(id)), factures: nFactures.get(id) ?? 0,
+      });
+    }
+    resultat.set(id, construireDemarrage(commune, donnees));
+  }
+  return resultat;
 }
 
 app.get('/communes/:id/demarrage', async (c) => {
@@ -335,17 +409,18 @@ app.get('/communes-suivies', async (c) => {
     supabaseSelect(c.env, 'taches_suivi', { select: 'cle,masquee_jusqu_au,derniere_action,assignee_staff_id' }).catch(() => []),
   ]);
   const idsSuivies = new Set(suivies.map((cm: any) => cm.id));
-  const idsUtilisees = [...new Set(comptesReels.map((u: any) => u.commune_id))].filter((id) => !idsSuivies.has(id));
-  const gratuitesUtilisees = idsUtilisees.length ? await supabaseSelect(c.env, 'communes', {
-    select: 'id,nom,slug,forfait', id: `in.(${idsUtilisees.join(',')})`,
-    niveau_national: 'not.is.true', acces_libre: 'not.is.true', slug: `not.in.(${SLUGS_COMMUNES_TEST.join(',')})`, statut_client: 'neq.resiliee',
-  }) : [];
+  const idsUtilisees = [...new Set(comptesReels.map((u: any) => u.commune_id))].filter((id) => !idsSuivies.has(id)) as string[];
+  // Par lots (supabaseSelectParIds) : des centaines d'identifiants dans une seule adresse la rendraient trop longue.
+  const gratuitesUtilisees = await supabaseSelectParIds(c.env, 'communes', 'id', idsUtilisees, {
+    select: 'id,nom,slug,forfait', niveau_national: 'not.is.true', acces_libre: 'not.is.true',
+    slug: `not.in.(${SLUGS_COMMUNES_TEST.join(',')})`, statut_client: 'neq.resiliee',
+  });
   const communes = [...suivies, ...gratuitesUtilisees];
 
-  const demarrages = await Promise.all(communes.map((cm: any) => calculerDemarrage(c.env, cm.id)));
+  const demarrages = await calculerDemarrages(c.env, communes.map((cm: any) => cm.id));
   const parCle = new Map(decisions.map((d: any) => [d.cle, d]));
-  const resultat = communes.map((cm: any, i: number) => {
-    const d = demarrages[i];
+  const resultat = communes.map((cm: any) => {
+    const d = demarrages.get(cm.id);
     if (!d) return null;
     const cle = d.parcours.cle_action ? `commune:${cm.id}:${d.parcours.cle_action}` : null;
     return {

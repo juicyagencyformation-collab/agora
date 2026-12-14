@@ -6,7 +6,7 @@
 // Toutes les routes sont derrière backofficeMiddleware (périmètre staff transverse).
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { supabaseSelect, supabaseSelectTout, supabaseInsert, supabaseUpdate, supabaseUpsert, supabaseCount } from '../db';
+import { supabaseSelect, supabaseSelectTout, supabaseSelectParIds, supabaseInsert, supabaseUpdate, supabaseUpsert, supabaseCount } from '../db';
 import { backofficeMiddleware } from '../middleware/backoffice';
 import { envoyerPresentation, construirePresentation, contextePresentation, genererMotDePasseTemporaire, envoyerModeleGenerique, MODELE_ONBOARDING_RELANCE_J3_DEFAUT } from './email-commune';
 import { chargerOngletsGratuits, appliquerOngletsSurCommune } from './administration';
@@ -19,7 +19,7 @@ import { envoyerEmailSuivi, adresseDesinscrite, avecPiedDesinscription } from '.
 import { construireEml } from '../lib/eml';
 import { fabriquerPdfDocuments, documentDisponible, DOCUMENTS_PDF, ErreurPdf } from './documents-pdf';
 import { distanceMetres } from '../lib/geo';
-import { compterHabitants, seuilsEveil } from '../lib/eveil-village';
+import { compterHabitantsPlusieurs, seuilsEveil } from '../lib/eveil-village';
 import { chargerBareme, calculerPrixAutonomie, calculerPrixAccompagne, calculerPrixFondateur, estSurDevis } from './tarification';
 import {
   type HorairesMairie, parserPlagesOuverture, etatOuverture, resumerHoraires, prochaineOuverture,
@@ -215,10 +215,11 @@ const TAILLE_PAGE_PROSPECTS = 100;
 // administratif, pas sur la fréquentation générale de l'app (couverte par ailleurs).
 // Résilient (table users toujours présente, mais on protège quand même comme pour communesInscrites).
 async function chargerCommunesConnectees(env: any): Promise<Set<string>> {
+  // Filtre « connecté » côté serveur (2026-12-14) : sinon ~14 000 comptes génériques relus à chaque fois.
   const comptes = await supabaseSelectTout(env, 'users', {
-    select: 'commune_id,derniere_connexion_streak', role: 'in.(admin,elu,maire,superadmin)',
+    select: 'commune_id', role: 'in.(admin,elu,maire,superadmin)', derniere_connexion_streak: 'not.is.null',
   }).catch(() => []);
-  return new Set(comptes.filter((m: any) => m.derniere_connexion_streak).map((m: any) => m.commune_id));
+  return new Set(comptes.map((m: any) => m.commune_id));
 }
 
 app.get('/prospects', async (c) => {
@@ -574,17 +575,18 @@ app.get('/villages-eveilles', async (c) => {
   const prospects = await supabaseSelect(c.env, 'prospects', {
     select: 'id,commune_id,statut,contact_telephone,departement', commune_id: `in.(${communes.map((x: any) => x.id).join(',')})`,
   });
-  const villages = (await Promise.all(communes.map(async (commune: any) => {
+  const habitantsDe = await compterHabitantsPlusieurs(c.env, communes.map((x: any) => x.id));
+  const villages = communes.map((commune: any) => {
     const prospect = prospects.find((p: any) => p.commune_id === commune.id);
     if (prospect?.statut === 'gagne') return null;
     return {
       commune_id: commune.id, nom: commune.nom, slug: commune.slug, population: commune.population,
-      depuis: commune.mairie_a_presenter_le, habitants: await compterHabitants(c.env, commune.id),
+      depuis: commune.mairie_a_presenter_le, habitants: habitantsDe.get(commune.id) ?? 0,
       objectif: seuilsEveil(commune.population).objectif, // barre de progression d'« Aujourd'hui »
       prospect_id: prospect?.id ?? null, statut: prospect?.statut ?? null,
       contact_telephone: prospect?.contact_telephone ?? null, departement: prospect?.departement ?? null,
     };
-  }))).filter(Boolean);
+  }).filter(Boolean);
   return c.json({ villages });
 });
 
@@ -881,23 +883,22 @@ export async function calculerStatsVariantes(env: any): Promise<StatVariante[]> 
   // vieux d'au moins 7 jours — comparable entre variantes quel que soit leur âge respectif.
   const seuilMaturite = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
 
-  // Pas de filtre par liste d'id (chunking par lots de 150) : ça plafonnait le nombre de
-  // sous-requêtes autorisées par invocation une fois la campagne à plusieurs milliers de
-  // prospects activés (500 constaté le 2026-08-19, la limite de lots précédente — bug du
-  // 2026-08-18 — ne suffisait déjà plus). Un simple filtre commune_id/role, comme
-  // GET /administration/communes, tient à n'importe quelle échelle : le nombre de requêtes ne
-  // dépend que du nombre total de lignes (pagination par 1000), pas du nombre d'id à chercher.
-  const prospectsActives = await supabaseSelectTout(env, 'prospects', {
-    select: 'id,commune_id', commune_id: 'not.is.null',
+  // Historique : un filtre par liste de TOUS les prospects activés (des milliers d'id, par lots)
+  // a fait sauter la limite de sous-requêtes le 2026-08-19 ; la lecture complète paginée qui l'a
+  // remplacé l'a fait sauter à son tour une fois la base grossie (2026-12-14, voir ci-dessous).
+  // 2026-12-14 : relire TOUS les comptes mairie (~14 000 comptes génériques de la prospection
+  // d'août) puis TOUS les prospects activés coûtait des dizaines de pages de 1000 lignes, et
+  // « Aujourd'hui » finissait en 500 (limite de sous-requêtes du Worker). On ne lit plus que les
+  // comptes mairie réellement connectés (filtre côté serveur, peu nombreux), puis les seuls
+  // prospects de ces communes : même résultat, quelques requêtes.
+  const maires = await supabaseSelectTout(env, 'users', {
+    select: 'commune_id', role: 'in.(admin,elu,maire,superadmin)', derniere_connexion_streak: 'not.is.null',
   });
+  const communesConnectees = new Set<string>(maires.map((m: any) => m.commune_id).filter(Boolean));
+
+  const prospectsActives = await supabaseSelectParIds(env, 'prospects', 'commune_id', [...communesConnectees], { select: 'id,commune_id' });
   const prospectCommune = new Map<string, string>();
   for (const p of prospectsActives) prospectCommune.set(p.id, p.commune_id);
-
-  const maires = await supabaseSelectTout(env, 'users', {
-    select: 'commune_id,derniere_connexion_streak', role: 'in.(admin,elu,maire,superadmin)',
-  });
-  const communesConnectees = new Set<string>();
-  for (const m of maires) if (m.derniere_connexion_streak) communesConnectees.add(m.commune_id);
 
   type Stat = Omit<StatVariante, 'nom' | 'taux_ouverture_mature'>;
   const parVariante: Record<string, Stat> = {};

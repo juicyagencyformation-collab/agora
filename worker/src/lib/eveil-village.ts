@@ -9,7 +9,7 @@
 //   objectif : 10 % de la population (au moins 40), pour la jauge.
 // Chaque palier ne se déclenche qu'une fois par commune (dates sur la commune). Aussi : le badge
 // « Premier du village » (premier signalement, première énigme… de la commune).
-import { supabaseSelect, supabaseUpdate, supabaseCount, supabaseInsert, journaliser } from '../db';
+import { supabaseSelect, supabaseSelectParIds, supabaseUpdate, supabaseCount, supabaseInsert, journaliser } from '../db';
 import { envoyerNotificationAUtilisateurs } from './push';
 
 export const PALIER_ESSAI_MUR = 10;
@@ -25,6 +25,18 @@ export async function compterHabitants(env: any, commune_id: string): Promise<nu
   return supabaseCount(env, 'users', {
     commune_id: `eq.${commune_id}`, compte_provisionne: 'not.is.true', compte_visiteur_demo: 'not.is.true', compte_supprime_le: 'is.null',
   });
+}
+
+// Même compte pour plusieurs communes en quelques requêtes (lignes lues par lots de 100 communes,
+// colonne commune_id seule), au lieu d'une requête par commune : « Mairie à présenter » en listait
+// jusqu'à 100 et aurait fait sauter la limite de 50 sous-requêtes du Worker (2026-12-14).
+export async function compterHabitantsPlusieurs(env: any, ids: string[]): Promise<Map<string, number>> {
+  const lignes = await supabaseSelectParIds(env, 'users', 'commune_id', ids, {
+    select: 'commune_id', compte_provisionne: 'not.is.true', compte_visiteur_demo: 'not.is.true', compte_supprime_le: 'is.null',
+  });
+  const n = new Map<string, number>();
+  for (const l of lignes) n.set(l.commune_id, (n.get(l.commune_id) ?? 0) + 1);
+  return n;
 }
 
 export async function etatEveil(env: any, commune_id: string) {

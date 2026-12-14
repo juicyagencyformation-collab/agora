@@ -277,6 +277,10 @@ Un seul composant Alpine (`x-data="backoffice()"`), réparti en fichiers :
 - Le hachage des mots de passe est passé de SHA-256 simple à PBKDF2 salé (100k itérations)
   — voir worker/src/lib/password.ts — avec bascule automatique silencieuse à la connexion
   pour les comptes encore sur l'ancien format. Ne jamais casser cette rétrocompatibilité.
+- **Limite de 50 sous-requêtes par appel du Worker** (offre gratuite Cloudflare) : jamais de
+  requête Supabase dans une boucle sur des communes (ni `Promise.all(communes.map(...))`). Lire
+  toutes les lignes d'un coup avec `supabaseSelectParIds` (`worker/src/db.ts`, lots de 100) puis
+  compter en mémoire. Vécu deux fois : export du 2026-10-26, « Aujourd'hui » en 500 le 2026-12-14.
 
 ## Commandes de déploiement
 ```powershell

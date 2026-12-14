@@ -7,7 +7,7 @@
 // PDF généré ici. Toutes les routes sont derrière backofficeMiddleware (données financières).
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { supabaseSelect, supabaseInsert, supabaseUpdate, supabaseUpsert, journaliser } from '../db';
+import { supabaseSelect, supabaseSelectParIds, supabaseInsert, supabaseUpdate, supabaseUpsert, journaliser } from '../db';
 import { backofficeMiddleware, exigerAdmin, roleStaff } from '../middleware/backoffice';
 import { versCsv } from '../lib/csv';
 import { genererContratDpaHtml, nettoyerTexteDpa, CHAMPS_DPA, type CleDpa, type InfosDpa } from './contrat-dpa';
@@ -114,6 +114,43 @@ export async function infosContratDpa(env: any, communeId: string) {
       commune_id: `eq.${communeId}`, statut: 'neq.annulee', order: 'created_at.desc', limit: '1',
     }),
   ]);
+  return construireInfosDpa(commune, lignesParam, saisie, maireCompte, prospect, convention);
+}
+
+export type InfosContratDpa = ReturnType<typeof construireInfosDpa>;
+
+// Même calcul pour plusieurs communes en un nombre FIXE de requêtes (6 + pagination), quel que
+// soit le nombre de communes : infosContratDpa en boucle coûtait 6 requêtes PAR commune et faisait
+// sauter la limite de sous-requêtes du Worker (« Aujourd'hui » en 500 le 2026-12-14). Mêmes
+// sources et même priorité que ci-dessus ; « première ligne » = même ordre que la version unitaire.
+export async function infosContratDpaPlusieurs(env: any, ids: string[]): Promise<Map<string, InfosContratDpa>> {
+  const resultat = new Map<string, InfosContratDpa>();
+  if (!ids.length) return resultat;
+  const [communes, lignesParam, saisies, maires, prospects, conventions] = await Promise.all([
+    supabaseSelectParIds(env, 'communes', 'id', ids, { select: 'id,nom,population,telephone_mairie' }),
+    supabaseSelect(env, 'parametres_facturation', { select: 'cle,valeur', cle: `in.(${[...new Set([...CLES_ENTREPRISE, ...CLES_PRESTATAIRE_DPA])].join(',')})` }),
+    supabaseSelectParIds(env, 'dpa_communes', 'commune_id', ids, { select: ['commune_id', ...CLES_COMMUNE_DPA, 'texte_contrat', 'texte_annexes', 'texte_personnalise_le'].join(',') }),
+    supabaseSelectParIds(env, 'users', 'commune_id', ids, { select: 'commune_id,prenom,nom', role: 'eq.maire', compte_supprime_le: 'is.null' }),
+    supabaseSelectParIds(env, 'prospects', 'commune_id', ids, { select: 'commune_id,nom_maire,maire_civilite,adresse,contact_telephone' }),
+    supabaseSelectParIds(env, 'conventions', 'commune_id', ids, {
+      select: 'commune_id,signataire_nom,signataire_qualite,siret_commune,deliberation_reference,deliberation_date',
+      statut: 'neq.annulee', order: 'created_at.desc',
+    }),
+  ]);
+  const premiere = (lignes: any[]) => {
+    const parCommune = new Map<string, any>();
+    for (const l of lignes) if (!parCommune.has(l.commune_id)) parCommune.set(l.commune_id, l);
+    return parCommune;
+  };
+  const [saisieDe, maireDe, prospectDe, conventionDe] = [premiere(saisies), premiere(maires), premiere(prospects), premiere(conventions)];
+  for (const commune of communes) {
+    resultat.set(commune.id, construireInfosDpa(commune, lignesParam, saisieDe.get(commune.id), maireDe.get(commune.id),
+      prospectDe.get(commune.id), conventionDe.get(commune.id)));
+  }
+  return resultat;
+}
+
+function construireInfosDpa(commune: any, lignesParam: any[], saisie: any, maireCompte: any, prospect: any, convention: any) {
   const param: Record<string, string> = Object.fromEntries(lignesParam.map((r: any) => [r.cle, r.valeur]));
   const dateFr = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   // nom_maire est déjà "Prénom Nom" formé (voir formaterNomMaire dans prospection.ts).

@@ -5,6 +5,51 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-14 — « Aujourd'hui » du backoffice : deux blocs en erreur 500 (limite de sous-requêtes)
+
+**Gravité :** importante (suivi des communes et statistiques des emails invisibles ; reste du backoffice intact)
+**Fichiers :** `worker/src/db.ts` (`supabaseSelectParIds`), `worker/src/backoffice/suivi-communes.ts`,
+`worker/src/backoffice/facturation.ts` (`infosContratDpaPlusieurs`), `worker/src/backoffice/prospection.ts`,
+`worker/src/lib/eveil-village.ts`, `worker/test/aujourdhui-sous-requetes.test.ts`
+
+### Symptôme
+Console du navigateur sur « Aujourd'hui » : `/api/backoffice/suivi/communes-suivies` et
+`/api/backoffice/prospection/stats-variantes` en 500.
+
+### Cause (probable : journaux Cloudflare non consultés)
+La limite de 50 sous-requêtes par appel du Worker, déjà rencontrée avec l'export du 2026-10-26 :
+- **Suivi des communes** : la liste de démarrage était calculée commune par commune. Cela coûtait
+  7 requêtes par commune gratuite et 16 par fondatrice (dont 6 pour le contrat DPA). Le seuil saute
+  dès quelques communes, et les habitants inscrits partout en France depuis novembre en ajoutent.
+- **Statistiques des variantes** : relecture complète, par pages de 1000, des ~14 000 comptes génériques
+  et des prospects activés de la prospection d'août.
+- Même défaut latent dans « Mairie à présenter » : une requête par village, jusqu'à 100 villages.
+  Il ne cassait pas encore.
+
+Le test reproduit le dépassement : 20 communes avec l'ancienne boucle = plus de 50 requêtes.
+
+### Correction
+- Les données de toutes les communes sont lues d'un coup, en un nombre fixe de requêtes : un filtre
+  `commune_id=in.(…)` par lot de 100, avec `supabaseSelectParIds`.
+- Les règles sont partagées entre la fiche (une commune) et la liste (toutes) : `construireDemarrage` et
+  `construireInfosDpa`, sans aucun changement de règle.
+- Variantes : on ne lit plus que les comptes mairie réellement connectés (filtre côté serveur), puis
+  les prospects de ces seules communes.
+- La route « Anomalies » profite aussi du contrat DPA groupé.
+
+### Vérification
+Nouveau test : le calcul groupé donne exactement le même résultat que commune par commune (liste de
+démarrage, contrat DPA, habitants), et le nombre de requêtes reste fixe, à 16 au plus pour 20 communes.
+Le test confirme que l'ancienne boucle dépassait 50 requêtes. 785 tests verts. Le résultat en
+production n'a pas été vérifié depuis ce poste : il le sera à la prochaine ouverture d'« Aujourd'hui ».
+
+### À retenir
+Jamais de requête Supabase dans une boucle sur des communes : lire toutes les lignes d'un coup avec
+`supabaseSelectParIds`, puis compter en mémoire. L'offre gratuite Cloudflare plafonne à 50 sous-requêtes
+par appel, et une liste de communes ne fait que grandir.
+
+---
+
 ## 2026-12-14 — L'export des données d'une commune oubliait 22 tables
 
 **Gravité :** importante (engagement contractuel : convention art. 5, DPA art. 15.1), sans incident connu
