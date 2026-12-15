@@ -1334,6 +1334,7 @@ td[data-label="Échéance"] span, .bo-td-montant { white-space: nowrap; }
 .bo-geo-bloc__titre { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 15px; color: var(--bo-titre); }
 .bo-geo-liste { display: flex; flex-direction: column; gap: 12px; }
 .bo-geo-carte { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; padding: 14px; }
+.bo-geo-carte--objet { grid-template-columns: minmax(0, 1fr); } /* objet voyageur : pas de mini-carte */
 .bo-geo-carte__carte { min-height: 200px; border-radius: 10px; overflow: hidden; background: var(--bo-surface-2); border: 1px solid var(--bo-border); }
 .bo-geo-carte__tete { display: flex; align-items: flex-start; gap: 12px; }
 .bo-geo-carte__tete > div { flex: 1; min-width: 0; }

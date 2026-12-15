@@ -3219,6 +3219,8 @@ body.peut-publier-asso #btn-toggle-archives-actu { display: inline-block; }
   html.impression-etiquette-geo .entete-modale-formulaire, html.impression-etiquette-geo .actions-etiquette-geo { display: none !important; }
   html.impression-etiquette-geo .corps-modale-formulaire { padding: 10mm; }
   html.impression-etiquette-geo .feuille-etiquette-geo { width: 105mm; height: 148mm; max-width: none; margin: 0; box-sizing: border-box; overflow: hidden; break-inside: avoid; }
+  html.impression-etiquette-geo .feuille-objet-geo { width: 85mm; height: 55mm; padding: 3mm; }
+  html.impression-etiquette-geo .feuille-objet-geo .qr-etiquette-geo svg { width: 30mm; }
 }
 
 /* File de la mairie (Modération) */
@@ -3238,6 +3240,42 @@ body.peut-publier-asso #btn-toggle-archives-actu { display: inline-block; }
 .actions-mairie-geo > button { flex: 1; min-height: 44px; }
 .motif-mairie-geo { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--roseau); }
 .motif-mairie-geo select { margin: 0; }
+
+/* Géocachettes, lot 4 (2026-12-15) : objets voyageurs (geocachettes-objets.js). */
+.objets-geo { display: flex; flex-direction: column; gap: 8px; }
+.objets-geo .aide-repliee { margin: 0; }
+.titre-objets-geo { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 13.5px; font-weight: 600; color: var(--boue); }
+.titre-objets-geo span { margin-left: auto; font: 12px 'DM Mono', monospace; color: var(--roseau); }
+.ligne-objet-geo { display: flex; align-items: center; gap: 8px; }
+.ouvrir-objet-geo { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; min-height: 60px; padding: 8px 10px; border: 1px solid var(--eauL); border-radius: 14px; background: #fff; color: var(--boue); text-align: left; cursor: pointer; font: inherit; }
+.ouvrir-objet-geo:hover { background: var(--eauXL); }
+.ouvrir-objet-geo .texte-ligne-geo { min-width: 0; }
+.ic-ligne-geo.etat-objet { background: #F4E9DA; }
+.btn-deposer-objet-geo { flex-shrink: 0; min-height: 44px; padding: 0 12px; }
+.btn-creer-objet-geo { align-self: flex-start; min-height: 44px; margin-top: 4px; }
+.objets-cachette-geo { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--eauL); border-radius: 14px; background: #FBF6EE; }
+.objets-cachette-geo h5 { display: flex; justify-content: space-between; margin: 0; font-family: 'Playfair Display', serif; font-size: 17px; color: var(--boue); }
+.objets-cachette-geo h5 span { font: 12px 'DM Mono', monospace; color: var(--eau); }
+.ligne-objet-cachette-geo { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 10px; border: 1px solid var(--eauL); border-radius: 12px; background: #fff; color: var(--boue); text-align: left; font: inherit; cursor: pointer; }
+.ligne-objet-cachette-geo > span:first-child { font-size: 22px; }
+.ligne-objet-cachette-geo > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ligne-objet-cachette-geo small { font-size: 12px; font-style: italic; color: var(--roseau); }
+.mission-objet-geo { margin: 0; padding: 12px 14px; border-left: 3px solid var(--eau); border-radius: 0 12px 12px 0; background: var(--eauXL); font-family: 'Playfair Display', serif; font-size: 17px; font-style: italic; color: var(--boue); }
+.mission-objet-geo span { display: block; margin-bottom: 2px; font: 600 11px 'DM Sans', sans-serif; font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--roseau); }
+.carte-trajet-geo { height: 200px; border-radius: 14px; }
+.trajet-objet-geo > summary { list-style: none; cursor: pointer; }
+.trajet-objet-geo > summary::-webkit-details-marker { display: none; }
+.trajet-objet-geo ol { list-style: none; margin: 0; padding: 0; }
+.trajet-objet-geo li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--eauXL); font-size: 13.5px; }
+.trajet-objet-geo li span { font-size: 12px; color: var(--roseau); }
+.feuille-objet-geo { flex-direction: row; align-items: center; gap: 12px; padding: 12px; aspect-ratio: 85 / 55; box-sizing: border-box; }
+.feuille-objet-geo .qr-etiquette-geo svg { width: 32mm; max-width: 130px; }
+.texte-objet-geo { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 11.5px; line-height: 1.35; }
+.texte-objet-geo small { font: 9px 'DM Mono', monospace; letter-spacing: .1em; color: var(--roseau); }
+.texte-objet-geo strong { font-family: 'Playfair Display', serif; font-size: 16px; line-height: 1.15; }
+.texte-objet-geo em { color: var(--eau); }
+.texte-objet-geo p { margin: 0; }
+.texte-objet-geo .nowrap-geo { white-space: nowrap; }
 
 /* Géocachettes, lot 3 (2026-12-15) : statistiques de sa cachette (fiche) et du village (Modération).
    Une seule série (trouvailles par mois) : une couleur, pas de légende, barres fines arrondies en haut. */

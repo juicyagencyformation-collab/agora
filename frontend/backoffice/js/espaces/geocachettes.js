@@ -5,6 +5,8 @@
 // file d'une mairie : mêmes notifications, même liste fermée de motifs). Lecture pour tout le staff,
 // décision réservée au compte administrateur. backoffice() (js/app.js) fusionne cet objet dans
 // l'état Alpine unique.
+// Lot 4 (migration 139) : les objets voyageurs créés dans ces villages et signalés par un joueur
+// (masqués tout de suite, règle 4) arrivent ici aussi : Remettre en jeu ou Archiver.
 function espaceGeocachettes() {
   return {
     // ── État ──
@@ -13,7 +15,8 @@ function espaceGeocachettes() {
     geoBoCharge: false,
     geoBoMotifOuvert: null, // id de la cachette dont le choix du motif de refus est déplié
     geoBoMotifChoisi: '',
-    geoBoEnCours: null,     // id de la cachette en cours de décision (boutons désactivés)
+    geoBoEnCours: null,     // id de la cachette ou de l'objet en cours de décision (boutons désactivés)
+    geoBoObjets: [],        // objets voyageurs signalés (masqués), avec leur commune
 
     // ── Fonctions ──
     async allerGeocachettes() {
@@ -26,12 +29,15 @@ function espaceGeocachettes() {
       try {
         const r = await boFetch('/geocachettes');
         this.geoBo = r.cachettes;
+        this.geoBoObjets = r.objets || [];
         this.geoBoMotifs = r.motifs;
         this.geoBoCharge = true;
       } catch (e) {
         if (this.vue === 'geocachettes') this.erreurChargement = e.message || 'Erreur de chargement des géocachettes';
       }
     },
+    // Tout ce qui attend une décision : cachettes + objets (menu, « Aujourd'hui »).
+    geoBoTotal() { return this.geoBo.length + this.geoBoObjets.length; },
     geoBoEnAttente() { return this.geoBo.filter((g) => g.statut === 'en_attente'); },
     geoBoSignalees() { return this.geoBo.filter((g) => g.statut === 'masquee'); },
     geoBoTaille(g) { return { micro: 'Micro (tube, aimant)', petite: 'Petite (boîte à bonbons)', moyenne: 'Moyenne (boîte repas)' }[g.taille] || g.taille; },
@@ -61,11 +67,13 @@ function espaceGeocachettes() {
       if (g.precision_metres) L.circle([g.lat, g.lng], { radius: g.precision_metres, weight: 1, color: accent, fillOpacity: .08 }).addTo(el._carte);
       setTimeout(() => el._carte.invalidateSize(), 60);
     },
+    // chemin : « decision » ou « etat » d'une cachette, « objets/etat » pour un objet voyageur.
     async geoBoDecider(g, chemin, corps, confirmation) {
       if (confirmation && !confirm(confirmation)) return;
       this.geoBoEnCours = g.id;
       try {
-        await boFetch(`/geocachettes/${g.id}/${chemin}`, { method: 'PATCH', body: JSON.stringify(corps) });
+        const url = chemin === 'objets/etat' ? `/geocachettes/objets/${g.id}/etat` : `/geocachettes/${g.id}/${chemin}`;
+        await boFetch(url, { method: 'PATCH', body: JSON.stringify(corps) });
         this.geoBoMotifOuvert = null;
         this.geoBoMotifChoisi = '';
         await this.chargerGeocachettesBo();
@@ -91,6 +99,12 @@ function espaceGeocachettes() {
     },
     geoBoArchiver(g) {
       this.geoBoDecider(g, 'etat', { action: 'archiver' }, `Archiver « ${g.nom} » ? Le signalement est jugé fondé : les personnes qui l'ont signalée sont récompensées.`);
+    },
+    geoBoObjetRemettre(o) {
+      this.geoBoDecider(o, 'objets/etat', { action: 'remettre' }, `Remettre « ${o.nom} » en jeu ? Il retrouve sa place (sa cachette ou le sac de la personne qui le portait) et les signalements sont effacés.`);
+    },
+    geoBoObjetArchiver(o) {
+      this.geoBoDecider(o, 'objets/etat', { action: 'archiver' }, `Archiver « ${o.nom} » ? Le signalement est jugé fondé : l'objet sort du jeu et les personnes qui l'ont signalé sont récompensées.`);
     },
   };
 }

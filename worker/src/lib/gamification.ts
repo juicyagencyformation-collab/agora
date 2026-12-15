@@ -33,6 +33,10 @@ export const XP_ACTIONS = {
   // gagne un peu à chaque trouvaille (plafond par jour, lib/geocachettes.ts), rien à la création.
   trouver_geocachette: 30,
   geocachette_trouvee_par_autre: 5,
+  // Objets voyageurs (migration 139) : un dépôt récompensé par objet, cachette et joueur (règle 6) ;
+  // la personne qui a créé l'objet gagne un peu à chaque étape (plafond par jour, lib/geocachettes-objets.ts).
+  deposer_objet_voyageur: 10,
+  objet_voyageur_depose_par_autre: 3,
 };
 
 // Progression triangulaire : niveau n atteint à partir de 50*n*(n+1)/2 XP cumulés.
@@ -244,6 +248,9 @@ const DEFINITIONS_BADGES = [
   { cle: 'globe_cacheur', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).geocachettes_communes >= 3 },
   { cle: 'premier_trouveur', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).geocachettes_premieres >= 1 },
   { cle: 'poseur', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).geocachettes_posees >= 1 },
+  // Objets voyageurs (migration 139) : 5 dépôts récompensés ; un objet créé qui a fait 100 km.
+  { cle: 'porteur', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).objets_deposes >= 5 },
+  { cle: 'grand_voyage', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).objet_voyage_km >= 100 },
 ];
 
 // Compteurs tirés des tables (pas de colonne dédiée) : calculés une seule fois par vérification,
@@ -251,7 +258,7 @@ const DEFINITIONS_BADGES = [
 type Compteurs = () => Promise<Record<string, number>>;
 export async function compteursBadges(env: any, commune_id: string, user_id: string): Promise<Record<string, number>> {
   const filtre = { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}` };
-  const [alertes, annonces, votes, lois_avis, souvenirs, inscriptions_evenements, questions_repondues, quiz_sans_faute, trouvailles, geocachettes_posees] = await Promise.all([
+  const [alertes, annonces, votes, lois_avis, souvenirs, inscriptions_evenements, questions_repondues, quiz_sans_faute, trouvailles, geocachettes_posees, objets_deposes, [objetLePlusLoin]] = await Promise.all([
     supabaseCount(env, 'alertes', filtre),
     supabaseCount(env, 'coups_de_main', filtre),
     supabaseSelect(env, 'votes', { select: 'sondage_id', ...filtre }), // une ligne par choix coché
@@ -262,6 +269,8 @@ export async function compteursBadges(env: any, commune_id: string, user_id: str
     supabaseCount(env, 'quiz_parties', { ...filtre, score: 'eq.3' }),
     supabaseSelect(env, 'geocachettes_trouvailles', { select: 'commune_id,premier', user_id: `eq.${user_id}`, limit: '1000' }),
     supabaseCount(env, 'geocachettes', { ...filtre, statut: 'in.(active,pause)' }),
+    supabaseCount(env, 'geocachettes_objets_etapes', { user_id: `eq.${user_id}`, recompense: 'eq.true' }),
+    supabaseSelect(env, 'geocachettes_objets', { select: 'distance_metres', ...filtre, order: 'distance_metres.desc', limit: '1' }),
   ]);
   return {
     alertes, annonces, sondages_votes: new Set(votes.map((v: any) => v.sondage_id)).size, lois_avis, souvenirs, inscriptions_evenements, questions_repondues, quiz_sans_faute,
@@ -269,6 +278,8 @@ export async function compteursBadges(env: any, commune_id: string, user_id: str
     geocachettes_communes: new Set(trouvailles.map((t: any) => t.commune_id)).size,
     geocachettes_premieres: trouvailles.filter((t: any) => t.premier).length,
     geocachettes_posees,
+    objets_deposes,
+    objet_voyage_km: Math.floor(Number(objetLePlusLoin?.distance_metres ?? 0) / 1000),
   };
 }
 

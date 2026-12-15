@@ -23,6 +23,7 @@ import { TABLES, TABLES_A_PART } from '../backoffice/export-commune';
 export const AUTRES_PERSONNES = new Set([
   'reponse_par', 'valide_par', 'decide_par', 'masque_par', 'cree_par', 'signale_par', 'ajoute_par',
   'filleul_id', 'filleul_commune_id',
+  'porteur_id', 'porteur_commune_id', // objet voyageur : le joueur qui le porte en ce moment
 ]);
 
 export type Section =
@@ -54,6 +55,7 @@ export const SOURCES: Record<string, Source> = {
   chasses_tresor: { section: 'contenus_publies', proprietaire: 'user_id', libelle: 'Parcours et chasses au trésor que vous avez créés' },
   photos_enigmes: { section: 'contenus_publies', proprietaire: 'user_id', libelle: 'Énigmes photo que vous avez proposées' },
   geocachettes: { section: 'contenus_publies', proprietaire: 'user_id', libelle: 'Géocachettes que vous avez cachées' },
+  geocachettes_objets: { section: 'contenus_publies', proprietaire: 'user_id', libelle: 'Objets voyageurs que vous avez créés (où ils sont et le chemin parcouru)' },
   photos_du_jour: { section: 'contenus_publies', proprietaire: 'user_id', libelle: 'Vos photos du jour' },
   souvenirs: { section: 'contenus_publies', proprietaire: 'user_id', libelle: 'Vos récits dans la Mémoire du village' },
   annuaire: { section: 'contenus_publies', proprietaire: 'user_id', libelle: "Fiches de l'annuaire que vous avez créées" },
@@ -87,6 +89,7 @@ export const SOURCES: Record<string, Source> = {
   points_citoyens_history: { section: 'jeux_et_recompenses', proprietaire: 'user_id', libelle: 'Historique de vos points de participation citoyenne' },
   progressions_chasse: { section: 'jeux_et_recompenses', proprietaire: 'user_id', libelle: 'Étapes de parcours validées, dans votre commune ou ailleurs', contexte: 'communes(nom)' },
   enigme_reussites: { section: 'jeux_et_recompenses', proprietaire: 'user_id', libelle: 'Énigmes photo trouvées, dans votre commune ou ailleurs', contexte: 'communes(nom)' },
+  geocachettes_objets_etapes: { section: 'jeux_et_recompenses', proprietaire: 'user_id', libelle: 'Objets voyageurs que vous avez déposés dans une géocachette, dans votre commune ou ailleurs (nom inscrit au trajet)' },
   geocachettes_trouvailles: { section: 'jeux_et_recompenses', proprietaire: 'user_id', libelle: 'Géocachettes trouvées, dans votre commune ou ailleurs (nom inscrit au registre)', contexte: 'communes!commune_id(nom)' },
   parrainages: { section: 'jeux_et_recompenses', proprietaire: 'parrain_id', libelle: 'Proches que vous avez invités (sans leur nom ni leur commune)' },
   mur_activite_jour: { section: 'jeux_et_recompenses', proprietaire: 'user_id', libelle: 'Votre activité quotidienne sur le Mur (limites anti-abus des points)' },
@@ -97,6 +100,7 @@ export const SOURCES: Record<string, Source> = {
   mur_commentaires_signalements: { section: 'signalements_effectues', proprietaire: 'user_id', libelle: 'Commentaires du Mur que vous avez signalés' },
   enigme_signalements: { section: 'signalements_effectues', proprietaire: 'user_id', libelle: 'Énigmes photo que vous avez signalées' },
   geocachettes_signalements: { section: 'signalements_effectues', proprietaire: 'user_id', libelle: 'Géocachettes que vous avez signalées' },
+  geocachettes_objets_signalements: { section: 'signalements_effectues', proprietaire: 'user_id', libelle: 'Objets voyageurs que vous avez signalés' },
   photo_signalements: { section: 'signalements_effectues', proprietaire: 'user_id', libelle: 'Photos du jour que vous avez signalées' },
   souvenir_signalements: { section: 'signalements_effectues', proprietaire: 'user_id', libelle: 'Récits que vous avez signalés' },
   lois_signalements: { section: 'signalements_effectues', proprietaire: 'user_id', libelle: 'Commentaires sur les lois que vous avez signalés' },

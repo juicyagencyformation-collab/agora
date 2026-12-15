@@ -252,7 +252,9 @@ function reponseApi(chemin) {
   if (p.endsWith('/lies')) return { comptes: [{ user_id: 'u9', commune_nom: 'Saint-Valery-les-Prés', email: 'camille@exemple.example', role: 'admin' }] };
   if (p.startsWith('/administration/communes/c1/utilisateurs')) return { ...vide(), utilisateurs: PERSONNES.slice(0, 4), total: 4 };
   // Géocachettes à valider par Plateforme-Agora (2026-12-15) : une en attente avec récit, une signalée.
-  if (p === '/geocachettes') return { motifs: { lieu: 'Lieu privé ou interdit sans accord', proche: 'Trop proche d’une autre cachette', contenu: 'Texte ou badge inadapté', position: 'Position trop imprécise' }, cachettes: [
+  if (p === '/geocachettes') return { objets: [
+    { id: 'o1', nom: 'Le petit renard', mission: 'Je veux voir la mer', emoji: '🦊', statut: 'masque', created_at: IL_Y_A(9), nb_depots: 3, signalements: 1, commune: { id: 'c3', nom: 'Bourg-Éveillé', slug: 'bourg-eveille', departement: '80' } },
+  ], motifs: { lieu: 'Lieu privé ou interdit sans accord', proche: 'Trop proche d’une autre cachette', contenu: 'Texte ou badge inadapté', position: 'Position trop imprécise' }, cachettes: [
     { id: 'g1', nom: 'Le banc des amoureux', histoire: 'Le banc où mes grands-parents se sont rencontrés, en 1952.', indice: 'Derrière le pied droit', badge_emoji: '🌷', taille: 'petite', difficulte: 1, en_famille: true, accessible: true, courte: false, lat: 50.06, lng: 1.86, precision_metres: 6, photo_url: null, photo_description: null, statut: 'en_attente', created_at: IL_Y_A(1), commune: { id: 'c3', nom: 'Bourg-Éveillé', slug: 'bourg-eveille', departement: '80' }, signalements: { inadaptee: 0, disparue: 0, abimee: 0 } },
     { id: 'g2', nom: 'La boîte du pont', histoire: null, indice: null, badge_emoji: '🌉', taille: 'micro', difficulte: 3, en_famille: false, accessible: false, courte: true, lat: 50.07, lng: 1.87, precision_metres: 14, photo_url: null, photo_description: null, statut: 'masquee', created_at: IL_Y_A(20), commune: { id: 'c3', nom: 'Bourg-Éveillé', slug: 'bourg-eveille', departement: '80' }, signalements: { inadaptee: 1, disparue: 0, abimee: 1 } },
   ] };
@@ -292,7 +294,7 @@ const ECRANS = [
   ['Avis', 'app.allerAvis()'],
   ['Géocachettes', 'app.allerGeocachettes()', 'geocachettes'],
   ['Géocachettes (motif de refus déplié)', "app.allerGeocachettes().then(() => app.geoBoOuvrirRefus(app.geoBo[0]))", 'geocachettes'],
-  ['Géocachettes (rien à examiner)', "app.allerGeocachettes().then(() => { app.geoBo = []; })", 'geocachettes'],
+  ['Géocachettes (rien à examiner)', "app.allerGeocachettes().then(() => { app.geoBo = []; app.geoBoObjets = []; })", 'geocachettes'],
   ['Vie de la plateforme', 'app.allerViePlateforme()', 'vie_plateforme'],
   ['Rituels du jour', 'app.allerRituels()', 'rituels'],
   ['Rituels du jour (quiz + ajout)', "app.allerRituels().then(() => { app.changerOngletRituels('quiz'); app.ouvrirAjoutRituel(); })"],

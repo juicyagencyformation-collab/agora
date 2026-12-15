@@ -122,6 +122,18 @@ commune (`partages_masques`, aucune écriture chez l'autre). Décisions tracées
    (`worker/src/backoffice/geocachettes.ts`, écran « 📦 Géocachettes »). Logique centralisée dans
    `worker/src/lib/geocachettes.ts` ; tests `worker/test/geocachettes.test.ts` et
    `worker/test/jeux-ailleurs.test.ts`. Ne pas étendre à un autre module sans nouvelle validation.
+   **Objets voyageurs (validé par Léandre le 2026-12-15, migration 139) :** un habitant crée un objet
+   (nom, mission, dessin, étiquette QR), qui part d'une cachette de SON village puis passe de boîte en
+   boîte. Via la même exception `jeux_ailleurs.ts`, les habitants d'autres communes et les Explorateurs
+   PRENNENT un objet dans une cachette active d'une autre commune (code de l'objet + position) et le
+   DÉPOSENT dans une autre (code de la cachette + position). Écritures limitées à : l'objet (statut,
+   cachette ou porteur, distance), la ligne d'étape (`geocachettes_objets_etapes`, commune de la
+   cachette, prénom + initiale du porteur), le signalement (masquage immédiat, revue par la mairie du
+   CRÉATEUR, ou Plateforme-Agora en espace citoyen), les XP du porteur (UNIQUE par objet × cachette ×
+   joueur) et du créateur (plafond 5/jour) et une notification push du créateur. La fiche ne renvoie
+   jamais le code de l'objet ni un identifiant de compte. Un Explorateur transporte mais ne crée rien.
+   Logique centralisée dans `worker/src/lib/geocachettes-objets.ts` ; tests dans
+   `worker/test/geocachettes.test.ts` (bloc « objets voyageurs »). Même règle : ne pas étendre.
 3. Zéro framework JS, zéro bibliothèque npm côté client, sauf exceptions explicitement
    validées et vendorées en local (pas de `npm install` client, pas de CDN externe non
    vendoré) : Leaflet.js (cartes) et jsQR (`frontend/js/vendor/jsQR.min.js`, décodage QR —

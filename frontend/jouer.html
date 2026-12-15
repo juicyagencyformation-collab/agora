@@ -143,7 +143,10 @@
     // la personne jusqu'à l'appli, qui ouvre aussitôt « J'ai trouvé » (position vérifiée sur place).
     const cachette = /^[A-Za-z0-9]{6}$/.test(new URLSearchParams(window.location.search).get('cachette') || '')
       ? new URLSearchParams(window.location.search).get('cachette').toUpperCase() : '';
-    const suiteCachette = cachette ? `&cachette=${cachette}` : '';
+    // ?objet=<code> : QR d'un objet voyageur (migration 139) : l'appli ouvre « Prendre l'objet ».
+    const objet = /^[A-Za-z0-9]{6}$/.test(new URLSearchParams(window.location.search).get('objet') || '')
+      ? new URLSearchParams(window.location.search).get('objet').toUpperCase() : '';
+    const suiteCachette = (cachette ? `&cachette=${cachette}` : '') + (objet ? `&objet=${objet}` : '');
     const allerJouer = (maCommune) => { window.location.href = `/${encodeURIComponent(maCommune)}/?village=${encodeURIComponent(slug)}${suiteCachette}`; };
 
     // Commune de la session en cours (null = pas connecté). /auth/me répond 403 + votre_commune
@@ -174,6 +177,9 @@
       if (cachette) {
         document.querySelector('#etape-choix h1').textContent = 'Bravo, vous avez trouvé une géocachette !';
         document.querySelector('#etape-choix .sous-titre').textContent = `Pour gagner son badge, connectez-vous ou créez votre compte : la validation se fait ensuite tout de suite, sur place, à ${commune.nom}.`;
+      } else if (objet) {
+        document.querySelector('#etape-choix h1').textContent = 'Vous avez trouvé un objet voyageur !';
+        document.querySelector('#etape-choix .sous-titre').textContent = 'Il passe de géocachette en géocachette. Connectez-vous ou créez votre compte pour le prendre, puis emmenez-le dans une autre boîte : vous suivrez son voyage.';
       }
 
       const maCommune = await communeDeLaSession().catch(() => null);

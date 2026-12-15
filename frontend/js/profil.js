@@ -79,6 +79,8 @@ const LABELS_BADGES = {
   globe_cacheur: { nom: 'Globe-cacheur', icone: '🌍', description: 'Des géocachettes trouvées dans 3 communes' },
   premier_trouveur: { nom: 'Premier trouveur', icone: '⭐', description: 'Le tout premier à trouver une géocachette' },
   poseur: { nom: 'Poseur de boîte', icone: '📦', description: 'Une géocachette cachée et publiée' },
+  porteur: { nom: 'Porteur', icone: '🎒', description: '5 objets voyageurs déposés dans de nouvelles boîtes' },
+  grand_voyage: { nom: 'Grand voyage', icone: '🧳', description: 'Un de vos objets voyageurs a parcouru 100 km' },
 };
 
 // ── Familles et règles des badges (2026-11-30) ──
@@ -156,6 +158,8 @@ const REGLES_BADGES = {
   globe_cacheur: ['exploration', 'geocachettes_communes', 3, 'Trouvez des géocachettes dans 3 communes différentes : la vôtre et celles que vous visitez.'],
   premier_trouveur: ['exploration', 'geocachettes_premieres', 1, 'Soyez le tout premier à trouver une géocachette : guettez les nouvelles (⭐ sur la carte).'],
   poseur: ['exploration', 'geocachettes_posees', 1, 'Cachez une boîte dans votre village (Explorer → Cacher une boîte) : le badge arrive quand elle est publiée.'],
+  porteur: ['exploration', 'objets_deposes', 5, 'Prenez des objets voyageurs dans les géocachettes et déposez-les dans d’autres boîtes (Explorer → Objets voyageurs).'],
+  grand_voyage: ['exploration', 'objet_voyage_km', 100, 'Créez un objet voyageur et lancez-le : le badge arrive quand il a parcouru 100 km de boîte en boîte.'],
 };
 
 // « Comment gagner des points ? » : miroir de XP_ACTIONS (worker/src/lib/gamification.ts).

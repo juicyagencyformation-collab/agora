@@ -57,7 +57,7 @@ function espaceAujourdhui() {
         [this.ajProspectsPerdusRelance.length, 'refus à relancer'],
         [this.ajAnomalies.length, 'anomalies'],
         [this.tachesVisibles().length, 'tâches'],
-        [this.geoBo.length, 'géocachettes'],
+        [this.geoBoTotal(), 'géocachettes'],
       ].filter(([n]) => n === 0).map(([, lib]) => lib);
     },
     // — Bannière d'« Aujourd'hui » (refonte lot 1, 2026-12-02) —
@@ -82,7 +82,7 @@ function espaceAujourdhui() {
         { cible: 'aj-facturation', icone: '💰', libelle: 'facturation', n: n(this.echeances) + n(this.facturesEnAttente), ton: 'orange' },
         { cible: 'aj-reponses', icone: '📥', libelle: 'réponse(s)', n: n(this.ajEmailsRecus), ton: 'bleu' },
         { cible: 'aj-refus', icone: '🕓', libelle: 'refus à relancer', n: n(this.ajProspectsPerdusRelance), ton: 'violet' },
-        { cible: 'aj-geocachettes', icone: '📦', libelle: 'géocachette(s)', n: n(this.geoBo), ton: 'vert' },
+        { cible: 'aj-geocachettes', icone: '📦', libelle: 'géocachette(s) / objet(s)', n: this.geoBoTotal(), ton: 'vert' },
       ].filter((r) => r.n > 0);
     },
     allerABloc(r) {
@@ -184,7 +184,7 @@ function espaceAujourdhui() {
     totalAujourdhui() {
       return Math.min(this.ajAppels.length, 15) + this.ajVillagesEveilles.length + this.ajProspectsPerdusRelance.length + this.ajEmailsRecus.length + this.echeances.length
         + this.facturesEnAttente.length + this.ajAnomalies.length
-        + this.tachesVisibles().length + this.geoBo.length;
+        + this.tachesVisibles().length + this.geoBoTotal();
     },
   };
 }

@@ -446,11 +446,14 @@ document.getElementById('fond-feuille-plus')?.addEventListener('click', fermerFe
   const paramsDemarrage = new URLSearchParams(window.location.search);
   const villageDemande = paramsDemarrage.get('village');
   const cachetteDemandee = paramsDemarrage.get('cachette');
-  activerOnglet(villageDemande || cachetteDemandee ? 'chasse-tresor' : 'accueil');
-  if (villageDemande || cachetteDemandee) {
+  // ?objet=<code> : QR d'un objet voyageur (migration 139) : on ouvre « Prendre l'objet ».
+  const objetDemande = paramsDemarrage.get('objet');
+  activerOnglet(villageDemande || cachetteDemandee || objetDemande ? 'chasse-tresor' : 'accueil');
+  if (villageDemande || cachetteDemandee || objetDemande) {
     history.replaceState(history.state, '', window.location.pathname);
     if (villageDemande && villageDemande !== window.COMMUNE_SLUG) entrerDansVillage(villageDemande);
     if (cachetteDemandee) setTimeout(() => traiterCachetteDemandee(cachetteDemandee), 300);
+    else if (objetDemande) setTimeout(() => traiterObjetDemande(objetDemande), 300);
   }
   celebrerRecompensesConnexion();
 })();

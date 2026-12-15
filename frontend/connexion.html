@@ -114,6 +114,8 @@
     const paramsApres = new URLSearchParams();
     if (villageDemande) paramsApres.set('village', villageDemande);
     if (cachetteDemandee) paramsApres.set('cachette', cachetteDemandee);
+    const objetDemande = /^[A-Za-z0-9]{6}$/.test(paramsArrivee.get('objet') || '') ? paramsArrivee.get('objet') : '';
+    if (objetDemande) paramsApres.set('objet', objetDemande);
     const pageApresConnexion = paramsApres.toString() ? `index.html?${paramsApres}` : 'index.html';
 
     formMdpOublie.addEventListener('submit', async (e) => {

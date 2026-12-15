@@ -109,6 +109,8 @@ async function gererLienDirectNotification(params) {
     setTimeout(() => ouvrirAnnonceParId(id), 250);
   } else if (type === 'geocachette') {
     ouvrirGeocachetteParId(id);
+  } else if (type === 'objet') {
+    ouvrirObjetParId(id);
   } else if (type === 'chasse' || type === 'enigme') {
     // Les deux sections (chasses officielles + énigmes photo) sont affichées ensemble sur le
     // même écran : on ouvre le détail visé puis on défile jusqu'à sa section, plutôt que de

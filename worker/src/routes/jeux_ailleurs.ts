@@ -20,6 +20,13 @@
 // limitées à trouver (code de l'étiquette + position à moins de RAYON_GEOCACHETTE_M) et signaler
 // (mêmes conditions que pour les énigmes) ; jamais créer ni gérer une cachette ailleurs. La
 // trouvaille est enregistrée chez la commune visitée, XP et badges vont au compte du joueur.
+//
+// Objets voyageurs (extension validée par Léandre le 2026-12-15, migration 139) : un joueur prend un
+// objet dans une boîte d'un village visitable (code de l'objet + position) et le dépose dans une autre
+// (code de la cachette + position). Écritures limitées à : l'objet change de boîte ou de sac, l'étape
+// du trajet (noms figés, position arrondie), le signalement, les points du joueur et de la personne qui
+// a créé l'objet, et sa notification. Jamais créer, imprimer ni gérer un objet ailleurs (chez soi :
+// routes/geocachettes.ts). Logique : lib/geocachettes-objets.ts.
 import { Hono } from 'hono';
 import { jwtMiddleware } from '../middleware/jwt';
 import { supabaseSelect } from '../db';
@@ -35,6 +42,10 @@ import {
   COLONNES_JOUEUR as COLONNES_GEOCACHETTE, trouverSchema as trouverGeocachetteSchema, signalementSchema as signalementGeocachetteSchema,
   etatTrouvailles, projeterCachette, ficheCachette, trouverCachette, signalerCachette, collectionGeocachettes, RAYON_GEOCACHETTE_M,
 } from '../lib/geocachettes';
+import {
+  COLONNES_OBJET, MAX_SIGNALEMENTS_OBJETS_JOUR, prendreObjetSchema, deposerObjetSchema,
+  prendreObjet, deposerObjet, signalerObjet, ficheObjet, sacEtObjets, objetsDansCachettes,
+} from '../lib/geocachettes-objets';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -170,6 +181,13 @@ async function communesVisitablesParIds(env: any, ids: string[], communeJoueur: 
   return new Map(communes.filter((cm: any) => !coupees.has(cm.id)).map((cm: any) => [cm.id, { id: cm.id, nom: cm.nom, slug: cm.slug }]));
 }
 
+// Nombre d'objets voyageurs qui attendent dans chaque boîte.
+async function compterObjets(env: any, ids: string[]) {
+  const nb = new Map<string, number>();
+  for (const o of await objetsDansCachettes(env, ids)) nb.set(o.geocachette_id, (nb.get(o.geocachette_id) ?? 0) + 1);
+  return nb;
+}
+
 // GET /geocachettes?lat=&lng=&rayon_km= — les géocachettes actives des autres villages autour d'un
 // point (position du joueur ou centre d'un village), 30 km par défaut, 60 au plus.
 app.get('/geocachettes', async (c) => {
@@ -189,9 +207,12 @@ app.get('/geocachettes', async (c) => {
   });
   const communes = await communesVisitablesParIds(c.env, lignes.map((l: any) => l.commune_id), communeJoueur);
   const visibles = lignes.filter((l: any) => communes.has(l.commune_id));
-  const etat = await etatTrouvailles(c.env, visibles.map((l: any) => l.id), user_id);
+  const [etat, nbObjets] = await Promise.all([
+    etatTrouvailles(c.env, visibles.map((l: any) => l.id), user_id),
+    compterObjets(c.env, visibles.map((l: any) => l.id)),
+  ]);
   const cachettes = visibles
-    .map((l: any) => ({ ...projeterCachette(l, user_id, etat, communes.get(l.commune_id)), distance_metres: Math.round(distanceMetres(lat, lng, Number(l.lat), Number(l.lng))) }))
+    .map((l: any) => ({ ...projeterCachette(l, user_id, etat, communes.get(l.commune_id)), nb_objets: nbObjets.get(l.id) ?? 0, distance_metres: Math.round(distanceMetres(lat, lng, Number(l.lat), Number(l.lng))) }))
     .filter((x: any) => x.distance_metres <= rayonKm * 1000)
     .sort((a: any, b: any) => a.distance_metres - b.distance_metres);
   return c.json({ cachettes, rayon_metres: RAYON_GEOCACHETTE_M });
@@ -216,11 +237,15 @@ app.get('/geocachettes/fiche/:id', async (c) => {
   const trouvee = await geocachetteVisitable(c.env, c.req.param('id'), c.get('commune_id'));
   if (!trouvee) return c.json({ erreur: 'Géocachette introuvable' }, 404);
   const user_id = c.get('user_id');
-  const [fiche, mesSignalements] = await Promise.all([
+  const [fiche, mesSignalements, objets] = await Promise.all([
     ficheCachette(c.env, trouvee.cachette, user_id, { nom: trouvee.commune.nom, slug: trouvee.commune.slug }),
     supabaseSelect(c.env, 'geocachettes_signalements', { select: 'type', geocachette_id: `eq.${trouvee.cachette.id}`, user_id: `eq.${user_id}` }),
+    objetsDansCachettes(c.env, [trouvee.cachette.id]),
   ]);
-  return c.json({ ...fiche, mes_signalements: mesSignalements.map((s: any) => s.type), peut_imprimer: false, peut_gerer: false });
+  return c.json({
+    ...fiche, mes_signalements: mesSignalements.map((s: any) => s.type), peut_imprimer: false, peut_gerer: false,
+    objets: objets.map((o: any) => ({ id: o.id, nom: o.nom, emoji: o.emoji, mission: o.mission })),
+  });
 });
 
 // POST /geocachettes/trouver — { code, lat, lng } : la commune est retrouvée à partir du code (unique
@@ -237,6 +262,94 @@ app.post('/geocachettes/trouver', async (c) => {
   const commune = await communeVisitable(c.env, { id: `eq.${cachette.commune_id}` }, communeJoueur, 'chasse_tresor');
   if (!commune) return c.json({ erreur: 'Aucune géocachette active avec ce code. Vérifiez les 6 caractères de l’étiquette.' }, 404);
   return trouverCachette(c, cachette, communeJoueur, c.get('user_id'), { lat: corps.data.lat, lng: corps.data.lng }, commune.nom);
+});
+
+// ── Objets voyageurs ailleurs ──
+
+// GET /geocachettes/objets — le sac du joueur (ses propres données) : seule porte pour un Explorateur.
+app.get('/geocachettes/objets', async (c) => {
+  const { sac } = await sacEtObjets(c.env, null, c.get('user_id'));
+  return c.json({ sac });
+});
+
+// Un objet en jeu qu'un joueur d'ailleurs peut voir : dans son sac, ou rattaché (par sa boîte, ou par
+// son village s'il est perdu ou dans un autre sac) à un village visitable autre que le sien.
+async function objetVisible(env: any, id: string, communeJoueur: string, user_id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const [objet] = await supabaseSelect(env, 'geocachettes_objets', { select: COLONNES_OBJET, id: `eq.${id}`, statut: 'in.(dans_sac,dans_cachette,perdu)' });
+  if (!objet) return null;
+  if (objet.porteur_id === user_id) return objet;
+  let communeId = objet.commune_id;
+  if (objet.statut === 'dans_cachette' && objet.geocachette_id) {
+    const [x] = await supabaseSelect(env, 'geocachettes', { select: 'commune_id', id: `eq.${objet.geocachette_id}`, statut: 'eq.active' });
+    if (x) communeId = x.commune_id;
+  }
+  return (await communeVisitable(env, { id: `eq.${communeId}` }, communeJoueur, 'chasse_tresor')) ? objet : null;
+}
+
+app.get('/geocachettes/objets/:id', async (c) => {
+  const objet = await objetVisible(c.env, c.req.param('id'), c.get('commune_id'), c.get('user_id'));
+  if (!objet) return c.json({ erreur: 'Objet introuvable' }, 404);
+  return c.json({ ...(await ficheObjet(c.env, objet, c.get('user_id'))), peut_imprimer: false, peut_gerer: false, peut_declarer_perdu: false });
+});
+
+// POST /geocachettes/objets/prendre — { code (de l'objet), lat, lng } : le village est retrouvé à partir
+// du code (boîte où il attend, ou village de l'objet s'il est perdu), jamais d'un identifiant client.
+app.post('/geocachettes/objets/prendre', async (c) => {
+  const corps = prendreObjetSchema.safeParse(await c.req.json().catch(() => null));
+  if (!corps.success) return c.json({ erreur: corps.error.issues[0]?.message ?? 'Code ou position manquants' }, 400);
+  const communeJoueur = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const introuvable = { erreur: 'Aucun objet voyageur avec ce code. Vérifiez les 6 caractères de son étiquette.' };
+  const [objet] = await supabaseSelect(c.env, 'geocachettes_objets', { select: COLONNES_OBJET, code: `eq.${corps.data.code}`, statut: 'in.(dans_cachette,perdu,dans_sac)' });
+  if (!objet) return c.json(introuvable, 404);
+  if (objet.statut === 'dans_sac') return prendreObjet(c, objet, null, communeJoueur, user_id, corps.data);
+  let cachette: any = null;
+  if (objet.statut === 'dans_cachette' && objet.geocachette_id) {
+    [cachette] = await supabaseSelect(c.env, 'geocachettes', { select: COLONNES_GEOCACHETTE, id: `eq.${objet.geocachette_id}` });
+  }
+  const communeId = cachette?.commune_id ?? objet.commune_id;
+  if (communeId === communeJoueur) return c.json({ erreur: 'Cet objet est dans votre commune.', chez_vous: true }, 409);
+  if (!(await communeVisitable(c.env, { id: `eq.${communeId}` }, communeJoueur, 'chasse_tresor'))) return c.json(introuvable, 404);
+  return prendreObjet(c, objet, cachette, communeJoueur, user_id, corps.data);
+});
+
+// POST /geocachettes/objets/:id/deposer — { code (de la CACHETTE), lat, lng } : un objet de son sac,
+// dans une boîte ACTIVE d'un village visitable.
+app.post('/geocachettes/objets/:id/deposer', async (c) => {
+  const corps = deposerObjetSchema.safeParse(await c.req.json().catch(() => null));
+  if (!corps.success) return c.json({ erreur: corps.error.issues[0]?.message ?? 'Code ou position manquants' }, 400);
+  const communeJoueur = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const id = c.req.param('id');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return c.json({ erreur: 'Cet objet n’est pas dans votre sac.' }, 404);
+  const [objet] = await supabaseSelect(c.env, 'geocachettes_objets', { select: COLONNES_OBJET, id: `eq.${id}`, porteur_id: `eq.${user_id}`, statut: 'eq.dans_sac' });
+  if (!objet) return c.json({ erreur: 'Cet objet n’est pas dans votre sac.' }, 404);
+  const introuvable = { erreur: 'Aucune géocachette active avec ce code. Vérifiez les 6 caractères de l’étiquette.' };
+  const [cachette] = await supabaseSelect(c.env, 'geocachettes', { select: COLONNES_GEOCACHETTE, code: `eq.${corps.data.code}`, statut: 'eq.active' });
+  if (!cachette) return c.json(introuvable, 404);
+  if (cachette.commune_id === communeJoueur) return c.json({ erreur: 'Cette cachette est dans votre commune.', chez_vous: true }, 409);
+  const commune = await communeVisitable(c.env, { id: `eq.${cachette.commune_id}` }, communeJoueur, 'chasse_tresor');
+  if (!commune) return c.json(introuvable, 404);
+  return deposerObjet(c, objet, cachette, communeJoueur, user_id, corps.data, commune.nom);
+});
+
+// POST /geocachettes/objets/:id/signaler — mêmes garde-fous que pour une cachette d'ailleurs.
+app.post('/geocachettes/objets/:id/signaler', async (c) => {
+  const communeJoueur = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const objet = await objetVisible(c.env, c.req.param('id'), communeJoueur, user_id);
+  if (!objet) return c.json({ erreur: 'Objet introuvable' }, 404);
+  const [[trouvaille], [etape], duJour] = await Promise.all([
+    supabaseSelect(c.env, 'geocachettes_trouvailles', { select: 'id', user_id: `eq.${user_id}`, limit: '1' }),
+    supabaseSelect(c.env, 'progressions_chasse', { select: 'id', user_id: `eq.${user_id}`, limit: '1' }),
+    supabaseSelect(c.env, 'geocachettes_objets_signalements', { select: 'id', user_id: `eq.${user_id}`, created_at: `gte.${new Date(Date.now() - 86_400_000).toISOString()}` }),
+  ]);
+  if (!trouvaille && !etape && objet.porteur_id !== user_id) {
+    return c.json({ erreur: 'Pour signaler un objet d’un autre village, réussissez d’abord un jeu sur place.' }, 403);
+  }
+  if (duJour.length >= MAX_SIGNALEMENTS_OBJETS_JOUR) return c.json({ erreur: 'Vous avez déjà fait 3 signalements aujourd’hui : la mairie les examine.' }, 429);
+  return signalerObjet(c, objet, communeJoueur, user_id);
 });
 
 // POST /geocachettes/:id/signaler — mêmes garde-fous que pour les énigmes d'ailleurs : avoir déjà
@@ -283,12 +396,15 @@ app.get('/:cible', async (c) => {
     pourChasses ? supabaseSelect(c.env, 'geocachettes', { select: COLONNES_GEOCACHETTE, commune_id: `eq.${commune.id}`, statut: 'eq.active', order: 'created_at.desc', limit: '500' }) : [],
     supabaseSelect(c.env, 'users', { select: COLONNES_NOM_PUBLIC, id: `eq.${user_id}`, commune_id: `eq.${communeJoueur}` }),
   ]);
-  const etatGeo = await etatTrouvailles(c.env, lignesGeo.map((l: any) => l.id), user_id);
+  const [etatGeo, nbObjets] = await Promise.all([
+    etatTrouvailles(c.env, lignesGeo.map((l: any) => l.id), user_id),
+    compterObjets(c.env, lignesGeo.map((l: any) => l.id)),
+  ]);
   const n = nomPublic(moi, '');
   return c.json({
     commune: { nom: commune.nom, slug: commune.slug },
     chasses, enigmes,
-    geocachettes: lignesGeo.map((l: any) => projeterCachette(l, user_id, etatGeo, { nom: commune.nom, slug: commune.slug })),
+    geocachettes: lignesGeo.map((l: any) => ({ ...projeterCachette(l, user_id, etatGeo, { nom: commune.nom, slug: commune.slug }), nb_objets: nbObjets.get(l.id) ?? 0 })),
     mon_nom_public: [n.prenom, n.nom].filter(Boolean).join(' '),
   });
 });

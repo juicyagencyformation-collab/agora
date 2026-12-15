@@ -132,6 +132,13 @@ export const TABLES_A_PART: Record<string, string> = {
   // d'ailleurs) n'est pas remis : c'est une donnée d'une autre commune.
   geocachettes_trouvailles: 'id,geocachette_id,user_id,nom_registre,distance_metres,premier,created_at',
   geocachettes_signalements: 'id,geocachette_id,user_id,type,created_at',
+  // Objets voyageurs (migration 139). Objets : commune de la personne qui les a créés, jamais le code de
+  // l'étiquette ni le porteur du moment (souvent le compte d'une autre commune). Étapes et
+  // signalements : commune de la cachette (étapes) ou de l'objet (signalements) ; commune_joueur_id
+  // n'est pas remis.
+  geocachettes_objets: 'id,user_id,nom,mission,emoji,statut,geocachette_id,distance_metres,nb_depots,created_at,updated_at',
+  geocachettes_objets_etapes: 'id,objet_id,geocachette_id,user_id,depart,nom_porteur,nom_cachette,commune_nom,lat,lng,distance_metres,recompense,created_at',
+  geocachettes_objets_signalements: 'id,objet_id,user_id,created_at',
 };
 
 // Chaque table liée à une commune et non exportée y est NOMMÉE (le test d'inventaire le vérifie).
@@ -199,6 +206,9 @@ export const DESCRIPTIONS: Record<string, string> = {
   geocachettes: 'Géocachettes cachées par les habitants (sans le code de leur étiquette)',
   geocachettes_trouvailles: 'Registre des géocachettes trouvées',
   geocachettes_signalements: 'Signalements de géocachettes (inadaptée, disparue, abîmée)',
+  geocachettes_objets: 'Objets voyageurs créés par les habitants (sans le code de leur étiquette)',
+  geocachettes_objets_etapes: 'Étapes des objets voyageurs déposés dans les géocachettes de la commune',
+  geocachettes_objets_signalements: 'Signalements d’objets voyageurs',
   photos_du_jour: 'Photos du jour',
   photo_jour_publications: 'Publications de photos du jour (limite quotidienne)',
   photo_likes: "« J'aime » sur les photos du jour",

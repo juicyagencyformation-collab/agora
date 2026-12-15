@@ -640,7 +640,7 @@ app.post('/basculer/:autreUserId', jwtMiddleware, async (c) => {
 // droit à l'effacement (recommandation CNIL).
 // Partagé avec cron.ts (purgerExplorateursInactifs) : une seule définition de ce qu'« effacer un
 // compte » veut dire, que la demande vienne de la personne ou de la durée de conservation.
-// Groupé (8 requêtes + 1 par compte, l'email anonyme étant propre à chacun) pour rester sous la
+// Groupé (une douzaine de requêtes + 1 par compte, l'email anonyme étant propre à chacun) pour rester sous la
 // limite de sous-requêtes d'une exécution du cron.
 export async function anonymiserComptes(env: any, commune_id: string, user_ids: string[]) {
   if (!user_ids.length) return;
@@ -663,6 +663,13 @@ export async function anonymiserComptes(env: any, commune_id: string, user_ids: 
   await supabaseUpdate(env, 'geocachettes', { statut: 'archivee', updated_at: new Date().toISOString() }, {
     user_id: ids, commune_id: `eq.${commune_id}`, statut: 'eq.en_attente',
   });
+  // Objets voyageurs (migration 139) : son nom sur les trajets est effacé ; les objets qu'il portait
+  // sont déclarés perdus (le prochain qui les trouve les reprend) ; ceux qu'il a créés continuent
+  // leur voyage, comme ses cachettes publiées.
+  await supabaseUpdate(env, 'geocachettes_objets_etapes', { nom_porteur: 'Compte supprimé' }, { user_id: ids });
+  await supabaseUpdate(env, 'geocachettes_objets', {
+    statut: 'perdu', porteur_id: null, porteur_commune_id: null, pris_le: null, updated_at: new Date().toISOString(),
+  }, { porteur_id: ids, statut: 'eq.dans_sac' });
 
   for (const user_id of user_ids) {
     await supabaseUpdate(env, 'users', {

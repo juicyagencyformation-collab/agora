@@ -1,21 +1,22 @@
 <!-- frontend/backoffice/vues/geocachettes.html — écran « 📦 Géocachettes » (lot 1, 2026-12-15). Morceau de index.html, inséré par js/vues.js à la place de <div data-inclure="vues/geocachettes.html"> AVANT le démarrage d’Alpine. État et fonctions : js/espaces/geocachettes.js. -->
       <!-- Cachettes des villages sans mairie équipée (espace citoyen) : Plateforme-Agora valide à la
            place de la mairie. Deux blocs : « À valider » puis « Signalées » (masquées tant qu'on n'a pas
-           tranché). Pas de nom de la personne : ce n'est pas utile pour décider. -->
+           tranché). Pas de nom de la personne : ce n'est pas utile pour décider.
+           Lot 4 (migration 139) : 3e bloc « Objets voyageurs signalés » (masqués dès le 1er signalement). -->
       <template x-if="!chargement && vue === 'geocachettes'">
         <div>
           <div class="bo-entete">
             <div>
               <div class="bo-titre">📦 Géocachettes</div>
-              <div class="bo-sous">Villages sans mairie équipée : Plateforme-Agora publie ou refuse les cachettes des habitants, et tranche les signalements.</div>
+              <div class="bo-sous">Villages sans mairie équipée : Plateforme-Agora publie ou refuse les cachettes des habitants, et tranche les signalements (cachettes et objets voyageurs).</div>
             </div>
             <button class="bo-btn bo-btn--sec bo-btn--compact" @click="chargerGeocachettesBo()">↻ Actualiser</button>
           </div>
           <div class="bo-erreur" x-show="erreurChargement" x-text="erreurChargement" style="margin-bottom:16px"></div>
           <div class="bo-info" x-show="!estAdmin()" style="margin-bottom:14px">Lecture seule : seul le compte administrateur peut décider.</div>
 
-          <template x-if="geoBoCharge && geoBo.length === 0">
-            <div class="bo-carte"><div class="bo-vide-bloc" style="justify-content:center"><span>📦</span><div>Rien à examiner : aucune cachette en attente ni signalée.</div></div></div>
+          <template x-if="geoBoCharge && geoBoTotal() === 0">
+            <div class="bo-carte"><div class="bo-vide-bloc" style="justify-content:center"><span>📦</span><div>Rien à examiner : aucune cachette en attente ni signalée, aucun objet voyageur signalé.</div></div></div>
           </template>
 
           <template x-for="[titre, liste] in [['⏳ À valider', geoBoEnAttente()], ['🚩 Signalées « inadaptées » (masquées)', geoBoSignalees()]]" :key="titre">
@@ -84,5 +85,41 @@
               </div>
             </section>
           </template>
+
+          <!-- Objets voyageurs signalés : pas de carte (un objet bouge), juste de quoi juger le texte. -->
+          <section class="bo-geo-bloc" x-show="geoBoObjets.length > 0">
+            <h3 class="bo-geo-bloc__titre"><span>🧳 Objets voyageurs signalés (masqués)</span><span class="bo-bloc__compte" x-text="geoBoObjets.length"></span></h3>
+            <div class="bo-geo-liste">
+              <template x-for="o in geoBoObjets" :key="o.id">
+                <article class="bo-carte bo-geo-carte bo-geo-carte--objet">
+                  <div class="bo-geo-carte__corps">
+                    <header class="bo-geo-carte__tete">
+                      <span class="bo-geo-carte__badge" aria-hidden="true" x-text="o.emoji"></span>
+                      <div>
+                        <div class="bo-geo-carte__nom" x-text="o.nom"></div>
+                        <div class="bo-info">
+                          Objet voyageur de
+                          <span class="bo-lien" @click="o.commune.id && ouvrirFiche(o.commune.id)" x-text="o.commune.nom + (o.commune.departement ? ' (' + o.commune.departement + ')' : '')"></span>
+                          · créé le <span x-text="formatDate(o.created_at)"></span>
+                        </div>
+                      </div>
+                      <span class="bo-statut bo-statut--perdu">Masqué</span>
+                    </header>
+                    <dl class="bo-geo-details">
+                      <div><dt>Mission</dt><dd class="bo-geo-details__texte" x-text="o.mission || '—'"></dd></div>
+                      <div><dt>Voyage</dt><dd x-text="o.nb_depots ? o.nb_depots + (o.nb_depots > 1 ? ' étapes' : ' étape') : 'Pas encore parti'"></dd></div>
+                      <div><dt>Signalements</dt><dd x-text="o.signalements"></dd></div>
+                    </dl>
+                    <div class="bo-geo-carte__actions" x-show="estAdmin()">
+                      <div class="bo-geo-carte__boutons">
+                        <button class="bo-btn bo-btn--sec bo-btn--compact" :disabled="geoBoEnCours === o.id" @click="geoBoObjetRemettre(o)">Remettre en jeu</button>
+                        <button class="bo-btn bo-btn--sec bo-btn--danger bo-btn--compact" :disabled="geoBoEnCours === o.id" @click="geoBoObjetArchiver(o)">Archiver (signalement fondé)</button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              </template>
+            </div>
+          </section>
         </div>
       </template>

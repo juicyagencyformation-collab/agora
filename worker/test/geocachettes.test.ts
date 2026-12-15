@@ -63,6 +63,9 @@ function reinitialiser() {
     ],
     geocachettes_trouvailles: [],
     geocachettes_signalements: [],
+    geocachettes_objets: [],
+    geocachettes_objets_etapes: [],
+    geocachettes_objets_signalements: [],
     badges_obtenus: [],
     push_subscriptions: [],
     progressions_chasse: [],
@@ -123,11 +126,27 @@ function fetchFake(input: any, init?: any): Promise<Response> {
     if (init?.headers?.Prefer === 'count=exact') {
       return Promise.resolve(new Response('[]', { status: 200, headers: { 'content-range': `0-0/${lignes.length}` } }));
     }
-    return Promise.resolve(new Response(JSON.stringify(projeter(lignes, url.searchParams)), { status: 200 }));
+    let triees = lignes;
+    const ordre = url.searchParams.get('order');
+    if (ordre) {
+      const [col, sens] = ordre.split('.');
+      triees = [...lignes].sort((a, b) => (String(a[col] ?? '') < String(b[col] ?? '') ? -1 : String(a[col] ?? '') > String(b[col] ?? '') ? 1 : 0) * (sens === 'desc' ? -1 : 1));
+    }
+    const debut = Number(url.searchParams.get('offset') || 0);
+    const limite = url.searchParams.get('limit');
+    triees = triees.slice(debut, limite ? debut + Number(limite) : undefined);
+    return Promise.resolve(new Response(JSON.stringify(projeter(triees, url.searchParams)), { status: 200 }));
   }
   if (methode === 'POST') {
     const corps = JSON.parse(String(init.body));
     const inserees = (Array.isArray(corps) ? corps : [corps]).map((l: Ligne) => ({ id: crypto.randomUUID(), created_at: new Date().toISOString(), ...l }));
+    if (table === 'geocachettes_objets_etapes') {
+      for (const l of inserees) {
+        if (l.recompense && db[table].some((t) => t.recompense && t.objet_id === l.objet_id && t.geocachette_id === l.geocachette_id && t.user_id === l.user_id)) {
+          return Promise.resolve(new Response('{"code":"23505"}', { status: 409 }));
+        }
+      }
+    }
     if (table === 'geocachettes_trouvailles') {
       for (const l of inserees) {
         if (db[table].some((t) => t.geocachette_id === l.geocachette_id && t.user_id === l.user_id)) {
@@ -373,6 +392,23 @@ describe('Plateforme-Agora (backoffice) et RGPD', () => {
     return res;
   }
 
+  it('objets voyageurs signalés : seulement ceux des espaces citoyens, sans le nom de leur créateur', async () => {
+    const ligne = (id: string, commune_id: string, user_id: string, nom: string) => ({
+      id, commune_id, user_id, nom, mission: null, emoji: '🦊', code: 'OBJ' + id.slice(0, 3).toUpperCase(), statut: 'masque',
+      geocachette_id: null, porteur_id: user_id, distance_metres: 0, nb_depots: 0, created_at: '2026-12-10T10:00:00Z', updated_at: '2026-12-10T10:00:00Z',
+    });
+    const citoyen = '88888888-8888-4888-8888-888888888888';
+    db.geocachettes_objets.push(ligne(citoyen, 'c-libre', 'lea', 'La toupie'), ligne('99999999-9999-4999-8999-999999999999', 'c-fay', 'paul', 'Le renard'));
+    db.communes.find((cm) => cm.id === 'c-fay')!.espace_officiel = true;
+    db.geocachettes_objets_signalements.push({ id: 's', commune_id: 'c-libre', objet_id: citoyen, user_id: 'jean', commune_joueur_id: 'c-tourly' });
+    const liste = await (await bo('/')).json();
+    expect(liste.objets).toEqual([expect.objectContaining({ id: citoyen, nom: 'La toupie', signalements: 1, commune: expect.objectContaining({ nom: 'Librecourt' }) })]);
+    expect(JSON.stringify(liste.objets)).not.toMatch(/Léa|cree_par/);
+    expect((await bo('/objets/99999999-9999-4999-8999-999999999999/etat', 'PATCH', { action: 'remettre' })).status).toBe(404);
+    expect((await bo(`/objets/${citoyen}/etat`, 'PATCH', { action: 'remettre' })).status).toBe(200);
+    expect(db.geocachettes_objets.find((o) => o.id === citoyen)!.statut).toBe('dans_sac');
+  });
+
   it('ne voit que les cachettes des espaces citoyens, et les publie', async () => {
     await chezMoi('jean', '/', 'POST', NOUVELLE);                                   // validation mairie
     const id = (await (await chezMoi('lea', '/', 'POST', NOUVELLE)).json()).id;   // validation plateforme
@@ -450,5 +486,145 @@ describe('statistiques (lot 3) : des nombres, jamais un nom', () => {
 
   it('pas de statistiques tant que la boîte attend sa validation', async () => {
     expect((await (await chezMoi('paul', '/77777777-7777-4777-8777-777777777777')).json()).stats).toBeUndefined();
+  });
+});
+
+describe('objets voyageurs (lot 4, exception règle 2 étendue le 2026-12-15)', () => {
+  const SUR_PLACE_MOULIN = { lat: 49.1002, lng: 1.1 };
+  const objet = () => db.geocachettes_objets[0];
+  const creer = async (qui = 'paul', nom = 'Le petit renard') => (await chezMoi(qui, '/objets', 'POST', { nom, mission: 'Je veux voir la mer', emoji: '🦊' })).json();
+  const deposerChezMoi = (qui: string, id: string, code: string, pos: any) => chezMoi(qui, `/objets/${id}/deposer`, 'POST', { code, ...pos });
+  const deposerAilleurs = (qui: string, id: string, code: string, pos: any) => ailleurs(qui, `/geocachettes/objets/${id}/deposer`, 'POST', { code, ...pos });
+  const prendreChezMoi = (qui: string, pos: any) => chezMoi(qui, '/objets/prendre', 'POST', { code: objet().code, ...pos });
+  const prendreAilleurs = (qui: string, pos: any, code = objet().code) => ailleurs(qui, '/geocachettes/objets/prendre', 'POST', { code: `https://plateforme-agora.fr/fay/jouer?objet=${code}`, ...pos });
+
+  beforeEach(() => {
+    db.users.push({ id: 'maire-fay', commune_id: 'c-fay', prenom: 'Fanny', nom: 'Maire', role: 'maire', xp: 0 });
+    db.geocachettes.find((g) => g.id === MOULIN)!.code = 'MLN234'; // « MOU234 » : le O n'existe pas sur les étiquettes
+  });
+
+  it('créer : l’objet naît dans le sac, sans jamais livrer son code ; étiquette pour son créateur seul', async () => {
+    const d = await creer();
+    expect(d.objet).toMatchObject({ nom: 'Le petit renard', statut: 'dans_sac', est_createur: true, est_porteur: true });
+    expect(objet()).toMatchObject({ commune_id: 'c-fay', user_id: 'paul', porteur_id: 'paul', statut: 'dans_sac' });
+    expect(JSON.stringify(d)).not.toContain(objet().code);
+    expect((await chezMoi('marie', `/objets/${d.objet.id}/etiquette`)).status).toBe(403);
+    const e = await (await chezMoi('paul', `/objets/${d.objet.id}/etiquette`)).json();
+    expect(e.adresse).toBe(`https://plateforme-agora.fr/fay/jouer?objet=${objet().code}`);
+    expect(e.qr_svg).toContain('<svg');
+    const accueil = await (await chezMoi('paul', '/')).json();
+    expect(accueil.sac.map((o: any) => o.nom)).toEqual(['Le petit renard']);
+    expect(accueil.mes_objets[0].lieu).toMatchObject({ type: 'sac', moi: true });
+  });
+
+  it('départ dans son village, sur place, sans points', async () => {
+    const { objet: o } = await creer();
+    expect((await deposerAilleurs('paul', o.id, 'MLN234', SUR_PLACE_MOULIN)).status).toBe(409); // Tourly : pas son village
+    expect((await (await deposerChezMoi('paul', o.id, 'LAV234', LOIN_LAVOIR)).json()).reussi).toBe(false);
+    const d = await (await deposerChezMoi('paul', o.id, 'LAV234', SUR_PLACE_LAVOIR)).json();
+    expect(d).toMatchObject({ reussi: true, depart: true, xp_gagne: 0, nb_depots: 1 });
+    expect(objet()).toMatchObject({ statut: 'dans_cachette', geocachette_id: LAVOIR, porteur_id: null });
+    expect(db.geocachettes_objets_etapes[0]).toMatchObject({ depart: true, nom_porteur: 'Paul P.', nom_cachette: 'Le vieux lavoir', commune_nom: 'Fay-les-Étangs', recompense: false });
+    const fiche = await (await chezMoi('marie', `/${LAVOIR}`)).json();
+    expect(fiche.objets).toEqual([{ id: o.id, nom: 'Le petit renard', emoji: '🦊', mission: 'Je veux voir la mer' }]);
+  });
+
+  it('voyage entre villages : prendre et déposer ailleurs, points une fois par objet, cachette et joueur', async () => {
+    const { objet: o } = await creer();
+    await deposerChezMoi('paul', o.id, 'LAV234', SUR_PLACE_LAVOIR);
+
+    // Jean (Tourly) frappe chez lui : renvoyé vers Fay ; puis le prend sur place, en passant par « ailleurs ».
+    expect((await (await prendreChezMoi('jean', SUR_PLACE_LAVOIR)).json()).autre_commune).toBe('fay');
+    expect((await (await prendreAilleurs('jean', LOIN_LAVOIR)).json()).reussi).toBe(false);
+    const pris = await (await prendreAilleurs('jean', SUR_PLACE_LAVOIR)).json();
+    expect(pris).toMatchObject({ reussi: true, retrouve: false });
+    expect(objet()).toMatchObject({ statut: 'dans_sac', porteur_id: 'jean', porteur_commune_id: 'c-tourly' });
+    expect((await prendreAilleurs('touriste', SUR_PLACE_LAVOIR)).status).toBe(409); // déjà dans un sac
+
+    // Déposé dans le moulin, chez Jean : +10 XP pour lui, +3 pour Paul qui l'a créé.
+    const d = await (await deposerChezMoi('jean', o.id, 'MLN234', SUR_PLACE_MOULIN)).json();
+    expect(d).toMatchObject({ reussi: true, depart: false, xp_gagne: 10, nb_depots: 2 });
+    expect(d.distance_etape_metres).toBeGreaterThan(60_000);
+    expect(db.users.find((u) => u.id === 'jean')!.xp).toBe(10);
+    expect(db.users.find((u) => u.id === 'paul')!.xp).toBe(3);
+
+    // Il ne repart pas dans la boîte d'où il sort ; reposé ailleurs puis revenu : plus de points au moulin.
+    await prendreChezMoi('jean', SUR_PLACE_MOULIN);
+    expect((await deposerChezMoi('jean', o.id, 'MLN234', SUR_PLACE_MOULIN)).status).toBe(409);
+    expect((await (await deposerAilleurs('jean', o.id, 'LAV234', SUR_PLACE_LAVOIR)).json()).xp_gagne).toBe(10);
+    await prendreAilleurs('jean', SUR_PLACE_LAVOIR);
+    expect((await (await deposerChezMoi('jean', o.id, 'MLN234', SUR_PLACE_MOULIN)).json()).xp_gagne).toBe(0);
+    expect(db.users.find((u) => u.id === 'jean')!.xp).toBe(20);
+
+    // Plus de 100 km parcourus : badge « Grand voyage » pour Paul.
+    expect(Number(objet().distance_metres)).toBeGreaterThan(100_000);
+    expect(db.badges_obtenus.some((b) => b.user_id === 'paul' && b.cle_badge === 'grand_voyage')).toBe(true);
+
+    // La fiche vue d'ailleurs : le trajet, les noms choisis, jamais un code ni un identifiant de compte.
+    const fiche = await (await ailleurs('touriste', `/geocachettes/objets/${o.id}`)).json();
+    expect(fiche.trajet.map((e: any) => e.cachette)).toEqual(['Le vieux lavoir', 'Le moulin', 'Le vieux lavoir', 'Le moulin']);
+    expect(fiche.trajet[0]).toMatchObject({ depart: true, nom: 'Paul P.' });
+    expect(fiche.lieu).toMatchObject({ type: 'cachette', nom: 'Le moulin', commune_nom: 'Tourly' });
+    expect(fiche.cree_par).toBe('Paul P.');
+    const texte = JSON.stringify(fiche);
+    for (const interdit of [objet().code, '"paul"', '"jean"', 'LAV234', 'MLN234', 'user_id', 'porteur_id']) expect(texte).not.toContain(interdit);
+    expect(fiche.trajet[1].lat).toBe(49.1); // arrondi à ~100 m
+  });
+
+  it('un sac porte 3 objets au plus', async () => {
+    const { objet: o } = await creer();
+    await deposerChezMoi('paul', o.id, 'LAV234', SUR_PLACE_LAVOIR);
+    for (const n of ['un', 'deux', 'trois']) {
+      db.geocachettes_objets.push({ id: crypto.randomUUID(), commune_id: 'c-tourly', user_id: 'x', nom: `Objet ${n}`, emoji: '🦊', code: 'ABC23' + n.length, statut: 'dans_sac', porteur_id: 'jean', distance_metres: 0, nb_depots: 1 });
+    }
+    const res = await prendreAilleurs('jean', SUR_PLACE_LAVOIR);
+    expect(res.status).toBe(409);
+    expect((await res.json()).erreur).toMatch(/sac est plein/);
+    expect(objet().statut).toBe('dans_cachette');
+  });
+
+  it('un Explorateur le porte et le dépose, sans en créer ici', async () => {
+    const { objet: o } = await creer();
+    await deposerChezMoi('paul', o.id, 'LAV234', SUR_PLACE_LAVOIR);
+    expect((await (await prendreAilleurs('touriste', SUR_PLACE_LAVOIR)).json()).reussi).toBe(true);
+    const sac = await (await ailleurs('touriste', '/geocachettes/objets')).json();
+    expect(sac.sac.map((x: any) => x.nom)).toEqual(['Le petit renard']);
+    const d = await (await deposerAilleurs('touriste', o.id, 'MLN234', SUR_PLACE_MOULIN)).json();
+    expect(d).toMatchObject({ reussi: true, xp_gagne: 10 });
+    expect(db.geocachettes_objets_etapes[1]).toMatchObject({ commune_id: 'c-tourly', commune_joueur_id: 'c-explo', nom_porteur: 'Tom T.' });
+  });
+
+  it('signalé : masqué aussitôt, revu par la mairie de son créateur', async () => {
+    const { objet: o } = await creer();
+    await deposerChezMoi('paul', o.id, 'LAV234', SUR_PLACE_LAVOIR);
+    expect((await chezMoi('marie', `/objets/${o.id}/signaler`, 'POST')).status).toBe(200);
+    expect(objet().statut).toBe('masque');
+    expect((await (await chezMoi('marie', `/${LAVOIR}`)).json()).objets).toEqual([]);
+    expect((await chezMoi('marie', `/objets/${o.id}`)).status).toBe(404);
+    expect((await prendreAilleurs('jean', SUR_PLACE_LAVOIR)).status).toBe(404);
+    const gestion = await (await chezMoi('maire-fay', '/gestion')).json();
+    expect(gestion.objets).toEqual([expect.objectContaining({ nom: 'Le petit renard', cree_par: 'Paul P.', signalements: 1 })]);
+    expect((await chezMoi('marie', `/objets/${o.id}/etat`, 'PATCH', { action: 'remettre' })).status).toBe(403);
+    expect((await chezMoi('maire-fay', `/objets/${o.id}/etat`, 'PATCH', { action: 'remettre' })).status).toBe(200);
+    expect(objet()).toMatchObject({ statut: 'dans_cachette', geocachette_id: LAVOIR });
+  });
+
+  it('perdu puis retrouvé : celui qui a l’étiquette en main le reprend', async () => {
+    const { objet: o } = await creer();
+    await deposerChezMoi('paul', o.id, 'LAV234', SUR_PLACE_LAVOIR);
+    expect((await chezMoi('marie', `/objets/${o.id}/etat`, 'PATCH', { action: 'perdu' })).status).toBe(403);
+    expect((await chezMoi('paul', `/objets/${o.id}/etat`, 'PATCH', { action: 'perdu' })).status).toBe(200);
+    expect(objet()).toMatchObject({ statut: 'perdu', geocachette_id: null });
+    const d = await (await prendreAilleurs('jean', { lat: 45, lng: 3 })).json(); // loin de tout : pas de position exigée
+    expect(d).toMatchObject({ reussi: true, retrouve: true });
+  });
+
+  it('RGPD : un compte supprimé disparaît des trajets, les objets qu’il portait sont perdus', async () => {
+    const { objet: o } = await creer();
+    await deposerChezMoi('paul', o.id, 'LAV234', SUR_PLACE_LAVOIR);
+    await prendreChezMoi('marie', SUR_PLACE_LAVOIR);
+    await anonymiserComptes(ENV, 'c-fay', ['paul', 'marie']);
+    expect(db.geocachettes_objets_etapes[0].nom_porteur).toBe('Compte supprimé');
+    expect(objet()).toMatchObject({ statut: 'perdu', porteur_id: null });
   });
 });

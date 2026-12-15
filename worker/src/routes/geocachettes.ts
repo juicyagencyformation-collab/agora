@@ -21,6 +21,11 @@ import {
   genererCodeCachette, etatTrouvailles, projeterCachette, ficheCachette, trouverCachette, signalerCachette,
   deciderCachette, changerEtatCachette, collectionGeocachettes, statsCachette, statsCommuneGeocachettes,
 } from '../lib/geocachettes';
+import {
+  COLONNES_OBJET, COLONNES_OBJET_GESTION, MAX_SIGNALEMENTS_OBJETS_JOUR, JOURS_AVANT_PERDU,
+  creationObjetSchema, prendreObjetSchema, deposerObjetSchema, etatObjetSchema,
+  creerObjet, prendreObjet, deposerObjet, signalerObjet, changerEtatObjet, ficheObjet, sacEtObjets, objetsDansCachettes, objetsARevoir,
+} from '../lib/geocachettes-objets';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -55,12 +60,23 @@ app.get('/', async (c) => {
     }),
     collectionGeocachettes(c.env, user_id),
     estGestionnaire(role)
-      ? supabaseCount(c.env, 'geocachettes', { commune_id: `eq.${commune_id}`, statut: 'in.(en_attente,masquee,pause)' })
+      ? Promise.all([
+        supabaseCount(c.env, 'geocachettes', { commune_id: `eq.${commune_id}`, statut: 'in.(en_attente,masquee,pause)' }),
+        supabaseCount(c.env, 'geocachettes_objets', { commune_id: `eq.${commune_id}`, statut: 'eq.masque' }),
+      ]).then(([cachettes, objets]) => cachettes + objets)
       : Promise.resolve(0),
   ]);
-  const etat = await etatTrouvailles(c.env, [...actives, ...miennes].map((x: any) => x.id), user_id);
+  const [etat, objets, dansLesBoites] = await Promise.all([
+    etatTrouvailles(c.env, [...actives, ...miennes].map((x: any) => x.id), user_id),
+    sacEtObjets(c.env, commune_id, user_id),
+    objetsDansCachettes(c.env, actives.map((x: any) => x.id)),
+  ]);
+  const nbObjets = new Map<string, number>();
+  for (const o of dansLesBoites) nbObjets.set(o.geocachette_id, (nbObjets.get(o.geocachette_id) ?? 0) + 1);
   return c.json({
-    cachettes: actives.map((x: any) => projeterCachette(x, user_id, etat)),
+    cachettes: actives.map((x: any) => ({ ...projeterCachette(x, user_id, etat), nb_objets: nbObjets.get(x.id) ?? 0 })),
+    sac: objets.sac,
+    mes_objets: objets.mes_objets,
     mes_cachettes: miennes.map((x: any) => projeterMaCachette(x, etat.nb)),
     collection,
     a_traiter: aTraiter,
@@ -182,7 +198,10 @@ app.get('/gestion', async (c) => {
     cachettes.length ? supabaseSelect(c.env, 'users', { select: COLONNES_NOM_PUBLIC, commune_id: `eq.${commune_id}`, id: `in.(${[...new Set(cachettes.map((x: any) => x.user_id))].join(',')})` }) : [],
   ]);
   const nomAuteur = new Map(auteurs.map((u: any) => { const n = nomPublic(u); return [u.id, [n.prenom, n.nom].filter(Boolean).join(' ')]; }));
+  // Objets voyageurs créés ici et signalés (masqués en attendant la revue, règle 4).
+  const objetsMasques = await supabaseSelect(c.env, 'geocachettes_objets', { select: COLONNES_OBJET, commune_id: `eq.${commune_id}`, statut: 'eq.masque', order: 'updated_at.asc', limit: '100' });
   return c.json({
+    objets: await objetsARevoir(c.env, objetsMasques),
     motifs: MOTIFS_REFUS_GEOCACHETTE,
     cachettes: cachettes.map((x: any) => {
       const siens = signalements.filter((s: any) => s.geocachette_id === x.id);
@@ -201,6 +220,141 @@ app.get('/gestion', async (c) => {
 app.get('/stats', async (c) => {
   if (!estGestionnaire(c.get('role'))) return c.json({ erreur: 'Réservé à la mairie' }, 403);
   return c.json(await statsCommuneGeocachettes(c.env, c.get('commune_id')));
+});
+
+// ── Objets voyageurs (lot 4, migration 139) — déclarés AVANT /:id ──
+// Ici : ce qui se passe dans SA commune (créer, étiquette, gérer ; prendre ou déposer dans une boîte
+// d'ici ; fiche d'un objet d'ici, de son sac ou d'une boîte d'ici). Ailleurs : routes/jeux_ailleurs.ts ;
+// le serveur renvoie { autre_commune } ou { ailleurs: true } pour que l'appli frappe à la bonne porte.
+
+async function lireObjet(env: any, id: string, colonnes = COLONNES_OBJET) {
+  if (!UUID.test(id)) return null;
+  const [o] = await supabaseSelect(env, 'geocachettes_objets', { select: colonnes, id: `eq.${id}` });
+  return o ?? null;
+}
+
+// Un objet « d'ici » : créé dans la commune, dans le sac du lecteur, ou dans une boîte de la commune.
+async function objetDIci(env: any, o: any, commune_id: string, user_id: string) {
+  if (o.commune_id === commune_id || o.porteur_id === user_id) return true;
+  if (o.statut !== 'dans_cachette' || !o.geocachette_id) return false;
+  return (await supabaseCount(env, 'geocachettes', { id: `eq.${o.geocachette_id}`, commune_id: `eq.${commune_id}` })) > 0;
+}
+
+// POST /objets — { nom, mission?, emoji } : l'objet naît dans le sac de la personne (étiquette à imprimer).
+app.post('/objets', async (c) => {
+  const corps = creationObjetSchema.safeParse(await c.req.json().catch(() => null));
+  if (!corps.success) {
+    const premier = corps.error.issues[0];
+    return c.json({ erreur: premier?.message ?? 'Formulaire incomplet', champ: premier?.path?.[0] ?? null }, 400);
+  }
+  return creerObjet(c, c.get('commune_id'), c.get('user_id'), corps.data);
+});
+
+// POST /objets/prendre — { code (de l'objet), lat, lng }
+app.post('/objets/prendre', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const corps = prendreObjetSchema.safeParse(await c.req.json().catch(() => null));
+  if (!corps.success) return c.json({ erreur: corps.error.issues[0]?.message ?? 'Code ou position manquants' }, 400);
+  const [objet] = await supabaseSelect(c.env, 'geocachettes_objets', { select: COLONNES_OBJET, code: `eq.${corps.data.code}`, statut: 'in.(dans_cachette,perdu,dans_sac)' });
+  if (!objet) return c.json({ erreur: 'Aucun objet voyageur avec ce code. Vérifiez les 6 caractères de son étiquette.' }, 404);
+  let cachette: any = null;
+  if (objet.statut === 'dans_cachette' && objet.geocachette_id) {
+    [cachette] = await supabaseSelect(c.env, 'geocachettes', { select: COLONNES_JOUEUR, id: `eq.${objet.geocachette_id}` });
+  }
+  const communeDeLAction = cachette?.commune_id ?? objet.commune_id;
+  if (objet.statut !== 'dans_sac' && communeDeLAction !== commune_id) {
+    const [autre] = await supabaseSelect(c.env, 'communes', { select: 'slug', id: `eq.${communeDeLAction}` });
+    return c.json({ erreur: 'Cet objet attend dans un autre village.', autre_commune: autre?.slug ?? null }, 409);
+  }
+  return prendreObjet(c, objet, cachette, commune_id, user_id, { lat: corps.data.lat, lng: corps.data.lng });
+});
+
+// POST /objets/:id/deposer — { code (de la CACHETTE), lat, lng } : un objet de son sac, dans une boîte d'ici.
+app.post('/objets/:id/deposer', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const corps = deposerObjetSchema.safeParse(await c.req.json().catch(() => null));
+  if (!corps.success) return c.json({ erreur: corps.error.issues[0]?.message ?? 'Code ou position manquants' }, 400);
+  const objet = await lireObjet(c.env, c.req.param('id'));
+  if (!objet || objet.porteur_id !== user_id) return c.json({ erreur: 'Cet objet n’est pas dans votre sac.' }, 404);
+  const [cachette] = await supabaseSelect(c.env, 'geocachettes', { select: COLONNES_JOUEUR, code: `eq.${corps.data.code}`, statut: 'eq.active' });
+  if (!cachette) return c.json({ erreur: 'Aucune géocachette active avec ce code. Vérifiez les 6 caractères de l’étiquette.' }, 404);
+  if (cachette.commune_id !== commune_id) {
+    const [autre] = await supabaseSelect(c.env, 'communes', { select: 'slug', id: `eq.${cachette.commune_id}` });
+    return c.json({ erreur: `Cette cachette est dans un autre village.`, autre_commune: autre?.slug ?? null }, 409);
+  }
+  const [commune] = await supabaseSelect(c.env, 'communes', { select: 'nom', id: `eq.${commune_id}` });
+  return deposerObjet(c, objet, cachette, commune_id, user_id, { lat: corps.data.lat, lng: corps.data.lng }, commune?.nom ?? '');
+});
+
+// GET /objets/:id — fiche et trajet. Masqué ou archivé : seulement la personne qui l'a créé et la mairie.
+app.get('/objets/:id', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const objet = await lireObjet(c.env, c.req.param('id'));
+  if (!objet) return c.json({ erreur: 'Objet introuvable' }, 404);
+  const createur = objet.user_id === user_id && objet.commune_id === commune_id;
+  const gestion = estGestionnaire(c.get('role')) && objet.commune_id === commune_id;
+  if (['masque', 'archive'].includes(objet.statut) && !createur && !gestion) return c.json({ erreur: 'Objet introuvable' }, 404);
+  if (!(await objetDIci(c.env, objet, commune_id, user_id))) return c.json({ erreur: 'Objet d’un autre village', ailleurs: true }, 409);
+  const fiche = await ficheObjet(c.env, objet, user_id);
+  return c.json({
+    ...fiche,
+    peut_imprimer: createur && !['masque', 'archive'].includes(objet.statut),
+    peut_gerer: gestion,
+  });
+});
+
+// GET /objets/:id/etiquette — QR (adresse …/jouer?objet=CODE) + code de secours. Créateur seulement.
+app.get('/objets/:id/etiquette', async (c) => {
+  const commune_id = c.get('commune_id');
+  const objet = await lireObjet(c.env, c.req.param('id'), COLONNES_OBJET_GESTION);
+  if (!objet || objet.commune_id !== commune_id) return c.json({ erreur: 'Objet introuvable' }, 404);
+  if (objet.user_id !== c.get('user_id')) return c.json({ erreur: 'Étiquette réservée à la personne qui a créé l’objet' }, 403);
+  if (['masque', 'archive'].includes(objet.statut)) return c.json({ erreur: 'Cet objet n’est plus en jeu' }, 409);
+  const [commune] = await supabaseSelect(c.env, 'communes', { select: 'nom,slug', id: `eq.${commune_id}` });
+  const adresse = `${c.env.FRONTEND_URL || 'https://plateforme-agora.fr'}/${commune.slug}/jouer?objet=${objet.code}`;
+  return c.json({ nom: objet.nom, emoji: objet.emoji, mission: objet.mission, code: objet.code, commune_nom: commune.nom, adresse, qr_svg: genererQrSvgUrl(adresse) });
+});
+
+// PATCH /objets/:id/etat — { action } : la personne qui l'a créé le dit perdu ou l'archive ; la mairie
+// remet en jeu ou archive un objet signalé.
+app.patch('/objets/:id/etat', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const corps = etatObjetSchema.safeParse(await c.req.json().catch(() => null));
+  if (!corps.success) return c.json({ erreur: 'Action invalide' }, 400);
+  const objet = await lireObjet(c.env, c.req.param('id'));
+  if (!objet || objet.commune_id !== commune_id) return c.json({ erreur: 'Objet introuvable' }, 404);
+  const createur = objet.user_id === user_id;
+  const gestion = estGestionnaire(c.get('role'));
+  const action = corps.data.action;
+  if (action === 'remettre' && !gestion) return c.json({ erreur: 'Réservé à la mairie' }, 403);
+  if (action === 'perdu') {
+    if (!createur) return c.json({ erreur: 'Réservé à la personne qui a créé l’objet' }, 403);
+    const dansUnSacOublie = objet.statut === 'dans_sac' && objet.porteur_id !== user_id && objet.pris_le
+      && Date.now() - Date.parse(objet.pris_le) > JOURS_AVANT_PERDU * 86_400_000;
+    if (objet.statut !== 'dans_cachette' && !dansUnSacOublie) {
+      return c.json({ erreur: `Un objet dans le sac d’un joueur peut être déclaré perdu après ${JOURS_AVANT_PERDU} jours.` }, 409);
+    }
+  }
+  if (action === 'archiver' && !createur && !gestion) return c.json({ erreur: 'Réservé à la personne qui a créé l’objet ou à la mairie' }, 403);
+  const maj = await changerEtatObjet(c.env, objet, action);
+  if (!maj) return c.json({ erreur: 'Action impossible dans cet état' }, 409);
+  return c.json({ ok: true, statut: maj.statut });
+});
+
+// POST /objets/:id/signaler — nom ou mission inadaptés : masqué aussitôt (règle 4).
+app.post('/objets/:id/signaler', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const objet = await lireObjet(c.env, c.req.param('id'));
+  if (!objet || !['dans_sac', 'dans_cachette', 'perdu'].includes(objet.statut)) return c.json({ erreur: 'Objet introuvable' }, 404);
+  if (!(await objetDIci(c.env, objet, commune_id, user_id))) return c.json({ erreur: 'Objet d’un autre village', ailleurs: true }, 409);
+  const duJour = await supabaseCount(c.env, 'geocachettes_objets_signalements', { user_id: `eq.${user_id}`, created_at: `gte.${new Date(Date.now() - 86_400_000).toISOString()}` });
+  if (duJour >= MAX_SIGNALEMENTS_OBJETS_JOUR) return c.json({ erreur: 'Vous avez déjà fait 3 signalements aujourd’hui : la mairie les examine.' }, 429);
+  return signalerObjet(c, objet, commune_id, user_id);
 });
 
 // POST /trouver — { code, lat, lng } : le code de l'étiquette (QR ou à la main) + la position.
@@ -232,14 +386,16 @@ app.get('/:id', async (c) => {
   // Statistiques (lot 3) : seulement pour la personne qui l'a cachée et la mairie, une fois la boîte
   // passée en ligne (avant, il n'y a rien à compter).
   const avecStats = (proprio || gestion) && ['active', 'pause', 'masquee', 'archivee'].includes(cachette.statut);
-  const [fiche, mesSignalements, stats] = await Promise.all([
+  const [fiche, mesSignalements, stats, objets] = await Promise.all([
     ficheCachette(c.env, cachette, user_id),
     supabaseSelect(c.env, 'geocachettes_signalements', { select: 'type', geocachette_id: `eq.${cachette.id}`, user_id: `eq.${user_id}` }),
     avecStats ? statsCachette(c.env, cachette) : Promise.resolve(null),
+    cachette.statut === 'active' ? objetsDansCachettes(c.env, [cachette.id]) : Promise.resolve([]),
   ]);
   return c.json({
     ...fiche,
     mes_signalements: mesSignalements.map((s: any) => s.type),
+    objets: objets.map((o: any) => ({ id: o.id, nom: o.nom, emoji: o.emoji, mission: o.mission })),
     peut_imprimer: (proprio || gestion) && ['active', 'pause'].includes(cachette.statut),
     peut_gerer: gestion,
     ...(stats ? { stats: { ...stats, total: fiche.registre.total, derniere: fiche.registre.derniers[0]?.date ?? null } } : {}),

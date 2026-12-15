@@ -5,7 +5,7 @@
 // imprimer, signaler ; et la file de la mairie dans Modération.
 // Serveur : worker/src/routes/geocachettes.ts (chez soi), worker/src/routes/jeux_ailleurs.ts
 // (autres villages, Explorateurs). Le code de l'étiquette n'arrive jamais ici, sauf pour imprimer
-// l'étiquette (auteur ou mairie).
+// l'étiquette (auteur ou mairie). Objets voyageurs (lot 4) : geocachettes-objets.js, chargé après.
 
 const TUILES_IGN_GEO = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
 const RAYON_VOISINS_GEO_KM = 15;
@@ -30,7 +30,7 @@ const STATUTS_GEO = {
   masquee: ['Masquée (signalée)', 'refusee'], pause: ['⏸️ En pause', 'attente'],
 };
 
-let geoEtat = { cachettes: [], mesCachettes: [], collection: [], aTraiter: 0, rayon: 40, position: null, filtres: new Set(), tout: false };
+let geoEtat = { cachettes: [], mesCachettes: [], collection: [], sac: [], mesObjets: [], aTraiter: 0, rayon: 40, position: null, filtres: new Set(), tout: false };
 let carteGeo = null;
 let coucheGeo = null;
 let chargementGeo = 0;
@@ -100,6 +100,8 @@ async function chargerGeocachettes() {
   let cachettes = [];
   let mesCachettes = [];
   let collection = [];
+  let sac = [];
+  let mesObjets = [];
   let aTraiter = 0;
   try {
     if (estChezMoiGeo()) {
@@ -108,22 +110,27 @@ async function chargerGeocachettes() {
       const data = await res.json();
       ({ cachettes, collection } = data);
       mesCachettes = data.mes_cachettes;
+      sac = data.sac || [];
+      mesObjets = data.mes_objets || [];
       aTraiter = data.a_traiter;
       geoEtat.rayon = data.rayon_metres || 40;
     } else if (villageVisite) {
-      const [res, resCol] = await Promise.all([
+      const [res, resCol, resSac] = await Promise.all([
         appelApi(`/${window.COMMUNE_SLUG}/jeux-ailleurs/${encodeURIComponent(villageVisite.slug)}`),
         appelApi(urlGeoAilleurs('/ma-collection')),
+        appelApi(urlGeoAilleurs('/objets')),
       ]);
       if (res.ok) cachettes = (await res.json()).geocachettes || [];
       if (resCol.ok) collection = (await resCol.json()).collection;
+      if (resSac.ok) sac = (await resSac.json()).sac || [];
     } else {
-      const resCol = await appelApi(urlGeoAilleurs('/ma-collection'));
+      const [resCol, resSac] = await Promise.all([appelApi(urlGeoAilleurs('/ma-collection')), appelApi(urlGeoAilleurs('/objets'))]);
       if (resCol.ok) collection = (await resCol.json()).collection;
+      if (resSac.ok) sac = (await resSac.json()).sac || [];
     }
   } catch { /* réseau : on garde la section vide */ }
   if (jeton !== chargementGeo) return;
-  geoEtat = { ...geoEtat, cachettes, mesCachettes, collection, aTraiter };
+  geoEtat = { ...geoEtat, cachettes, mesCachettes, collection, sac, mesObjets, aTraiter };
   renderGeocachettes();
 
   // Position (ou centre du village) : distances, et cachettes des villages voisins. Un Explorateur
@@ -204,7 +211,7 @@ function htmlLigneGeocachette(c) {
   return `
     <button type="button" class="ligne-geocachette" data-id="${c.id}">
       <span class="ic-ligne-geo etat-${etat}" aria-hidden="true">${icone}</span>
-      <span class="texte-ligne-geo"><strong>${escapeAttr(c.nom)}</strong><small>${ligne}</small></span>
+      <span class="texte-ligne-geo"><strong>${escapeAttr(c.nom)}</strong><small>${ligne}${c.nb_objets ? ` · 🧳 ${plurielGeo(c.nb_objets, 'objet')}` : ''}</small></span>
       ${c.distance != null ? `<span class="distance-ligne-geo">${formaterDistance(c.distance)}</span>` : ''}
     </button>`;
 }
@@ -237,6 +244,8 @@ function renderAutresGeocachettes() {
         </div>
       </details>`);
   }
+  const objets = htmlObjetsVoyageursGeo();
+  if (objets) blocs.push(objets);
   blocs.push(`
     <details class="ligne-repliee">
       <summary><span>🏅 Ma collection</span><em>${geoEtat.collection.length}</em></summary>
@@ -348,6 +357,7 @@ async function ouvrirFicheGeocachette(id) {
         ${c.peut_imprimer ? '<button type="button" class="btn-principal-explorer btn-etiquette-geo">🖨️ Imprimer l’étiquette</button>' : ''}
         ${c.statut === 'pause' && (c.est_moi || c.peut_gerer) ? '<button type="button" class="btn-secondaire-explorer btn-remettre-geo">✓ Elle est en place : remettre en ligne</button>' : ''}
       </div>` : ''}
+      ${htmlObjetsDansCachetteGeo(c)}
       ${c.stats ? statsFicheGeo(c) : ''}
       <div class="registre-geo">
         <div class="titre-registre-geo"><h5>📖 Registre des trouveurs</h5><span>${c.registre.total}</span></div>
@@ -368,6 +378,7 @@ async function ouvrirFicheGeocachette(id) {
   const photo = corps.querySelector('.photo-fiche-geo');
   if (photo) rendrePhotoAgrandissable(photo, c.photo_url, c.photo_description || 'Photo du lieu de la cachette', c.nom);
   corps.querySelector('.btn-trouver-fiche-geo')?.addEventListener('click', () => ouvrirTrouverGeocachette(c));
+  brancherObjetsDansCachetteGeo(corps, c);
   corps.querySelector('.btn-souvenir-fiche-geo')?.addEventListener('click', () => ouvrirSouvenirGeo({
     nom: c.nom, badge_emoji: c.badge_emoji, commune_nom: village,
     date: geoEtat.collection.find((b) => b.id === c.id)?.date || c.registre.derniers.find((r) => r.moi)?.date,
@@ -478,6 +489,14 @@ function ouvrirTrouverGeocachette(cachette = null, codeInitial = '') {
     etat.textContent = 'Visez le QR code collé dans la boîte.';
     try {
       await demarrerScannerQr('zone-scanner-geo', (texte) => {
+        // QR d'un objet voyageur scanné ici par erreur : on passe à « Prendre l'objet ».
+        const codeObjet = /[?&]objet=([A-Za-z0-9]{6})/.exec(texte)?.[1];
+        if (codeObjet) {
+          arreterCameraGeo(zone);
+          fermerModaleFormulaire(overlay);
+          setTimeout(() => ouvrirPrendreObjetGeo(codeObjet.toUpperCase()), 400);
+          return;
+        }
         const code = /[?&]cachette=([A-Za-z0-9]{6})/.exec(texte)?.[1] || texte;
         champ.value = code.toUpperCase().slice(0, 8);
         tenter(texte);
@@ -808,10 +827,11 @@ async function chargerGeocachettesMairie() {
   chargerStatsGeocachettesMairie();
   const res = await appelApi(urlGeoChezMoi('/gestion')).catch(() => null);
   if (!res?.ok) { zone.innerHTML = ''; return; }
-  const { cachettes, motifs } = await res.json();
+  const { cachettes, motifs, objets = [] } = await res.json();
   const compte = document.getElementById('compte-geocachettes-mairie');
-  if (compte) compte.textContent = cachettes.length ? ` · ${cachettes.length}` : '';
-  if (!cachettes.length) { zone.innerHTML = '<p class="dechets-vide">Aucune géocachette à examiner.</p>'; return; }
+  const total = cachettes.length + objets.length;
+  if (compte) compte.textContent = total ? ` · ${total}` : '';
+  if (!total) { zone.innerHTML = '<p class="dechets-vide">Aucune géocachette ni aucun objet voyageur à examiner.</p>'; return; }
   zone.innerHTML = '';
   cachettes.forEach((c) => {
     const carte = document.createElement('div');
@@ -874,6 +894,13 @@ async function chargerGeocachettesMairie() {
       if (confirm(c.statut === 'masquee' ? 'Archiver cette cachette ? Les personnes qui l’ont signalée seront récompensées.' : 'Archiver cette cachette ?')) decider({ action: 'archiver' }, 'etat');
     });
   });
+  // Objets voyageurs signalés (lot 4), à la suite des cachettes.
+  if (objets.length) {
+    const bloc = document.createElement('div');
+    bloc.innerHTML = htmlObjetsMairieGeo(objets);
+    zone.appendChild(bloc);
+    brancherObjetsMairieGeo(bloc);
+  }
 }
 
 function ouvrirGeocachettesMairie() {
@@ -903,6 +930,11 @@ function initGeocachettes() {
       if (b) ouvrirSouvenirGeo({ nom: b.nom, badge_emoji: b.badge_emoji, commune_nom: b.commune_nom, date: b.date });
       return;
     }
+    const deposer = e.target.closest('[data-deposer]');
+    if (deposer) { ouvrirDeposerObjetGeo(geoEtat.sac.find((o) => o.id === deposer.dataset.deposer)); return; }
+    const objet = e.target.closest('.ouvrir-objet-geo');
+    if (objet) { ouvrirFicheObjetGeo(objet.dataset.objet); return; }
+    if (e.target.closest('.btn-creer-objet-geo')) { ouvrirCreationObjetGeo(); return; }
     const ligne = e.target.closest('.ligne-geocachette, .ligne-ma-geo');
     if (ligne) { ouvrirFicheGeocachette(ligne.dataset.id); return; }
     if (e.target.closest('.btn-plus-geocachettes')) { geoEtat.tout = true; renderGeocachettes(); return; }
