@@ -191,10 +191,12 @@ function renderAutresGeocachettes() {
       <div class="contenu-replie">
         ${geoEtat.collection.length
           ? `<div class="collection-geo">${geoEtat.collection.map((b) => `
-              <div class="badge-collection-geo" title="${escapeAttr(b.nom)} · ${escapeAttr(b.commune_nom)}">
+              <button type="button" class="badge-collection-geo" data-souvenir="${escapeAttr(b.id)}" aria-label="${escapeAttr(b.nom)}, ${escapeAttr(b.commune_nom)} : faire sa photo souvenir">
                 <span class="medaille-geo petite" aria-hidden="true">${escapeAttr(b.badge_emoji)}</span>
                 <strong>${escapeAttr(b.nom)}</strong><small>${escapeAttr(b.commune_nom)} · ${dateCourteGeo(b.date)}${b.premier ? ' · ⭐ 1er' : ''}</small>
-              </div>`).join('')}</div>`
+                <span class="photo-collection-geo" aria-hidden="true">📸</span>
+              </button>`).join('')}</div>
+            <p class="aide-repliee">Touchez un badge pour faire sa photo souvenir.</p>`
           : '<p class="aide-repliee">Chaque géocachette trouvée y range son badge, avec le nom de son village.</p>'}
       </div>
     </details>`);
@@ -281,7 +283,10 @@ async function ouvrirFicheGeocachette(id) {
       ${c.photo_url ? `<img class="photo-fiche-geo" src="${escapeAttr(c.photo_url)}" alt="${escapeAttr(c.photo_description || 'Photo du lieu de la cachette')}" loading="lazy">` : ''}
       ${c.histoire ? `<p class="histoire-fiche-geo">${escapeAttr(c.histoire)}</p>` : ''}
       ${c.indice ? `<details class="indice-fiche-geo"><summary>💡 Besoin d’un indice&nbsp;?</summary><p>${escapeAttr(c.indice)}</p></details>` : ''}
-      ${!c.est_moi && c.statut === 'active' ? `
+      ${c.deja_trouvee && !c.est_moi ? `
+        <div class="actions-fiche-geo">
+          <button type="button" class="btn-principal-explorer btn-souvenir-fiche-geo">📸 Ma photo souvenir</button>
+        </div>` : !c.est_moi && c.statut === 'active' ? `
         <div class="actions-fiche-geo">
           <a class="btn-secondaire-explorer btn-guider-geo" href="${escapeAttr(lienItineraire(c.lat, c.lng, c.nom))}" target="_blank" rel="noopener">🧭 M’y guider</a>
           <button type="button" class="btn-principal-explorer btn-trouver-fiche-geo">📷 J’ai trouvé&nbsp;: scanner</button>
@@ -310,6 +315,10 @@ async function ouvrirFicheGeocachette(id) {
   const photo = corps.querySelector('.photo-fiche-geo');
   if (photo) rendrePhotoAgrandissable(photo, c.photo_url, c.photo_description || 'Photo du lieu de la cachette', c.nom);
   corps.querySelector('.btn-trouver-fiche-geo')?.addEventListener('click', () => ouvrirTrouverGeocachette(c));
+  corps.querySelector('.btn-souvenir-fiche-geo')?.addEventListener('click', () => ouvrirSouvenirGeo({
+    nom: c.nom, badge_emoji: c.badge_emoji, commune_nom: village,
+    date: geoEtat.collection.find((b) => b.id === c.id)?.date || c.registre.derniers.find((r) => r.moi)?.date,
+  }));
   corps.querySelector('.btn-etiquette-geo')?.addEventListener('click', () => imprimerEtiquetteGeocachette(c.id));
   corps.querySelector('.btn-disparue-geo')?.addEventListener('click', () => signalerGeocachette(c, 'disparue', overlay));
   corps.querySelector('.btn-signaler-geo')?.addEventListener('click', () => choisirSignalementGeo(c, overlay));
@@ -477,6 +486,7 @@ function celebrerGeocachetteTrouvee(data) {
           <div class="barre-palier-geo"><i style="width:${Math.round((fait / palier.seuil) * 100)}%"></i></div>
           <small>Plus que ${palier.reste} pour le badge « ${escapeAttr(palier.nom)} ».</small>
         </div>` : `<p class="rang-trouvee-geo">${plurielGeo(data.total_trouvees, 'géocachette trouvée')} : tous les paliers sont atteints&nbsp;!</p>`}
+      <button type="button" class="btn-souvenir-trouvee-geo">📸 Prendre ma photo souvenir</button>
       <button type="button" class="btn-retour-trouvee-geo">Retour à la carte</button>
       <p class="conseil-trouvee-geo">Pensez à bien refermer la boîte et à la remettre à sa place.</p>
     </div>`);
@@ -484,6 +494,11 @@ function celebrerGeocachetteTrouvee(data) {
   annoncer(`Géocachette trouvée : ${data.cachette.nom}. ${data.xp_gagne || 0} points gagnés.`);
   const fermer = () => { fermerModaleFormulaire(overlay); traiterRecompense({ ...data, xp_gagne: 0 }); };
   overlay.querySelector('.btn-retour-trouvee-geo').addEventListener('click', fermer);
+  // La photo souvenir s'ouvre par-dessus : en la fermant, on retrouve cet écran.
+  overlay.querySelector('.btn-souvenir-trouvee-geo').addEventListener('click', () => ouvrirSouvenirGeo({
+    nom: data.cachette.nom, badge_emoji: data.cachette.badge_emoji,
+    commune_nom: data.cachette.commune_nom || window.COMMUNE_NOM || '', date: new Date().toISOString(),
+  }));
 }
 
 // ── Cacher une boîte ──
@@ -784,6 +799,12 @@ function initGeocachettes() {
       const cle = filtre.dataset.filtre;
       if (geoEtat.filtres.has(cle)) geoEtat.filtres.delete(cle); else geoEtat.filtres.add(cle);
       renderGeocachettes();
+      return;
+    }
+    const souvenir = e.target.closest('[data-souvenir]');
+    if (souvenir) {
+      const b = geoEtat.collection.find((x) => x.id === souvenir.dataset.souvenir);
+      if (b) ouvrirSouvenirGeo({ nom: b.nom, badge_emoji: b.badge_emoji, commune_nom: b.commune_nom, date: b.date });
       return;
     }
     const ligne = e.target.closest('.ligne-geocachette, .ligne-ma-geo');
