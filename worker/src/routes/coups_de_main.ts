@@ -9,6 +9,7 @@ import { attribuerXp, XP_ACTIONS } from '../lib/gamification';
 import { envoyerNotificationAUtilisateurs, utilisateursAbonnesA } from '../lib/push';
 import { uploaderFichier, deleteObject } from '../storage';
 import { photoSuspecte } from '../lib/moderation-image';
+import { nettoyerTexteAlternatif, texteAlternatifSchema } from '../lib/texte-alternatif';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -25,6 +26,8 @@ const creationSchema = z.object({
   prix: z.string().max(60).optional(),
   disponibilites: z.string().max(300).optional(),
   photo_r2_key: z.string().optional(),
+  // Accessibilité (lot 3) : « Que montre la photo ? », facultatif (lib/texte-alternatif.ts).
+  photo_texte_alternatif: texteAlternatifSchema.optional(),
 });
 
 // Distinct de creationSchema.partial() : sans le .default(30), pour ne PAS recalculer
@@ -41,6 +44,7 @@ const editionSchema = z.object({
   prix: z.string().max(60).optional(),
   disponibilites: z.string().max(300).optional(),
   photo_r2_key: z.string().nullable().optional(),
+  photo_texte_alternatif: texteAlternatifSchema.optional(),
   pourvu: z.boolean().optional(),
 });
 
@@ -50,7 +54,7 @@ app.get('/', async (c) => {
   const categorie = c.req.query('categorie');
 
   const filtres: Record<string, string> = {
-    select: 'id,user_id,type,titre,description,categorie,contact,prix,disponibilites,photo_url,pourvu,expires_at,created_at',
+    select: 'id,user_id,type,titre,description,categorie,contact,prix,disponibilites,photo_url,photo_texte_alternatif,pourvu,expires_at,created_at',
     commune_id: `eq.${commune_id}`,
     expires_at: `gt.${new Date().toISOString()}`,
     order: 'created_at.desc',
@@ -170,6 +174,7 @@ app.post('/', async (c) => {
     disponibilites: data.disponibilites?.trim() || null,
     photo_r2_key: data.photo_r2_key ?? null,
     photo_url: data.photo_r2_key ? `${c.env.R2_PUBLIC_BASE}/${data.photo_r2_key}` : null,
+    photo_texte_alternatif: data.photo_r2_key ? nettoyerTexteAlternatif(data.photo_texte_alternatif) : null,
   });
 
   const resultatXp = await attribuerXp(c.env, commune_id, user_id, XP_ACTIONS.publier_annonce);
@@ -222,7 +227,10 @@ app.patch('/:id', async (c) => {
     if (annonce.photo_r2_key) await deleteObject(c.env, annonce.photo_r2_key);
     patch.photo_r2_key = data.photo_r2_key;
     patch.photo_url = data.photo_r2_key ? `${c.env.R2_PUBLIC_BASE}/${data.photo_r2_key}` : null;
+    // Photo changée ou retirée : l'ancienne description ne la décrit plus.
+    if (data.photo_texte_alternatif === undefined) patch.photo_texte_alternatif = null;
   }
+  if (data.photo_texte_alternatif !== undefined) patch.photo_texte_alternatif = nettoyerTexteAlternatif(data.photo_texte_alternatif);
   if (Object.keys(patch).length === 0) return c.json({ erreur: 'Aucun champ à modifier' }, 400);
 
   await supabaseUpdate(c.env, 'coups_de_main', patch, { id: `eq.${annonce_id}`, commune_id: `eq.${commune_id}` });

@@ -188,9 +188,9 @@ describe('jeux dans une autre commune', () => {
     expect(avant.chasses.find((c: any) => c.id === 'ch-fay').decouvertes).toEqual([]);
     const validation = await (await post('/valider-qr', { qr_token: QR_FAY, ...SUR_PLACE_FAY })).json();
     // Découverte = texte + photo, révélés ensemble sur place.
-    expect(validation.contenu_revele).toEqual({ type: 'texte', texte: 'Construit en 1850', photo_url: 'https://cdn/lavoir.jpg' });
+    expect(validation.contenu_revele).toEqual({ type: 'texte', texte: 'Construit en 1850', photo_url: 'https://cdn/lavoir.jpg', photo_texte_alternatif: null });
     const apres = (await (await requete('/fay')).json()).chasses.find((c: any) => c.id === 'ch-fay');
-    expect(apres.decouvertes).toEqual([{ ordre: 0, titre: 'Lavoir', type: 'texte', texte: 'Construit en 1850', photo_url: 'https://cdn/lavoir.jpg' }]);
+    expect(apres.decouvertes).toEqual([{ ordre: 0, titre: 'Lavoir', type: 'texte', texte: 'Construit en 1850', photo_url: 'https://cdn/lavoir.jpg', photo_texte_alternatif: null }]);
     // Balade : l'étape suivante ne transporte jamais le contenu à découvrir ni une réponse.
     const balade = apres && (await (await requete('/fay')).json()).chasses.find((c: any) => c.id === 'ch-balade');
     expect(Object.keys(balade.etape_suivante).sort()).toEqual(['id', 'indice', 'lat', 'lng', 'ordre', 'titre', 'type_contenu']);

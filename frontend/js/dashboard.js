@@ -397,7 +397,7 @@ async function chargerPhotoVedette() {
 
   zone.hidden = false;
   zone.innerHTML = `
-    <img src="${vedette.url}" class="image-vedette">
+    <img src="${vedette.url}" class="image-vedette" alt="${escapeAttr(vedette.legende ? `Photo de la semaine : ${vedette.legende}` : 'Photo de la semaine, partagée par un habitant')}">
     <div class="etiquette-vedette">📸 Photo de la semaine · ❤️ ${vedette.total_likes}</div>
   `;
   zone.onclick = () => activerOnglet('photo-du-jour');

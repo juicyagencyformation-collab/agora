@@ -1,4 +1,5 @@
 // worker/src/routes/alertes.ts
+import { descriptionsPhotosSchema, nettoyerTexteAlternatif, texteAlternatifPour, textesAlternatifsSchema } from '../lib/texte-alternatif';
 import { COLONNES_NOM_PUBLIC, nomPublic } from '../lib/nom-public';
 import { estGestionnaire } from '../lib/permissions';
 import { Hono } from 'hono';
@@ -28,6 +29,8 @@ const creationSchema = z.object({
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
   image_r2_keys: z.array(z.string()).max(6).optional(),
+  // Accessibilité (lot 3) : une description par photo, dans l'ordre des clés (lib/texte-alternatif.ts).
+  images_textes_alternatifs: textesAlternatifsSchema.optional(),
   urgent: z.boolean().default(false),
   // Case « Prévenir tous les habitants » (2026-11-29) : n'a d'effet que pour la mairie
   // (gestionnaires) ; ignorée pour un habitant, dont le signalement va seulement à la mairie.
@@ -63,7 +66,7 @@ app.get('/', async (c) => {
   ])];
   const [images, soutiens, utilisateurs] = await Promise.all([
     supabaseSelect(c.env, 'alerte_images', {
-      select: 'alerte_id,url,ordre',
+      select: 'id,alerte_id,url,ordre,texte_alternatif',
       commune_id: `eq.${commune_id}`, alerte_id: `in.(${ids.join(',')})`, order: 'ordre.asc',
     }),
     supabaseSelect(c.env, 'alerte_soutiens', {
@@ -81,6 +84,9 @@ app.get('/', async (c) => {
     return {
       ...a,
       images: images.filter((i: any) => i.alerte_id === a.id).map((i: any) => i.url),
+      // Même ordre que images, avec la description de chaque photo (accessibilité, lot 3).
+      photos: images.filter((i: any) => i.alerte_id === a.id)
+        .map((i: any) => ({ id: i.id, url: i.url, texte_alternatif: i.texte_alternatif ?? null })),
       soutiens: sesSoutiens.length,
       je_soutiens: sesSoutiens.some((s: any) => s.user_id === user_id),
       ...(({ prenom: auteur_prenom, nom: auteur_nom }) => ({ auteur_prenom, auteur_nom }))(nomPublic(auteur, c.get('user_id'))),
@@ -174,6 +180,7 @@ app.post('/', async (c) => {
     await supabaseInsert(c.env, 'alerte_images', data.image_r2_keys.map((key, i) => ({
       commune_id, alerte_id: alerte.id, r2_key: key,
       url: `${c.env.R2_PUBLIC_BASE}/${key}`, ordre: i,
+      texte_alternatif: texteAlternatifPour(data.images_textes_alternatifs, i),
     })));
   }
 
@@ -301,6 +308,7 @@ app.patch('/:id', async (c) => {
     lat: z.number().min(-90).max(90).nullable().optional(),
     lng: z.number().min(-180).max(180).nullable().optional(),
     archive: z.boolean().optional(),
+    descriptions_photos: descriptionsPhotosSchema.optional(),
   });
   const body = schema.safeParse(await c.req.json());
   if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
@@ -312,11 +320,19 @@ app.patch('/:id', async (c) => {
     return c.json({ erreur: 'Réservé aux administrateurs' }, 403);
   }
 
+  // Les descriptions de photos vont dans alerte_images, pas dans la ligne du signalement.
+  const { descriptions_photos: descriptions = [], ...champs } = body.data;
   const patch: Record<string, unknown> = {};
-  for (const [cle, valeur] of Object.entries(body.data)) {
+  for (const [cle, valeur] of Object.entries(champs)) {
     if (valeur !== undefined) patch[cle] = valeur;
   }
-  if (Object.keys(patch).length === 0) return c.json({ erreur: 'Aucun champ à modifier' }, 400);
+  if (Object.keys(patch).length === 0 && !descriptions.length) return c.json({ erreur: 'Aucun champ à modifier' }, 400);
+
+  // Une mise à jour par photo (6 au plus), filtrée par signalement et par commune.
+  await Promise.all(descriptions.map((d) => supabaseUpdate(c.env, 'alerte_images',
+    { texte_alternatif: nettoyerTexteAlternatif(d.texte_alternatif) },
+    { id: `eq.${d.id}`, alerte_id: `eq.${alerte_id}`, commune_id: `eq.${commune_id}` })));
+  if (Object.keys(patch).length === 0) return c.json({ ok: true });
 
   await supabaseUpdate(c.env, 'alertes', patch, { id: `eq.${alerte_id}`, commune_id: `eq.${commune_id}` });
   return c.json({ ok: true });

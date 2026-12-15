@@ -34,6 +34,20 @@ html { height: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
+/* Accessibilité (RGAA 13.8, lot 3) : « Réduire les animations ». Suit le réglage du téléphone, sauf
+   choix contraire dans Mon profil (classe posée par utils.js : animations-reduites / animations-permises).
+   Les animations jouent leur dernière image aussitôt : rien ne disparaît, rien ne bouge. */
+@media (prefers-reduced-motion: reduce) {
+  html:not(.animations-permises) *, html:not(.animations-permises) *::before, html:not(.animations-permises) *::after {
+    animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+  }
+}
+html.animations-reduites *, html.animations-reduites *::before, html.animations-reduites *::after {
+  animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+}
+html.animations-reduites { scroll-behavior: auto; }
 body {
   margin: 0; min-height: 100%;
   background: var(--blanc);
@@ -213,6 +227,30 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 700; margin: 0
   padding: 8px 14px; border-radius: 100px; border: 1.5px solid var(--eauL);
   background: #fff; color: var(--eau); font-size: 13.5px; cursor: pointer;
 }
+
+/* Photos décrites (accessibilité RGAA 1, lot 3) : sous chaque photo choisie, « Que montre la photo ? » */
+.apercu-photos-decrites { flex-direction: column; flex-wrap: nowrap; gap: 10px; }
+.aide-description-photo { margin: 0; font-size: 12.5px; color: var(--roseau); }
+.photo-decrite { display: flex; align-items: flex-start; gap: 10px; }
+.photo-decrite > img, .photo-decrite > .vignette-image-editable { flex: none; }
+.champ-description-photo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--roseau); }
+.champ-description-photo input { width: 100%; box-sizing: border-box; margin: 0; }
+
+/* Transcription d'un témoignage vocal (Mémoire du village, accessibilité RGAA 4.1, lot 3) */
+.transcription-souvenir { margin: 8px 0; border: 1px solid var(--eauL); border-radius: 10px; padding: 8px 12px; background: #fff; }
+.transcription-souvenir summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--eau); }
+.transcription-souvenir p { margin: 8px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-line; }
+.note-transcription { margin: 4px 0 0; font-size: 12.5px; color: var(--roseau); }
+
+.liste-etapes-balade { margin: 0; padding: 8px 12px 8px 30px; font-size: 13.5px; line-height: 1.5; }
+.liste-etapes-balade li + li { margin-top: 6px; }
+.liste-etapes-balade span { color: var(--roseau); }
+
+/* Réglage « Réduire les animations » (Mon profil) */
+.ligne-reglage-accessibilite { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; cursor: pointer; }
+.ligne-reglage-accessibilite input { width: auto; margin: 3px 0 0; flex: none; }
+.ligne-reglage-accessibilite span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.ligne-reglage-accessibilite small { font-size: 12.5px; color: var(--roseau); }
 
 /* Aperçu des photos sélectionnées dans le formulaire d'article */
 .apercu-images-modale { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

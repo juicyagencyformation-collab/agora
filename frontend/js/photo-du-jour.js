@@ -58,7 +58,7 @@ function renderPhotoDuJour(p, medaille) {
        ${estGestionnairePhoto && flou > 0 ? '<button class="btn-deflouter-photo">👁️ Déflouter</button>' : ''}`;
   el.innerHTML = `
     <div class="image-photo-jour">
-      <img src="${p.url}" style="filter:blur(${flou}px);" loading="lazy" alt="">
+      <img src="${p.url}" style="filter:blur(${flou}px);" loading="lazy" alt="${escapeAttr(p.legende || `Photo du jour de ${p.est_moi ? 'vous' : `${p.auteur_prenom || ''} ${p.auteur_nom || ''}`.trim()}`)}">
       ${p.libre_de_droit ? '<span class="ruban-libre-droit" title="Libre de droit">©̸</span>' : ''}
       ${medaille ? `<span class="medaille-photo">${medaille}</span>` : ''}
     </div>

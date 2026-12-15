@@ -10,6 +10,7 @@ import { genererQrSvg } from '../lib/qrcode';
 import { distanceMetres } from '../lib/geo';
 import { attribuerXp, XP_ACTIONS, incrementerCompteurUtilisateur, gererStreakExploration } from '../lib/gamification';
 import { envoyerNotificationAUtilisateurs, utilisateursAbonnesA } from '../lib/push';
+import { nettoyerTexteAlternatif, texteAlternatifSchema } from '../lib/texte-alternatif';
 import { badgeSchema, colonnesBadge, COLONNES_BADGE_CHASSE, attribuerBadgesFinParcours, apercuBadgeParcours } from '../lib/badges-parcours';
 
 const app = new Hono();
@@ -37,6 +38,8 @@ const champsEtape = {
   type_contenu: z.enum(TYPES_CONTENU_ETAPE).default('aucun'),
   contenu: z.string().max(2000).optional(),
   photo_r2_key: z.string().max(300).optional(),
+  // Accessibilité (lot 3) : « Que montre la photo ? », facultatif (lib/texte-alternatif.ts).
+  photo_texte_alternatif: texteAlternatifSchema.optional(),
   enigme_reponse: z.string().max(200).optional(),
 };
 function controlerContenuEtape(e: { type_contenu: string; contenu?: string; photo_r2_key?: string; enigme_reponse?: string }, ctx: z.RefinementCtx) {
@@ -96,6 +99,7 @@ function ligneEtape(env: any, commune_id: string, chasse_id: string, e: z.infer<
     contenu: e.contenu?.trim() || null,
     photo_url: e.photo_r2_key ? `${env.R2_PUBLIC_BASE}/${e.photo_r2_key}` : null,
     photo_r2_key: e.photo_r2_key || null,
+    photo_texte_alternatif: e.photo_r2_key ? nettoyerTexteAlternatif(e.photo_texte_alternatif) : null,
     enigme_reponse: e.type_contenu === 'enigme' ? (e.enigme_reponse?.trim() || null) : null,
   };
 }
@@ -180,7 +184,7 @@ export async function listerChassesJouables(env: any, commune_id: string, user_i
 
   const [etapes, progressions] = await Promise.all([
     supabaseSelect(env, 'etapes_chasse', {
-      select: 'id,chasse_id,ordre,titre,indice,lat,lng,type_contenu,contenu,photo_url',
+      select: 'id,chasse_id,ordre,titre,indice,lat,lng,type_contenu,contenu,photo_url,photo_texte_alternatif',
       commune_id: `eq.${commune_id}`,
       chasse_id: `in.(${ids.join(',')})`,
       order: 'ordre.asc',
@@ -215,7 +219,7 @@ export async function listerChassesJouables(env: any, commune_id: string, user_i
           ordre: e.ordre, titre: e.titre, type: e.type_contenu,
           // Découverte = texte + photo facultative (2026-11-05) ; 'photo' seule reste lue (anciennes étapes).
           ...(e.type_contenu === 'texte' ? { texte: e.contenu } : {}),
-          ...(e.photo_url ? { photo_url: e.photo_url } : {}),
+          ...(e.photo_url ? { photo_url: e.photo_url, photo_texte_alternatif: e.photo_texte_alternatif ?? null } : {}),
         })),
     };
     // En mode balade, on expose toute la liste des points (coordonnées) pour tracer la
@@ -387,7 +391,7 @@ app.post('/:id/tester', async (c) => {
     select: `titre,mode,rayon_metres,${COLONNES_BADGE_CHASSE}`, id: `eq.${chasse_id}`, commune_id: `eq.${commune_id}`,
   });
   const [etape] = await supabaseSelect(c.env, 'etapes_chasse', {
-    select: 'ordre,type_contenu,lat,lng,contenu,photo_url,enigme_reponse',
+    select: 'ordre,type_contenu,lat,lng,contenu,photo_url,photo_texte_alternatif,enigme_reponse',
     id: `eq.${data.etape_id}`, chasse_id: `eq.${chasse_id}`, commune_id: `eq.${commune_id}`,
   });
   if (!chasse || !etape) return c.json({ erreur: 'Étape introuvable' }, 404);
@@ -421,7 +425,7 @@ app.get('/:id/etapes', async (c) => {
   }
   const commune_id = c.get('commune_id');
   const etapes = await supabaseSelect(c.env, 'etapes_chasse', {
-    select: 'id,ordre,titre,indice,lat,lng,type_contenu,contenu,photo_r2_key,enigme_reponse',
+    select: 'id,ordre,titre,indice,lat,lng,type_contenu,contenu,photo_r2_key,photo_texte_alternatif,enigme_reponse',
     commune_id: `eq.${commune_id}`, chasse_id: `eq.${c.req.param('id')}`,
     order: 'ordre.asc',
   });
@@ -485,6 +489,7 @@ app.patch('/:id/etapes/:etapeId', async (c) => {
     contenu: data.contenu?.trim() || null,
     photo_url: data.photo_r2_key ? `${c.env.R2_PUBLIC_BASE}/${data.photo_r2_key}` : null,
     photo_r2_key: data.photo_r2_key || null,
+    photo_texte_alternatif: data.photo_r2_key ? nettoyerTexteAlternatif(data.photo_texte_alternatif) : null,
     enigme_reponse: data.type_contenu === 'enigme' ? (data.enigme_reponse?.trim() || null) : null,
   }, { id: `eq.${etape_id}`, commune_id: `eq.${commune_id}`, chasse_id: `eq.${chasse_id}` });
 
@@ -602,10 +607,12 @@ export async function finaliserValidationEtape(c: any, commune_id: string, commu
 
 // Contenu à révéler côté joueur une fois l'étape validée — partagé avec le mode test, pour que la
 // mairie voie exactement ce que verra un joueur.
-function contenuRevele(etape: { type_contenu: string; contenu?: string | null; photo_url?: string | null }): { type: string; texte?: string; photo_url?: string } | null {
+function contenuRevele(etape: { type_contenu: string; contenu?: string | null; photo_url?: string | null; photo_texte_alternatif?: string | null }): { type: string; texte?: string; photo_url?: string; photo_texte_alternatif?: string | null } | null {
+  // Description de la photo (accessibilité, lot 3), seulement s'il y a une photo.
+  const photo = etape.photo_url ? { photo_url: etape.photo_url, photo_texte_alternatif: etape.photo_texte_alternatif ?? null } : {};
   // Découverte : texte, avec sa photo s'il y en a une (fusion texte + photo du 2026-11-05).
-  if (etape.type_contenu === 'texte') return { type: 'texte', texte: etape.contenu ?? '', ...(etape.photo_url ? { photo_url: etape.photo_url } : {}) };
-  if (etape.type_contenu === 'photo') return { type: 'photo', photo_url: etape.photo_url ?? undefined };
+  if (etape.type_contenu === 'texte') return { type: 'texte', texte: etape.contenu ?? '', ...photo };
+  if (etape.type_contenu === 'photo') return { type: 'photo', photo_url: etape.photo_url ?? undefined, ...photo };
   // Consigne d'orientation d'un point de passage (« Prenez à gauche après le calvaire ») : affichée
   // à l'arrivée, jamais rangée dans le carnet de découvertes.
   if (etape.type_contenu === 'aucun' && etape.contenu) return { type: 'consigne', texte: etape.contenu };
@@ -620,7 +627,7 @@ export const validationQrSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
 });
-export const COLONNES_ETAPE_QR = 'id,commune_id,chasse_id,ordre,lat,lng,type_contenu,contenu,photo_url,enigme_reponse';
+export const COLONNES_ETAPE_QR = 'id,commune_id,chasse_id,ordre,lat,lng,type_contenu,contenu,photo_url,photo_texte_alternatif,enigme_reponse';
 
 // Tolérance large et fixe (le QR est physiquement sur place) : couvre l'imprécision du GPS à
 // l'intérieur d'une église ou contre un mur épais, tout en écartant la validation à distance.
@@ -682,7 +689,7 @@ app.post('/valider-position', async (c) => {
 // Partagé avec routes/jeux_ailleurs.ts — voir finaliserValidationEtape pour les deux communes.
 export async function validerEtapeParPosition(c: any, commune_id: string, commune_joueur: string, user_id: string, data: z.infer<typeof validationPositionSchema>) {
   const [etape] = await supabaseSelect(c.env, 'etapes_chasse', {
-    select: 'id,chasse_id,ordre,lat,lng,type_contenu,contenu,photo_url,enigme_reponse',
+    select: 'id,chasse_id,ordre,lat,lng,type_contenu,contenu,photo_url,photo_texte_alternatif,enigme_reponse',
     commune_id: `eq.${commune_id}`, id: `eq.${data.etape_id}`,
   });
   if (!etape) return c.json({ erreur: 'Étape introuvable' }, 404);

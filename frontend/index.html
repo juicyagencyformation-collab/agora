@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-title" content="Plateforme-Agora">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/base.css?v=20261215-1">
+  <link rel="stylesheet" href="/css/base.css?v=20261215-3">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261215-2">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261215-3">
 </head>
 <body>
 
@@ -396,6 +396,18 @@
         <div class="carte-categorie-profil">
           <button type="button" class="entete-categorie-profil"><span>🔒 Confidentialité et mes données</span><span class="chevron">▾</span></button>
           <div class="corps-categorie-profil" id="reglages-rgpd-profil" hidden></div>
+        </div>
+
+        <!-- Accessibilité (RGAA 13.8, lot 3) : réglage gardé sur cet appareil, voir utils.js. -->
+        <div class="carte-categorie-profil">
+          <button type="button" class="entete-categorie-profil"><span>♿ Affichage et accessibilité</span><span class="chevron">▾</span></button>
+          <div class="corps-categorie-profil" id="reglages-accessibilite-profil" hidden>
+            <label class="ligne-reglage-accessibilite">
+              <input type="checkbox" id="case-reduire-animations">
+              <span><strong>Réduire les animations</strong>
+                <small>Célébrations, pulsations et rotations s’arrêtent tout de suite. Sans choix de votre part, l’application suit le réglage de votre téléphone.</small></span>
+            </label>
+          </div>
         </div>
 
         <div class="carte-categorie-profil">
@@ -839,35 +851,35 @@
 
   <script src="/js/vendor/jsQR.min.js?v=20261005-6"></script>
   <script src="/js/config.js?v=20261215-1"></script>
-  <script src="/js/utils.js?v=20261215-2"></script>
+  <script src="/js/utils.js?v=20261215-3"></script>
   <script src="/js/api.js?v=20261130-1"></script>
   <script src="/js/editeur-riche.js?v=20261005-6"></script>
-  <script src="/js/dashboard.js?v=20261213-1"></script>
+  <script src="/js/dashboard.js?v=20261215-3"></script>
   <script src="/js/rituels.js?v=20261201-6"></script>
   <script src="/js/aide-redaction.js?v=20261111-1"></script>
   <script src="/js/moderation-publications.js?v=20261129-2"></script>
-  <script src="/js/articles.js?v=20261215-2"></script>
-  <script src="/js/alertes.js?v=20261215-2"></script>
+  <script src="/js/articles.js?v=20261215-3"></script>
+  <script src="/js/alertes.js?v=20261215-3"></script>
   <script src="/js/thermometre.js?v=20261215-2"></script>
   <script src="/js/mur.js?v=20261130-2"></script>
-  <script src="/js/agenda.js?v=20261215-2"></script>
-  <script src="/js/coups-de-main.js?v=20261203-1"></script>
-  <script src="/js/coups-de-main-form.js?v=20261215-2"></script>
+  <script src="/js/agenda.js?v=20261215-3"></script>
+  <script src="/js/coups-de-main.js?v=20261215-3"></script>
+  <script src="/js/coups-de-main-form.js?v=20261215-3"></script>
   <script src="/js/badges-parcours.js?v=20261117-5"></script>
-  <script src="/js/chasse-tresor.js?v=20261215-2"></script>
-  <script src="/js/conseil.js?v=20261215-2"></script>
-  <script src="/js/annuaire.js?v=20261215-2"></script>
+  <script src="/js/chasse-tresor.js?v=20261215-3"></script>
+  <script src="/js/conseil.js?v=20261215-3"></script>
+  <script src="/js/annuaire.js?v=20261215-3"></script>
   <script src="/js/bulletin.js?v=20261215-2"></script>
   <script src="/js/journal.js?v=20261215-2"></script>
-  <script src="/js/photo-du-jour.js?v=20261215-2"></script>
-  <script src="/js/memoire.js?v=20261215-2"></script>
-  <script src="/js/enigmes.js?v=20261215-2"></script>
+  <script src="/js/photo-du-jour.js?v=20261215-3"></script>
+  <script src="/js/memoire.js?v=20261215-3"></script>
+  <script src="/js/enigmes.js?v=20261215-3"></script>
   <script src="/js/mot-de-passe.js?v=20261115-1"></script>
   <script src="/js/profil.js?v=20261215-2"></script>
   <script src="/js/notifications.js?v=20261201-2"></script>
   <script src="/js/lois.js?v=20261215-2"></script>
   <script src="/js/formule.js?v=20261203-4"></script>
-  <script src="/js/moderation.js?v=20261215-2"></script>
+  <script src="/js/moderation.js?v=20261215-3"></script>
   <script src="/js/participation-citoyenne.js?v=20261122-1"></script>
   <script src="/js/navigation.js?v=20261215-1"></script>
 </body>

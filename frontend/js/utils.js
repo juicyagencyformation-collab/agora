@@ -103,17 +103,20 @@ function linkifierHtmlRiche(html) {
   return conteneur.innerHTML;
 }
 
-function ouvrirLightbox(url, filtreCss = '', legende = '') {
+// legende : texte affiché sous la photo (sa description) ; texteAlternatif : ce que lit le lecteur
+// d'écran quand il n'y a pas de description (« Photo jointe à : <titre> », accessibilité lot 3).
+function ouvrirLightbox(url, filtreCss = '', legende = '', texteAlternatif = '') {
+  const nom = legende || texteAlternatif;
   const overlay = document.createElement('div');
   overlay.className = 'lightbox-overlay';
   // Fenêtre au sens du lecteur d'écran : Échap la ferme et le focus revient d'où l'on venait
   // (voir « Accessibilité » en bas de ce fichier).
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
-  overlay.setAttribute('aria-label', legende || 'Image agrandie');
+  overlay.setAttribute('aria-label', nom || 'Image agrandie');
   overlay.tabIndex = -1;
   overlay.innerHTML = `
-    <img src="${url}" class="lightbox-image" alt="${escapeAttr(legende)}" style="filter:${filtreCss};">
+    <img src="${url}" class="lightbox-image" alt="${escapeAttr(nom)}" style="filter:${filtreCss};">
     ${legende ? `<div class="lightbox-legende" aria-hidden="true">${escapeAttr(legende)}</div>` : ''}
   `;
   const ouvreur = document.activeElement;
@@ -1096,3 +1099,160 @@ function couleurLisible(hex, fond = '#FAFAF8', cible = 4.6) {
   }
   return sortie;
 }
+
+// ── Accessibilité (lot 3, 2026-12-15) : photos, animations ──
+// Photos décrites (RGAA 1.1 et 1.2) : la personne qui publie une photo peut dire ce qu'elle montre,
+// en une phrase. Le lecteur d'écran la lit, la photo agrandie l'affiche. Facultatif : sans
+// description, la photo est annoncée « Photo jointe à : <titre> » (jamais un nom de fichier).
+const LONGUEUR_MAX_DESCRIPTION_PHOTO = 200;
+const AIDE_DESCRIPTION_PHOTO = 'Décrivez chaque photo en une phrase : elle sera lue aux personnes qui ne voient pas l’image.';
+
+// Texte alternatif d'une photo publiée : sa description, sinon le titre du contenu qui la porte.
+function textePhoto(description, titre) {
+  const texte = String(description || '').trim();
+  if (texte) return texte;
+  return titre ? `Photo jointe à : ${titre}` : 'Photo jointe';
+}
+
+// Champ « Que montre la photo ? » (une photo déjà publiée ou tout juste choisie).
+function htmlChampDescriptionPhoto(valeur = '', attributs = '') {
+  return `<label class="champ-description-photo">
+      <span>Que montre la photo ? (facultatif)</span>
+      <input type="text" class="saisie-description-photo" maxlength="${LONGUEUR_MAX_DESCRIPTION_PHOTO}"
+        placeholder="Ex. : le lavoir sous la neige" value="${escapeAttr(valeur || '')}" ${attributs}>
+    </label>`;
+}
+
+// Aperçu des photos choisies dans un formulaire, chacune avec son champ de description.
+function afficherApercuPhotosDecrites(conteneur, fichiers, max = 10) {
+  if (!conteneur) return;
+  conteneur.innerHTML = '';
+  const liste = [...(fichiers || [])].slice(0, max);
+  conteneur.classList.toggle('apercu-photos-decrites', liste.length > 0);
+  if (!liste.length) return;
+  const aide = document.createElement('p');
+  aide.className = 'aide-description-photo';
+  aide.textContent = AIDE_DESCRIPTION_PHOTO;
+  conteneur.appendChild(aide);
+  liste.forEach((fichier, i) => {
+    const bloc = document.createElement('div');
+    bloc.className = 'photo-decrite';
+    const img = document.createElement('img');
+    img.className = 'apercu-image-modale';
+    img.alt = liste.length > 1 ? `Aperçu de la photo ${i + 1}` : 'Aperçu de la photo';
+    img.src = URL.createObjectURL(fichier);
+    img.onload = () => URL.revokeObjectURL(img.src);
+    bloc.appendChild(img);
+    bloc.insertAdjacentHTML('beforeend', htmlChampDescriptionPhoto(''));
+    conteneur.appendChild(bloc);
+  });
+}
+
+// Photo publiée qu'on touche pour l'agrandir : utilisable au clavier (Entrée, Espace) et nommée
+// pour le lecteur d'écran. La photo agrandie affiche la description si l'auteur en a écrit une.
+function rendrePhotoAgrandissable(img, url, description, titre) {
+  const texte = textePhoto(description, titre);
+  const ouvrir = () => ouvrirLightbox(url, '', String(description || '').trim(), texte);
+  img.alt = texte;
+  img.tabIndex = 0;
+  img.setAttribute('role', 'button');
+  img.setAttribute('aria-label', `Agrandir la photo : ${texte}`);
+  img.addEventListener('click', ouvrir);
+  img.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(); }
+  });
+  return img;
+}
+
+// Descriptions saisies dans un aperçu, dans l'ordre des photos (vide → null).
+function lireDescriptionsPhotos(conteneur) {
+  if (!conteneur) return [];
+  return [...conteneur.querySelectorAll('.photo-decrite .saisie-description-photo')]
+    .map((champ) => champ.value.replace(/\s+/g, ' ').trim().slice(0, LONGUEUR_MAX_DESCRIPTION_PHOTO) || null);
+}
+
+// Envoie des photos une à une et garde chaque description avec SA photo : une photo dont l'envoi
+// échoue est sautée avec sa description, pour ne jamais décaler les suivantes.
+async function envoyerPhotosDecrites(fichiers, descriptions, cheminUpload) {
+  const cles = [];
+  const textes = [];
+  for (const [i, fichier] of [...fichiers].entries()) {
+    try {
+      const compresse = await compresserImage(fichier);
+      const res = await appelApi(cheminUpload, { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: compresse });
+      if (res.ok) {
+        const { key } = await res.json();
+        cles.push(key);
+        textes.push(descriptions[i] ?? null);
+      }
+    } catch { console.warn('Envoi d’une photo échoué.'); }
+  }
+  return { cles, textes };
+}
+
+// Réduire les animations (RGAA 13.8) : suit le réglage du téléphone, sauf choix contraire dans
+// Mon profil, gardé sur cet appareil. Les classes sont lues par base.css.
+const CLE_ANIMATIONS = 'agora-animations';
+function animationsReduitesParTelephone() {
+  return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+function animationsReduites() {
+  const choix = localStorage.getItem(CLE_ANIMATIONS);
+  return choix ? choix === 'reduites' : animationsReduitesParTelephone();
+}
+function appliquerPreferenceAnimations() {
+  const choix = localStorage.getItem(CLE_ANIMATIONS);
+  document.documentElement.classList.toggle('animations-reduites', choix === 'reduites');
+  document.documentElement.classList.toggle('animations-permises', choix === 'permises');
+}
+function choisirAnimationsReduites(reduire) {
+  // Même choix que le téléphone : on n'enregistre rien, l'appli continuera de suivre le téléphone.
+  if (reduire === animationsReduitesParTelephone()) localStorage.removeItem(CLE_ANIMATIONS);
+  else localStorage.setItem(CLE_ANIMATIONS, reduire ? 'reduites' : 'permises');
+  appliquerPreferenceAnimations();
+}
+try { appliquerPreferenceAnimations(); } catch { /* stockage local bloqué : on suit le téléphone */ }
+
+// Documents PDF (RGAA 10.x et 13.3, lot 3) : le lien dit le format et qu'il s'ouvre dans un nouvel
+// onglet ; un PDF de la mairie (compte-rendu scanné…) peut ne pas être lisible par un lecteur
+// d'écran, d'où « Demander une version texte à la mairie » (un email tout prêt à son adresse).
+function htmlLienPdf(url, libelle, titreDocument, avecVersionTexte = true) {
+  return `<span class="bloc-lien-pdf">
+      <a href="${escapeAttr(url)}" target="_blank" rel="noopener" class="lien-fichier-pv-pdf">📄 ${escapeAttr(libelle)}
+        <span class="format-lien-pdf">(PDF, s’ouvre dans un nouvel onglet)</span></a>
+      ${avecVersionTexte ? `<button type="button" class="lien-version-texte" data-titre="${escapeAttr(titreDocument || libelle)}">Demander une version texte à la mairie</button>` : ''}
+    </span>`;
+}
+
+let promesseEmailMairie = null;
+function emailDeLaMairie() {
+  promesseEmailMairie ||= appelApi(`/${window.COMMUNE_SLUG}/commune`)
+    .then((res) => (res.ok ? res.json() : {}))
+    .then((d) => d.commune?.email_mairie || d.commune?.contact_email || '')
+    .catch(() => '');
+  return promesseEmailMairie;
+}
+document.addEventListener('click', async (e) => {
+  const bouton = e.target.closest?.('.lien-version-texte');
+  if (!bouton) return;
+  const email = await emailDeLaMairie();
+  if (!email) {
+    promesseEmailMairie = null;
+    afficherToastMessage('La mairie n’a pas encore indiqué d’adresse email : contactez-la par téléphone ou à l’accueil.', 'erreur');
+    return;
+  }
+  const sujet = `Demande de version texte : ${bouton.dataset.titre}`;
+  const corps = `Bonjour,\n\nJe n’arrive pas à lire le document « ${bouton.dataset.titre} » publié dans l’application. Pourriez-vous m’en transmettre une version texte (ou Word) ?\n\nMerci,\n`;
+  window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
+});
+
+// Case « Réduire les animations » de Mon profil (index.html) : cochée selon le choix en vigueur.
+document.addEventListener('DOMContentLoaded', () => {
+  const caseAnimations = document.getElementById('case-reduire-animations');
+  if (!caseAnimations) return;
+  caseAnimations.checked = animationsReduites();
+  caseAnimations.addEventListener('change', () => {
+    try { choisirAnimationsReduites(caseAnimations.checked); } catch { /* stockage local bloqué */ }
+    annoncer(caseAnimations.checked ? 'Animations réduites.' : 'Animations rétablies.');
+  });
+});

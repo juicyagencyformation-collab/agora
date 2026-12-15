@@ -577,6 +577,25 @@ function segmentsProgression(chasse) {
   return `<span class="segments-progression" aria-label="${chasse.etapes_validees} étapes validées sur ${n}">${contenu}</span>`;
 }
 
+// Les étapes de la balade en liste écrite : la même information que la carte, lisible sans la voir
+// (lecteur d'écran, accessibilité lot 3). Mode chasse : rien, les cachettes restent secrètes.
+function listeEtapesBalade(chasse) {
+  const etapes = [...(chasse.etapes || [])].sort((a, b) => a.ordre - b.ordre);
+  if (!etapes.length) return '';
+  const prochaine = chasse.etape_suivante?.id;
+  return `
+    <details class="ligne-repliee">
+      <summary><span>🗒️ Les étapes en liste</span><em>${etapes.length}</em></summary>
+      <ol class="contenu-replie liste-etapes-balade">
+        ${etapes.map((e) => {
+          const etat = e.validee ? 'validée' : (e.id === prochaine ? 'prochaine étape' : 'à venir');
+          const nature = e.type_contenu === 'aucun' ? 'Point de passage' : `Étape ${e.ordre + 1}`;
+          return `<li><strong>${nature} : ${escapeAttr(e.titre)}</strong> (${etat})${e.indice ? `<br><span>${escapeAttr(e.indice)}</span>` : ''}</li>`;
+        }).join('')}
+      </ol>
+    </details>`;
+}
+
 function carnetDecouvertes(chasse) {
   const liste = chasse.decouvertes || [];
   return `
@@ -665,6 +684,7 @@ function renderDetailChasse(chasse) {
       </div>` : ''}
     <div class="lignes-repliees-explorer">
       ${chasse.description ? `<details class="ligne-repliee" ${chasse.etapes_validees === 0 ? 'open' : ''}><summary><span>📜 À propos de ce parcours</span></summary><div class="contenu-replie texte-multiligne">${texteAvecLiensCliquables(chasse.description)}</div></details>` : ''}
+      ${estBalade ? listeEtapesBalade(chasse) : ''}
       ${carnetDecouvertes(chasse)}
       <details class="ligne-repliee ligne-classement-parcours"><summary><span>🏆 Classement de ce parcours</span></summary><div class="contenu-replie" id="zone-classement"></div></details>
     </div>
@@ -1118,9 +1138,18 @@ function afficherEnigmeEtape(qr_token, question, url) {
   });
 }
 
+// « Que montre la photo ? » d'une étape (accessibilité, lot 3) : lu aux joueurs qui ne voient pas l'image.
+function htmlChampDescriptionPhotoEtape(etapeExistante) {
+  return `<div class="etape-description-photo" style="margin-top:6px;">${htmlChampDescriptionPhoto(etapeExistante?.photo_texte_alternatif || '')}
+    <p class="aide-description-photo">${AIDE_DESCRIPTION_PHOTO}</p></div>`;
+}
+function descriptionPhotoEtape(ligne) {
+  return ligne.querySelector('.etape-description-photo .saisie-description-photo')?.value.replace(/\s+/g, ' ').trim() || null;
+}
+
 // Révèle le contenu d'une étape validée (texte descriptif ou photo).
 function afficherContenuRevele(contenu) {
-  const photo = contenu.photo_url ? `<img src="${contenu.photo_url}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px;display:block;">` : '';
+  const photo = contenu.photo_url ? `<img src="${contenu.photo_url}" alt="${escapeAttr(textePhoto(contenu.photo_texte_alternatif, contenu.titre || 'cette étape'))}" style="width:100%;border-radius:12px;margin-bottom:10px;display:block;">` : '';
   const texte = contenu.texte ? `<p class="texte-multiligne">${texteAvecLiensCliquables(contenu.texte)}</p>` : '';
   if (!photo && !texte) return;
   ouvrirModaleFormulaire(contenu.titre ? `📖 ${escapeAttr(contenu.titre)}` : '📖 Découverte', photo + texte);
@@ -1590,11 +1619,13 @@ function ajouterLigneEtape(corps, etapeExistante = null, modifiable = !etapeExis
         <label style="display:block;margin:4px 0;font-size:13px;color:var(--roseau);">📸 Photo (facultative)</label>
         ${etapeExistante?.photo_r2_key ? `<p style="font-size:12px;color:var(--roseau);margin:0 0 4px;">Photo actuelle en place : choisissez un fichier pour la remplacer.</p>
         <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--roseau);margin-bottom:6px;"><input type="checkbox" class="etape-retirer-photo" style="width:auto;margin:0;"> Retirer la photo actuelle</label>` : ''}
-        <input type="file" class="etape-photo" accept="image/*" aria-label="Photo de l’étape" title="Photo de l’étape">`;
+        <input type="file" class="etape-photo" accept="image/*" aria-label="Photo de l’étape" title="Photo de l’étape">
+        ${htmlChampDescriptionPhotoEtape(etapeExistante)}`;
     } else if (t === 'photo') {
       zoneContenu.innerHTML = `
         ${etapeExistante?.photo_r2_key ? `<p style="font-size:12px;color:var(--roseau);">Photo actuelle en place — choisis un fichier pour la remplacer, laisse vide pour la garder.</p>` : ''}
-        <input type="file" class="etape-photo" accept="image/*" aria-label="Photo de l’étape" title="Photo de l’étape">`;
+        <input type="file" class="etape-photo" accept="image/*" aria-label="Photo de l’étape" title="Photo de l’étape">
+        ${htmlChampDescriptionPhotoEtape(etapeExistante)}`;
     } else if (t === 'enigme') {
       zoneContenu.innerHTML = `
         <textarea class="etape-contenu" placeholder="Question de l'énigme" maxlength="2000">${etapeExistante?.contenu ? escapeAttr(etapeExistante.contenu) : ''}</textarea>
@@ -1822,7 +1853,7 @@ async function soumettreChasse(corps, overlay, brouillonId = null) {
         afficherToastMessage(`La photo de l'étape ${ligne.dataset.numero} n'a pas pu être envoyée : rien n'a été enregistré, réessayez.`, 'erreur');
         return;
       }
-      if (photo) etape.photo_r2_key = photo;
+      if (photo) { etape.photo_r2_key = photo; etape.photo_texte_alternatif = descriptionPhotoEtape(ligne); }
     } else if (type_contenu === 'enigme') {
       etape.contenu = ligne.querySelector('.etape-contenu').value.trim();
       etape.enigme_reponse = ligne.querySelector('.etape-reponse').value.trim();
@@ -1949,7 +1980,7 @@ async function soumettreEditionChasse(corps, overlay, chasseId, estBalade) {
       // Toujours renvoyer la photo à garder : le serveur efface celle qui n'est plus envoyée.
       const photo = await photoDeLEtape(ligne);
       if (photo === false) { echecs++; continue; }
-      if (photo) etape.photo_r2_key = photo;
+      if (photo) { etape.photo_r2_key = photo; etape.photo_texte_alternatif = descriptionPhotoEtape(ligne); }
     } else if (type_contenu === 'enigme') {
       etape.contenu = ligne.querySelector('.etape-contenu').value.trim();
       etape.enigme_reponse = ligne.querySelector('.etape-reponse').value.trim();

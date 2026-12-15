@@ -180,7 +180,7 @@ function renderCarteEvenementAutour(e) {
   // ne publient pas d'image avec leurs événements, constaté le 2026-12-01).
   const debut = new Date(e.date_debut);
   const vignette = e.photo_url
-    ? `<img src="${escapeAttr(e.photo_url)}" class="vignette-autour" alt="" loading="lazy">`
+    ? `<img src="${escapeAttr(e.photo_url)}" class="vignette-autour" alt="${escapeAttr(e.photo_texte_alternatif || '')}" loading="lazy">`
     : e.en_cours
       ? '<div class="vignette-autour vignette-date-autour en-cours"><b>⏳</b><span>en cours</span></div>'
       : `<div class="vignette-autour vignette-date-autour ${tourisme ? 'tourisme' : ''}"><b>${debut.getDate()}</b><span>${debut.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}</span></div>`;
@@ -336,7 +336,7 @@ function renderEvent(event) {
 
   el.innerHTML = `
     <button type="button" class="entete-event-compact">
-      ${event.photo_url ? `<img src="${event.photo_url}" class="miniature-liste-article">` : vignetteSansPhoto}
+      ${event.photo_url ? `<img src="${event.photo_url}" class="miniature-liste-article" alt="${escapeAttr(event.photo_texte_alternatif || '')}">` : vignetteSansPhoto}
       <div class="texte-entete-event">
         <div class="badges-event-compact">
           ${badgeOrigine}
@@ -383,7 +383,7 @@ function renderEvent(event) {
     img.style.cursor = 'zoom-in';
     img.addEventListener('click', (e) => {
       e.stopPropagation(); // empêche le clic de remonter jusqu'au bouton d'accordéon
-      ouvrirLightbox(event.photo_url);
+      ouvrirLightbox(event.photo_url, '', event.photo_texte_alternatif || '', textePhoto(event.photo_texte_alternatif, event.titre));
     });
   }
 
@@ -715,8 +715,10 @@ function ouvrirEditionEvent(event) {
       <input type="text" id="lieu-edition-event-modale" value="${escapeAttr(event.lieu || '')}" placeholder="Lieu">
 
       <label class="label-champ-edition">Image</label>
-      ${event.photo_url ? `<img src="${event.photo_url}" style="width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin-bottom:6px;">` : ''}
-      <input type="file" id="image-edition-event-modale" accept="image/*">
+      ${event.photo_url ? `<img src="${event.photo_url}" style="width:100%;max-height:160px;object-fit:cover;border-radius:10px;margin-bottom:6px;" alt="${escapeAttr(textePhoto(event.photo_texte_alternatif, event.titre))}">
+        <div id="description-photo-actuelle-event">${htmlChampDescriptionPhoto(event.photo_texte_alternatif || '', 'id="description-photo-existante-event"')}</div>` : ''}
+      <input type="file" id="image-edition-event-modale" accept="image/*" aria-label="${event.photo_url ? 'Remplacer l’image' : 'Ajouter une image'} (facultatif)" title="${event.photo_url ? 'Remplacer l’image' : 'Ajouter une image'} (facultatif)">
+      <div id="apercu-image-edition-event" class="apercu-images-modale"></div>
       <p style="font-size:12px;color:var(--roseau);margin:4px 0 0;">${event.photo_url ? 'Choisis un fichier pour la remplacer, laisse vide pour la garder.' : ''}</p>
 
       ${htmlChampsDateHeure('edition-event-modale', valeurs)}
@@ -731,6 +733,14 @@ function ouvrirEditionEvent(event) {
   const corps = overlay.querySelector('.corps-modale-formulaire');
   initToggleOptionsAvancees(corps, 'edition-event-modale');
   initBoutonPosition(corps, 'edition-event-modale', event.lat, event.lng);
+  // Nouvelle image : son propre champ de description remplace celui de l'image actuelle.
+  const inputImageEdition = corps.querySelector('#image-edition-event-modale');
+  const apercuImageEdition = corps.querySelector('#apercu-image-edition-event');
+  inputImageEdition.addEventListener('change', () => {
+    afficherApercuPhotosDecrites(apercuImageEdition, inputImageEdition.files, 1);
+    const actuelle = corps.querySelector('#description-photo-actuelle-event');
+    if (actuelle) actuelle.hidden = inputImageEdition.files.length > 0;
+  });
 
   corps.querySelector('#form-modale-edition-event').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -754,6 +764,13 @@ function ouvrirEditionEvent(event) {
         if (resUpload.ok) { const { key } = await resUpload.json(); r2Key = key; }
       } catch { console.warn('Upload image échoué, image non modifiée.'); }
     }
+    // Description : celle de la nouvelle image, sinon celle de l'image gardée si elle a changé.
+    let photoTexteAlternatif;
+    if (r2Key) photoTexteAlternatif = lireDescriptionsPhotos(apercuImageEdition)[0] ?? null;
+    else if (event.photo_url) {
+      const saisie = corps.querySelector('#description-photo-existante-event')?.value.replace(/\s+/g, ' ').trim() || null;
+      if (saisie !== (event.photo_texte_alternatif || null)) photoTexteAlternatif = saisie;
+    }
 
     const res = await appelApi(`/${window.COMMUNE_SLUG}/agenda/${event.id}`, {
       method: 'PATCH',
@@ -762,6 +779,7 @@ function ouvrirEditionEvent(event) {
         titre, description, lieu, date_debut, date_fin,
         ...(lat && lng ? { lat: parseFloat(lat), lng: parseFloat(lng) } : {}),
         ...(r2Key ? { r2_key: r2Key } : {}),
+        ...(photoTexteAlternatif !== undefined ? { photo_texte_alternatif: photoTexteAlternatif } : {}),
         ...(estGestionnaireAgenda ? { type_action: typeAction ?? '' } : {}),
         ...(estGestionnaireAgenda || event.association ? { partage_autour: lireChampPartageAutour(corps, 'edition-event-modale') } : {}),
       }),
@@ -790,6 +808,7 @@ async function ouvrirModaleCreationAgenda(options = {}) {
       <textarea id="description-agenda-modale" placeholder="Description"></textarea>
       <input type="text" id="lieu-agenda-modale" placeholder="Lieu (texte)">
       <input type="file" id="image-agenda-modale" accept="image/*" aria-label="Image de l’événement (facultatif)" title="Image de l’événement (facultatif)">
+      <div id="apercu-image-agenda-modale" class="apercu-images-modale"></div>
       ${htmlChampsDateHeure('agenda-modale')}
       ${htmlChampPosition('agenda-modale')}
       ${estGestionnaireAgenda ? htmlChampTypeAction('agenda-modale') : ''}
@@ -801,6 +820,10 @@ async function ouvrirModaleCreationAgenda(options = {}) {
   const corps = overlay.querySelector('.corps-modale-formulaire');
   initToggleOptionsAvancees(corps, 'agenda-modale');
   initBoutonPosition(corps, 'agenda-modale');
+  // L'image choisie avec son champ « Que montre la photo ? » (accessibilité, lot 3).
+  const inputImage = corps.querySelector('#image-agenda-modale');
+  const apercuImage = corps.querySelector('#apercu-image-agenda-modale');
+  inputImage.addEventListener('change', () => afficherApercuPhotosDecrites(apercuImage, inputImage.files, 1));
 
   // Habitant responsable : « Autour de moi » ne concerne que ses événements d'association (ceux
   // publiés en son nom propre ne sont jamais partagés) — la case suit le menu « Publier pour ».
@@ -838,7 +861,8 @@ async function ouvrirModaleCreationAgenda(options = {}) {
       } catch { console.warn('Upload image échoué, événement publié sans image.'); }
     }
 
-    const res = await creerEvent(titre, description, lieu, date_debut, date_fin, r2Key, lat, lng, typeAction, partageAutour, ficheId);
+    const photoTexteAlternatif = r2Key ? (lireDescriptionsPhotos(apercuImage)[0] ?? null) : undefined;
+    const res = await creerEvent(titre, description, lieu, date_debut, date_fin, r2Key, lat, lng, typeAction, partageAutour, ficheId, photoTexteAlternatif);
     if (res.ok) {
       fermerModaleFormulaire(overlay);
     } else {
@@ -848,7 +872,7 @@ async function ouvrirModaleCreationAgenda(options = {}) {
   });
 }
 
-async function creerEvent(titre, description, lieu, dateDebut, dateFin, r2Key, lat, lng, typeAction, partageAutour, ficheId) {
+async function creerEvent(titre, description, lieu, dateDebut, dateFin, r2Key, lat, lng, typeAction, partageAutour, ficheId, photoTexteAlternatif) {
   const res = await appelApi(`/${window.COMMUNE_SLUG}/agenda`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -858,6 +882,7 @@ async function creerEvent(titre, description, lieu, dateDebut, dateFin, r2Key, l
       ...(typeAction ? { type_action: typeAction } : {}),
       ...(partageAutour !== undefined ? { partage_autour: partageAutour } : {}),
       ...(ficheId ? { fiche_id: ficheId } : {}),
+      ...(r2Key && photoTexteAlternatif ? { photo_texte_alternatif: photoTexteAlternatif } : {}),
     }),
   });
   if (res.ok) chargerAgenda();

@@ -11,6 +11,8 @@ import { supabaseInsert, supabaseUpdate, supabaseDelete, supabaseSelect } from '
 import { uploaderFichier, deleteObject } from '../storage';
 import { attribuerXp, XP_ACTIONS, incrementerCompteurUtilisateur } from '../lib/gamification';
 import { photoSuspecte } from '../lib/moderation-image';
+import { descriptionsPhotosSchema, nettoyerTexteAlternatif, texteAlternatifPour, textesAlternatifsSchema } from '../lib/texte-alternatif';
+import { transcrireSouvenir } from '../lib/transcription';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -22,7 +24,7 @@ app.get('/', async (c) => {
   const user_id = c.get('user_id');
 
   const souvenirs = await supabaseSelect(c.env, 'souvenirs', {
-    select: 'id,user_id,titre,recit,theme,audio_url,personne_nom,personne_date_naissance,personne_date_deces,created_at',
+    select: 'id,user_id,titre,recit,theme,audio_url,transcription,transcription_statut,personne_nom,personne_date_naissance,personne_date_deces,created_at',
     commune_id: `eq.${commune_id}`, statut: 'eq.visible', order: 'created_at.desc',
   });
   if (!souvenirs.length) return c.json({ souvenirs: [] });
@@ -31,7 +33,7 @@ app.get('/', async (c) => {
   const idsAuteurs = [...new Set(souvenirs.map((s: any) => s.user_id))];
   const [images, auteurs, mesSignalements] = await Promise.all([
     supabaseSelect(c.env, 'souvenir_images', {
-      select: 'souvenir_id,url,ordre', commune_id: `eq.${commune_id}`,
+      select: 'id,souvenir_id,url,ordre,texte_alternatif', commune_id: `eq.${commune_id}`,
       souvenir_id: `in.(${ids.join(',')})`, order: 'ordre.asc',
     }),
     supabaseSelect(c.env, 'users', {
@@ -96,7 +98,11 @@ const creationSchema = z.object({
   recit: z.string().max(10000).optional(),
   theme: z.enum(THEMES_VALIDES).default('autre'),
   image_r2_keys: z.array(z.string()).max(10).optional(),
+  // Accessibilité (lot 3) : une description par photo, dans l'ordre des clés ; transcription de l'audio
+  // écrite par l'auteur (sinon faite automatiquement, lib/transcription.ts).
+  images_textes_alternatifs: textesAlternatifsSchema.optional(),
   audio_r2_key: z.string().max(300).optional(),
+  transcription: z.string().max(20000).optional(),
   // Thème "famille" : la personne représentée par ce souvenir (portrait = 1re photo),
   // pour la frise chronologique des ancêtres — tous optionnels, une histoire de famille
   // n'a pas forcément besoin de dates précises.
@@ -115,10 +121,14 @@ app.post('/', async (c) => {
   if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
   const data = body.data;
 
+  // Audio : transcription écrite par l'auteur (« corrigee »), sinon à faire automatiquement.
+  const transcriptionAuteur = data.audio_r2_key ? data.transcription?.trim() || null : null;
   const [souvenir] = await supabaseInsert(c.env, 'souvenirs', {
     commune_id, user_id, titre: data.titre, recit: data.recit?.trim() || null, theme: data.theme,
     audio_url: data.audio_r2_key ? `${c.env.R2_PUBLIC_BASE}/${data.audio_r2_key}` : null,
     audio_r2_key: data.audio_r2_key || null, statut: 'visible',
+    transcription: transcriptionAuteur,
+    transcription_statut: data.audio_r2_key ? (transcriptionAuteur ? 'corrigee' : 'en_attente') : null,
     personne_nom: data.personne_nom?.trim() || null,
     personne_date_naissance: data.personne_date_naissance || null,
     personne_date_deces: data.personne_date_deces || null,
@@ -128,7 +138,14 @@ app.post('/', async (c) => {
     await supabaseInsert(c.env, 'souvenir_images', data.image_r2_keys.map((key, i) => ({
       commune_id, souvenir_id: souvenir.id, r2_key: key,
       url: `${c.env.R2_PUBLIC_BASE}/${key}`, ordre: i,
+      texte_alternatif: texteAlternatifPour(data.images_textes_alternatifs, i),
     })));
+  }
+
+  // Transcription en arrière-plan : la réponse n'attend pas le modèle (jusqu'à 5 min d'audio). Si elle
+  // n'aboutit pas ici (quota, délai), la tâche horaire la reprend.
+  if (data.audio_r2_key && !transcriptionAuteur) {
+    c.executionCtx.waitUntil(transcrireSouvenir(c.env, commune_id, souvenir.id));
   }
 
   // Pas d'XP à la création : supprimer/recréer permettrait sinon de farmer à l'infini
@@ -143,6 +160,9 @@ const editionSchema = z.object({
   personne_nom: z.string().max(100).optional(),
   personne_date_naissance: z.string().regex(DATE_REGEX).optional(),
   personne_date_deces: z.string().regex(DATE_REGEX).optional(),
+  // Transcription relue ou réécrite par l'auteur : elle ne sera plus jamais remplacée par la machine.
+  transcription: z.string().max(20000).optional(),
+  descriptions_photos: descriptionsPhotosSchema.optional(),
 });
 
 app.patch('/:id', async (c) => {
@@ -152,7 +172,7 @@ app.patch('/:id', async (c) => {
   const souvenir_id = c.req.param('id');
 
   const [souvenir] = await supabaseSelect(c.env, 'souvenirs', {
-    select: 'id,user_id', commune_id: `eq.${commune_id}`, id: `eq.${souvenir_id}`,
+    select: 'id,user_id,audio_r2_key', commune_id: `eq.${commune_id}`, id: `eq.${souvenir_id}`,
   });
   if (!souvenir) return c.json({ erreur: 'Souvenir introuvable' }, 404);
   if (souvenir.user_id !== user_id && !estGestionnaire(role)) {
@@ -170,9 +190,20 @@ app.patch('/:id', async (c) => {
   if (data.personne_nom !== undefined) patch.personne_nom = data.personne_nom.trim() || null;
   if (data.personne_date_naissance !== undefined) patch.personne_date_naissance = data.personne_date_naissance;
   if (data.personne_date_deces !== undefined) patch.personne_date_deces = data.personne_date_deces;
-  if (Object.keys(patch).length === 0) return c.json({ erreur: 'Aucun champ à modifier' }, 400);
+  if (data.transcription !== undefined && souvenir.audio_r2_key) {
+    patch.transcription = data.transcription.trim() || null;
+    patch.transcription_statut = 'corrigee';
+  }
+  const descriptions = data.descriptions_photos ?? [];
+  if (Object.keys(patch).length === 0 && !descriptions.length) return c.json({ erreur: 'Aucun champ à modifier' }, 400);
 
-  await supabaseUpdate(c.env, 'souvenirs', patch, { id: `eq.${souvenir_id}`, commune_id: `eq.${commune_id}` });
+  if (Object.keys(patch).length) {
+    await supabaseUpdate(c.env, 'souvenirs', patch, { id: `eq.${souvenir_id}`, commune_id: `eq.${commune_id}` });
+  }
+  // Une mise à jour par photo (10 au plus), filtrée par souvenir et par commune : jamais la photo d'un autre.
+  await Promise.all(descriptions.map((d) => supabaseUpdate(c.env, 'souvenir_images',
+    { texte_alternatif: nettoyerTexteAlternatif(d.texte_alternatif) },
+    { id: `eq.${d.id}`, souvenir_id: `eq.${souvenir_id}`, commune_id: `eq.${commune_id}` })));
   return c.json({ ok: true });
 });
 

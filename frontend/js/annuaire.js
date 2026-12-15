@@ -137,7 +137,7 @@ function renderFicheAnnuaire(fiche) {
   // bouton d'appel direct quand la fiche a un numéro (2026-11-30).
   el.innerHTML = `
     <button type="button" class="entete-article-compact ligne-fiche-annuaire">
-      <span class="vignette-fiche-annuaire categorie-${escapeAttr(fiche.categorie)}">${fiche.logo_url ? `<img src="${escapeAttr(fiche.logo_url)}" alt="" loading="lazy">` : cat.icone}</span>
+      <span class="vignette-fiche-annuaire categorie-${escapeAttr(fiche.categorie)}">${fiche.logo_url ? `<img src="${escapeAttr(fiche.logo_url)}" alt="${escapeAttr(`Logo de ${fiche.nom}`)}" loading="lazy">` : cat.icone}</span>
       <div class="texte-entete-article">
         <h3 class="nom-fiche-annuaire">${escapeAttr(fiche.nom)}</h3>
         <span class="meta-fiche-annuaire">${LABELS_CATEGORIE_ANNUAIRE[fiche.categorie] ?? escapeAttr(fiche.categorie)}${fiche.tenue_par_association ? ` · <b>${textesFiche(fiche).tenue}</b>` : ''}</span>
@@ -272,13 +272,13 @@ function ligneVitrine(titre, sousTitre, onClic) {
 function ouvrirApercuArticleVitrine(article) {
   ouvrirModaleFormulaire(escapeAttr(article.titre), `
     <div class="contenu-article">${linkifierHtmlRiche(article.contenu_html)}</div>
-    <div class="images-article">${(article.images || []).map((img) => `<img src="${escapeAttr(img.url)}" class="miniature-article" loading="lazy" alt="">`).join('')}</div>
+    <div class="images-article">${(article.images || []).map((img) => `<img src="${escapeAttr(img.url)}" class="miniature-article" loading="lazy" alt="${escapeAttr(textePhoto(img.texte_alternatif, article.titre))}">`).join('')}</div>
     <p class="texte-aide-responsables">Retrouvez aussi cette actualité dans l'onglet Actualités (sondage, réactions).</p>`);
 }
 
 function ouvrirApercuEvenementVitrine(ev) {
   ouvrirModaleFormulaire(escapeAttr(ev.titre), `
-    ${ev.photo_url ? `<img src="${escapeAttr(ev.photo_url)}" class="affiche-vitrine" alt="">` : ''}
+    ${ev.photo_url ? `<img src="${escapeAttr(ev.photo_url)}" class="affiche-vitrine" alt="${escapeAttr(textePhoto(ev.photo_texte_alternatif, ev.titre))}">` : ''}
     <p><strong>${escapeAttr(formatDateAffichageEvent(ev))}</strong>${ev.lieu ? ' · ' + escapeAttr(ev.lieu) : ''}</p>
     ${ev.description ? `<p>${texteAvecLiensCliquables(ev.description)}</p>` : ''}
     <p class="texte-aide-responsables">Pour vous inscrire, ouvrez cet événement dans l'onglet Agenda.</p>`);
@@ -403,7 +403,8 @@ async function ouvrirModaleResponsables(fiche) {
 function htmlDocumentAnnuaire(doc) {
   const icone = doc.type === 'pdf' ? '📄' : '🖼️';
   const nom = doc.nom_original || (doc.type === 'pdf' ? 'Document PDF' : 'Image');
-  return `<a href="${escapeAttr(doc.url)}" target="_blank" rel="noopener" class="lien-document-annuaire">${icone} ${escapeAttr(nom)}</a>`;
+  const precision = doc.type === 'pdf' ? 'PDF, s’ouvre dans un nouvel onglet' : 's’ouvre dans un nouvel onglet';
+  return `<a href="${escapeAttr(doc.url)}" target="_blank" rel="noopener" class="lien-document-annuaire">${icone} ${escapeAttr(nom)} <span class="format-lien-pdf">(${precision})</span></a>`;
 }
 
 function initFormulaireAnnuaire() {
@@ -438,7 +439,7 @@ function ouvrirModaleAnnuaire(fiche = maFicheAnnuaireActuelle) {
       <input type="text" id="site-web-annuaire-modale" placeholder="Site web (optionnel)" value="${fiche ? escapeAttr(fiche.site_web || '') : ''}">
 
       <label class="label-champ-edition">Logo (optionnel)</label>
-      ${fiche?.logo_url ? `<div class="apercu-logo-commune"><img src="${fiche.logo_url}" alt=""></div>` : ''}
+      ${fiche?.logo_url ? `<div class="apercu-logo-commune"><img src="${fiche.logo_url}" alt="Logo actuel"></div>` : ''}
       <input type="file" id="logo-annuaire-modale" accept="image/jpeg,image/png,image/webp">
 
       <label class="label-champ-edition">Documents (statuts, plaquette, photos... — PDF ou image, plusieurs possibles)</label>

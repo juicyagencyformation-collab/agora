@@ -656,7 +656,7 @@ async function chargerPhotosEnAttente() {
     const carte = document.createElement('div');
     carte.className = 'carte-dashboard';
     carte.innerHTML = `
-      <img src="${p.url}" style="max-width:100%;border-radius:10px;margin-bottom:8px;">
+      <img src="${p.url}" style="max-width:100%;border-radius:10px;margin-bottom:8px;" alt="${escapeAttr(p.legende ? `Photo du jour signalée : ${p.legende}` : 'Photo du jour signalée')}">
       <p style="font-size:12.5px;color:var(--roseau);">${p.total_signalements} signalement(s)</p>
       <div class="actions-admin">
         <button data-action="restaurer">Restaurer</button>
@@ -693,7 +693,7 @@ async function chargerEnigmesEnAttente() {
     const carte = document.createElement('div');
     carte.className = 'carte-dashboard';
     carte.innerHTML = `
-      <img src="${e.url}" style="max-width:100%;border-radius:10px;margin-bottom:8px;">
+      <img src="${e.url}" style="max-width:100%;border-radius:10px;margin-bottom:8px;" alt="Photo de l’énigme signalée">
       <p style="font-size:12.5px;color:var(--roseau);">${e.total_signalements} signalement(s)</p>
       <div class="actions-admin">
         <button data-action="restaurer">Restaurer</button>
@@ -802,7 +802,7 @@ async function chargerMurEnAttente() {
     carte.className = 'carte-dashboard';
     carte.innerHTML = `
       <p style="margin-bottom:8px;">${texteAvecLiensCliquables(p.contenu)}</p>
-      ${p.photo_url ? `<img src="${p.photo_url}" style="max-width:100%;border-radius:10px;margin-bottom:8px;">` : ''}
+      ${p.photo_url ? `<img src="${p.photo_url}" style="max-width:100%;border-radius:10px;margin-bottom:8px;" alt="Photo jointe au message signalé">` : ''}
       <p style="font-size:12.5px;color:var(--roseau);">${origineMasquage(p)}</p>
       <div class="actions-admin">
         <button data-action="restaurer">Restaurer</button>

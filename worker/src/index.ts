@@ -6,6 +6,7 @@ import { tenantMiddleware } from './middleware/tenant';
 import { jwtMiddleware } from './middleware/jwt';
 import { requireOngletActif } from './middleware/onglet';
 import { gardeEspaceExplorateurs } from './middleware/explorateurs';
+import { transcrireSouvenirsEnAttente } from './lib/transcription';
 import { nettoyerCoupsDeMainExpires, purgerPhotosDuJour, purgerEnigmes, purgerMur, cloturerActionsCiviques, purgerOrphelinsMemoire, relancerEcheancesFacturation, corrigerEmailsProspectsInvalides, verifierRelancesInactiviteProspection, verifierSequenceOnboardingCommunes, synchroniserEmailsRecusProspection, rafraichirContenuDemoBonvivre, envoyerBilansMensuelsCommunes, purgerTentativesConnexion, purgerExplorateursInactifs, purgerEchangesProspection, fermerOngletsOfferts, purgerJournalActivite, purgerDecisionsModeration } from './cron';
 import { synchroniserVigilanceMeteoFrance } from './lib/vigilance-meteofrance';
 import { envoyerResumeMeteoMatinal } from './lib/notification-meteo';
@@ -225,7 +226,9 @@ export default {
       // Purges des Explorateurs et des habitants inactifs (3 ans, lib/comptes-inactifs.ts) ici plutôt
       // qu'à 4 h, créneau déjà chargé : petits lots, une quinzaine de requêtes chacune au plus.
       // envoyerRappelsDechets n'agit qu'à 19 h heure de Paris (rappel des poubelles, migration 128).
-      await executerIsolement(env, [synchroniserVigilanceMeteoFrance, purgerExplorateursInactifs, purgerHabitantsInactifs, envoyerRappelsDechets]);
+      // transcrireSouvenirsEnAttente : souvenirs audio pas encore transcrits (accessibilité, migration 137),
+      // 2 par passage au plus (lib/transcription.ts).
+      await executerIsolement(env, [synchroniserVigilanceMeteoFrance, purgerExplorateursInactifs, purgerHabitantsInactifs, envoyerRappelsDechets, transcrireSouvenirsEnAttente]);
     } else if (event.cron === '0 3 1 * *') {
       await executerIsolement(env, [purgerEchangesProspection, purgerDecisionsModeration, nettoyerCoupsDeMainExpires, envoyerBilansMensuelsCommunes]);
     } else {

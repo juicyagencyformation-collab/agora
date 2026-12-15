@@ -50,6 +50,7 @@ function ouvrirModaleCreationCoupDeMain(annonce = null) {
       <label class="label-champ-edition">Photo (optionnel)</label>
       <div id="photo-existante-annonce"></div>
       <input type="file" id="photo-annonce-modale" accept="image/jpeg,image/png,image/webp">
+      <div id="apercu-photo-annonce" class="apercu-images-modale"></div>
       <button type="submit" style="margin-top:12px;">${annonce ? 'Mettre à jour' : 'Publier'}</button>
     </form>
   `;
@@ -74,17 +75,28 @@ function ouvrirModaleCreationCoupDeMain(annonce = null) {
   const rendrePhotoExistante = () => {
     if (!annonce?.photo_url || photoRetiree) { zonePhotoExistante.innerHTML = ''; return; }
     zonePhotoExistante.innerHTML = `
-      <div class="vignette-image-editable" style="display:inline-flex;">
-        <img src="${annonce.photo_url}" class="apercu-image-modale">
-        <button type="button" class="btn-retirer-image" title="Retirer">×</button>
+      <div class="apercu-images-modale apercu-photos-decrites">
+        <div class="photo-decrite">
+          <div class="vignette-image-editable">
+            <img src="${escapeAttr(annonce.photo_url)}" class="apercu-image-modale" alt="${escapeAttr(textePhoto(annonce.photo_texte_alternatif, annonce.titre))}">
+            <button type="button" class="btn-retirer-image" title="Retirer la photo" aria-label="Retirer la photo">×</button>
+          </div>
+          ${htmlChampDescriptionPhoto(annonce.photo_texte_alternatif || '', 'id="description-photo-existante-annonce"')}
+        </div>
       </div>
     `;
     zonePhotoExistante.querySelector('.btn-retirer-image').addEventListener('click', () => {
       photoRetiree = true;
       rendrePhotoExistante();
+      annoncer('Photo retirée.');
     });
   };
   rendrePhotoExistante();
+
+  // Nouvelle photo choisie, avec son champ « Que montre la photo ? » (accessibilité, lot 3).
+  const inputPhoto = corps.querySelector('#photo-annonce-modale');
+  const apercuPhoto = corps.querySelector('#apercu-photo-annonce');
+  inputPhoto.addEventListener('change', () => afficherApercuPhotosDecrites(apercuPhoto, inputPhoto.files, 1));
 
   corps.querySelector('#form-modale-annonce').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -105,6 +117,13 @@ function ouvrirModaleCreationCoupDeMain(annonce = null) {
     } else if (photoRetiree) {
       photo_r2_key = null;
     }
+    // Description : celle de la nouvelle photo, sinon celle de la photo gardée si elle a changé.
+    let photo_texte_alternatif;
+    if (photo_r2_key) photo_texte_alternatif = lireDescriptionsPhotos(apercuPhoto)[0] ?? null;
+    else if (photo_r2_key === undefined && annonce?.photo_url) {
+      const saisie = corps.querySelector('#description-photo-existante-annonce')?.value.replace(/\s+/g, ' ').trim() || null;
+      if (saisie !== (annonce.photo_texte_alternatif || null)) photo_texte_alternatif = saisie;
+    }
 
     const res = annonce
       ? await appelApi(`/${window.COMMUNE_SLUG}/coups-de-main/${annonce.id}`, {
@@ -114,6 +133,7 @@ function ouvrirModaleCreationCoupDeMain(annonce = null) {
             categorie: donnees.categorie, prix: donnees.prix, contact: donnees.contact, disponibilites: donnees.disponibilites,
             ...(dureeSaisie > 0 ? { duree_jours: dureeSaisie } : {}),
             ...(photo_r2_key !== undefined ? { photo_r2_key } : {}),
+            ...(photo_texte_alternatif !== undefined ? { photo_texte_alternatif } : {}),
           }),
         })
       : await appelApi(`/${window.COMMUNE_SLUG}/coups-de-main`, {
@@ -122,7 +142,7 @@ function ouvrirModaleCreationCoupDeMain(annonce = null) {
             type: donnees.type, titre: donnees.titre, description: donnees.description,
             categorie: donnees.categorie, prix: donnees.prix, contact: donnees.contact, disponibilites: donnees.disponibilites,
             duree_jours: dureeSaisie > 0 ? dureeSaisie : 30,
-            ...(photo_r2_key ? { photo_r2_key } : {}),
+            ...(photo_r2_key ? { photo_r2_key, photo_texte_alternatif } : {}),
           }),
         });
 

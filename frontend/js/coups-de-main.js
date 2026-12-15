@@ -76,7 +76,8 @@ function renderAnnonce(annonce) {
   // Sans photo : pas de vignette (les badges Offre/Demande et la bordure colorée suffisent) —
   // le texte prend toute la largeur de la carte.
   const miniature = annonce.photo_url
-    ? `<img src="${annonce.photo_url}" class="miniature-liste-article" loading="lazy" alt="">`
+    // Dans le bouton de la carte : décrite seulement si l'auteur l'a fait (sinon le titre suffit).
+    ? `<img src="${annonce.photo_url}" class="miniature-liste-article" loading="lazy" alt="${escapeAttr(annonce.photo_texte_alternatif || '')}">`
     : '';
 
   el.innerHTML = `
@@ -104,7 +105,7 @@ function renderAnnonce(annonce) {
     vignette.style.cursor = 'zoom-in';
     vignette.addEventListener('click', (e) => {
       e.stopPropagation(); // ne remonte pas jusqu'au bouton d'accordéon
-      ouvrirLightbox(annonce.photo_url);
+      ouvrirLightbox(annonce.photo_url, '', annonce.photo_texte_alternatif || '', textePhoto(annonce.photo_texte_alternatif, annonce.titre));
     });
   }
 

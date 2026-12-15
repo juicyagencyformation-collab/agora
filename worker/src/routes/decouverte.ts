@@ -93,7 +93,7 @@ app.get('/actualites', async (c) => {
     const ids = visibles.map((a: any) => a.id);
     const idsFiches = [...new Set(visibles.map((a: any) => a.fiche_id).filter(Boolean))];
     const [images, fiches] = await Promise.all([
-      ids.length ? supabaseSelect(c.env, 'article_images', { select: 'article_id,url,ordre', article_id: `in.(${ids.join(',')})`, order: 'ordre.asc' }) : [],
+      ids.length ? supabaseSelect(c.env, 'article_images', { select: 'article_id,url,ordre,texte_alternatif', article_id: `in.(${ids.join(',')})`, order: 'ordre.asc' }) : [],
       idsFiches.length ? supabaseSelect(c.env, 'annuaire', { select: 'id,nom,categorie', id: `in.(${idsFiches.join(',')})` }) : [],
     ]);
     const actualites = visibles.map(({ contenu_html, fiche_id, ...a }: any) => {
@@ -104,6 +104,8 @@ app.get('/actualites', async (c) => {
         ...a,
         extrait: texte.length > 400 ? `${texte.slice(0, 397)}…` : texte,
         image_url: images.find((i: any) => i.article_id === a.id)?.url ?? null,
+        // Accessibilité (lot 3) : description de la photo écrite par l'auteur, sinon null.
+        image_texte_alternatif: images.find((i: any) => i.article_id === a.id)?.texte_alternatif ?? null,
         association_nom: fiche?.nom ?? null,
         association_categorie: fiche?.categorie ?? null,
         commune_nom: commune?.nom, commune_slug: commune?.slug, commune_distance_km: commune?.distance_km,
@@ -140,7 +142,7 @@ app.get('/evenements', async (c) => {
     const idsCommunes = communesProches.map((commune: any) => commune.id);
     const masques = await masquesPour(c.env, exclureSlug);
     const evenementsBruts = await supabaseSelect(c.env, 'events', {
-      select: 'id,commune_id,titre,description,lieu,lat,lng,photo_url,date_debut,date_fin,fiche_id',
+      select: 'id,commune_id,titre,description,lieu,lat,lng,photo_url,photo_texte_alternatif,date_debut,date_fin,fiche_id',
       commune_id: `in.(${idsCommunes.join(',')})`,
       or: '(officiel.eq.true,fiche_id.not.is.null)',
       statut: 'eq.visible',
@@ -468,12 +470,14 @@ app.get('/articles/:id', async (c) => {
     });
     if (!article) return c.json({ erreur: 'Article introuvable' }, 404);
     const images = await supabaseSelect(c.env, 'article_images', {
-      select: 'url', commune_id: `eq.${commune.id}`, article_id: `eq.${article.id}`, order: 'ordre.asc',
+      select: 'url,texte_alternatif', commune_id: `eq.${commune.id}`, article_id: `eq.${article.id}`, order: 'ordre.asc',
     });
     return c.json({
       article: {
         id: article.id, titre: article.titre, created_at: article.created_at,
         contenu_html: sanitizeHtml(article.contenu_html ?? ''), images: images.map((i: any) => i.url),
+        // Même ordre que images (accessibilité, lot 3) : description de chaque photo, ou null.
+        images_textes_alternatifs: images.map((i: any) => i.texte_alternatif ?? null),
       },
     }, 200, { 'Cache-Control': 'public, max-age=300' });
   } catch (err) {

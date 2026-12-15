@@ -5,6 +5,70 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-15 — Accessibilité (RGAA) lot 3 : photos décrites, transcription des témoignages, animations, PDF, balade
+
+**Gravité :** importante (RGAA 1.1, 1.2, 4.1, 7.3, 10.x, 13.3, 13.8). Migration **137** à passer avant le déploiement.
+**Fichiers :** `db/migrations/137_accessibilite_medias.sql`, `worker/src/lib/texte-alternatif.ts` (nouveau),
+`worker/src/lib/transcription.ts` (nouveau), `worker/src/index.ts` (tâche horaire), routes `actus`, `alertes`,
+`memoire`, `agenda`, `coups_de_main`, `chasses_tresor`, `decouverte`, `backoffice/export-commune.ts` ;
+`frontend/js/utils.js` + 14 fichiers `frontend/js/*.js`, `css/base.css`, `css/dashboard.css`, `index.html`,
+`accessibilite.html`, `confidentialite.html`, `guide-communes.html`, `functions/[[path]].js` (/lire).
+
+### Symptôme
+- Les photos publiées n'avaient aucune alternative : `alt=""` ou pas d'`alt` du tout (environ 30 images). Un
+  lecteur d'écran annonçait « image » ou rien, et une photo agrandie ne se touchait qu'au doigt (pas au clavier).
+- Les témoignages vocaux de la Mémoire du village n'avaient pas de version écrite.
+- Onze animations tournaient en boucle sans fin, et aucun moyen de les arrêter.
+- Les liens PDF ne disaient ni le format, ni qu'ils s'ouvrent dans un nouvel onglet.
+- La carte de balade n'avait pas d'équivalent en liste.
+
+### Correction
+- **Photos décrites par les habitants** (décision de Léandre) : sous chaque photo choisie (actualité, signalement,
+  agenda, entraide, Mémoire, étape de parcours), un champ facultatif « Que montre la photo ? » (200 caractères).
+  Il est stocké avec la photo (`texte_alternatif` / `photo_texte_alternatif`) et corrigeable à l'édition.
+  Sans description : « Photo jointe à : <titre> ». Changer de photo efface l'ancienne description.
+- Photos publiées : `rendrePhotoAgrandissable` les rend utilisables au clavier (Entrée, Espace) et nommées. La
+  photo agrandie n'affiche une légende que si une vraie description existe.
+- Logos (« Logo de X »), portraits du conseil (« Photo de X, fonction »), photo de la semaine, files de modération :
+  textes posés automatiquement. Les vignettes placées dans un bouton déjà nommé restent `alt=""`, sauf si une
+  description existe.
+- **Transcription automatique** : Whisper (`@cf/openai/whisper-large-v3-turbo`, Workers AI, quota gratuit) est
+  lancé juste après la publication (`waitUntil`). La tâche horaire reprend les souvenirs en attente, 2 par
+  passage (budget de sous-requêtes). L'essai est compté AVANT l'appel au modèle : si le Worker est coupé, il
+  n'y a pas de boucle infinie ; après 3 essais, statut « echec ». Une transcription écrite ou corrigée par
+  l'auteur (« corrigee ») n'est jamais écrasée. Un seul point à changer pour un futur serveur maison :
+  `transcrireAudio()`.
+- **Animations** : plus aucune boucle `infinite` ; chacune s'arrête en moins de 5 s. Elles sont figées si le
+  téléphone demande moins d'animations, ou via « Réduire les animations » dans Mon profil (choix gardé sur
+  l'appareil).
+- **PDF** : `htmlLienPdf` annonce « PDF, s'ouvre dans un nouvel onglet » et ajoute « Demander une version texte
+  à la mairie » (email prérempli à `email_mairie`). La taille n'est pas affichée : elle n'est pas stockée en base.
+- **Balade** : « 🗒️ Les étapes en liste » sous la carte. Énigme photo : dérogation déclarée (la décrire donnerait
+  la réponse).
+- Déclaration : la commune passe de 5 non-conformités à 1 (PDF scannés), avec une section « Dérogation » ; le
+  site en garde 4 (lot 4).
+
+### Vérification
+- Worker : `npm test` vert. Le nouveau fichier `test/accessibilite-medias.test.ts` couvre :
+  - nettoyage et ordre des descriptions ;
+  - transcription : sans binding, panne, essai compté d'abord, échec au 3e essai ;
+  - garde « corrigee » et filtres commune / en_attente.
+- Chrome, démo Bonvivre (front local, écritures bloquées), 23 points OK :
+  - champs de description dans les 6 formulaires, édition préremplie ;
+  - photo agrandie au clavier ;
+  - aucune `<img>` sans alternative dans 6 onglets ;
+  - 0 animation infinie, réglage du profil ;
+  - lien PDF, liste de balade, déclaration (1 ligne commune, 4 site).
+- Tests des lots 0-1 (22) et 2 (14) relancés : verts. Seule exception, le 404 voulu du manifeste de la démo.
+
+### À retenir
+- Toute nouvelle photo publiée passe par `afficherApercuPhotosDecrites` / `lireDescriptionsPhotos` (formulaire) et
+  `textePhoto` / `rendrePhotoAgrandissable` (affichage). Jamais de nouvelle animation `infinite`.
+- Les sous-traitants listés dans les CGU (art. 10.5) et l'annexe du DPA ne mentionnent pas encore la transcription :
+  texte contractuel, à valider par Léandre avant modification.
+
+---
+
 ## 2026-12-15 — Accessibilité (RGAA) lot 2 : formulaires (noms des champs, erreurs lisibles et rattachées)
 
 **Gravité :** importante (RGAA 11.1, 11.10, 11.11, 11.13). Il y avait aussi une gêne pour tous : des erreurs

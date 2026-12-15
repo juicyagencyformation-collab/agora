@@ -16,6 +16,7 @@ import {
   SEUIL_GEOFENCE_METRES,
 } from '../lib/points-citoyens';
 import { photoSuspecte } from '../lib/moderation-image';
+import { nettoyerTexteAlternatif, texteAlternatifSchema } from '../lib/texte-alternatif';
 import {
   peutPublierPourFiche, plafondPublicationsAtteint, idsFichesGerees, fichesAffichage,
   signalerPublication,
@@ -70,6 +71,8 @@ const creationSchema = z.object({
   date_debut: z.string().datetime(),
   date_fin: z.string().datetime(),
   r2_key: z.string().optional(),
+  // Accessibilité (lot 3) : « Que montre la photo ? », facultatif (lib/texte-alternatif.ts).
+  photo_texte_alternatif: texteAlternatifSchema.optional(),
   type_action: z.enum(TYPES_ACTION_VALIDES).optional(),
   // Partage dans "Autour de moi" (communes voisines) — n'a d'effet que sur un événement
   // officiel (créé par un gestionnaire) ou d'association ; sans effet pour un événement citoyen,
@@ -87,7 +90,7 @@ app.get('/', async (c) => {
 
   const gestionnaire = estGestionnaire(c.get('role'));
   const filtres: Record<string, string> = {
-    select: 'id,user_id,titre,description,lieu,lat,lng,photo_url,officiel,partage_autour,date_debut,date_fin,type_action,necessite_validation_presence,created_at,fiche_id,statut',
+    select: 'id,user_id,titre,description,lieu,lat,lng,photo_url,photo_texte_alternatif,officiel,partage_autour,date_debut,date_fin,type_action,necessite_validation_presence,created_at,fiche_id,statut',
     commune_id: `eq.${commune_id}`,
     order: historique ? 'date_debut.desc' : 'date_debut.asc',
     limit: '20',
@@ -232,6 +235,7 @@ app.post('/', async (c) => {
     lat, lng,
     photo_url: data.r2_key ? `${c.env.R2_PUBLIC_BASE}/${data.r2_key}` : null,
     r2_key: data.r2_key ?? null,
+    photo_texte_alternatif: data.r2_key ? nettoyerTexteAlternatif(data.photo_texte_alternatif) : null,
     officiel: estGestionnaire(c.get('role')),
     partage_autour: data.partage_autour ?? true,
     date_debut: data.date_debut, date_fin: data.date_fin,
@@ -307,7 +311,10 @@ app.patch('/:id', async (c) => {
     patch.photo_url = `${c.env.R2_PUBLIC_BASE}/${data.r2_key}`;
     patch.r2_key = data.r2_key;
     if (event.r2_key && event.r2_key !== data.r2_key) await deleteObject(c.env, event.r2_key);
+    // Nouvelle photo : l'ancienne description ne la décrit plus.
+    if (data.photo_texte_alternatif === undefined) patch.photo_texte_alternatif = null;
   }
+  if (data.photo_texte_alternatif !== undefined) patch.photo_texte_alternatif = nettoyerTexteAlternatif(data.photo_texte_alternatif);
   if (data.type_action !== undefined) {
     patch.type_action = data.type_action || null;
     patch.necessite_validation_presence = !!data.type_action;

@@ -75,6 +75,22 @@ function renderSouvenir(s) {
   return el;
 }
 
+// Transcription du témoignage vocal (accessibilité RGAA 4.1, lot 3) : ce qui est dit, à lire sans le
+// son. Préparée automatiquement par l'appli (Whisper) quelques minutes après la publication, et
+// corrigeable par l'auteur ou la mairie (« ✏️ Modifier »).
+function htmlTranscriptionSouvenir(s) {
+  if (s.transcription) {
+    const note = s.transcription_statut === 'automatique'
+      ? '<p class="note-transcription">Transcription automatique, elle peut contenir des erreurs.</p>' : '';
+    return `<details class="transcription-souvenir"><summary>Lire la transcription</summary>
+      <p>${escapeAttr(s.transcription)}</p>${note}</details>`;
+  }
+  if (s.transcription_statut === 'en_attente') {
+    return '<p class="note-transcription">La transcription écrite de ce témoignage est en préparation.</p>';
+  }
+  return '';
+}
+
 function remplirSouvenir(zone, s) {
   let html = '';
   if (s.personne_nom) {
@@ -85,7 +101,10 @@ function remplirSouvenir(zone, s) {
   }
   // Le récit comme une citation, signé de son auteur.
   if (s.recit) html += `<blockquote class="recit-souvenir">${texteAvecLiensCliquables(s.recit)}</blockquote>`;
-  if (s.audio_url) html += `<audio controls preload="none" src="${escapeAttr(s.audio_url)}" class="audio-souvenir"></audio>`;
+  if (s.audio_url) {
+    html += `<audio controls preload="none" src="${escapeAttr(s.audio_url)}" class="audio-souvenir" aria-label="Écouter le témoignage : ${escapeAttr(s.titre)}"></audio>`;
+    html += htmlTranscriptionSouvenir(s);
+  }
   html += '<div class="images-article"></div>';
   const dateSignature = new Date(s.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   html += `<p class="signature-souvenir">— ${escapeAttr(s.auteur_prenom)} ${escapeAttr(s.auteur_nom)}, ${dateSignature}</p>`;
@@ -95,7 +114,7 @@ function remplirSouvenir(zone, s) {
   (s.images || []).forEach((img) => {
     const el = document.createElement('img');
     el.src = img.url; el.loading = 'lazy'; el.className = 'miniature-article';
-    el.addEventListener('click', () => ouvrirLightbox(img.url));
+    rendrePhotoAgrandissable(el, img.url, img.texte_alternatif, s.titre);
     zoneImages.appendChild(el);
   });
 
@@ -199,7 +218,7 @@ function renderCarteAncetre(s) {
   const debut = new Date(s.personne_date_naissance).getFullYear();
   const fin = s.personne_date_deces ? new Date(s.personne_date_deces).getFullYear() : null;
   el.innerHTML = `
-    ${portrait ? `<img src="${portrait}" class="portrait-ancetre">` : '<div class="portrait-ancetre-vide">👤</div>'}
+    ${portrait ? `<img src="${portrait}" class="portrait-ancetre" alt="">` : '<div class="portrait-ancetre-vide" aria-hidden="true">👤</div>'}
     <span class="nom-ancetre">${escapeAttr(s.personne_nom || s.titre)}</span>
     <span class="dates-ancetre">${debut} – ${fin ?? ''}</span>
   `;
@@ -207,7 +226,8 @@ function renderCarteAncetre(s) {
   return el;
 }
 
-// souvenir fourni = édition (titre/récit/thème seulement ; photos et audio non modifiables ici).
+// souvenir fourni = édition (titre/récit/thème, descriptions des photos et transcription de l'audio ;
+// photos et audio eux-mêmes non modifiables ici).
 function ouvrirModaleSouvenir(souvenir = null) {
   const optionsTheme = Object.entries(LABELS_THEME_MEMOIRE)
     .map(([cle, label]) => `<option value="${cle}" ${souvenir?.theme === cle ? 'selected' : ''}>${label}</option>`).join('');
@@ -231,6 +251,20 @@ function ouvrirModaleSouvenir(souvenir = null) {
         <p style="font-size:11.5px;color:var(--roseau);margin:4px 0 0;">Avec une photo et une date de naissance, cette personne apparaît sur la frise des ancêtres.</p>
       </div>
       <textarea id="recit-souvenir" placeholder="Racontez votre souvenir, l'histoire du lieu, de vos ancêtres…" maxlength="10000">${souvenir ? escapeAttr(souvenir.recit || '') : ''}</textarea>
+      ${souvenir?.images?.length ? `
+        <label style="display:block;margin:10px 0 4px;font-size:13px;color:var(--roseau);">Photos</label>
+        <div id="photos-edition-souvenir" class="apercu-images-modale apercu-photos-decrites">
+          <p class="aide-description-photo">${AIDE_DESCRIPTION_PHOTO}</p>
+          ${souvenir.images.map((img) => `
+            <div class="photo-decrite">
+              <img src="${escapeAttr(img.url)}" class="apercu-image-modale" alt="${escapeAttr(textePhoto(img.texte_alternatif, souvenir.titre))}">
+              ${htmlChampDescriptionPhoto(img.texte_alternatif || '', `data-id="${escapeAttr(img.id)}"`)}
+            </div>`).join('')}
+        </div>` : ''}
+      ${souvenir?.audio_url ? `
+        <label for="transcription-souvenir" style="display:block;margin:10px 0 4px;font-size:13px;color:var(--roseau);">Transcription du témoignage vocal</label>
+        <textarea id="transcription-souvenir" maxlength="20000" rows="5" placeholder="Ce qui est dit dans l'enregistrement">${escapeAttr(souvenir.transcription || '')}</textarea>
+        <p class="note-transcription">${souvenir.transcription_statut === 'automatique' ? 'Préparée automatiquement : relisez-la et corrigez les erreurs éventuelles.' : souvenir.transcription_statut === 'en_attente' ? 'En préparation automatique ; vous pouvez aussi l’écrire vous-même.' : 'Pour les personnes qui ne peuvent pas écouter l’enregistrement.'}</p>` : ''}
       ${souvenir ? '' : `
         <label style="display:block;margin:10px 0 4px;font-size:13px;color:var(--roseau);">Photos d'époque (optionnel)</label>
         <input type="file" id="photos-souvenir" accept="image/*" multiple>
@@ -241,6 +275,11 @@ function ouvrirModaleSouvenir(souvenir = null) {
           <span id="statut-audio" style="font-size:12.5px;color:var(--roseau);"></span>
         </div>
         <div id="apercu-audio-souvenir"></div>
+        <div id="zone-transcription-souvenir" hidden>
+          <label for="transcription-souvenir" style="display:block;margin:10px 0 4px;font-size:13px;color:var(--roseau);">Transcription écrite (facultatif)</label>
+          <textarea id="transcription-souvenir" maxlength="20000" rows="4" placeholder="Ce que vous dites dans l'enregistrement"></textarea>
+          <p class="note-transcription">Laissez vide : l’appli l’écrit automatiquement dans les minutes qui suivent, et vous pourrez la corriger. Elle sert aux personnes qui ne peuvent pas écouter.</p>
+        </div>
       `}
       <button type="submit" style="margin-top:12px;">${souvenir ? 'Enregistrer' : 'Partager ce souvenir'}</button>
     </form>
@@ -287,7 +326,8 @@ function ouvrirModaleSouvenir(souvenir = null) {
           blobAudio = new Blob(morceaux, { type: mediaRecorder.mimeType });
           btnRec.textContent = '🎙️ Refaire';
           statut.textContent = '';
-          apercuAudio.innerHTML = `<audio controls src="${URL.createObjectURL(blobAudio)}" style="width:100%;margin-top:8px;"></audio>`;
+          apercuAudio.innerHTML = `<audio controls src="${URL.createObjectURL(blobAudio)}" style="width:100%;margin-top:8px;" aria-label="Réécouter votre enregistrement"></audio>`;
+          corps.querySelector('#zone-transcription-souvenir').hidden = false;
         };
         mediaRecorder.start();
         btnRec.textContent = '⏹️ Arrêter';
@@ -329,9 +369,20 @@ function ouvrirModaleSouvenir(souvenir = null) {
     boutonSubmit.disabled = true;
 
     if (souvenir) {
+      // Seulement ce qui a changé : une transcription automatique non retouchée reste « automatique ».
+      const descriptions_photos = [...corps.querySelectorAll('#photos-edition-souvenir .saisie-description-photo')]
+        .map((champ) => ({ id: champ.dataset.id, texte_alternatif: champ.value.replace(/\s+/g, ' ').trim() || null }))
+        .filter((d) => d.texte_alternatif !== ((souvenir.images || []).find((i) => i.id === d.id)?.texte_alternatif || null));
+      const champTranscription = corps.querySelector('#transcription-souvenir');
+      const transcription = champTranscription && champTranscription.value.trim() !== (souvenir.transcription || '').trim()
+        ? champTranscription.value.trim() : undefined;
       const res = await appelApi(`/${window.COMMUNE_SLUG}/memoire/${souvenir.id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ titre, theme, recit, ...champsPersonneUtiles }),
+        body: JSON.stringify({
+          titre, theme, recit, ...champsPersonneUtiles,
+          ...(descriptions_photos.length ? { descriptions_photos } : {}),
+          ...(transcription !== undefined ? { transcription } : {}),
+        }),
       });
       boutonSubmit.disabled = false;
       if (res.ok) { fermerModaleFormulaire(overlay); chargerMemoire(); }
@@ -347,8 +398,10 @@ function ouvrirModaleSouvenir(souvenir = null) {
 
     // Upload des photos.
     const image_r2_keys = [];
+    const images_textes_alternatifs = [];
+    const descriptions = lireDescriptionsPhotos(corps.querySelector('#apercu-photos-souvenir'));
     const photosRefusees = [];
-    for (const fichier of [...corps.querySelector('#photos-souvenir').files].slice(0, 10)) {
+    for (const [i, fichier] of [...corps.querySelector('#photos-souvenir').files].slice(0, 10).entries()) {
       try {
         const compresse = await compresserImage(fichier);
         const up = await appelApi(`/${window.COMMUNE_SLUG}/memoire/upload-photo`, {
@@ -357,6 +410,7 @@ function ouvrirModaleSouvenir(souvenir = null) {
         if (up.ok) {
           const { key } = await up.json();
           image_r2_keys.push(key);
+          images_textes_alternatifs.push(descriptions[i] ?? null);
         } else {
           const data = await up.json().catch(() => ({}));
           photosRefusees.push(data.erreur || fichier.name);
@@ -379,7 +433,11 @@ function ouvrirModaleSouvenir(souvenir = null) {
 
     const res = await appelApi(`/${window.COMMUNE_SLUG}/memoire`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ titre, theme, recit, image_r2_keys, audio_r2_key, ...champsPersonneUtiles }),
+      body: JSON.stringify({
+        titre, theme, recit, image_r2_keys, images_textes_alternatifs, audio_r2_key, ...champsPersonneUtiles,
+        ...(audio_r2_key && corps.querySelector('#transcription-souvenir')?.value.trim()
+          ? { transcription: corps.querySelector('#transcription-souvenir').value.trim() } : {}),
+      }),
     });
     boutonSubmit.disabled = false;
     if (res.ok) {
@@ -396,14 +454,6 @@ function ouvrirModaleSouvenir(souvenir = null) {
 function initApercuPhotosSouvenir(corps) {
   const input = corps.querySelector('#photos-souvenir');
   const apercu = corps.querySelector('#apercu-photos-souvenir');
-  input.addEventListener('change', () => {
-    apercu.innerHTML = '';
-    [...input.files].slice(0, 10).forEach((fichier) => {
-      const img = document.createElement('img');
-      img.className = 'apercu-image-modale';
-      img.src = URL.createObjectURL(fichier);
-      img.onload = () => URL.revokeObjectURL(img.src);
-      apercu.appendChild(img);
-    });
-  });
+  // Chaque photo choisie avec son champ « Que montre la photo ? » (accessibilité, lot 3).
+  input.addEventListener('change', () => afficherApercuPhotosDecrites(apercu, input.files, 10));
 }

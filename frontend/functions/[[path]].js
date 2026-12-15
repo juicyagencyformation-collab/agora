@@ -148,6 +148,9 @@ async function pageArticlePublic(id, url) {
 
   const adresse = `${url.origin}/lire/${article.id}`;
   const images = (article.images || []).filter((u) => /^https:\/\//i.test(u));
+  // Texte de chaque photo (accessibilité, lot 3) : sa description, sinon « Photo jointe à : <titre> ».
+  const textes = new Map((article.images || []).map((u, i) => [u, (article.images_textes_alternatifs || [])[i]]));
+  const altPhoto = (u) => echapperHtml(textes.get(u) || `Photo jointe à : ${article.titre}`);
   const imageUne = images[0] || `${url.origin}/icons/icon-512.png`;
   const resume = resumeTexte(article.contenu_html);
   const date = new Date(article.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
@@ -166,12 +169,12 @@ async function pageArticlePublic(id, url) {
 
   const corps = `
     <article>
-      ${images.length ? `<img class="image-une" src="${echapperHtml(images[0])}" alt="">` : ''}
+      ${images.length ? `<img class="image-une" src="${echapperHtml(images[0])}" alt="${altPhoto(images[0])}">` : ''}
       <div class="texte">
         <h1>${echapperHtml(article.titre)}</h1>
         <p class="date">Publié le ${echapperHtml(date)}</p>
         <div class="contenu">${article.contenu_html}</div>
-        ${images.length > 1 ? `<div class="images-suite">${images.slice(1).map((u) => `<img src="${echapperHtml(u)}" alt="" loading="lazy">`).join('')}</div>` : ''}
+        ${images.length > 1 ? `<div class="images-suite">${images.slice(1).map((u) => `<img src="${echapperHtml(u)}" alt="${altPhoto(u)}" loading="lazy">`).join('')}</div>` : ''}
         <a class="partage" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(adresse)}" target="_blank" rel="noopener">Partager sur Facebook</a>
       </div>
     </article>`;

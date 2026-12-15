@@ -44,7 +44,7 @@ export const TABLES: Record<string, string> = {
   messages_mairie: 'id,auteur_id,texte,fin_le,created_at',
   articles: 'id,auteur_id,section,titre,contenu_html,categorie,fichier_pv_url,fichier_pv_type,archive,fiche_id,statut,partage_autour,'
     + 'created_at,updated_at',
-  article_images: 'id,article_id,url,ordre,created_at',
+  article_images: 'id,article_id,url,ordre,texte_alternatif,created_at',
   article_sondages: 'id,article_id,question,multi_choix,closes_at,created_at',
   article_sondage_choix: 'id,sondage_id,label,ordre',
   article_sondage_votes: 'id,sondage_id,choix_id,user_id,created_at',
@@ -53,7 +53,7 @@ export const TABLES: Record<string, string> = {
   choix_sondage: 'id,sondage_id,label,ordre',
   votes: 'id,sondage_id,choix_id,user_id,created_at',
   alertes: 'id,user_id,nature,titre,description,lat,lng,statut,urgent,reponse_officielle,reponse_par,reponse_le,archive,created_at',
-  alerte_images: 'id,alerte_id,url,ordre,created_at',
+  alerte_images: 'id,alerte_id,url,ordre,texte_alternatif,created_at',
   alerte_soutiens: 'id,alerte_id,user_id,created_at',
   alertes_meteo: 'id,type,niveau,debut,fin,origine,created_at',
   posts: 'id,user_id,contenu,photo_url,statut,masque_auto,created_at',
@@ -62,10 +62,10 @@ export const TABLES: Record<string, string> = {
   mur_signalements: 'id,post_id,user_id,created_at',
   mur_commentaires_signalements: 'id,comment_id,user_id,created_at',
   mur_activite_jour: 'id,user_id,jour,nb_messages,xp_attribue,created_at',
-  coups_de_main: 'id,user_id,type,titre,description,categorie,contact,prix,disponibilites,pourvu,photo_url,expires_at,created_at',
+  coups_de_main: 'id,user_id,type,titre,description,categorie,contact,prix,disponibilites,pourvu,photo_url,photo_texte_alternatif,expires_at,created_at',
   coups_de_main_interets: 'id,annonce_id,user_id,message,conversation_fermee,created_at',
   coups_de_main_reactions: 'id,annonce_id,user_id,emoji,created_at',
-  events: 'id,user_id,titre,description,lieu,lat,lng,date_debut,date_fin,photo_url,officiel,type_action,necessite_validation_presence,'
+  events: 'id,user_id,titre,description,lieu,lat,lng,date_debut,date_fin,photo_url,photo_texte_alternatif,officiel,type_action,necessite_validation_presence,'
     + 'seuil_succes_atteint,partage_autour,fiche_id,statut,created_at',
   event_attendees: 'id,event_id,user_id,actif,contact_telephone,contact_email,created_at',
   participations_citoyennes: 'id,event_id,user_id,statut,scan_le,scan_lat,scan_lng,hors_geofence,valide_par,valide_le,contestee_le,'
@@ -77,7 +77,7 @@ export const TABLES: Record<string, string> = {
   badges_obtenus: 'id,user_id,cle_badge,obtenu_at',
   chasses_tresor: 'id,user_id,titre,description,actif,brouillon,mode,rayon_metres,couverture_url,badge_nom,badge_icone,badge_metal,'
     + 'badge_phrase,created_at',
-  etapes_chasse: 'id,chasse_id,ordre,titre,indice,lat,lng,type_contenu,contenu,photo_url,enigme_reponse,created_at',
+  etapes_chasse: 'id,chasse_id,ordre,titre,indice,lat,lng,type_contenu,contenu,photo_url,photo_texte_alternatif,enigme_reponse,created_at',
   progressions_chasse: 'id,chasse_id,etape_id,user_id,validee_at',
   photos_enigmes: 'id,user_id,url,lat,lng,indice,statut,created_at',
   enigme_reussites: 'id,enigme_id,user_id,distance_metres,created_at',
@@ -87,8 +87,8 @@ export const TABLES: Record<string, string> = {
   photo_likes: 'id,photo_id,user_id,created_at',
   photo_validations: 'id,photo_id,user_id,created_at',
   photo_signalements: 'id,photo_id,user_id,created_at',
-  souvenirs: 'id,user_id,titre,recit,theme,audio_url,statut,personne_nom,personne_date_naissance,personne_date_deces,created_at',
-  souvenir_images: 'id,souvenir_id,url,ordre,created_at',
+  souvenirs: 'id,user_id,titre,recit,theme,audio_url,transcription,transcription_statut,statut,personne_nom,personne_date_naissance,personne_date_deces,created_at',
+  souvenir_images: 'id,souvenir_id,url,ordre,texte_alternatif,created_at',
   souvenir_signalements: 'id,souvenir_id,user_id,created_at',
   annuaire: 'id,user_id,nom,categorie,description,telephone,email,site_web,logo_url,publications_suspendues_jusqu,'
     + 'publications_suspension_motif,created_at',

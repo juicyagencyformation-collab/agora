@@ -10,6 +10,7 @@ import { attribuerXp, XP_ACTIONS, incrementerCompteurUtilisateur } from '../lib/
 import { envoyerNotificationAUtilisateurs, utilisateursAbonnesA } from '../lib/push';
 import { photoSuspecte } from '../lib/moderation-image';
 import { CLES_THEMES_ACTUS } from '../lib/themes-actus';
+import { descriptionsPhotosSchema, nettoyerTexteAlternatif, texteAlternatifPour, textesAlternatifsSchema } from '../lib/texte-alternatif';
 import {
   peutPublierPourFiche, plafondPublicationsAtteint, fichesPublicationPossible,
   idsFichesGerees, fichesAffichage, signalerPublication,
@@ -61,6 +62,10 @@ const articleSchema = z.object({
   contenu_html: z.string().min(1).max(20000),
   image_r2_keys: z.array(z.string()).max(10).optional(),
   image_ids_supprimees: z.array(z.string().uuid()).max(20).optional(),
+  // Accessibilité (lot 3) : une description par nouvelle photo, dans l'ordre des clés, et les
+  // descriptions des photos déjà publiées modifiées à l'édition (lib/texte-alternatif.ts).
+  images_textes_alternatifs: textesAlternatifsSchema.optional(),
+  descriptions_photos: descriptionsPhotosSchema.optional(),
   archive: z.boolean().optional(),
   sondage: sondageSchema.optional().nullable(),
   // .nullable() en plus de .optional() : permet d'explicitement retirer un PDF déjà joint à
@@ -109,7 +114,7 @@ app.get('/', async (c) => {
   const ids = articles.map((a: any) => a.id);
   const [images, sondages] = await Promise.all([
     ids.length ? supabaseSelect(c.env, 'article_images', {
-      select: 'id,article_id,url,ordre',
+      select: 'id,article_id,url,ordre,texte_alternatif',
       commune_id: `eq.${commune_id}`,
       article_id: `in.(${ids.join(',')})`,
       order: 'ordre.asc',
@@ -226,6 +231,7 @@ app.post('/', async (c) => {
     await supabaseInsert(c.env, 'article_images', data.image_r2_keys.map((key, i) => ({
       commune_id, article_id: article.id, r2_key: key,
       url: `${c.env.R2_PUBLIC_BASE}/${key}`, ordre: i,
+      texte_alternatif: texteAlternatifPour(data.images_textes_alternatifs, i),
     })));
   }
 
@@ -312,8 +318,16 @@ app.patch('/:id', async (c) => {
     await supabaseInsert(c.env, 'article_images', body.data.image_r2_keys.map((key, i) => ({
       commune_id, article_id, r2_key: key,
       url: `${c.env.R2_PUBLIC_BASE}/${key}`, ordre: ordreDepart + i,
+      texte_alternatif: texteAlternatifPour(body.data.images_textes_alternatifs, i),
     })));
   }
+
+  // Descriptions des photos déjà publiées (une mise à jour par photo, 10 au plus), filtrées par
+  // article et par commune : jamais la photo d'un autre article ni d'une autre commune.
+  const descriptions = body.data.descriptions_photos ?? [];
+  await Promise.all(descriptions.map((d) => supabaseUpdate(c.env, 'article_images',
+    { texte_alternatif: nettoyerTexteAlternatif(d.texte_alternatif) },
+    { id: `eq.${d.id}`, article_id: `eq.${article_id}`, commune_id: `eq.${commune_id}` })));
 
   // Sondage : clé absente du corps = on n'y touche pas ; sondage: null = on le retire ;
   // sondage: {...} = création (aucun sondage encore lié à cet article) ou mise à jour.

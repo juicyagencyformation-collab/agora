@@ -110,11 +110,11 @@ function ajouterMarqueurAlerte(alerte) {
     ${peutSupprimerAlerte(alerte) ? '<button class="btn-supprimer-alerte-popup" style="margin-top:6px;background:transparent;color:var(--rouge);border:1px solid var(--rouge);font-size:11px;padding:4px 8px;">🗑️ Supprimer</button>' : ''}
   `;
   const zoneImages = popup.querySelector('.images-popup');
-  alerte.images.forEach((url) => {
+  photosAlerte(alerte).forEach((photo) => {
     const img = document.createElement('img');
-    img.src = url;
+    img.src = photo.url;
     img.className = 'miniature-article';
-    img.addEventListener('click', () => ouvrirLightbox(url));
+    rendrePhotoAgrandissable(img, photo.url, photo.texte_alternatif, alerte.titre);
     zoneImages.appendChild(img);
   });
   popup.querySelector('.btn-supprimer-alerte-popup')?.addEventListener('click', () => supprimerAlerte(alerte.id));
@@ -151,6 +151,12 @@ function renderListeAlertes(alertes) {
     resolus.forEach((a) => volet.appendChild(renderCarteAlerteCompacte(a)));
     conteneur.appendChild(volet);
   }
+}
+
+// Photos d'un signalement avec leur description (accessibilité, lot 3) ; une réponse d'un Worker
+// plus ancien n'a que les adresses (images), d'où le repli.
+function photosAlerte(alerte) {
+  return alerte.photos || (alerte.images || []).map((url) => ({ id: null, url, texte_alternatif: null }));
 }
 
 function renderCarteAlerteCompacte(alerte) {
@@ -247,11 +253,11 @@ function remplirDetailAlerte(zone, alerte) {
   });
 
   const zoneImages = zone.querySelector('.images-alerte-liste');
-  alerte.images.forEach((url) => {
+  photosAlerte(alerte).forEach((photo) => {
     const img = document.createElement('img');
-    img.src = url;
+    img.src = photo.url;
     img.className = 'miniature-article';
-    img.addEventListener('click', () => ouvrirLightbox(url));
+    rendrePhotoAgrandissable(img, photo.url, photo.texte_alternatif, alerte.titre);
     zoneImages.appendChild(img);
   });
 
@@ -340,6 +346,16 @@ function ouvrirModaleEditionAlerte(alerte) {
         <input type="checkbox" id="urgent-edition-alerte" style="width:auto;margin:0;" ${alerte.urgent ? 'checked' : ''}>
         🚨 Signalement urgent (danger immédiat)
       </label>
+      ${photosAlerte(alerte).some((p) => p.id) ? `
+        <label class="label-champ-edition">Photos</label>
+        <div class="apercu-images-modale apercu-photos-decrites" id="photos-edition-alerte">
+          <p class="aide-description-photo">${AIDE_DESCRIPTION_PHOTO}</p>
+          ${photosAlerte(alerte).filter((p) => p.id).map((p) => `
+            <div class="photo-decrite">
+              <img src="${escapeAttr(p.url)}" class="apercu-image-modale" alt="${escapeAttr(textePhoto(p.texte_alternatif, alerte.titre))}">
+              ${htmlChampDescriptionPhoto(p.texte_alternatif || '', `data-id="${escapeAttr(p.id)}"`)}
+            </div>`).join('')}
+        </div>` : ''}
 
       <button type="submit" style="margin-top:12px;">Enregistrer</button>
     </form>
@@ -361,6 +377,10 @@ function ouvrirModaleEditionAlerte(alerte) {
     const description = corps.querySelector('#description-edition-alerte').value.trim();
     const urgent = corps.querySelector('#urgent-edition-alerte').checked;
     if (!titre || !description) return;
+    // Descriptions de photos changées seulement.
+    const descriptions_photos = [...corps.querySelectorAll('#photos-edition-alerte .saisie-description-photo')]
+      .map((champ) => ({ id: champ.dataset.id, texte_alternatif: champ.value.replace(/\s+/g, ' ').trim() || null }))
+      .filter((d) => d.texte_alternatif !== (photosAlerte(alerte).find((p) => p.id === d.id)?.texte_alternatif || null));
 
     const res = await appelApi(`/${window.COMMUNE_SLUG}/alertes/${alerte.id}`, {
       method: 'PATCH',
@@ -368,6 +388,7 @@ function ouvrirModaleEditionAlerte(alerte) {
       body: JSON.stringify({
         titre, description, urgent,
         ...(positionSelectionneeAlerte ? { lat: positionSelectionneeAlerte.lat, lng: positionSelectionneeAlerte.lng } : {}),
+        ...(descriptions_photos.length ? { descriptions_photos } : {}),
       }),
     });
     if (res.ok) { fermerModaleFormulaire(overlay); afficherToastMessage('Signalement modifié.', 'succes'); chargerAlertes(); }
@@ -414,6 +435,7 @@ function ouvrirModaleCreationAlerte(natureInitiale = 'signalement') {
 
       <label class="label-champ-edition">Photo (optionnel)</label>
       <input type="file" id="image-alerte-modale" accept="image/jpeg,image/png,image/webp">
+      <div id="apercu-image-alerte-modale" class="apercu-images-modale"></div>
 
       <button type="submit" id="btn-envoyer-alerte" style="margin-top:12px;">Signaler</button>
     </form>
@@ -434,6 +456,11 @@ function ouvrirModaleCreationAlerte(natureInitiale = 'signalement') {
   corps.querySelectorAll('[data-nature]').forEach((b) => b.addEventListener('click', () => { nature = b.dataset.nature; appliquerNature(); }));
   appliquerNature();
 
+  // La photo choisie avec son champ « Que montre la photo ? » (accessibilité, lot 3).
+  const inputImage = corps.querySelector('#image-alerte-modale');
+  const apercuImage = corps.querySelector('#apercu-image-alerte-modale');
+  inputImage.addEventListener('change', () => afficherApercuPhotosDecrites(apercuImage, inputImage.files, 1));
+
   corps.querySelector('#btn-position-alerte').addEventListener('click', () => {
     if (!navigator.geolocation) { afficherToastMessage('Géolocalisation indisponible.', 'erreur'); return; }
     navigator.geolocation.getCurrentPosition((position) => {
@@ -451,6 +478,7 @@ function ouvrirModaleCreationAlerte(natureInitiale = 'signalement') {
     if (!titre || !description) return;
 
     let image_r2_keys;
+    let images_textes_alternatifs;
     const fichier = corps.querySelector('#image-alerte-modale').files[0];
     if (fichier) {
       try {
@@ -465,6 +493,7 @@ function ouvrirModaleCreationAlerte(natureInitiale = 'signalement') {
         }
         const { key } = await resUpload.json();
         image_r2_keys = [key];
+        images_textes_alternatifs = lireDescriptionsPhotos(apercuImage).slice(0, 1);
       } catch { alert('Échec de l\'envoi de la photo.'); return; }
     }
 
@@ -474,7 +503,7 @@ function ouvrirModaleCreationAlerte(natureInitiale = 'signalement') {
       body: JSON.stringify({
         titre, description, nature, urgent: nature === 'signalement' && urgent, notifier_habitants: nature === 'signalement' && notifier_habitants,
         ...(positionSelectionneeAlerte ? { lat: positionSelectionneeAlerte.lat, lng: positionSelectionneeAlerte.lng } : {}),
-        image_r2_keys,
+        image_r2_keys, images_textes_alternatifs,
       }),
     });
 

@@ -61,7 +61,8 @@ function couleurInitiales(texte) {
   return COULEURS_INITIALES[h % COULEURS_INITIALES.length];
 }
 function avatarMembre(m, classe) {
-  if (m.photo_url) return `<span class="${classe}"><img src="${escapeAttr(m.photo_url)}" alt=""></span>`;
+  // Portrait décrit automatiquement (accessibilité, lot 3) : « Photo de Marie Dupont, adjointe ».
+  if (m.photo_url) return `<span class="${classe}"><img src="${escapeAttr(m.photo_url)}" alt="${escapeAttr(`Photo de ${[m.prenom, m.nom].filter(Boolean).join(' ')}${m.fonction ? `, ${m.fonction}` : ''}`)}"></span>`;
   const ini = `${(m.prenom || '').charAt(0)}${(m.nom || '').charAt(0)}`.toUpperCase();
   return `<span class="${classe}" style="background:${couleurInitiales(`${m.prenom} ${m.nom}`)}">${escapeAttr(ini)}</span>`;
 }
@@ -152,7 +153,7 @@ function ouvrirModaleMembreConseil(membre = null) {
       <label class="label-champ-edition">Contact (optionnel)</label>
       <input type="text" id="contact-membre" maxlength="300" placeholder="Téléphone ou email" value="${membre ? escapeAttr(membre.contact || '') : ''}">
       <label class="label-champ-edition">Photo (optionnel)</label>
-      ${membre?.photo_url ? `<div class="apercu-logo-commune"><img src="${membre.photo_url}" alt=""></div>` : ''}
+      ${membre?.photo_url ? `<div class="apercu-logo-commune"><img src="${membre.photo_url}" alt="Photo actuelle"></div>` : ''}
       <input type="file" id="photo-membre" accept="image/jpeg,image/png,image/webp">
       <button type="submit" style="margin-top:12px;">${membre ? 'Mettre à jour' : 'Ajouter'}</button>
     </form>
@@ -243,19 +244,13 @@ function renderPv(a) {
 
       if (a.fichier_pv_url) {
         if (a.fichier_pv_type === 'pdf') {
-          const lien = document.createElement('a');
-          lien.href = a.fichier_pv_url;
-          lien.target = '_blank';
-          lien.rel = 'noopener';
-          lien.className = 'lien-fichier-pv-pdf';
-          lien.textContent = '📄 Ouvrir le compte-rendu (PDF)';
-          zoneDepliee.appendChild(lien);
+          zoneDepliee.insertAdjacentHTML('beforeend', htmlLienPdf(a.fichier_pv_url, 'Ouvrir le compte-rendu', `Compte-rendu : ${a.titre}`));
         } else {
           const conteneurImg = document.createElement('div');
           conteneurImg.className = 'fichier-pv-apercu';
           const img = document.createElement('img');
           img.src = a.fichier_pv_url;
-          img.addEventListener('click', () => ouvrirLightbox(a.fichier_pv_url));
+          rendrePhotoAgrandissable(img, a.fichier_pv_url, `Compte-rendu (image) : ${a.titre}`, a.titre);
           conteneurImg.appendChild(img);
           zoneDepliee.appendChild(conteneurImg);
         }

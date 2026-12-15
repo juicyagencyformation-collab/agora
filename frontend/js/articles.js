@@ -167,18 +167,12 @@ function remplirContenuDeplie(zone, article) {
     imgEl.src = img.url;
     imgEl.loading = 'lazy';
     imgEl.className = 'miniature-article';
-    imgEl.addEventListener('click', () => ouvrirLightbox(img.url));
+    rendrePhotoAgrandissable(imgEl, img.url, img.texte_alternatif, article.titre);
     zoneImages.appendChild(imgEl);
   });
 
   if (article.fichier_pv_url && article.fichier_pv_type === 'pdf') {
-    const lien = document.createElement('a');
-    lien.href = article.fichier_pv_url;
-    lien.target = '_blank';
-    lien.rel = 'noopener';
-    lien.className = 'lien-fichier-pv-pdf';
-    lien.textContent = '📄 Ouvrir le document (PDF)';
-    zone.appendChild(lien);
+    zone.insertAdjacentHTML('beforeend', htmlLienPdf(article.fichier_pv_url, 'Ouvrir le document', article.titre, !article.association));
   }
 
   if (article.sondage) {
@@ -359,16 +353,8 @@ async function ouvrirModaleCreationArticle(options = {}) {
 
   const inputImages = corps.querySelector('#image-article-modale');
   const apercu = corps.querySelector('#apercu-images-article-modale');
-  inputImages.addEventListener('change', () => {
-    apercu.innerHTML = '';
-    [...inputImages.files].slice(0, 10).forEach((fichier) => {
-      const img = document.createElement('img');
-      img.className = 'apercu-image-modale';
-      img.src = URL.createObjectURL(fichier);
-      img.onload = () => URL.revokeObjectURL(img.src);
-      apercu.appendChild(img);
-    });
-  });
+  // Chaque photo choisie avec son champ « Que montre la photo ? » (accessibilité, lot 3).
+  inputImages.addEventListener('change', () => afficherApercuPhotosDecrites(apercu, inputImages.files, 10));
 
   const inputPdf = corps.querySelector('#pdf-article-modale');
   inputPdf.addEventListener('change', () => {
@@ -502,17 +488,9 @@ async function soumettreArticleModale(corps, overlay) {
   const boutonSubmit = corps.querySelector('button[type="submit"]');
   boutonSubmit.disabled = true;
 
-  const imageR2Keys = [];
   const fichiers = [...corps.querySelector('#image-article-modale').files].slice(0, 10);
-  for (const fichier of fichiers) {
-    try {
-      const compresse = await compresserImage(fichier);
-      const resUpload = await appelApi(`/${window.COMMUNE_SLUG}/actus/upload`, {
-        method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: compresse,
-      });
-      if (resUpload.ok) { const { key } = await resUpload.json(); imageR2Keys.push(key); }
-    } catch { console.warn('Upload image échoué.'); }
-  }
+  const photos = await envoyerPhotosDecrites(fichiers,
+    lireDescriptionsPhotos(corps.querySelector('#apercu-images-article-modale')), `/${window.COMMUNE_SLUG}/actus/upload`);
 
   const sondage = lireSondageDuFormulaire(corps);
   const fichierPv = await uploaderPdfArticle(corps.querySelector('#pdf-article-modale').files[0]);
@@ -521,7 +499,8 @@ async function soumettreArticleModale(corps, overlay) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      section: 'actualites', categorie, titre, contenu_html: contenuHtml, image_r2_keys: imageR2Keys, sondage,
+      section: 'actualites', categorie, titre, contenu_html: contenuHtml, sondage,
+      image_r2_keys: photos.cles, images_textes_alternatifs: photos.textes,
       fichier_pv_url: fichierPv?.url, fichier_pv_type: fichierPv?.type,
       fiche_id: lireChampPublierPour(corps, 'article-modale'),
       partage_autour: !!corps.querySelector('#partage-actu-article-modale')?.checked,
@@ -573,23 +552,33 @@ function ouvrirModaleEditionArticle(article) {
   initBlocSondageArticle(corps, article.sondage);
 
   // Photos existantes : chacune avec un bouton × qui la marque à supprimer (retrait
-  // effectif à l'enregistrement seulement).
+  // effectif à l'enregistrement seulement) et sa description, modifiable (accessibilité, lot 3).
   const idsSupprimees = new Set();
+  const descriptionsModifiees = new Map();
   const zoneExistantes = corps.querySelector('#images-existantes-edition');
   const rendreImagesExistantes = () => {
     zoneExistantes.innerHTML = '';
     (article.images || []).forEach((img) => {
       if (idsSupprimees.has(img.id)) return;
-      const vignette = document.createElement('div');
-      vignette.className = 'vignette-image-editable';
-      vignette.innerHTML = `<img src="${img.url}" class="apercu-image-modale">
-        <button type="button" class="btn-retirer-image" title="Retirer">×</button>`;
-      vignette.querySelector('.btn-retirer-image').addEventListener('click', () => {
+      const bloc = document.createElement('div');
+      bloc.className = 'photo-decrite';
+      const valeur = descriptionsModifiees.has(img.id) ? descriptionsModifiees.get(img.id) : (img.texte_alternatif || '');
+      bloc.innerHTML = `<div class="vignette-image-editable">
+          <img src="${img.url}" class="apercu-image-modale" alt="${escapeAttr(textePhoto(valeur, article.titre))}">
+          <button type="button" class="btn-retirer-image" title="Retirer cette photo" aria-label="Retirer cette photo">×</button>
+        </div>
+        ${htmlChampDescriptionPhoto(valeur)}`;
+      bloc.querySelector('.btn-retirer-image').addEventListener('click', () => {
         idsSupprimees.add(img.id);
         rendreImagesExistantes();
+        annoncer('Photo retirée.');
       });
-      zoneExistantes.appendChild(vignette);
+      bloc.querySelector('.saisie-description-photo').addEventListener('input', (ev) => {
+        descriptionsModifiees.set(img.id, ev.target.value);
+      });
+      zoneExistantes.appendChild(bloc);
     });
+    zoneExistantes.classList.toggle('apercu-photos-decrites', zoneExistantes.children.length > 0);
     if (!zoneExistantes.children.length) {
       zoneExistantes.innerHTML = '<p style="font-size:12.5px;color:var(--roseau);margin:0;">Aucune photo.</p>';
     }
@@ -598,16 +587,7 @@ function ouvrirModaleEditionArticle(article) {
 
   const inputImages = corps.querySelector('#image-edition-article-modale');
   const apercu = corps.querySelector('#apercu-images-edition-modale');
-  inputImages.addEventListener('change', () => {
-    apercu.innerHTML = '';
-    [...inputImages.files].slice(0, 10).forEach((fichier) => {
-      const img = document.createElement('img');
-      img.className = 'apercu-image-modale';
-      img.src = URL.createObjectURL(fichier);
-      img.onload = () => URL.revokeObjectURL(img.src);
-      apercu.appendChild(img);
-    });
-  });
+  inputImages.addEventListener('change', () => afficherApercuPhotosDecrites(apercu, inputImages.files, 10));
 
   // PDF existant : un bouton "retirer" le marque pour suppression à l'enregistrement (comme
   // les photos ci-dessus) — pas de suppression effective avant la validation du formulaire.
@@ -647,16 +627,13 @@ function ouvrirModaleEditionArticle(article) {
     const boutonSubmit = corps.querySelector('button[type="submit"]');
     boutonSubmit.disabled = true;
 
-    const imageR2Keys = [];
-    for (const fichier of [...inputImages.files].slice(0, 10)) {
-      try {
-        const compresse = await compresserImage(fichier);
-        const resUpload = await appelApi(`/${window.COMMUNE_SLUG}/actus/upload`, {
-          method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: compresse,
-        });
-        if (resUpload.ok) { const { key } = await resUpload.json(); imageR2Keys.push(key); }
-      } catch { console.warn('Upload image échoué.'); }
-    }
+    const photos = await envoyerPhotosDecrites([...inputImages.files].slice(0, 10),
+      lireDescriptionsPhotos(apercu), `/${window.COMMUNE_SLUG}/actus/upload`);
+    // Descriptions changées des photos gardées (une photo retirée n'a plus besoin de la sienne).
+    const descriptionsPhotos = [...descriptionsModifiees]
+      .filter(([id, texte]) => !idsSupprimees.has(id)
+        && (texte.trim() || null) !== ((article.images || []).find((i) => i.id === id)?.texte_alternatif || null))
+      .map(([id, texte]) => ({ id, texte_alternatif: texte.replace(/\s+/g, ' ').trim().slice(0, 200) || null }));
 
     const nouveauPv = await uploaderPdfArticle(inputPdf.files[0]);
     // nouveauPv prime sur un retrait explicite si les deux sont vrais (remplacer = garder) ;
@@ -670,8 +647,10 @@ function ouvrirModaleEditionArticle(article) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         titre, categorie, contenu_html,
-        image_r2_keys: imageR2Keys,
+        image_r2_keys: photos.cles,
+        images_textes_alternatifs: photos.textes,
         image_ids_supprimees: [...idsSupprimees],
+        descriptions_photos: descriptionsPhotos,
         sondage: lireSondageDuFormulaire(corps),
         partage_autour: !!corps.querySelector('#partage-actu-edition-article')?.checked,
         ...fichierPvPatch,
@@ -738,7 +717,7 @@ function renderActuAutour(a) {
       <h3 class="titre-article-compact">${escapeAttr(a.titre)}</h3>
       <span class="date-article-compact">${new Date(a.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span>
       ${a.extrait ? `<p class="extrait-article-compact">${escapeAttr(a.extrait)}</p>` : ''}
-      ${a.image_url ? `<img src="${escapeAttr(a.image_url)}" loading="lazy" alt="">` : ''}
+      ${a.image_url ? `<img src="${escapeAttr(a.image_url)}" loading="lazy" alt="${escapeAttr(textePhoto(a.image_texte_alternatif, a.titre))}">` : ''}
       <div class="actions-moderation"></div>
     </div>`;
   if (estGestionnaireModeration()) {

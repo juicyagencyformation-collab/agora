@@ -149,7 +149,7 @@ function renderDetailEnigme(enigme) {
 
   zone.innerHTML = `
     <div class="hero-enigme">
-      <img src="${escapeAttr(enigme.url)}" class="image-detail-enigme" alt="Photo de l’énigme : où a-t-elle été prise ?">
+      <img src="${escapeAttr(enigme.url)}" class="image-detail-enigme" alt="Énigme photo : un détail du village à retrouver sur place.">
       <button type="button" class="btn-retour-hero" aria-label="Retour aux énigmes" title="Retour aux énigmes">←</button>
       <span class="puce-parcours puce-hero-enigme">${enigme.est_moi ? '📸 Votre énigme' : enigme.deja_trouve ? '✓ Trouvée' : '📸 Énigme photo'}</span>
       <span class="loupe-enigme" aria-hidden="true">⤢</span>
@@ -170,7 +170,8 @@ function renderDetailEnigme(enigme) {
   `;
 
   zone.querySelector('.btn-retour-hero').addEventListener('click', () => fermerDetailEnigme());
-  zone.querySelector('.image-detail-enigme').addEventListener('click', () => ouvrirLightbox(enigme.url));
+  // Énigme photo : dérogation déclarée (accessibilite.html) — décrire la photo donnerait la réponse.
+  rendrePhotoAgrandissable(zone.querySelector('.image-detail-enigme'), enigme.url, 'Énigme photo : un détail du village à retrouver sur place.', '');
 
   zone.querySelector('.btn-je-suis-ici')?.addEventListener('click', (e) => tenterEnigme(enigme.id, e.currentTarget));
   // Lieu révélé (énigme trouvée ou sa propre énigme) : petite carte. Les coordonnées ne sont
