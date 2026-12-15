@@ -35,16 +35,17 @@
   <p class="intro">Fiche à reporter dans le registre des activités de traitement de la mairie
     (article 30 du RGPD). Elle décrit le traitement réalisé avec Plateforme-Agora ; la mairie, responsable du
     traitement, la valide et la complète avec son délégué à la protection des données (DPO). Version du
-    20 novembre 2026.</p>
+    15 décembre 2026.</p>
   <button class="imprimer" onclick="window.print()">Imprimer / enregistrer en PDF</button>
 
   <table>
     <tr><th>Nom du traitement</th><td>Application citoyenne de la commune (Plateforme-Agora)</td></tr>
     <tr><th>Responsable du traitement</th><td>Commune de <span class="nom-commune">[nom de la commune]</span>, représentée par son maire<br>
-      <span class="a-completer">Adresse, téléphone et email de la mairie : à compléter</span></td></tr>
+      <span id="coordonnees-mairie"><span class="a-completer">Adresse, téléphone et email de la mairie : à compléter</span></span></td></tr>
     <tr><th>Délégué à la protection des données</th><td><span class="a-completer">Nom et coordonnées du DPO de la commune (souvent mutualisé : centre de gestion ou intercommunalité) : à compléter</span></td></tr>
     <tr><th>Sous-traitant</th><td>Léandre Sallé, entrepreneur individuel, éditeur de Plateforme-Agora — contact@plateforme-agora.fr.
-      Accord de sous-traitance : article 10 des <a href="conditions-utilisation.html">conditions générales d'utilisation</a>.</td></tr>
+      Accord de sous-traitance : article 10 des <a href="conditions-utilisation.html">conditions générales d'utilisation</a>,
+      ou contrat de sous-traitance annexé à la convention lorsque la commune en a signé une.</td></tr>
     <tr><th>Finalités</th><td><ul>
       <li>Informer les habitants : actualités, agenda, alertes et vigilances</li>
       <li>Recevoir et suivre les signalements adressés à la mairie</li>
@@ -94,6 +95,16 @@
         if (!data?.commune) return;
         document.getElementById('nom-commune-fiche').textContent = `Commune de ${data.commune.nom}`;
         document.querySelectorAll('.nom-commune').forEach((el) => { el.textContent = data.commune.nom; });
+        // Téléphone et email saisis par la mairie (Ma commune › Infos pratiques), déjà publics dans
+        // l'appli ; l'adresse postale n'est pas connue de Plateforme-Agora et reste à compléter.
+        const { telephone_mairie: tel, email_mairie: email } = data.commune;
+        if (!tel && !email) return;
+        const zone = document.getElementById('coordonnees-mairie');
+        zone.textContent = [tel && `Téléphone : ${tel}`, email && `Email : ${email}`].filter(Boolean).join(' · ');
+        const reste = document.createElement('span');
+        reste.className = 'a-completer';
+        reste.textContent = ` — adresse postale${tel && email ? '' : (tel ? ' et email' : ' et téléphone')} : à compléter`;
+        zone.appendChild(reste);
       })
       .catch(() => {});
   </script>
