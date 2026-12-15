@@ -827,6 +827,26 @@ async function ouvrirCreationGeocachette(brouillonId = null) {
 
 // ── Étiquette à imprimer (format A6, maquette « Étiquette ») ──
 
+// Volet replié « Pas d'imprimante ? » (cachettes et objets voyageurs) : le code à 6 caractères suffit
+// (on le tape dans l'appli, le QR n'est pas indispensable). On le recopie à la main en attendant de
+// pouvoir imprimer ; l'étiquette imprimée le remplacera, le code reste le même. Jamais imprimé
+// (dans .actions-etiquette-geo, masqué à l'impression).
+function htmlSansImprimanteGeo({ titre, nom, consigne, code, support }) {
+  return `
+      <details class="sans-imprimante-geo">
+        <summary>Pas d’imprimante&nbsp;?</summary>
+        <p>Recopiez ceci à la main, ${support}&nbsp;:</p>
+        <div class="modele-manuscrit-geo">
+          <small>${escapeAttr(titre)}</small>
+          <strong>${escapeAttr(nom)}</strong>
+          <span>${consigne}</span>
+          <span>Code&nbsp;: <b>${escapeAttr(code)}</b></span>
+          <span>plateforme-agora.fr</span>
+        </div>
+        <p>Le code suffit&nbsp;: les joueurs le tapent dans l’appli. Vous pourrez le remplacer plus tard par l’étiquette imprimée (le code ne change pas). «&nbsp;Imprimer&nbsp;» propose aussi «&nbsp;Enregistrer au format PDF&nbsp;», pour l’imprimer ailleurs.</p>
+      </details>`;
+}
+
 async function imprimerEtiquetteGeocachette(id) {
   const res = await appelApi(urlGeoChezMoi(`/${id}/etiquette`)).catch(() => null);
   const data = await res?.json().catch(() => null);
@@ -849,6 +869,11 @@ async function imprimerEtiquetteGeocachette(id) {
     <div class="actions-etiquette-geo">
       <button type="button" class="btn-principal-explorer btn-imprimer-geo">🖨️ Imprimer</button>
       <p class="aide-champ-geo centre">Format carte postale (A6). Glissez l’étiquette dans une pochette plastique pour la protéger de l’humidité.</p>
+      ${htmlSansImprimanteGeo({
+        titre: `GÉOCACHETTE · ${data.commune_nom.toUpperCase()}`, nom: data.nom, code: data.code,
+        consigne: 'Jeu du village : merci de la laisser à sa place.',
+        support: 'sur un papier glissé dans un sachet plastique, ou au marqueur indélébile sur la boîte',
+      })}
     </div>`);
   overlay.classList.add('overlay-etiquette-geo');
   overlay.querySelector('.btn-imprimer-geo').addEventListener('click', () => {

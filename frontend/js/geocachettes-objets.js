@@ -424,6 +424,11 @@ async function imprimerEtiquetteObjetGeo(id) {
     <div class="actions-etiquette-geo">
       <button type="button" class="btn-principal-explorer btn-imprimer-geo">🖨️ Imprimer</button>
       <p class="aide-champ-geo centre">Format carte de visite. Plastifiez-la ou glissez-la dans un porte-étiquette, puis attachez-la à l’objet.</p>
+      ${htmlSansImprimanteGeo({
+        titre: `OBJET VOYAGEUR · ${data.commune_nom.toUpperCase()}`, nom: data.nom, code: data.code,
+        consigne: 'Emmenez-moi dans une autre géocachette !',
+        support: 'sur un carton attaché à l’objet, ou au marqueur indélébile sur l’objet',
+      })}
     </div>`);
   overlay.classList.add('overlay-etiquette-geo');
   overlay.querySelector('.btn-imprimer-geo').addEventListener('click', () => {

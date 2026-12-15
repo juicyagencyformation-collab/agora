@@ -3281,6 +3281,15 @@ body.peut-publier-asso #btn-toggle-archives-actu { display: inline-block; }
 .texte-objet-geo em { color: var(--eau); }
 .texte-objet-geo p { margin: 0; }
 .texte-objet-geo .nowrap-geo { white-space: nowrap; }
+/* « Pas d'imprimante ? » : volet discret sous le bouton Imprimer (jamais imprimé). */
+.sans-imprimante-geo { margin-top: 4px; font-size: 13px; color: var(--roseau); text-align: center; }
+.sans-imprimante-geo > summary { display: inline-block; padding: 6px 4px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.sans-imprimante-geo[open] { text-align: left; }
+.sans-imprimante-geo[open] > summary { display: block; text-align: center; }
+.sans-imprimante-geo p { margin: 8px 0; line-height: 1.45; }
+.modele-manuscrit-geo { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1.5px dashed var(--eauL); border-radius: 12px; background: var(--calc); color: var(--boue); font-size: 14px; }
+.modele-manuscrit-geo small { font: 11px 'DM Mono', monospace; letter-spacing: .08em; color: var(--roseau); }
+.modele-manuscrit-geo b { font: 700 20px 'DM Mono', monospace; letter-spacing: .12em; color: var(--eau); }
 
 /* Géocachettes, lot 3 (2026-12-15) : statistiques de sa cachette (fiche) et du village (Modération).
    Une seule série (trouvailles par mois) : une couleur, pas de légende, barres fines arrondies en haut. */
