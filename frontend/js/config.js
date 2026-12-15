@@ -19,7 +19,7 @@ window.COMMUNE_SLUG = (() => {
   // car Cloudflare retire le .html (/connexion.html servi comme /connexion) : sans ça, "connexion"
   // serait pris pour un slug, l'API appelée sur /api/connexion/... et le serveur répondrait
   // "Commune introuvable". On s'en sert aussi pour ignorer une valeur polluée déjà en localStorage.
-  const pagesNonCommune = ['index', 'connexion', 'reinitialiser', 'confidentialite', 'mentions-legales', 'conditions-utilisation', 'decouverte', 'rejoindre', 'manifest', 'sw'];
+  const pagesNonCommune = ['index', 'connexion', 'reinitialiser', 'confidentialite', 'mentions-legales', 'conditions-utilisation', 'accessibilite', 'decouverte', 'rejoindre', 'manifest', 'sw'];
   const estPage = (s) => !!s && pagesNonCommune.includes(s.replace(/\.[a-z0-9]+$/i, ''));
 
   const segments = window.location.pathname.split('/').filter(Boolean);
@@ -32,7 +32,7 @@ window.COMMUNE_SLUG = (() => {
   // « plateforme », sans commune — jamais de redirection (obligation légale d'accès : LCEN,
   // RGPD) ni de commune mémorisée (le visiteur lit les règles du site, pas celles d'un village).
   // Corrigé le 2026-11-06 : elles renvoyaient tout visiteur nouveau vers /rejoindre.html.
-  if (['confidentialite', 'conditions-utilisation', 'mentions-legales'].includes((premier || '').replace(/\.[a-z0-9]+$/i, ''))) {
+  if (['confidentialite', 'conditions-utilisation', 'mentions-legales', 'accessibilite'].includes((premier || '').replace(/\.[a-z0-9]+$/i, ''))) {
     return null;
   }
   const memorisee = localStorage.getItem('agora_derniere_commune');

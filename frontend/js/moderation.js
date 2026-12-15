@@ -501,6 +501,23 @@ async function chargerReglageCouleurs() {
   const { commune } = await res.json();
   inputTheme.value = commune.couleur_theme || '#2C5F6E';
   document.getElementById('couleur-accent-input').value = commune.couleur_accent || '#E2C97E';
+  majAvisCouleurTheme();
+}
+
+// Couleur principale trop claire pour du texte (2026-12-15, accessibilité) : la mairie garde son
+// choix, mais l'appli affiche titres, boutons et liens dans une version plus foncée (couleurLisible,
+// utils.js). On le lui dit tout de suite, avec la couleur réellement utilisée.
+function majAvisCouleurTheme() {
+  const input = document.getElementById('couleur-theme-input');
+  const avis = document.getElementById('avis-couleur-theme');
+  if (!input || !avis) return;
+  const choisie = input.value.toUpperCase();
+  const utilisee = couleurLisible(choisie);
+  avis.hidden = utilisee === choisie;
+  if (!avis.hidden) {
+    avis.innerHTML = `Couleur trop claire pour du texte : les titres, boutons et liens utiliseront une version plus foncée,
+      <span class="pastille-couleur" style="background:${utilisee}" aria-hidden="true"></span> ${utilisee}, pour rester lisibles par tous.`;
+  }
 }
 
 function initVoletCouleurs() {
@@ -512,6 +529,7 @@ function initVoletCouleurs() {
     const ouvert = volet.classList.toggle('ouvert');
     toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
   });
+  document.getElementById('couleur-theme-input')?.addEventListener('input', majAvisCouleurTheme);
 
   document.getElementById('form-couleurs').addEventListener('submit', async (e) => {
     e.preventDefault();

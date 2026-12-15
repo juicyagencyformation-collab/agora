@@ -7,14 +7,18 @@
   <link rel="icon" type="image/png" href="/icons/icon-192.png?v=20261005-6" />
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#2C5F6E">
+  <meta name="apple-mobile-web-app-title" content="Plateforme-Agora">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/base.css?v=20261130-1">
+  <link rel="stylesheet" href="/css/base.css?v=20261215-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261213-2">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261215-1">
 </head>
 <body>
+
+  <!-- Accessibilité (2026-12-15) : premier arrêt au clavier, visible seulement quand il a le focus. -->
+  <a class="lien-evitement" href="#contenu-principal">Aller au contenu</a>
 
   <div id="banniere-onboarding-pwa" hidden></div>
   <div id="bandeau-demo" hidden></div>
@@ -26,8 +30,8 @@
     <button type="button" id="btn-badge-entete" class="badge-xp-commune badge-xp-entete" hidden></button>
   </header>
 
-  <nav class="sidebar-nav">
-    <button class="active" data-onglet="accueil"><span class="ic">🏠</span><span>Accueil</span></button>
+  <nav class="sidebar-nav" aria-label="Menu principal">
+    <button class="active" data-onglet="accueil" aria-current="page"><span class="ic">🏠</span><span>Accueil</span></button>
     <button data-onglet="actualites"><span class="ic">📰</span><span>Actualités</span></button>
     <button data-onglet="alertes"><span class="ic">🔔</span><span>Alertes</span></button>
     <button data-onglet="thermometre"><span class="ic">📊</span><span>Sondages</span></button>
@@ -47,7 +51,7 @@
     <button data-onglet="moderation"><span class="ic">👑</span><span>Modération</span></button>
   </nav>
 
-  <main>
+  <main id="contenu-principal" tabindex="-1">
     <section id="onglet-accueil" class="onglet-contenu">
       <div id="banniere-vigilance-meteo"></div>
       <div id="messages-mairie-accueil"></div>
@@ -70,11 +74,11 @@
       <!-- Rituels du jour (migration 129) : question du jour et quiz du village (js/rituels.js). -->
       <div id="rituels-accueil" class="rituels-accueil"></div>
 
-      <h3 id="titre-coup-oeil" class="titre-section-accueil">En un coup d'œil</h3>
+      <h2 id="titre-coup-oeil" class="titre-section-accueil">En un coup d'œil</h2>
       <div id="bandeau-resumes" class="grille-coup-oeil"></div>
       <div id="carte-dechets" class="zone-dechets-accueil" hidden></div>
 
-      <div class="titre-section-accueil titre-avec-lien"><h3>À la une</h3><button type="button" id="btn-tout-voir-actus">Tout voir →</button></div>
+      <div class="titre-section-accueil titre-avec-lien"><h2>À la une</h2><button type="button" id="btn-tout-voir-actus">Tout voir →</button></div>
       <div id="carte-derniere-actu" class="une-accueil"></div>
 
       <div id="carte-photo-vedette" class="carte-photo-vedette" hidden></div>
@@ -89,13 +93,17 @@
 
       <div id="checklist-onboarding-accueil" hidden></div>
 
+      <!-- Mention légale (loi du 11 février 2005, art. 47) : visible dès l'accueil, lien vers la
+           déclaration de la commune (accessibilite.html, servie sous /<commune>/accessibilite). -->
+      <p class="mention-accessibilite"><a href="accessibilite">Accessibilité : non conforme</a></p>
+
       <div id="voile-meteo" class="voile-meteo" hidden></div>
       <div id="panneau-meteo" class="panneau-meteo" role="dialog" aria-modal="true" aria-label="Météo du jour" hidden></div>
     </section>
 
     <section id="onglet-actualites" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Actualités</h3>
+        <h2>Actualités</h2>
         <p>Mairie, associations et commerces.</p>
         <div class="form-admin-only">
           <button type="button" id="btn-ouvrir-creation-article" class="bouton-ouvrir-modale">+ Publier</button>
@@ -110,7 +118,7 @@
 
     <section id="onglet-alertes" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Alertes</h3>
+        <h2>Alertes</h2>
         <p>Voirie, propreté, sécurité… la mairie est prévenue et suit le traitement.</p>
         <button type="button" id="btn-ouvrir-creation-alerte" class="bouton-ouvrir-modale bouton-rouge">🚨 Signaler</button>
       </div>
@@ -141,7 +149,7 @@
 
     <section id="onglet-thermometre" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Sondages</h3>
+        <h2>Sondages</h2>
         <p>Votre avis sur les sujets de la commune.</p>
         <div class="form-admin-only">
           <button type="button" id="btn-ouvrir-creation-sondage" class="bouton-ouvrir-modale">+ Sondage</button>
@@ -152,7 +160,7 @@
 
     <section id="onglet-mur" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Mur des voisins</h3>
+        <h2>Mur des voisins</h2>
         <p>Entre voisins, dans le respect de chacun · effacé après 24 à 48 h.</p>
         <button type="button" id="btn-ouvrir-creation-mur" class="bouton-ouvrir-modale">+ Écrire</button>
       </div>
@@ -161,7 +169,7 @@
 
     <section id="onglet-agenda" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Agenda</h3>
+        <h2>Agenda</h2>
         <p>Ici et dans les communes voisines partenaires.</p>
         <button type="button" id="btn-ouvrir-creation-agenda" class="bouton-ouvrir-modale">+ Proposer</button>
       </div>
@@ -196,7 +204,7 @@
 
     <section id="onglet-coups-de-main" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Coup de main</h3>
+        <h2>Coup de main</h2>
         <p>Demander ou proposer de l'aide entre voisins.</p>
         <button type="button" id="btn-ouvrir-creation-coup-de-main" class="bouton-ouvrir-modale">+ Publier</button>
       </div>
@@ -267,7 +275,7 @@
       <!-- Conseil redessiné (2026-11-30, maquette validée) : prochain conseil visible de tous,
            comptes-rendus d'abord, élus dans un second sous-onglet. -->
       <div class="bandeau-onglet">
-        <h3>Conseil municipal</h3>
+        <h2>Conseil municipal</h2>
         <p>Vos élus, les séances et les délibérations.</p>
         <div class="actions-conseil">
           <button type="button" id="btn-ouvrir-creation-pv" class="bouton-ouvrir-modale form-admin-only">+ Ajouter</button>
@@ -294,7 +302,7 @@
 
     <section id="onglet-lois" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Lois</h3>
+        <h2>Lois</h2>
         <p>Textes français et européens : votre avis, pas un vote officiel.</p>
         <div class="form-admin-only">
           <button type="button" id="btn-ouvrir-creation-loi" class="bouton-ouvrir-modale">+ Texte</button>
@@ -316,7 +324,7 @@
 
     <section id="onglet-annuaire" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Annuaire</h3>
+        <h2>Annuaire</h2>
         <p>Associations, commerces et artisans de la commune.
           <br><a href="/charte-publication.html" id="lien-charte-annuaire" class="lien-charte-annuaire">📜 Charte de publication</a></p>
         <button type="button" id="btn-ouvrir-creation-annuaire" class="bouton-ouvrir-modale">+ Ma fiche</button>
@@ -330,7 +338,7 @@
     <!-- Journal papier : ESSAI réservé au superadmin (navigation.js), rien n'est enregistré. -->
     <section id="onglet-journal" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Journal papier (essai)</h3>
+        <h2>Journal papier (essai)</h2>
         <p>Mode essai, visible de vous seul : rien n'est enregistré et aucun article n'est marqué comme paru. Vous pouvez recommencer autant de fois que vous voulez.</p>
       </div>
       <div id="journal-etapes" class="jr-etapes">
@@ -343,7 +351,7 @@
 
     <section id="onglet-bulletin" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Bulletin municipal</h3>
+        <h2>Bulletin municipal</h2>
         <p>Préparé à plusieurs avant l'impression · un brouillon est validé par un élu ou le maire.</p>
         <div class="form-admin-only">
           <button type="button" id="btn-ouvrir-creation-bulletin" class="bouton-ouvrir-modale">+ Rédiger</button>
@@ -365,7 +373,7 @@
 
     <section id="onglet-photo-du-jour" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Photo du jour</h3>
+        <h2>Photo du jour</h2>
         <p>Une photo par jour, floue jusqu'à validation des voisins · remise à zéro le lundi.</p>
         <button type="button" id="btn-ouvrir-creation-photo-jour" class="bouton-ouvrir-modale">+ Ma photo</button>
       </div>
@@ -404,7 +412,7 @@
 
     <section id="onglet-memoire" class="onglet-contenu" hidden>
       <div class="bandeau-onglet">
-        <h3>Mémoire du village</h3>
+        <h2>Mémoire du village</h2>
         <p>Les souvenirs des habitants, à transmettre.</p>
         <button type="button" id="btn-ouvrir-creation-souvenir" class="bouton-ouvrir-modale">+ Raconter</button>
       </div>
@@ -497,9 +505,10 @@
         </button>
         <div id="volet-couleurs-contenu" class="volet-contenu">
           <form id="form-couleurs">
-            <label style="font-size:13px;color:var(--roseau);">Couleur principale</label>
-            <input type="color" id="couleur-theme-input" value="#2C5F6E">
-            <label style="font-size:13px;color:var(--roseau);">Couleur d'accent</label>
+            <label for="couleur-theme-input" style="font-size:13px;color:var(--roseau);">Couleur principale</label>
+            <input type="color" id="couleur-theme-input" value="#2C5F6E" aria-describedby="avis-couleur-theme">
+            <p id="avis-couleur-theme" class="avis-couleur-theme" role="status" hidden></p>
+            <label for="couleur-accent-input" style="font-size:13px;color:var(--roseau);">Couleur d'accent</label>
             <input type="color" id="couleur-accent-input" value="#E2C97E">
             <button type="submit">Appliquer</button>
           </form>
@@ -788,24 +797,24 @@
     </section>
   </main>
 
-  <nav class="barre-onglets">
-    <button class="active" data-onglet="accueil"><span class="ic">🏠</span><span>Accueil</span></button>
+  <nav class="barre-onglets" aria-label="Onglets principaux">
+    <button class="active" data-onglet="accueil" aria-current="page"><span class="ic">🏠</span><span>Accueil</span></button>
     <button data-onglet="actualites"><span class="ic">📰</span><span>Actus</span></button>
     <button data-onglet="agenda"><span class="ic">📅</span><span>Agenda</span></button>
     <button data-onglet="alertes"><span class="ic">🔔</span><span>Alertes</span></button>
     <button data-onglet="coups-de-main"><span class="ic">🤲</span><span>Entraide</span></button>
-    <button type="button" id="btn-ouvrir-plus-onglets"><span class="ic">⋯</span><span>Plus</span></button>
+    <button type="button" id="btn-ouvrir-plus-onglets"><span class="ic" aria-hidden="true">⋯</span><span>Plus</span></button>
     <!-- Espace Explorateurs uniquement (body.mode-explorateur) : les jeux et le profil, rien d'autre. -->
     <button class="seulement-explorateur" data-onglet="chasse-tresor"><span class="ic">🧭</span><span>Jeux des villages</span></button>
     <button class="seulement-explorateur" data-onglet="profil"><span class="ic">⭐</span><span>Mon profil</span></button>
   </nav>
 
-  <div id="feuille-plus-onglets" class="feuille-plus-onglets" hidden>
+  <div id="feuille-plus-onglets" class="feuille-plus-onglets" role="dialog" aria-modal="true" aria-label="Tous les modules" hidden>
     <div id="fond-feuille-plus" class="fond-feuille-plus"></div>
     <div class="contenu-feuille-plus">
       <div class="entete-feuille-plus">
         <strong>Plus</strong>
-        <button type="button" id="btn-fermer-plus-onglets">✕</button>
+        <button type="button" id="btn-fermer-plus-onglets" aria-label="Fermer">✕</button>
       </div>
       <div class="grille-feuille-plus">
         <button data-onglet="thermometre"><span class="ic">📊</span><span>Sondages</span></button>
@@ -829,8 +838,8 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
   <script src="/js/vendor/jsQR.min.js?v=20261005-6"></script>
-  <script src="/js/config.js?v=20261106-4"></script>
-  <script src="/js/utils.js?v=20261203-1"></script>
+  <script src="/js/config.js?v=20261215-1"></script>
+  <script src="/js/utils.js?v=20261215-1"></script>
   <script src="/js/api.js?v=20261130-1"></script>
   <script src="/js/editeur-riche.js?v=20261005-6"></script>
   <script src="/js/dashboard.js?v=20261213-1"></script>
@@ -854,12 +863,12 @@
   <script src="/js/memoire.js?v=20261130-1"></script>
   <script src="/js/enigmes.js?v=20261207-1"></script>
   <script src="/js/mot-de-passe.js?v=20261115-1"></script>
-  <script src="/js/profil.js?v=20261203-1"></script>
+  <script src="/js/profil.js?v=20261215-1"></script>
   <script src="/js/notifications.js?v=20261201-2"></script>
   <script src="/js/lois.js?v=20261213-1"></script>
   <script src="/js/formule.js?v=20261203-4"></script>
-  <script src="/js/moderation.js?v=20261130-3"></script>
+  <script src="/js/moderation.js?v=20261215-1"></script>
   <script src="/js/participation-citoyenne.js?v=20261122-1"></script>
-  <script src="/js/navigation.js?v=20261207-1"></script>
+  <script src="/js/navigation.js?v=20261215-1"></script>
 </body>
 </html>

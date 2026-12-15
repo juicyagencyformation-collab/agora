@@ -10,7 +10,7 @@ const DOSSIERS_STATIQUES = ['css', 'js', 'icons', 'img', 'functions'];
 // automatiquement l'extension (/connexion.html -> /connexion) : le navigateur arrive donc sur
 // un chemin sans point, que le routeur prendrait pour un slug de commune et servirait avec
 // index.html (l'appli) à la place. On mappe ces noms "propres" vers leur vrai fichier .html.
-const PAGES_RACINE = ['connexion', 'reinitialiser', 'decouverte', 'rejoindre', 'mentions-legales', 'confidentialite', 'conditions-utilisation', 'jouer', 'guide-communes', 'fiche-registre'];
+const PAGES_RACINE = ['connexion', 'reinitialiser', 'decouverte', 'rejoindre', 'mentions-legales', 'confidentialite', 'conditions-utilisation', 'jouer', 'guide-communes', 'fiche-registre', 'accessibilite'];
 
 // Origine réelle du Worker. Le frontend appelle /api/... en same-origin (voir
 // frontend/js/config.js) et cette fonction relaie vers le Worker en coulisses : ainsi les
@@ -118,7 +118,7 @@ function gabaritPagePublique({ titre, metas = '', corps }) {
       <p>Actualités de la mairie, agenda, signalements, entraide entre voisins : retrouvez la vie de votre commune dans une application gratuite pour les habitants.</p>
       <a class="bouton" href="/rejoindre">Trouver ma commune →</a>
     </div>
-    <p class="pied"><a href="/">plateforme-agora.fr</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a></p>
+    <p class="pied"><a href="/">plateforme-agora.fr</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a> · <a href="/accessibilite">Accessibilité : non conforme</a></p>
   </div>
 </body>
 </html>`;

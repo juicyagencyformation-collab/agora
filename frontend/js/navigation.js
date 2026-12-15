@@ -182,8 +182,9 @@ const CAPTURES_MODULES = {
   annuaire: 'annuaire', bulletin: 'bulletin', 'photo-du-jour': 'photo-du-jour', memoire: 'memoire', lois: 'lois',
 };
 
+// Couleur de la mairie trop claire pour du texte : corrigée à l'affichage (couleurLisible, utils.js).
 function appliquerTheme(commune) {
-  if (commune.couleur_theme) document.documentElement.style.setProperty('--eau', commune.couleur_theme);
+  if (commune.couleur_theme) document.documentElement.style.setProperty('--eau', couleurLisible(commune.couleur_theme));
   if (commune.couleur_accent) document.documentElement.style.setProperty('--aube', commune.couleur_accent);
 }
 
@@ -213,12 +214,16 @@ async function initCommune() {
 function appliquerMarqueCommune(nom, marque) {
   const logo = document.getElementById('logo-entete');
   if (logo) { logo.src = marque.logo_url; logo.alt = `Logo de ${nom}`; logo.hidden = false; }
-  document.title = nom;
   if (marque.icone_url) document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', marque.icone_url);
-  const meta = document.createElement('meta');
-  meta.name = 'apple-mobile-web-app-title';
+  // Nom sous l'icône de l'écran d'accueil : balise déjà présente dans index.html (« Plateforme-Agora »),
+  // car le titre de la page change désormais avec l'onglet (« Actualités · Bonvivre »).
+  let meta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'apple-mobile-web-app-title';
+    document.head.appendChild(meta);
+  }
   meta.content = nom;
-  document.head.appendChild(meta);
 }
 
 // Espace ouvert par les habitants, pas (encore) géré par la mairie : à dire clairement, pour que
@@ -275,7 +280,13 @@ function activerOnglet(cle) {
 
   document.querySelectorAll('.barre-onglets button, .sidebar-nav button, .feuille-plus-onglets button').forEach((b) => {
     b.classList.toggle('active', b.dataset.onglet === cle);
+    // Lu « page actuelle » par le lecteur d'écran (la seule classe CSS ne se voit qu'à l'œil).
+    if (b.dataset.onglet === cle) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
   });
+  // Titre de la page : « Actualités · Bonvivre », annoncé à chaque changement d'onglet.
+  const libelle = document.querySelector(`.sidebar-nav button[data-onglet="${cle}"] > span:last-child`)?.textContent?.trim();
+  document.title = [libelle, window.COMMUNE_NOM || 'Plateforme-Agora'].filter(Boolean).join(' · ');
   // L'onglet actif vit dans la feuille "Plus" (pas dans les 5 boutons principaux) : le bouton
   // "Plus" lui-même reste visuellement marqué actif, sinon la barre du bas semble ne rien
   // signaler du tout une fois la feuille refermée.
@@ -360,18 +371,42 @@ document.querySelectorAll('.barre-onglets button[data-onglet], .sidebar-nav butt
   btn.addEventListener('click', () => {
     if (btn.classList.contains('onglet-verrouille')) { ouvrirModaleModuleVerrouille(btn.dataset.onglet); return; }
     activerOnglet(btn.dataset.onglet);
+    focaliserOnglet(btn.dataset.onglet);
   });
 });
 
+// Après un clic sur un onglet, le focus passe au titre de la section ouverte : le lecteur d'écran
+// lit « Actualités, titre 2 » au lieu de rester sur le bouton, et Tab repart du haut de la section.
+// Seulement sur action de la personne (jamais à l'ouverture de l'appli).
+function focaliserOnglet(cle) {
+  const section = document.getElementById(`onglet-${window.EST_EXPLORATEUR && cle !== 'profil' ? 'chasse-tresor' : cle}`);
+  if (!section) return;
+  // Titre du bandeau s'il y en a un ; sinon (Accueil, Profil, Explorer…) la section elle-même,
+  // nommée comme son onglet pour être annoncée.
+  const titre = section.querySelector('.bandeau-onglet > h2');
+  const cible = titre && titre.getClientRects().length ? titre : section;
+  if (cible === section && !section.hasAttribute('aria-label')) {
+    const nom = document.querySelector(`.sidebar-nav button[data-onglet="${cle}"] > span:last-child`)?.textContent?.trim();
+    if (nom) section.setAttribute('aria-label', nom);
+  }
+  if (!cible.hasAttribute('tabindex')) cible.setAttribute('tabindex', '-1');
+  cible.focus({ preventScroll: true });
+}
+
+// Feuille « Plus » : une fenêtre au sens du lecteur d'écran (Échap et Tab gérés dans utils.js) ;
+// le focus entre dedans à l'ouverture et revient au bouton « Plus » à la fermeture.
+function fermerFeuillePlus() {
+  document.getElementById('feuille-plus-onglets').hidden = true;
+  document.getElementById('btn-ouvrir-plus-onglets')?.focus({ preventScroll: true });
+}
 document.getElementById('btn-ouvrir-plus-onglets')?.addEventListener('click', () => {
-  document.getElementById('feuille-plus-onglets').hidden = false;
+  const feuille = document.getElementById('feuille-plus-onglets');
+  feuille.hidden = false;
+  feuille.fermerDialogue = fermerFeuillePlus;
+  feuille.querySelector('.grille-feuille-plus button:not([style*="display: none"]):not([style*="display:none"])')?.focus({ preventScroll: true });
 });
-document.getElementById('btn-fermer-plus-onglets')?.addEventListener('click', () => {
-  document.getElementById('feuille-plus-onglets').hidden = true;
-});
-document.getElementById('fond-feuille-plus')?.addEventListener('click', () => {
-  document.getElementById('feuille-plus-onglets').hidden = true;
-});
+document.getElementById('btn-fermer-plus-onglets')?.addEventListener('click', fermerFeuillePlus);
+document.getElementById('fond-feuille-plus')?.addEventListener('click', fermerFeuillePlus);
 
 (async function initApp() {
   document.body.classList.toggle('mode-explorateur', window.EST_EXPLORATEUR);

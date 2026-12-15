@@ -106,12 +106,21 @@ function linkifierHtmlRiche(html) {
 function ouvrirLightbox(url, filtreCss = '', legende = '') {
   const overlay = document.createElement('div');
   overlay.className = 'lightbox-overlay';
+  // Fenêtre au sens du lecteur d'écran : Échap la ferme et le focus revient d'où l'on venait
+  // (voir « Accessibilité » en bas de ce fichier).
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', legende || 'Image agrandie');
+  overlay.tabIndex = -1;
   overlay.innerHTML = `
-    <img src="${url}" class="lightbox-image" style="filter:${filtreCss};">
-    ${legende ? `<div class="lightbox-legende">${escapeAttr(legende)}</div>` : ''}
+    <img src="${url}" class="lightbox-image" alt="${escapeAttr(legende)}" style="filter:${filtreCss};">
+    ${legende ? `<div class="lightbox-legende" aria-hidden="true">${escapeAttr(legende)}</div>` : ''}
   `;
-  overlay.addEventListener('click', () => overlay.remove());
+  const ouvreur = document.activeElement;
+  overlay.fermerDialogue = () => { overlay.remove(); rendreFocus(ouvreur); };
+  overlay.addEventListener('click', overlay.fermerDialogue);
   document.body.appendChild(overlay);
+  overlay.focus();
 }
 
 // Composant sondage réutilisé par Actualités et Thermomètre : carte avec volet dépliable
@@ -199,6 +208,7 @@ function afficherToastXp(montant) {
   const toast = document.createElement('div');
   toast.className = 'toast-xp';
   toast.textContent = `+${montant} XP`;
+  annoncer(`${montant} points d’expérience gagnés`);
   document.body.appendChild(toast);
   requestAnimationFrame(() => toast.classList.add('visible'));
   setTimeout(() => {
@@ -586,20 +596,30 @@ function chargerContenuTexteCitoyen() {
 }
 chargerContenuTexteCitoyen();
 
+let compteurTitresModale = 0;
 function ouvrirModaleFormulaire(titre, contenuHtml) {
   const overlay = document.createElement('div');
   overlay.className = 'overlay-modale-formulaire';
+  const idTitre = `titre-modale-${++compteurTitresModale}`;
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-labelledby', idTitre);
   overlay.innerHTML = `
     <div class="carte-modale-formulaire">
       <div class="entete-modale-formulaire">
-        <h3>${titre}</h3>
-        <button type="button" class="btn-fermer-modale">✕</button>
+        <h3 id="${idTitre}" tabindex="-1">${titre}</h3>
+        <button type="button" class="btn-fermer-modale" aria-label="Fermer">✕</button>
       </div>
       <div class="corps-modale-formulaire">${contenuHtml}</div>
     </div>
   `;
+  // Le focus va sur le titre (pas sur le 1er champ : le clavier du téléphone s'ouvrirait tout
+  // seul) et revient au bouton d'origine à la fermeture. Échap ferme (voir « Accessibilité »).
+  overlay.ouvreur = document.activeElement;
+  overlay.fermerDialogue = () => demanderFermetureModale(overlay);
   document.body.appendChild(overlay);
   requestAnimationFrame(() => overlay.classList.add('visible'));
+  overlay.querySelector(`#${idTitre}`).focus({ preventScroll: true });
   history.pushState({ agoraModale: true }, '');
   pileModalesHistorique.push(overlay);
   majVerrouDefilementModale();
@@ -632,6 +652,7 @@ function demanderFermetureModale(overlay) {
 function fermerModaleFormulaire(overlay) {
   overlay.classList.remove('visible');
   setTimeout(() => overlay.remove(), 250);
+  rendreFocus(overlay.ouvreur);
   const i = pileModalesHistorique.indexOf(overlay);
   if (i !== -1) {
     pileModalesHistorique.splice(i, 1);
@@ -664,6 +685,7 @@ window.addEventListener('popstate', () => {
     majVerrouDefilementModale();
     overlay.classList.remove('visible');
     setTimeout(() => overlay.remove(), 250);
+    rendreFocus(overlay.ouvreur);
     return;
   }
   const ongletActif = document.querySelector('.barre-onglets button.active, .sidebar-nav button.active')?.dataset.onglet;
@@ -677,6 +699,7 @@ function afficherToastMessage(texte, type = 'info') {
   const toast = document.createElement('div');
   toast.className = `toast-message toast-${type}`;
   toast.textContent = texte;
+  annoncer(texte, type === 'erreur');
   document.body.appendChild(toast);
   requestAnimationFrame(() => toast.classList.add('visible'));
   setTimeout(() => {
@@ -740,4 +763,168 @@ async function ouvrirQrPleinEcran(chemin, bouton) {
     cadre.onload = () => { cadre.contentWindow.print(); setTimeout(() => cadre.remove(), 60000); };
     document.body.appendChild(cadre);
   });
+}
+
+// ── Accessibilité (lot 1, 2026-12-15, maquette validée par Léandre) ──
+// Règles du RGAA appliquées à toute l'appli d'un coup, plutôt qu'écran par écran. La page
+// /<commune>/accessibilite (accessibilite.html) liste ce qui reste à corriger.
+
+// Messages lus à voix haute par le lecteur d'écran (VoiceOver, TalkBack, NVDA) : une zone invisible
+// qui existe AVANT d'être remplie (une zone créée en même temps que son texte n'est pas toujours
+// annoncée). « assertive » coupe la parole pour une erreur ; « polite » attend la fin de la phrase.
+function zoneAnnonce(urgent) {
+  const id = urgent ? 'annonce-urgente' : 'annonce-polie';
+  let zone = document.getElementById(id);
+  if (!zone) {
+    zone = document.createElement('div');
+    zone.id = id;
+    zone.className = 'visuellement-cache';
+    zone.setAttribute('aria-live', urgent ? 'assertive' : 'polite');
+    zone.setAttribute('aria-atomic', 'true');
+    document.body.appendChild(zone);
+  }
+  return zone;
+}
+zoneAnnonce(false);
+zoneAnnonce(true);
+function annoncer(texte, urgent = false) {
+  const zone = zoneAnnonce(urgent);
+  zone.textContent = '';
+  // Petit délai : deux fois le même message de suite serait sinon ignoré.
+  setTimeout(() => { zone.textContent = texte; }, 120);
+}
+
+function rendreFocus(element) {
+  if (element && element.isConnected && typeof element.focus === 'function') element.focus({ preventScroll: true });
+}
+
+// Fenêtres (tout élément aria-modal="true" visible) : Échap ferme celle du dessus ; Tab reste dedans
+// au lieu de partir dans la page cachée derrière. Une fenêtre se ferme par sa fonction
+// fermerDialogue() si elle en a une, sinon par son bouton « Fermer ».
+function dialogueAuPremierPlan() {
+  const ouverts = [...document.querySelectorAll('[aria-modal="true"]')]
+    .filter((el) => !el.closest('[hidden]') && el.getClientRects().length > 0);
+  return ouverts[ouverts.length - 1] || null;
+}
+const SELECTEUR_FOCALISABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' && e.key !== 'Tab') return;
+  const dialogue = dialogueAuPremierPlan();
+  if (!dialogue) return;
+  if (e.key === 'Escape') {
+    if (typeof dialogue.fermerDialogue === 'function') dialogue.fermerDialogue();
+    else dialogue.querySelector('[aria-label="Fermer"], [data-action="fermer"]')?.click();
+    return;
+  }
+  const elements = [...dialogue.querySelectorAll(SELECTEUR_FOCALISABLE)].filter((el) => el.getClientRects().length > 0);
+  if (!elements.length) { e.preventDefault(); return; }
+  const premier = elements[0];
+  const dernier = elements[elements.length - 1];
+  const actif = document.activeElement;
+  if (!dialogue.contains(actif)) { e.preventDefault(); premier.focus(); }
+  else if (e.shiftKey && (actif === premier || !elements.includes(actif))) { e.preventDefault(); dernier.focus(); }
+  else if (!e.shiftKey && actif === dernier) { e.preventDefault(); premier.focus(); }
+});
+
+// Emojis décoratifs : « 🗄️ Archives » était lu « classeur, Archives », « 🚨 ALERTES » lu « gyrophare,
+// ALERTES ». Dans les éléments d'interface (boutons, liens, titres, onglets, étiquettes…), un emoji
+// placé avant ou après un libellé est rendu muet : seul compte le mot. Un emoji qui est le SEUL nom
+// d'un bouton n'est jamais touché (il lui faut alors un aria-label). Le texte libre des habitants
+// (messages, articles) n'est pas concerné : il n'est pas dans ces éléments.
+const ELEMENTS_INTERFACE = 'button, a, summary, h1, h2, h3, h4, label, legend, th, .ic, [class*="titre"], [class*="label"], [class*="entete"]';
+const PORTEURS_DE_NOM = 'button, a, summary, label, legend, h1, h2, h3, h4, th, li';
+const REGEX_LETTRE = /[0-9A-Za-zÀ-ÿ]/;
+let REGEX_EMOJI_SEUL = null, REGEX_EMOJI_DEBUT = null, REGEX_EMOJI_FIN = null;
+try {
+  // Construit à l'exécution (jamais en littéral) : un navigateur trop ancien pour \p{…} lèverait
+  // sinon une erreur de syntaxe qui empêcherait tout ce fichier de se charger.
+  const emoji = '(?:\\p{Extended_Pictographic}|\\p{Regional_Indicator})(?:\\uFE0F|\\u200D|\\p{Extended_Pictographic}|\\p{Emoji_Modifier}|\\p{Regional_Indicator})*';
+  const suite = `${emoji}(?:\\s*${emoji})*`;
+  REGEX_EMOJI_SEUL = new RegExp(`^\\s*(${suite})\\s*$`, 'u');
+  REGEX_EMOJI_DEBUT = new RegExp(`^(\\s*)(${suite})(\\s+)`, 'u');
+  REGEX_EMOJI_FIN = new RegExp(`(\\S)(\\s+)(${suite})\\s*$`, 'u');
+} catch { REGEX_EMOJI_SEUL = null; /* les emojis restent lus, rien ne casse */ }
+
+// Isole noeud[index, index + longueur] dans un <span aria-hidden="true"> ; renvoie le texte qui suit.
+function envelopperMuet(noeud, index, longueur) {
+  const emoji = noeud.splitText(index);
+  const suite = emoji.splitText(longueur);
+  const span = document.createElement('span');
+  span.setAttribute('aria-hidden', 'true');
+  emoji.parentNode.replaceChild(span, emoji);
+  span.appendChild(emoji);
+  return suite;
+}
+function masquerEmojiNoeud(noeud) {
+  const parent = noeud.parentElement;
+  if (!parent || parent.closest('[aria-hidden="true"], input, textarea, select, option, script, style, [contenteditable="true"], .zone-edition')) return;
+  if (!parent.closest(ELEMENTS_INTERFACE)) return;
+  const texte = noeud.nodeValue || '';
+  let m = texte.match(REGEX_EMOJI_SEUL);
+  if (m) {
+    // <span class="ic">🏠</span><span>Accueil</span> : muet seulement si un autre nom existe à côté.
+    const porteur = parent.closest(PORTEURS_DE_NOM) || parent.parentElement;
+    if (porteur && REGEX_LETTRE.test(porteur.textContent)) envelopperMuet(noeud, texte.indexOf(m[1]), m[1].length);
+    return;
+  }
+  m = texte.match(REGEX_EMOJI_DEBUT);
+  if (m && REGEX_LETTRE.test(texte.slice(m[0].length))) {
+    masquerEmojiNoeud(envelopperMuet(noeud, m[1].length, m[2].length));
+    return;
+  }
+  m = texte.match(REGEX_EMOJI_FIN);
+  if (m && REGEX_LETTRE.test(texte.slice(0, m.index + 1))) {
+    envelopperMuet(noeud, m.index + m[1].length + m[2].length, m[3].length);
+  }
+}
+function masquerEmojisDecoratifs(racine) {
+  if (!REGEX_EMOJI_SEUL || !racine || !racine.isConnected) return;
+  if (racine.nodeType === Node.TEXT_NODE) { masquerEmojiNoeud(racine); return; }
+  if (racine.nodeType !== Node.ELEMENT_NODE) return;
+  const parcours = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+  const noeuds = [];
+  while (parcours.nextNode()) noeuds.push(parcours.currentNode);
+  noeuds.forEach((n) => { if (n.isConnected) masquerEmojiNoeud(n); });
+}
+if (REGEX_EMOJI_SEUL) {
+  // Tout contenu ajouté plus tard (onglets chargés, listes, fenêtres) est traité au fil de l'eau,
+  // par lots, une fois par image affichée.
+  let enAttente = new Set();
+  let planifie = false;
+  const traiter = () => {
+    planifie = false;
+    const lot = enAttente;
+    enAttente = new Set();
+    lot.forEach((n) => masquerEmojisDecoratifs(n));
+  };
+  new MutationObserver((mutations) => {
+    mutations.forEach((mu) => {
+      if (mu.type === 'characterData') enAttente.add(mu.target);
+      else mu.addedNodes.forEach((n) => enAttente.add(n));
+    });
+    if (!planifie && enAttente.size) { planifie = true; requestAnimationFrame(traiter); }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  masquerEmojisDecoratifs(document.body);
+}
+
+// Couleur choisie par la mairie (Ma commune › Couleurs) : si elle est trop claire pour du texte
+// (la loi exige 4,5:1 ; on vise 4,6 sur le fond #FAFAF8 de l'appli), l'appli en prend une version
+// plus foncée, de la même teinte. La mairie garde son choix ; seul le rendu du texte change.
+function luminanceRelative(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrasteCouleurs(a, b) {
+  const x = luminanceRelative(a), y = luminanceRelative(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+function couleurLisible(hex, fond = '#FAFAF8', cible = 4.6) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return hex;
+  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  let sortie = hex.toUpperCase();
+  for (let k = 1; contrasteCouleurs(sortie, fond) < cible && k < 100; k++) {
+    sortie = `#${rgb.map((v) => Math.round(v * (1 - k / 100)).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  }
+  return sortie;
 }

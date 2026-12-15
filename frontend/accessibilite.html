@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<!-- frontend/accessibilite.html — déclaration d'accessibilité (loi n° 2005-102 du 11 février 2005,
+     art. 47 ; décret n° 2019-768). Servie à la racine et sous /<slug>/ (PAGES_RACINE dans
+     functions/[[path]].js) :
+       - /<commune>/accessibilite : au nom de la commune (responsable de son service en ligne),
+         contact de la mairie lu dans sa fiche publique (GET /<slug>/commune) ;
+       - /accessibilite, l'espace Explorateurs ou un espace ouvert par les habitants (non géré par la
+         mairie) : au nom de l'éditeur, Léandre Sallé, entrepreneur individuel.
+     Maquette validée par Léandre le 2026-12-15. À TENIR À JOUR à chaque lot de corrections
+     d'accessibilité : DATE_DECLARATION et la liste NON_CONFORMITES ci-dessous (une ligne retirée
+     = un défaut corrigé). L'état reste « non conforme » tant qu'aucun audit RGAA n'a été fait. -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Déclaration d'accessibilité — Plateforme-Agora</title>
+  <link rel="icon" type="image/png" href="/icons/icon-192.png?v=20261005-6" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css?v=20261215-1">
+  <style>
+    body { padding: 24px 18px 60px; max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 26px; color: var(--boue); line-height: 1.2; margin-bottom: 12px; }
+    h2 { font-size: 19px; margin: 0 0 6px; }
+    p, li { font-size: 15px; line-height: 1.55; color: var(--boue); margin: 0 0 8px; }
+    section { margin-top: 26px; }
+    a { color: var(--eau); }
+    .encadre { background: #fff; border: 1px solid var(--eauL); border-radius: var(--r); padding: 14px 16px; }
+    .etat { border-left: 5px solid var(--rouge); }
+    .contact { background: var(--eauXL); border: 0; }
+    details { background: #fff; border: 1px solid var(--eauL); border-radius: var(--r); margin-top: 10px; }
+    summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 12px 14px; }
+    details ul { margin: 0; padding: 0 16px 12px 34px; }
+    .adresse { font-family: 'DM Mono', monospace; font-size: 14px; }
+    .retour { display: inline-block; margin-top: 28px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Déclaration d'accessibilité</h1>
+    <p id="engagement">Plateforme-Agora s'engage à rendre son site et ses applications accessibles à tous,
+      conformément à l'article 47 de la loi n° 2005-102 du 11 février 2005.</p>
+    <p id="perimetre">Cette déclaration s'applique au site <span class="adresse">plateforme-agora.fr</span>.</p>
+
+    <section class="encadre etat">
+      <h2>État de conformité</h2>
+      <p><strong id="etat-libelle">Non conforme.</strong> <span id="etat-objet">Le site</span> n'a pas encore fait l'objet
+        d'un audit selon le référentiel général d'amélioration de l'accessibilité (RGAA). Des corrections sont en cours ;
+        ce qui n'est pas encore accessible est listé ci-dessous.</p>
+    </section>
+
+    <section>
+      <h2>Ce qui n'est pas encore accessible</h2>
+      <details open>
+        <summary id="titre-non-conformites">Non-conformités connues</summary>
+        <ul id="liste-non-conformites"></ul>
+      </details>
+      <details>
+        <summary>Contenus non soumis à l'obligation (1)</summary>
+        <ul>
+          <li>Les contenus de tiers : messages, photos et commentaires publiés par les habitants, qui ne sont ni
+            produits ni financés par <span class="nom-responsable-court">l'éditeur</span>.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section>
+      <h2>Établissement de cette déclaration</h2>
+      <p>Établie le <span id="date-declaration"></span>, mise à jour à chaque correction.</p>
+      <p>Technologies utilisées : HTML, CSS, JavaScript.</p>
+      <p id="fournisseur">Site édité par Léandre Sallé, entrepreneur individuel, éditeur de Plateforme-Agora.</p>
+    </section>
+
+    <section class="encadre contact">
+      <h2>Un contenu vous est inaccessible ?</h2>
+      <p id="contact-intro">Écrivez-nous : nous vous répondrons et vous transmettrons l'information sous une autre forme.</p>
+      <p id="contact-coordonnees"><a href="mailto:contact@plateforme-agora.fr">contact@plateforme-agora.fr</a></p>
+    </section>
+
+    <section>
+      <h2>Voies de recours</h2>
+      <p>Si vous avez signalé un défaut d'accessibilité qui vous empêche d'accéder à un contenu ou à un service, sans
+        obtenir de réponse satisfaisante, vous pouvez saisir le Défenseur des droits :</p>
+      <ul>
+        <li>par le <a href="https://formulaire.defenseurdesdroits.fr/" rel="noopener">formulaire en ligne du Défenseur des droits</a> ;</li>
+        <li>en contactant <a href="https://www.defenseurdesdroits.fr/saisir/delegues" rel="noopener">son délégué dans votre département</a> ;</li>
+        <li>par courrier gratuit, sans timbre : Défenseur des droits, Libre réponse 71120, 75342 Paris CEDEX 07.</li>
+      </ul>
+    </section>
+
+    <a class="retour" id="lien-retour" href="/">← Retour</a>
+  </main>
+
+  <script src="/js/config.js?v=20261215-1"></script>
+  <script>
+    // À mettre à jour à chaque lot de corrections d'accessibilité (voir l'en-tête de ce fichier).
+    const DATE_DECLARATION = '15 décembre 2026';
+    // [texte, concerne l'application d'une commune, concerne le site plateforme-agora.fr]
+    const NON_CONFORMITES = [
+      ['Des champs de formulaire n’ont pas d’étiquette liée, surtout dans l’espace de gestion de la mairie.', true, false],
+      ['Les messages d’erreur des formulaires ne sont pas toujours rattachés au champ concerné.', true, true],
+      ['Les cartes (agenda, alertes, jeux) n’ont pas toutes une liste équivalente.', true, false],
+      ['Les enregistrements audio de la Mémoire du village n’ont pas de transcription.', true, false],
+      ['Les photos publiées n’ont pas toujours de description, et certains documents PDF déposés ne sont pas accessibles.', true, false],
+      ['L’énigme photo repose sur une image, sans équivalent textuel.', true, false],
+      ['Certaines animations ne peuvent pas être mises en pause.', true, true],
+      ['Des textes et boutons du site plateforme-agora.fr manquent de contraste, et le contour du focus clavier y est parfois absent.', false, true],
+      ['Le site plateforme-agora.fr n’a pas de lien d’évitement « Aller au contenu ».', false, true],
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    $('date-declaration').textContent = DATE_DECLARATION;
+
+    function remplirListe(pourCommune) {
+      const lignes = NON_CONFORMITES.filter(([, commune, site]) => (pourCommune ? commune : site));
+      $('liste-non-conformites').innerHTML = '';
+      lignes.forEach(([texte]) => {
+        const li = document.createElement('li');
+        li.textContent = texte;
+        $('liste-non-conformites').appendChild(li);
+      });
+      $('titre-non-conformites').textContent = `Non-conformités connues (${lignes.length})`;
+    }
+
+    // Version « commune » : la commune est responsable de son service en ligne. Seulement pour un
+    // espace géré par la mairie (espace_officiel) ; sinon, et pour les Explorateurs, l'éditeur.
+    function versionCommune(c) {
+      const de = /^[aeiouyhàâäéèêëîïôöûùü]/i.test(c.nom) ? 'd’' : 'de ';
+      document.title = `Déclaration d'accessibilité — ${c.nom}`;
+      $('engagement').textContent = `La commune ${de}${c.nom} s'engage à rendre son application accessible à tous, conformément à l'article 47 de la loi n° 2005-102 du 11 février 2005.`;
+      $('perimetre').innerHTML = '';
+      $('perimetre').append('Cette déclaration s’applique à l’application de la commune : ');
+      const adresse = document.createElement('span');
+      adresse.className = 'adresse';
+      adresse.textContent = `plateforme-agora.fr/${c.slug}/`;
+      $('perimetre').append(adresse, '.');
+      $('etat-objet').textContent = 'L’application';
+      $('fournisseur').textContent = 'Application fournie par Léandre Sallé, entrepreneur individuel, éditeur de Plateforme-Agora.';
+      document.querySelectorAll('.nom-responsable-court').forEach((el) => { el.textContent = 'la commune'; });
+      $('contact-intro').textContent = 'Écrivez à la mairie, qui vous répondra et vous transmettra l’information sous une autre forme :';
+      const zone = $('contact-coordonnees');
+      zone.innerHTML = '';
+      const email = c.email_mairie || c.contact_email;
+      if (email) {
+        const lien = document.createElement('a');
+        lien.href = `mailto:${email}`;
+        lien.textContent = email;
+        zone.append(lien);
+      }
+      if (c.telephone_mairie) {
+        // Texte libre saisi par la mairie (parfois plusieurs lignes : accueil, astreinte…) : affiché tel quel.
+        const tel = document.createElement('span');
+        tel.style.cssText = 'display:block;white-space:pre-line;margin-top:6px';
+        tel.textContent = c.telephone_mairie;
+        zone.append(tel);
+      }
+      if (!email && !c.telephone_mairie) {
+        const lien = document.createElement('a');
+        lien.href = 'mailto:contact@plateforme-agora.fr';
+        lien.textContent = 'contact@plateforme-agora.fr';
+        zone.append('Coordonnées de la mairie non renseignées : écrivez à ', lien, ', qui transmettra.');
+      }
+      $('lien-retour').href = `/${c.slug}/`;
+      $('lien-retour').textContent = `← Retour à l’application ${de}${c.nom}`;
+      remplirListe(true);
+    }
+
+    remplirListe(false);
+    const slug = window.COMMUNE_SLUG;
+    if (slug && slug !== 'explorateurs') {
+      fetch(`${window.API_BASE}/${slug}/commune`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          const c = data?.commune;
+          if (!c) return;
+          if (c.espace_officiel === false) {
+            // Espace ouvert par les habitants : l'éditeur reste responsable, mais la liste est celle de l'application.
+            $('perimetre').textContent = `Cette déclaration s’applique au site plateforme-agora.fr et à l’espace des habitants de ${c.nom}, non géré par la mairie.`;
+            remplirListe(true);
+            $('lien-retour').href = `/${c.slug}/`;
+            return;
+          }
+          versionCommune(c);
+        })
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>

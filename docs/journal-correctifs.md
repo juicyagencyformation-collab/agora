@@ -5,6 +5,67 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-15 — Accessibilité (RGAA) : déclaration et fondations (lots 0 et 1)
+
+**Gravité :** importante (obligation légale : art. 47 de la loi du 11 février 2005, décret 2019-768. Les
+communes doivent publier une déclaration d'accessibilité et afficher « Accessibilité : non conforme » tant
+qu'aucun audit n'a été fait)
+**Fichiers :** `frontend/accessibilite.html` (nouveau), `frontend/js/utils.js`, `frontend/js/navigation.js`,
+`frontend/js/moderation.js`, `frontend/js/profil.js`, `frontend/js/config.js`, `frontend/css/base.css`,
+`frontend/css/dashboard.css`, `frontend/index.html`, `frontend/functions/[[path]].js`, et la mention sur
+connexion, rejoindre, accueil et jouer
+
+### Symptôme
+- Il n'y avait aucune déclaration d'accessibilité ni aucune mention de l'état de conformité.
+- On ne pouvait pas utiliser l'app au clavier ni au lecteur d'écran :
+  - aucun contour de focus visible (`outline: none` à plusieurs endroits) ;
+  - les fenêtres n'étaient ni annoncées ni fermables avec Échap, et le focus s'en échappait ;
+  - le changement d'onglet n'était pas annoncé ;
+  - le lecteur d'écran lisait les messages éphémères (toasts) en silence, et les émojis décoratifs à voix haute.
+- Le texte « roseau » (#8B7355) et certaines couleurs choisies par les mairies avaient un contraste
+  inférieur à 4,5:1.
+
+### Correction
+- **Déclaration** : page `/accessibilite`, et `/<slug>/accessibilite` pour une commune.
+  - Version « commune » : au nom de la mairie, avec son contact.
+  - Version « site » : au nom de Léandre Sallé, EI.
+  - Liste des non-conformités connues et voies de recours (Défenseur des droits).
+  - Lien « Accessibilité : non conforme » en bas de l'accueil, dans Mon profil et sur les pages publiques.
+  - Le téléphone de la mairie (texte libre, parfois sur plusieurs lignes) est affiché tel quel.
+- **Clavier et lecteur d'écran** :
+  - lien d'évitement « Aller au contenu » et `<main>` atteignable ;
+  - contour de focus de 3 px ;
+  - `aria-current="page"` sur l'onglet actif ;
+  - titre de page « Onglet · Commune », et focus envoyé sur le titre de la section ouverte ;
+  - fenêtres (formulaires, image agrandie, feuille « Plus ») en `role="dialog"` : nommées, focus à
+    l'intérieur, Tab captif, Échap pour fermer, focus rendu au bouton d'origine ;
+  - zones d'annonce (polie et urgente) pour les toasts ;
+  - émojis décoratifs masqués automatiquement (`aria-hidden`), y compris dans le contenu chargé après coup ;
+  - titres hiérarchisés : les bandeaux de section passent en h2.
+- **Contrastes** :
+  - roseau passé à #7D6750 (au moins 4,7:1 sur tous les fonds clairs ; le #856E52 de la maquette ne
+    donnait que 4,3:1 sur fond teinté) ;
+  - couleur de la commune foncée automatiquement par `couleurLisible()` jusqu'à 4,6:1, la mairie voyant
+    un avis avec la teinte retenue (Réglages) ;
+  - texte d'exemple (placeholders) à pleine opacité.
+
+### Vérification
+Test dans Chrome, sur la démo Bonvivre (habitants fictifs) avec le front local et toute écriture bloquée :
+22 points vérifiés, tous OK (titre, focus, Tab captif, Échap, annonces, émojis, déclarations commune et site).
+Le seul message d'erreur, « manifest.json 404 » sur Bonvivre, est voulu : les communes de démo en accès
+libre n'ont pas de manifeste (`functions/[[path]].js`).
+
+### À retenir
+- Toute nouvelle fenêtre doit passer par `ouvrirModaleFormulaire` ou porter `role="dialog"`,
+  `aria-modal="true"` et une méthode `fermerDialogue()` : Échap et Tab captif sont alors automatiques
+  (`utils.js`).
+- Message à faire entendre au lecteur d'écran : `annoncer(texte, urgent)`.
+- Toute couleur de commune utilisée pour du texte passe par `couleurLisible()`.
+- Lots suivants : 2 formulaires, 3 médias et jeux, 4 pages publiques, 5 filet axe-core, 6 audit interne.
+  La mention ne passera à « partiellement conforme » qu'après l'audit.
+
+---
+
 ## 2026-12-15 — « Mes données » des habitants incomplet (droit d'accès et de portabilité RGPD)
 
 **Gravité :** importante (obligation légale : art. 15 et 20 du RGPD ; la politique de confidentialité

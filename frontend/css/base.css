@@ -1,13 +1,35 @@
 /* frontend/css/base.css */
 :root {
   --eau: #2C5F6E; --eauM: #4A8FA0; --eauL: #C8DDE4; --eauXL: #EAF4F7;
-  --calc: #F5F0E8; --roseau: #8B7355; --boue: #3D3530; --aube: #E2C97E;
+  /* --roseau foncé le 2026-12-15 (accessibilité) : #8B7355 donnait 3,95 à 4,49:1 selon le fond, sous
+     le minimum légal de 4,5:1 ; #7D6750 tient au moins 4,7:1 sur tous les fonds de l'appli. */
+  --calc: #F5F0E8; --roseau: #7D6750; --boue: #3D3530; --aube: #E2C97E;
   --blanc: #FAFAF8; --prairie: #5C7A4E; --rouge: #C0392B; --or: #D4AF37;
   --admin: #6B35A0;
   --sidebar: 240px; --topbar: 58px; --bnav: 64px; --r: 14px;
 }
 
 * { box-sizing: border-box; }
+
+/* ─── Accessibilité (lot 1, 2026-12-15) ───
+   Contour net autour de ce qui a le focus clavier, partout (aucun « outline: none » sans
+   remplaçant). Blanc sur les fonds sombres. Les cibles de focus posées par le code (titre de
+   section, fenêtre : tabindex="-1") n'en ont pas : ce ne sont pas des commandes. */
+:focus-visible { outline: 3px solid var(--eau); outline-offset: 2px; }
+.entete-app :focus-visible, .toast-message :focus-visible { outline-color: #fff; }
+[tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
+/* Lien « Aller au contenu » : invisible tant qu'il n'a pas le focus (1er arrêt de la touche Tab). */
+.lien-evitement {
+  position: fixed; top: 8px; left: 8px; z-index: 10000; transform: translateY(-200%);
+  background: #fff; color: var(--eau); font: 600 15px 'DM Sans', sans-serif; text-decoration: none;
+  padding: 10px 16px; border-radius: 100px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+}
+.lien-evitement:focus { transform: none; }
+/* Lu par le lecteur d'écran, invisible à l'œil (zones d'annonce, libellés cachés). */
+.visuellement-cache {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
 html { height: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
@@ -119,7 +141,7 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 700; margin: 0
    catalogue à découvrir (fond doré, opacité normale), pas des boutons « cassés ». */
 .bloc-plus-complet { margin: 0 14px 14px; border-radius: 16px; background: linear-gradient(#fff9ea, #fff2d2); border: 1px solid #f1dca6; }
 .titre-plus-complet { margin: 0; padding: 12px 14px 0; font-weight: 700; font-size: 13.5px; color: #8a5a0a; }
-.titre-plus-complet small { display: block; font-weight: 500; font-size: 12px; color: #a07a35; margin-top: 2px; }
+.titre-plus-complet small { display: block; font-weight: 500; font-size: 12px; color: #80622A; margin-top: 2px; }
 .bloc-plus-complet .grille-feuille-plus { padding: 6px 8px 10px; }
 .bloc-plus-complet .grille-feuille-plus button.onglet-verrouille { opacity: .9; }
 .bloc-plus-complet .grille-feuille-plus button.onglet-verrouille::after { content: '✨'; }
@@ -183,7 +205,7 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 700; margin: 0
   border: 1.5px solid var(--eauL); border-radius: var(--r); padding: 10px;
   min-height: 90px; font-family: 'DM Sans', sans-serif; font-size: 16px;
 }
-.zone-edition:focus { outline: none; border-color: var(--eau); }
+.zone-edition:focus { border-color: var(--eau); }
 
 /* Enregistreur audio (Mémoire du village) */
 .zone-audio-souvenir { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -228,15 +250,15 @@ button, input, textarea, select { font-family: inherit; }
   background: #fff; color: var(--boue); font-size: 15px;
 }
 :where(textarea) { display: block; width: 100%; min-height: 80px; resize: vertical; line-height: 1.45; }
-:where(textarea, select):focus { outline: none; border-color: var(--eau); }
-::placeholder { color: var(--roseau); opacity: .8; }
+:where(textarea, select):focus { border-color: var(--eau); }
+::placeholder { color: var(--roseau); opacity: 1; }
 
 form input, form textarea, form select {
   display: block; width: 100%; margin-bottom: 10px; padding: 10px;
   border: 1.5px solid var(--eauL); border-radius: 10px;
   font-family: 'DM Sans', sans-serif; font-size: 16px; color: var(--boue);
 }
-form input:focus, form textarea:focus, form select:focus { outline: none; border-color: var(--eau); }
+form input:focus, form textarea:focus, form select:focus { border-color: var(--eau); }
 /* Le input[type=color] natif n'a pas besoin (et s'accommode mal) du padding/de la largeur à
    100% des champs de formulaire ci-dessus : sans cette règle, le picker s'écrase en un long
    trait fin plutôt que d'afficher un vrai carré de couleur (voir CLAUDE.md, module Déchets). */
