@@ -313,7 +313,7 @@ function htmlBlocSondageArticle() {
 function htmlChampsTitreCategorieArticle(prefixe, article = null) {
   return `
       <label class="label-champ-edition" for="titre-${prefixe}">Titre</label>
-      <input type="text" id="titre-${prefixe}" placeholder="Ex. : Fermeture de la mairie le 24 décembre" maxlength="200" required value="${article ? escapeAttr(article.titre) : ''}">
+      <input type="text" id="titre-${prefixe}" placeholder="Ex. : Mairie fermée le 24 décembre" maxlength="200" required value="${article ? escapeAttr(article.titre) : ''}">
       <label class="label-champ-edition" for="categorie-${prefixe}">Catégorie</label>
       <select id="categorie-${prefixe}">
         ${Object.entries(LABELS_CATEGORIE_ARTICLE).map(([cle, label]) =>

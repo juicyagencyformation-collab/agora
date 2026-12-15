@@ -209,25 +209,28 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 700; margin: 0
   margin-bottom: 10px; overflow: hidden;
 }
 .editeur-riche:focus-within { border-color: var(--eau); box-shadow: 0 0 0 3px rgba(44,95,110,.12); }
+/* Toujours sur une seule ligne (vécu le 2026-12-15 sur un Android de 360 px : la barre passait
+   sur deux lignes) ; si le téléphone grossit le texte, elle défile plutôt que de se casser. */
 .editeur-riche .toolbar-editeur {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0;
-  padding: 6px; background: var(--eauXL); border-bottom: 1px solid var(--eauL);
+  display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; scrollbar-width: none;
+  padding: 5px 4px; background: var(--eauXL); border-bottom: 1px solid var(--eauL);
 }
-.groupe-outils-editeur { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; }
+.editeur-riche .toolbar-editeur::-webkit-scrollbar { display: none; }
+.groupe-outils-editeur { flex: none; display: inline-flex; align-items: center; gap: 1px; padding: 0 3px; }
 .groupe-outils-editeur + .groupe-outils-editeur { border-left: 1px solid var(--eauL); }
 .groupe-outils-editeur:first-child { padding-left: 0; }
 .editeur-riche .toolbar-editeur button {
-  min-width: 34px; height: 36px; padding: 0 7px; margin: 0;
+  flex: none; min-width: 32px; height: 36px; padding: 0 6px; margin: 0;
   border: 1.5px solid transparent; border-radius: 8px; background: transparent;
   color: var(--eau); font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer;
 }
-.editeur-riche .toolbar-editeur button.btn-texte-editeur { font-size: 13px; padding: 0 6px; }
+.editeur-riche .toolbar-editeur button.btn-texte-editeur { font-size: 13px; padding: 0 5px; white-space: nowrap; }
 .editeur-riche .toolbar-editeur button:hover { background: #fff; border-color: var(--eauL); }
 .editeur-riche .toolbar-editeur button.actif { background: var(--eau); border-color: var(--eau); color: #fff; }
 .editeur-riche .toolbar-editeur button:focus-visible,
 .choix-couleur-editeur:focus-within { outline: 2px solid var(--eau); outline-offset: 1px; }
 .choix-couleur-editeur {
-  display: inline-grid; place-items: center; width: 34px; height: 36px; border-radius: 8px; cursor: pointer;
+  flex: none; display: inline-grid; place-items: center; width: 32px; height: 36px; border-radius: 8px; cursor: pointer;
 }
 .choix-couleur-editeur:hover { background: #fff; }
 .editeur-riche .choix-couleur-editeur input[type="color"] {
