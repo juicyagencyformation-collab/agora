@@ -177,7 +177,7 @@ async function deciderApresPublicationDirecte(env: any, cachette: any) {
 
 async function prevenirLaMairie(env: any, commune_id: string, user_id: string, cachette: any) {
   const gestionnaires = await supabaseSelect(env, 'users', {
-    select: 'id', commune_id: `eq.${commune_id}`, role: 'in.(admin,elu,maire)', compte_supprime_le: 'is.null',
+    select: 'id', commune_id: `eq.${commune_id}`, role: 'in.(admin,elu,maire,superadmin)', compte_supprime_le: 'is.null',
   });
   const ids = gestionnaires.map((g: any) => g.id).filter((id: string) => id !== user_id);
   await envoyerNotificationAUtilisateurs(env, commune_id, ids, '📦 Une géocachette attend votre accord',

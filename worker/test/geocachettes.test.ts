@@ -20,6 +20,7 @@ import { codeSchema, emojiBadgeSchema, RAYON_GEOCACHETTE_M, derniersMois, moisPa
 type Ligne = Record<string, any>;
 let db: Record<string, Ligne[]>;
 let taches: Promise<any>[];
+let destinatairesPush: string[]; // comptes visés par une notification (lecture des abonnements push)
 
 const ENV: any = {
   SUPABASE_URL: 'https://fake.supabase.test',
@@ -38,6 +39,7 @@ const LOIN_LAVOIR = { lat: 49.502, lng: 1.9 };        // ~220 m
 
 function reinitialiser() {
   taches = [];
+  destinatairesPush = [];
   db = {
     communes: [
       { id: 'c-tourly', nom: 'Tourly', slug: 'tourly', statut_client: 'active', espace_officiel: true },
@@ -122,6 +124,7 @@ function fetchFake(input: any, init?: any): Promise<Response> {
   const url = new URL(String(input));
   const table = url.pathname.replace('/rest/v1/', '');
   const methode = init?.method || 'GET';
+  if (table === 'push_subscriptions' && methode === 'GET') destinatairesPush.push(url.searchParams.get('user_id') || '');
   const lignes = filtrer(db[table] || [], url.searchParams);
   if (methode === 'GET') {
     if (init?.headers?.Prefer === 'count=exact') {
@@ -219,6 +222,15 @@ describe('créer une géocachette', () => {
     expect(ligne.commune_id).toBe('c-tourly');
     expect(ligne.engagement_le).toBeTruthy();
     expect(JSON.stringify(d)).not.toContain(ligne.code);
+  });
+
+  it('notifications : la mairie (superadmin compris) à l’envoi, l’habitant à la décision', async () => {
+    db.users.push({ id: 'leandre', commune_id: 'c-tourly', prenom: 'Léandre', nom: 'S', role: 'superadmin', xp: 0 });
+    const d = await (await chezMoi('jean', '/', 'POST', NOUVELLE)).json();
+    expect(destinatairesPush.join(' ')).toContain('leandre');
+    destinatairesPush = [];
+    expect((await chezMoi('leandre', `/${d.id}/decision`, 'PATCH', { decision: 'publier' })).status).toBe(200);
+    expect(destinatairesPush[0]).toBe('in.(jean)');
   });
 
   it('espace citoyen (sans mairie équipée) : validée par Plateforme-Agora', async () => {
