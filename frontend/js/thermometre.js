@@ -196,7 +196,10 @@ function ouvrirModaleCreationSondage(sondage = null) {
       .filter((ch) => ch.label);
 
     if (!question || choix.length < 2) {
-      alert('Indique une question et au moins 2 choix.');
+      // Message rattaché au champ à compléter (lu avec lui par le lecteur d’écran).
+      const champsChoix = [...corps.querySelectorAll('.choix-sondage-modale-thermo-input')];
+      if (!question) signalerChampInvalide(corps.querySelector('#question-sondage-modale'), 'Indique la question du sondage.');
+      else signalerChampInvalide(champsChoix.find((c) => !c.value.trim()) || champsChoix[champsChoix.length - 1], 'Indique au moins 2 choix.');
       return;
     }
 
@@ -218,7 +221,7 @@ function ouvrirModaleCreationSondage(sondage = null) {
       chargerThermometre();
     } else {
       const data = await res.json();
-      alert(data.erreur ? JSON.stringify(data.erreur) : 'Erreur lors de l\'enregistrement');
+      alert(texteErreur(data, 'Erreur lors de l\'enregistrement'));
     }
   });
 }

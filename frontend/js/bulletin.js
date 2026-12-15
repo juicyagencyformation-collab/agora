@@ -131,7 +131,7 @@ function ouvrirModaleCreationBulletin(bulletin = null) {
       chargerBulletin();
     } else {
       const data = await res.json();
-      afficherToastMessage(data.erreur ? JSON.stringify(data.erreur) : 'Erreur d\'enregistrement', 'erreur');
+      afficherToastMessage(texteErreur(data, 'Erreur d\'enregistrement'), 'erreur');
     }
   });
 }
@@ -272,7 +272,7 @@ function ouvrirModaleCreationRubrique() {
       afficherToastMessage('Rubrique proposée, en attente de validation.', 'succes');
     } else {
       const data = await res.json();
-      afficherToastMessage(data.erreur ? JSON.stringify(data.erreur) : 'Erreur d\'envoi', 'erreur');
+      afficherToastMessage(texteErreur(data, 'Erreur d\'envoi'), 'erreur');
     }
   });
 }
@@ -392,7 +392,7 @@ function ouvrirModaleProposition(bulletin) {
       chargerBulletin();
     } else {
       const data = await res.json();
-      afficherToastMessage(data.erreur ? JSON.stringify(data.erreur) : 'Erreur d\'envoi', 'erreur');
+      afficherToastMessage(texteErreur(data, 'Erreur d\'envoi'), 'erreur');
     }
   });
 }

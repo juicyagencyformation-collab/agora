@@ -215,7 +215,7 @@ function ouvrirModaleSouvenir(souvenir = null) {
   const html = `
     <form id="form-souvenir">
       <input type="text" id="titre-souvenir" placeholder="Titre du souvenir" maxlength="150" required value="${souvenir ? escapeAttr(souvenir.titre) : ''}">
-      <select id="theme-souvenir">${optionsTheme}</select>
+      <select id="theme-souvenir" aria-label="Thème du souvenir" title="Thème du souvenir">${optionsTheme}</select>
       <div id="champs-personne-souvenir" style="display:none;margin-top:8px;">
         <input type="text" id="personne-nom-souvenir" placeholder="Nom de la personne (ex : Jean Dupont)" maxlength="100" value="${souvenir ? escapeAttr(souvenir.personne_nom || '') : ''}">
         <div style="display:flex;gap:8px;margin-top:8px;">
@@ -335,12 +335,12 @@ function ouvrirModaleSouvenir(souvenir = null) {
       });
       boutonSubmit.disabled = false;
       if (res.ok) { fermerModaleFormulaire(overlay); chargerMemoire(); }
-      else { const d = await res.json(); afficherToastMessage(d.erreur ? JSON.stringify(d.erreur) : 'Erreur', 'erreur'); }
+      else { const d = await res.json(); afficherToastMessage(texteErreur(d), 'erreur'); }
       return;
     }
 
     if (!recit && !blobAudio) {
-      afficherToastMessage('Ajoutez un récit écrit ou un enregistrement vocal.', 'erreur');
+      signalerChampInvalide(corps.querySelector('#recit-souvenir'), 'Ajoutez un récit écrit ou un enregistrement vocal.');
       boutonSubmit.disabled = false;
       return;
     }
@@ -388,7 +388,7 @@ function ouvrirModaleSouvenir(souvenir = null) {
       afficherToastMessage('Merci pour ce souvenir ! 📖', 'succes');
     } else {
       const d = await res.json();
-      afficherToastMessage(d.erreur ? JSON.stringify(d.erreur) : 'Erreur de publication', 'erreur');
+      afficherToastMessage(texteErreur(d, 'Erreur de publication'), 'erreur');
     }
   });
 }

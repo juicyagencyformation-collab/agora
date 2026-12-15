@@ -83,7 +83,7 @@ function renderPhotoDuJour(p, medaille) {
 
   el.querySelector('.btn-like-photo').addEventListener('click', async () => {
     const res = await appelApi(`/${window.COMMUNE_SLUG}/photo-du-jour/${p.id}/liker`, { method: 'POST' });
-    if (!res.ok) { const d = await res.json(); alert(d.erreur || 'Erreur'); return; }
+    if (!res.ok) { const d = await res.json(); alert(texteErreur(d)); return; }
     chargerPhotoDuJour();
   });
 
@@ -110,19 +110,19 @@ function renderPhotoDuJour(p, medaille) {
   if (!p.est_moi) {
     el.querySelector('.btn-valider-photo')?.addEventListener('click', async () => {
       const res = await appelApi(`/${window.COMMUNE_SLUG}/photo-du-jour/${p.id}/valider`, { method: 'POST' });
-      if (!res.ok) { const d = await res.json(); alert(d.erreur || 'Erreur'); return; }
+      if (!res.ok) { const d = await res.json(); alert(texteErreur(d)); return; }
       traiterRecompense(await res.clone().json());
       chargerPhotoDuJour();
     });
     el.querySelector('.btn-signaler-photo').addEventListener('click', async () => {
       if (!confirm('Signaler cette photo comme inappropriée ? Elle sera masquée en attente de revue par la mairie.')) return;
       const res = await appelApi(`/${window.COMMUNE_SLUG}/photo-du-jour/${p.id}/signaler`, { method: 'POST' });
-      if (!res.ok) { const d = await res.json(); alert(d.erreur || 'Erreur'); return; }
+      if (!res.ok) { const d = await res.json(); alert(texteErreur(d)); return; }
       chargerPhotoDuJour();
     });
     el.querySelector('.btn-deflouter-photo')?.addEventListener('click', async () => {
       const res = await appelApi(`/${window.COMMUNE_SLUG}/photo-du-jour/${p.id}/deflouter`, { method: 'PATCH' });
-      if (!res.ok) { const d = await res.json(); alert(d.erreur || 'Erreur'); return; }
+      if (!res.ok) { const d = await res.json(); alert(texteErreur(d)); return; }
       chargerPhotoDuJour();
     });
   }
@@ -139,7 +139,7 @@ function initFormulairePhotoDuJour() {
 function ouvrirModaleCreationPhotoJour() {
   const html = `
     <form id="form-modale-photo-jour">
-      <input type="file" id="fichier-photo-jour-modale" accept="image/*" required>
+      <input type="file" id="fichier-photo-jour-modale" aria-label="Photo du jour" title="Photo du jour" accept="image/*" required>
       <input type="text" id="legende-photo-jour-modale" placeholder="Légende (facultatif)" maxlength="140" style="margin-top:8px;">
       <label style="font-size:12.5px;color:var(--roseau);display:flex;align-items:center;gap:6px;margin:8px 0;">
         <input type="checkbox" id="libre-droit-photo-jour-modale" style="width:auto;margin:0;">
@@ -165,7 +165,7 @@ function ouvrirModaleCreationPhotoJour() {
       });
       if (!resUpload.ok) {
         const data = await resUpload.json().catch(() => ({}));
-        alert(data.erreur || 'Upload refusé par le serveur.');
+        alert(texteErreur(data, 'Upload refusé par le serveur.'));
         return;
       }
       const { key } = await resUpload.json();
@@ -181,7 +181,7 @@ function ouvrirModaleCreationPhotoJour() {
         chargerPhotoDuJour();
       } else {
         const data = await res.json();
-        alert(data.erreur || 'Erreur de publication');
+        alert(texteErreur(data, 'Erreur de publication'));
       }
     } catch {
       alert('Échec de la publication de la photo.');

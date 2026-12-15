@@ -19,9 +19,9 @@
   <div class="carte-connexion">
     <h2>Nouveau mot de passe</h2>
     <form id="form-reset">
-      <input type="password" id="nouveau-mdp" placeholder="Nouveau mot de passe (6 caractères min.)" minlength="6" required>
-      <input type="password" id="confirmation-mdp" placeholder="Confirmer le mot de passe" minlength="6" required>
-      <p id="message-reset"></p>
+      <input type="password" id="nouveau-mdp" placeholder="Nouveau mot de passe (6 caractères min.)" aria-label="Nouveau mot de passe (6 caractères minimum)" title="Nouveau mot de passe (6 caractères minimum)" autocomplete="new-password" minlength="6" required>
+      <input type="password" id="confirmation-mdp" placeholder="Confirmer le mot de passe" aria-label="Confirmer le mot de passe" title="Confirmer le mot de passe" autocomplete="new-password" minlength="6" required>
+      <p id="message-reset" role="alert"></p>
       <button type="submit">Réinitialiser</button>
     </form>
   </div>

@@ -5,6 +5,63 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-15 — Accessibilité (RGAA) lot 2 : formulaires (noms des champs, erreurs lisibles et rattachées)
+
+**Gravité :** importante (RGAA 11.1, 11.10, 11.11, 11.13). Il y avait aussi une gêne pour tous : des erreurs
+affichées en JSON brut.
+**Fichiers :** `frontend/js/utils.js` (filet des champs, `texteErreur`, `signalerChampInvalide`),
+`frontend/css/dashboard.css`, 15 fichiers `frontend/js/*.js`, `frontend/index.html`, `connexion.html`,
+`rejoindre.html`, `reinitialiser.html`, `jouer.html`, `accueil.html`, `accessibilite.html`
+
+### Symptôme
+- Sur 279 champs de formulaire, 183 n'avaient aucun nom lu par un lecteur d'écran. L'étiquette était
+  placée à côté du champ sans lui être rattachée, ou le champ n'avait qu'un texte d'exemple.
+- Quand le Worker refusait une saisie (validation Zod, 112 routes), l'app affichait à 23 endroits
+  `{"fieldErrors":{"titre":["String must contain at least 3 character(s)"]}}`, et ailleurs
+  « [object Object] ».
+- Les erreurs n'étaient ni rattachées au champ, ni annoncées, et le toast d'erreur disparaissait en 2,6 s.
+- Aucun champ de connexion ou d'inscription n'était rempli automatiquement par le navigateur.
+
+### Correction
+- **Filet** (`utils.js`, même observateur que les émojis) :
+  - chaque champ sans nom est rattaché à l'étiquette la plus proche placée avant lui, si aucun autre champ
+    ne s'intercale ;
+  - sinon, il prend son texte d'indication comme nom, répété en infobulle (RGAA 11.1.3) ;
+  - jamais un exemple (« Ex. : … ») : ces champs-là sont nommés à la main (une trentaine, dont les menus
+    déroulants et les champs de fichier).
+- **`texteErreur(data, défaut)`** :
+  - traduit en français l'erreur du Worker, quelle que soit sa forme (« Titre du signalement : au moins
+    3 caractères ») ;
+  - le nom du champ est celui affiché à l'écran ;
+  - les champs concernés de la fenêtre ouverte sont marqués : bordure rouge, message dessous,
+    `aria-invalid` et `aria-describedby`, curseur sur le premier ; tout s'efface dès qu'on corrige ;
+  - il remplace les 23 `JSON.stringify(data.erreur)` et 11 `data.erreur || …`.
+- `afficherToastMessage` accepte un objet d'erreur ; une erreur reste affichée 7 s.
+- **`signalerChampInvalide(champ, message)`** pour les vérifications faites dans l'app (sondage sans
+  2 choix, souvenir sans récit).
+- **Pages publiques** (connexion, inscription, réinitialisation, jouer, vitrine) : noms des champs,
+  `autocomplete` (email, given-name, family-name, current/new-password, one-time-code) et zones d'erreur
+  en `role="alert"`. Profil : `autocomplete` sur prénom et nom.
+- **Déclaration** : la ligne « champs sans étiquette » est retirée ; la ligne « erreurs » ne vaut plus
+  que pour le formulaire de demande du site vitrine (lot 4).
+
+### Vérification
+Test dans Chrome sur la démo Bonvivre (habitants fictifs, front local, toute écriture bloquée), 14 points OK :
+- les 32 champs de la page et les champs de 18 fenêtres (alerte, agenda, actu, chasse avec une étape,
+  bulletin, coup de main, énigme, mur, photo, conseil, sondage, souvenir, badge, annuaire…) ont tous un nom ;
+- l'erreur Zod est traduite, et le champ marqué, focalisé puis effacé à la correction ;
+- les pages publiques sont nommées, avec le remplissage automatique.
+
+Les 22 points des lots 0 et 1 restent OK.
+
+### À retenir
+- Erreur du Worker → toujours `texteErreur(data, 'message par défaut')`, jamais `JSON.stringify`.
+- Vérification dans l'app → `signalerChampInvalide(champ, message)` plutôt qu'un `alert`.
+- Nouveau champ : une `<label>` juste avant suffit (le filet fait le lien). Un champ sans étiquette visible
+  prend `aria-label` et `title` identiques. Un exemple dans `placeholder` ne compte pas comme nom.
+
+---
+
 ## 2026-12-15 — Accessibilité (RGAA) : déclaration et fondations (lots 0 et 1)
 
 **Gravité :** importante (obligation légale : art. 47 de la loi du 11 février 2005, décret 2019-768. Les

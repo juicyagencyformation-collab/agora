@@ -31,9 +31,9 @@
     <h2>Ag<em>o</em>ra</h2>
 
     <form id="form-connexion">
-      <input type="email" name="email" placeholder="Email" required>
-      <input type="password" name="password" placeholder="Mot de passe" required>
-      <p id="erreur-connexion"></p>
+      <input type="email" name="email" placeholder="Email" aria-label="Email" title="Email" autocomplete="email" required>
+      <input type="password" name="password" placeholder="Mot de passe" aria-label="Mot de passe" title="Mot de passe" autocomplete="current-password" required>
+      <p id="erreur-connexion" role="alert"></p>
       <button type="submit">Se connecter</button>
     </form>
     <!-- Double authentification des comptes de la mairie, sur un appareil inconnu seulement
@@ -41,8 +41,8 @@
     <form id="form-code" hidden>
       <p id="info-code" style="font-size:13.5px;color:var(--roseau);line-height:1.45;margin-bottom:10px"></p>
       <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6"
-        placeholder="Code à 6 chiffres" required style="text-align:center;font-size:22px;letter-spacing:6px">
-      <p id="erreur-code" style="color:var(--rouge);font-size:13px;min-height:18px"></p>
+        placeholder="Code à 6 chiffres" aria-label="Code à 6 chiffres reçu par email" title="Code à 6 chiffres reçu par email" required style="text-align:center;font-size:22px;letter-spacing:6px">
+      <p id="erreur-code" role="alert" style="color:var(--rouge);font-size:13px;min-height:18px"></p>
       <button type="submit">Valider</button>
     </form>
     <p class="bascule-mode" id="ligne-renvoyer-code" hidden><a id="renvoyer-code">Je n'ai rien reçu : renvoyer le code</a></p>
@@ -50,18 +50,18 @@
     <p class="bascule-mode" id="vers-inscription">Pas encore de compte ? <a>Créer un compte</a></p>
 
     <form id="form-mdp-oublie" hidden>
-      <input type="email" name="email" placeholder="Ton email" required>
-      <p id="message-mdp-oublie" style="font-size:12.5px;color:var(--roseau);"></p>
+      <input type="email" name="email" placeholder="Ton email" aria-label="Ton email" title="Ton email" autocomplete="email" required>
+      <p id="message-mdp-oublie" role="status" style="font-size:12.5px;color:var(--roseau);"></p>
       <button type="submit">Envoyer le lien de réinitialisation</button>
     </form>
     <p class="bascule-mode" id="vers-connexion-depuis-oubli" hidden><a>← Retour à la connexion</a></p>
 
     <form id="form-inscription" hidden>
       <input type="text" name="site_web" id="piege-bot" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px;" aria-hidden="true">
-      <input type="text" name="prenom" placeholder="Prénom" required>
-      <input type="text" name="nom" placeholder="Nom" required>
-      <input type="email" name="email" placeholder="Email" required>
-      <input type="password" name="password" placeholder="Mot de passe (6 caractères min.)" minlength="6" required>
+      <input type="text" name="prenom" placeholder="Prénom" aria-label="Prénom" title="Prénom" autocomplete="given-name" required>
+      <input type="text" name="nom" placeholder="Nom" aria-label="Nom" title="Nom" autocomplete="family-name" required>
+      <input type="email" name="email" placeholder="Email" aria-label="Email" title="Email" autocomplete="email" required>
+      <input type="password" name="password" placeholder="Mot de passe (6 caractères min.)" aria-label="Mot de passe (6 caractères minimum)" title="Mot de passe (6 caractères minimum)" autocomplete="new-password" minlength="6" required>
       <label class="case-rgpd">
         <input type="checkbox" name="age_minimum" required>
         J'ai au moins 15 ans (en dessous, demandez à un parent de créer le compte pour vous).

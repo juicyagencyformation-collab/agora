@@ -696,16 +696,19 @@ window.addEventListener('popstate', () => {
 
 // Toast de message générique (succès/erreur/info) — plus élégant qu'un alert() natif du navigateur.
 function afficherToastMessage(texte, type = 'info') {
+  // Une erreur du Worker passée telle quelle (objet de validation) s'affichait « [object Object] ».
+  if (typeof texte !== 'string') texte = texteErreur(texte);
   const toast = document.createElement('div');
   toast.className = `toast-message toast-${type}`;
   toast.textContent = texte;
   annoncer(texte, type === 'erreur');
   document.body.appendChild(toast);
   requestAnimationFrame(() => toast.classList.add('visible'));
+  // Une erreur reste plus longtemps : il faut le temps de la lire (RGAA 13.1).
   setTimeout(() => {
     toast.classList.remove('visible');
     setTimeout(() => toast.remove(), 400);
-  }, 2600);
+  }, type === 'erreur' ? 7000 : 2600);
 }
 
 // ── QR à afficher sur place / à imprimer (présences citoyennes, étapes de chasse) ──
@@ -886,26 +889,191 @@ function masquerEmojisDecoratifs(racine) {
   while (parcours.nextNode()) noeuds.push(parcours.currentNode);
   noeuds.forEach((n) => { if (n.isConnected) masquerEmojiNoeud(n); });
 }
-if (REGEX_EMOJI_SEUL) {
-  // Tout contenu ajouté plus tard (onglets chargés, listes, fenêtres) est traité au fil de l'eau,
-  // par lots, une fois par image affichée.
+// ── Accessibilité (lot 2, 2026-12-15) : formulaires ──
+// Chaque champ doit avoir un nom lu par le lecteur d'écran (RGAA 11.1). Dans l'appli, l'étiquette
+// est presque toujours un <label> placé juste avant le champ, sans lien avec lui : on fait le lien
+// (for/id, un clic sur l'étiquette place aussi le curseur dans le champ). Un champ sans étiquette
+// prend pour nom son texte d'indication (placeholder), répété en infobulle (title) puisqu'il
+// disparaît dès qu'on tape (RGAA 11.1.3) — sauf un exemple (« Ex. : … ») qui n'est pas un nom :
+// ces champs-là sont nommés à la main dans le code.
+const CHAMPS_SAISIE = 'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]), select, textarea';
+let compteurChampsAuto = 0;
+function idPourChamp(champ) {
+  if (!champ.id) champ.id = `champ-auto-${++compteurChampsAuto}`;
+  return champ.id;
+}
+function aUnNomAccessible(champ) {
+  return (champ.labels && champ.labels.length > 0) || champ.hasAttribute('aria-label')
+    || champ.hasAttribute('aria-labelledby') || !!champ.title;
+}
+function sansEmojiDebut(texte) {
+  return REGEX_EMOJI_DEBUT ? texte.replace(REGEX_EMOJI_DEBUT, '') : texte;
+}
+function etiqueterChamp(champ) {
+  if (aUnNomAccessible(champ) || champ.closest('[aria-hidden="true"]')) return;
+  // L'étiquette la plus proche avant le champ, même séparée par un aperçu (image, document déjà
+  // joint), tant qu'aucun autre champ ne s'intercale : elle ne peut alors décrire que celui-ci.
+  for (let precedent = champ.previousElementSibling; precedent; precedent = precedent.previousElementSibling) {
+    if (precedent.tagName === 'LABEL') {
+      if (!precedent.htmlFor && !precedent.control) {
+        precedent.htmlFor = idPourChamp(champ);
+        return;
+      }
+      break;
+    }
+    if (precedent.matches(CHAMPS_SAISIE) || precedent.querySelector(CHAMPS_SAISIE)) break;
+  }
+  const indication = (champ.getAttribute('placeholder') || '').trim();
+  if (indication && !/^ex(\.|emple)?\s*:/i.test(indication)) {
+    const nom = sansEmojiDebut(indication);
+    champ.setAttribute('aria-label', nom);
+    champ.title = nom;
+  }
+}
+function etiqueterChamps(racine) {
+  if (!racine || racine.nodeType !== Node.ELEMENT_NODE || !racine.isConnected) return;
+  if (racine.matches(CHAMPS_SAISIE)) etiqueterChamp(racine);
+  racine.querySelectorAll(CHAMPS_SAISIE).forEach(etiqueterChamp);
+}
+
+// Nom d'un champ tel qu'on le lit à l'écran, pour un message d'erreur : « Titre », pas « titre_article ».
+function nomDuChamp(champ) {
+  const brut = champ.labels?.[0]?.textContent || champ.getAttribute('aria-label') || champ.getAttribute('placeholder') || '';
+  return sansEmojiDebut(brut).replace(/\s*\((optionnel|facultatif)[^)]*\)/gi, '').replace(/\s*[:*]\s*$/, '').trim();
+}
+function libelleDepuisCle(cle) {
+  const texte = String(cle).replace(/_/g, ' ').trim();
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
+// Le champ d'une clé renvoyée par le Worker (« titre », « date_debut ») dans la fenêtre ouverte :
+// même nom, même id, ou id qui commence par la clé (« titre-article-modale »).
+function champPourCle(cle, racine) {
+  const tiret = String(cle).replace(/_/g, '-');
+  const champs = [...racine.querySelectorAll(CHAMPS_SAISIE)].filter((c) => c.getClientRects().length > 0);
+  return champs.find((c) => c.name === cle || c.id === cle || c.id === tiret)
+    || champs.find((c) => c.id.startsWith(`${tiret}-`))
+    || null;
+}
+
+// Erreur rattachée au champ (RGAA 11.10 et 11.11) : bordure rouge, message juste sous le champ,
+// lu avec lui par le lecteur d'écran (aria-invalid + aria-describedby). S'efface dès qu'on corrige.
+function effacerErreurChamp(champ) {
+  const idMessage = `erreur-${champ.id}`;
+  document.getElementById(idMessage)?.remove();
+  champ.removeAttribute('aria-invalid');
+  const reste = (champ.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== idMessage);
+  if (reste.length) champ.setAttribute('aria-describedby', reste.join(' '));
+  else champ.removeAttribute('aria-describedby');
+}
+function marquerChampEnErreur(champ, message) {
+  const idMessage = `erreur-${idPourChamp(champ)}`;
+  let zone = document.getElementById(idMessage);
+  if (!zone) {
+    zone = document.createElement('p');
+    zone.id = idMessage;
+    zone.className = 'erreur-champ';
+    // Après l'étiquette englobante s'il y en a une (case à cocher), sinon juste après le champ.
+    const ancre = champ.closest('label') || champ;
+    ancre.insertAdjacentElement('afterend', zone);
+  }
+  zone.textContent = message.charAt(0).toUpperCase() + message.slice(1);
+  champ.setAttribute('aria-invalid', 'true');
+  const decrit = (champ.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+  if (!decrit.includes(idMessage)) champ.setAttribute('aria-describedby', [...decrit, idMessage].join(' '));
+  if (!champ.dataset.ecouteErreur) {
+    champ.dataset.ecouteErreur = '1';
+    const effacer = () => effacerErreurChamp(champ);
+    champ.addEventListener('input', effacer);
+    champ.addEventListener('change', effacer);
+  }
+}
+// Pour une vérification faite dans l'appli avant l'envoi (« Le titre est obligatoire ») : marque le
+// champ, y place le curseur et annonce le message.
+function signalerChampInvalide(champ, message) {
+  if (!champ) { afficherToastMessage(message, 'erreur'); return; }
+  marquerChampEnErreur(champ, message);
+  champ.focus();
+  annoncer(message, true);
+}
+
+// Le Worker renvoie une erreur sous forme de texte, ou (validation Zod) d'un objet
+// { formErrors: [...], fieldErrors: { titre: ['String must contain at least 3 character(s)'] } }
+// que l'appli affichait tel quel en JSON. texteErreur() en fait une phrase en français
+// (« Titre : au moins 3 caractères ») et marque les champs concernés de la fenêtre ouverte.
+// Accepte la réponse entière ({ erreur: … }) ou l'erreur seule.
+const TRADUCTIONS_ZOD = [
+  [/^Required$/i, () => 'obligatoire'],
+  [/^String must contain at least (\d+) character/i, (n) => (n === '1' ? 'obligatoire' : `au moins ${n} caractères`)],
+  [/^String must contain at most (\d+) character/i, (n) => `${n} caractères au maximum`],
+  [/^String must contain exactly (\d+) character/i, (n) => `exactement ${n} caractères`],
+  [/^Invalid email/i, () => 'adresse email invalide'],
+  [/^Invalid url/i, () => 'adresse web invalide (elle doit commencer par https://)'],
+  [/^Invalid uuid/i, () => 'identifiant invalide'],
+  [/^Invalid (datetime|date)/i, () => 'date invalide'],
+  [/^Number must be greater than or equal to (\S+)/i, (n) => `au moins ${n}`],
+  [/^Number must be less than or equal to (\S+)/i, (n) => `au plus ${n}`],
+  [/^Number must be greater than (\S+)/i, (n) => `supérieur à ${n}`],
+  [/^Number must be less than (\S+)/i, (n) => `inférieur à ${n}`],
+  [/^Expected integer/i, () => 'nombre entier attendu'],
+  [/^Expected .*, received (null|undefined)/i, () => 'obligatoire'],
+  [/^Expected /i, () => 'valeur invalide'],
+  [/^Invalid enum value/i, () => 'choix invalide'],
+  [/^Array must contain at least (\d+) element/i, (n) => `au moins ${n} élément${Number(n) > 1 ? 's' : ''}`],
+  [/^Array must contain at most (\d+) element/i, (n) => `${n} éléments au maximum`],
+  [/^Invalid input/i, () => 'valeur invalide'],
+];
+function traduireMessageZod(message) {
+  const texte = String(message || '').trim();
+  for (const [motif, traduire] of TRADUCTIONS_ZOD) {
+    const m = texte.match(motif);
+    if (m) return traduire(m[1]);
+  }
+  return texte || 'valeur invalide';
+}
+function texteErreur(data, defaut = 'Une erreur est survenue. Réessayez.') {
+  const erreur = data && typeof data === 'object' && 'erreur' in data ? data.erreur : data;
+  if (typeof erreur === 'string') return erreur.trim() || defaut;
+  if (!erreur || typeof erreur !== 'object') return defaut;
+  const racine = dialogueAuPremierPlan() || document;
+  const phrases = (Array.isArray(erreur.formErrors) ? erreur.formErrors : []).map(traduireMessageZod);
+  let premierChamp = null;
+  Object.entries(erreur.fieldErrors || {}).forEach(([cle, messages]) => {
+    const message = traduireMessageZod(Array.isArray(messages) ? messages[0] : messages);
+    const champ = champPourCle(cle, racine);
+    phrases.push(`${(champ && nomDuChamp(champ)) || libelleDepuisCle(cle)} : ${message}`);
+    if (champ) {
+      marquerChampEnErreur(champ, message);
+      premierChamp = premierChamp || champ;
+    }
+  });
+  if (premierChamp) premierChamp.focus();
+  return phrases.length ? phrases.join('\n') : defaut;
+}
+
+// Tout contenu ajouté plus tard (onglets chargés, listes, fenêtres) est traité au fil de l'eau,
+// par lots, une fois par image affichée : emojis décoratifs rendus muets, champs nommés.
+(() => {
   let enAttente = new Set();
   let planifie = false;
   const traiter = () => {
     planifie = false;
     const lot = enAttente;
     enAttente = new Set();
-    lot.forEach((n) => masquerEmojisDecoratifs(n));
+    lot.forEach((n) => {
+      if (REGEX_EMOJI_SEUL) masquerEmojisDecoratifs(n);
+      etiqueterChamps(n);
+    });
   };
   new MutationObserver((mutations) => {
     mutations.forEach((mu) => {
-      if (mu.type === 'characterData') enAttente.add(mu.target);
+      if (mu.type === 'characterData') { if (REGEX_EMOJI_SEUL) enAttente.add(mu.target); }
       else mu.addedNodes.forEach((n) => enAttente.add(n));
     });
     if (!planifie && enAttente.size) { planifie = true; requestAnimationFrame(traiter); }
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
-  masquerEmojisDecoratifs(document.body);
-}
+  if (REGEX_EMOJI_SEUL) masquerEmojisDecoratifs(document.body);
+  etiqueterChamps(document.body);
+})();
 
 // Couleur choisie par la mairie (Ma commune › Couleurs) : si elle est trop claire pour du texte
 // (la loi exige 4,5:1 ; on vise 4,6 sur le fond #FAFAF8 de l'appli), l'appli en prend une version

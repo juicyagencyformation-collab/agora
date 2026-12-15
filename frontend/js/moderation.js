@@ -154,7 +154,7 @@ async function chargerPanneauOngletsActifs() {
     ligne.className = 'ligne-toggle-onglet';
     ligne.innerHTML = `
       <span>${LABELS_ONGLET[cle] ?? cle}</span>
-      <input type="checkbox" ${actif ? 'checked' : ''} ${estSuperadmin ? '' : 'disabled'} data-cle="${cle}">
+      <input type="checkbox" ${actif ? 'checked' : ''} ${estSuperadmin ? '' : 'disabled'} data-cle="${cle}" aria-label="${escapeAttr(LABELS_ONGLET[cle] ?? cle)}">
     `;
     if (!estSuperadmin) {
       ligne.title = 'Seul le superadmin peut activer/désactiver un onglet';
@@ -892,7 +892,7 @@ async function chargerListeUtilisateurs() {
     return `
       <div class="ligne-toggle-onglet">
         <span>${escapeAttr(u.prenom)} ${escapeAttr(u.nom)} <small style="color:var(--roseau);">${escapeAttr(u.email)}</small></span>
-        <select class="select-role-utilisateur" data-id="${u.id}">
+        <select class="select-role-utilisateur" data-id="${u.id}" aria-label="Rôle de ${escapeAttr(u.prenom)} ${escapeAttr(u.nom)}">
           ${optionsDisponibles.map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${LABELS_ROLE[r]}</option>`).join('')}
         </select>
       </div>
@@ -908,7 +908,7 @@ async function chargerListeUtilisateurs() {
       });
       if (!res.ok) {
         const data = await res.json();
-        alert(data.erreur || 'Action non autorisée');
+        alert(texteErreur(data, 'Action non autorisée'));
         chargerListeUtilisateurs();
       }
     });
@@ -948,7 +948,7 @@ function initFormulaireDechets() {
       chargerListeDechetsModeration();
     } else {
       const data = await res.json();
-      afficherToastMessage(data.erreur ? JSON.stringify(data.erreur) : 'Erreur', 'erreur');
+      afficherToastMessage(texteErreur(data), 'erreur');
     }
   });
 }
@@ -1019,7 +1019,7 @@ function initFormulaireDechetsException() {
       chargerListeDechetsModeration();
     } else {
       const data = await res.json();
-      afficherToastMessage(data.erreur ? JSON.stringify(data.erreur) : 'Erreur', 'erreur');
+      afficherToastMessage(texteErreur(data), 'erreur');
     }
   });
 }
@@ -1108,7 +1108,7 @@ async function chargerBadgesCitoyensModeration() {
     carte.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
       if (!confirm('Supprimer ce badge citoyen ?')) return;
       const res = await appelApi(`/${window.COMMUNE_SLUG}/moderation/badges-citoyens/${b.id}`, { method: 'DELETE' });
-      if (!res.ok) { const data = await res.json(); alert(data.erreur || 'Erreur'); return; }
+      if (!res.ok) { const data = await res.json(); alert(texteErreur(data)); return; }
       chargerBadgesCitoyensModeration();
     });
 
@@ -1204,7 +1204,7 @@ function ouvrirModaleBadgeCitoyen(badgeExistant = null) {
       chargerBadgesCitoyensModeration();
     } else {
       const data = await res.json();
-      afficherToastMessage(data.erreur ? JSON.stringify(data.erreur) : 'Erreur', 'erreur');
+      afficherToastMessage(texteErreur(data), 'erreur');
     }
   });
 }

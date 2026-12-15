@@ -131,7 +131,7 @@ async function chargerAutourDeMoi() {
     const data = await res.json();
 
     if (!res.ok) {
-      zoneMessage.textContent = data.erreur || 'Erreur lors de la recherche.';
+      zoneMessage.textContent = texteErreur(data, 'Erreur lors de la recherche.');
       zoneListe.innerHTML = '';
       afficherEvenementsAutourSurCarte([]);
       return;
@@ -767,7 +767,7 @@ function ouvrirEditionEvent(event) {
       }),
     });
     if (res.ok) { fermerModaleFormulaire(overlay); chargerAgenda(); }
-    else { const data = await res.json(); afficherToastMessage(data.erreur ? JSON.stringify(data.erreur) : 'Erreur', 'erreur'); }
+    else { const data = await res.json(); afficherToastMessage(texteErreur(data), 'erreur'); }
   });
 }
 
@@ -789,7 +789,7 @@ async function ouvrirModaleCreationAgenda(options = {}) {
       <input type="text" id="titre-agenda-modale" placeholder="Titre" maxlength="150" required>
       <textarea id="description-agenda-modale" placeholder="Description"></textarea>
       <input type="text" id="lieu-agenda-modale" placeholder="Lieu (texte)">
-      <input type="file" id="image-agenda-modale" accept="image/*">
+      <input type="file" id="image-agenda-modale" accept="image/*" aria-label="Image de l’événement (facultatif)" title="Image de l’événement (facultatif)">
       ${htmlChampsDateHeure('agenda-modale')}
       ${htmlChampPosition('agenda-modale')}
       ${estGestionnaireAgenda ? htmlChampTypeAction('agenda-modale') : ''}
@@ -843,7 +843,7 @@ async function ouvrirModaleCreationAgenda(options = {}) {
       fermerModaleFormulaire(overlay);
     } else {
       const data = await res.json();
-      afficherToastMessage(typeof data.erreur === 'string' ? data.erreur : (data.erreur ? JSON.stringify(data.erreur) : 'Erreur de création'), 'erreur');
+      afficherToastMessage(texteErreur(data, 'Erreur de création'), 'erreur');
     }
   });
 }

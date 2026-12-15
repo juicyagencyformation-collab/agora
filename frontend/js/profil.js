@@ -536,9 +536,9 @@ function initEditionIdentite(data) {
     const html = `
       <form id="form-identite">
         <label style="display:block;font-size:12.5px;color:var(--roseau);margin-bottom:3px;">Prénom</label>
-        <input type="text" id="edit-prenom" maxlength="80" required value="${escapeAttr(data.prenom || '')}">
+        <input type="text" id="edit-prenom" maxlength="80" autocomplete="given-name" required value="${escapeAttr(data.prenom || '')}">
         <label style="display:block;font-size:12.5px;color:var(--roseau);margin:10px 0 3px;">Nom</label>
-        <input type="text" id="edit-nom" maxlength="80" required value="${escapeAttr(data.nom || '')}">
+        <input type="text" id="edit-nom" maxlength="80" autocomplete="family-name" required value="${escapeAttr(data.nom || '')}">
         <button type="submit" style="margin-top:12px;">Enregistrer</button>
       </form>
     `;
@@ -558,7 +558,7 @@ function initEditionIdentite(data) {
         chargerProfil();
       } else {
         const d = await res.json();
-        afficherToastMessage(d.erreur ? JSON.stringify(d.erreur) : 'Erreur', 'erreur');
+        afficherToastMessage(texteErreur(d), 'erreur');
       }
     });
   });

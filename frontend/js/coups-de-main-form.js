@@ -28,11 +28,11 @@ function ouvrirModaleCreationCoupDeMain(annonce = null) {
       <input name="titre" placeholder="Titre" required value="${annonce ? escapeAttr(annonce.titre) : ''}">
       <p class="conseil-champ">Soyez précis, c'est ce que vos voisins verront dans la liste : « Covoiturage pour Abbeville le mardi » plutôt que « Covoiturage ».</p>
       <textarea name="description" placeholder="Description" required>${annonce ? escapeAttr(annonce.description) : ''}</textarea>
-      <select name="type">
+      <select name="type" aria-label="Offre ou demande" title="Offre ou demande">
         <option value="offre" ${annonce ? sel(annonce.type, 'offre') : ''}>Offre</option>
         <option value="demande" ${annonce ? sel(annonce.type, 'demande') : ''}>Demande</option>
       </select>
-      <select name="categorie">
+      <select name="categorie" aria-label="Catégorie" title="Catégorie">
         <option value="bricolage" ${annonce ? sel(annonce.categorie, 'bricolage') : ''}>Bricolage</option>
         <option value="jardinage" ${annonce ? sel(annonce.categorie, 'jardinage') : ''}>Jardinage</option>
         <option value="garde_enfants" ${annonce ? sel(annonce.categorie, 'garde_enfants') : ''}>Garde d'enfants</option>
@@ -100,7 +100,7 @@ function ouvrirModaleCreationCoupDeMain(annonce = null) {
           method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: compresse,
         });
         if (resUpload.ok) { ({ key: photo_r2_key } = await resUpload.json()); }
-        else { const d = await resUpload.json().catch(() => ({})); alert(d.erreur || 'Échec de l\'envoi de la photo.'); return; }
+        else { const d = await resUpload.json().catch(() => ({})); alert(texteErreur(d, 'Échec de l\'envoi de la photo.')); return; }
       } catch { alert('Échec de l\'envoi de la photo.'); return; }
     } else if (photoRetiree) {
       photo_r2_key = null;
@@ -132,7 +132,7 @@ function ouvrirModaleCreationCoupDeMain(annonce = null) {
       chargerCoupsDeMain();
     } else {
       const data = await res.json();
-      alert(data.erreur ? JSON.stringify(data.erreur) : 'Erreur');
+      alert(texteErreur(data));
     }
   });
 }
@@ -143,7 +143,7 @@ function ouvrirModaleDemandeAideRapide() {
   const html = `
     <form id="form-modale-demande-aide-rapide">
       <p style="font-size:12.5px;color:var(--roseau);margin:0 0 10px;">Décrivez en quelques mots de quoi vous avez besoin. Votre nom apparaîtra sur l'annonce.</p>
-      <textarea name="description" placeholder="Ex : besoin d'aide pour déplacer un meuble samedi matin" required></textarea>
+      <textarea name="description" aria-label="De quoi avez-vous besoin ?" title="De quoi avez-vous besoin ?" placeholder="Ex : besoin d'aide pour déplacer un meuble samedi matin" required></textarea>
       <button type="submit" style="margin-top:12px;">Publier ma demande</button>
     </form>
   `;
@@ -167,7 +167,7 @@ function ouvrirModaleDemandeAideRapide() {
       afficherToastMessage('Votre demande a été publiée !', 'succes');
     } else {
       const data = await res.json();
-      alert(data.erreur ? JSON.stringify(data.erreur) : 'Erreur de publication');
+      alert(texteErreur(data, 'Erreur de publication'));
     }
   });
 }

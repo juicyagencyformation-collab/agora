@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261215-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261215-1">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261215-2">
 </head>
 <body>
 
@@ -444,7 +444,7 @@
         <div class="volet-contenu">
           <p style="font-size:12.5px;color:var(--roseau);margin:0 0 10px;">Un message court affiché tout en haut de l'accueil de tous les habitants, jusqu'à la date choisie (60 jours maximum). Idéal pour une coupure d'eau, une fermeture de la mairie ou une nouveauté.</p>
           <form id="form-message-mairie">
-            <textarea id="texte-message-mairie" maxlength="280" rows="3" required placeholder="Ex. : Coupure d'eau mardi 4 novembre de 9h à 12h, rue de l'Église."></textarea>
+            <textarea id="texte-message-mairie" maxlength="280" rows="3" required aria-label="Message affiché en haut de l’accueil" title="Message affiché en haut de l’accueil" placeholder="Ex. : Coupure d'eau mardi 4 novembre de 9h à 12h, rue de l'Église."></textarea>
             <p id="compteur-message-mairie" style="font-size:11.5px;color:var(--roseau);text-align:right;margin:2px 0 8px;">0 / 280</p>
             <label for="fin-message-mairie" style="font-size:13px;color:var(--roseau);">Afficher jusqu'au (inclus)</label>
             <input type="date" id="fin-message-mairie" required>
@@ -465,19 +465,19 @@
         </button>
         <div class="volet-contenu">
           <form id="form-dechets">
-            <select id="type-dechet">
+            <select id="type-dechet" aria-label="Type de déchet" title="Type de déchet">
               <option value="ordures_menageres">Ordures ménagères</option>
               <option value="tri_selectif">Tri sélectif</option>
               <option value="verre">Verre</option>
               <option value="encombrants">Encombrants</option>
               <option value="dechets_verts">Déchets verts</option>
             </select>
-            <select id="jour-dechet">
+            <select id="jour-dechet" aria-label="Jour de collecte" title="Jour de collecte">
               <option value="1">Lundi</option><option value="2">Mardi</option><option value="3">Mercredi</option>
               <option value="4">Jeudi</option><option value="5">Vendredi</option><option value="6">Samedi</option>
               <option value="7">Dimanche</option>
             </select>
-            <select id="frequence-dechet">
+            <select id="frequence-dechet" aria-label="Fréquence de collecte" title="Fréquence de collecte">
               <option value="chaque_semaine">Chaque semaine</option>
               <option value="semaines_paires">Semaines paires</option>
               <option value="semaines_impaires">Semaines impaires</option>
@@ -490,8 +490,8 @@
 
           <p style="font-size:12.5px;color:var(--roseau);margin:16px 0 4px;font-weight:600;">Date exceptionnelle (jour férié, ramassage ponctuel...)</p>
           <form id="form-dechets-exception">
-            <input type="date" id="date-dechet-exception" required>
-            <input type="text" id="libelle-dechet-exception" placeholder="Ex. : Collecte décalée au mercredi (jour férié)" maxlength="200" required>
+            <input type="date" id="date-dechet-exception" required aria-label="Date exceptionnelle" title="Date exceptionnelle">
+            <input type="text" id="libelle-dechet-exception" aria-label="Précision pour les habitants" title="Précision pour les habitants" placeholder="Ex. : Collecte décalée au mercredi (jour férié)" maxlength="200" required>
             <button type="submit">Ajouter cette date</button>
           </form>
           <div id="liste-dechets-exceptions"></div>
@@ -544,7 +544,7 @@
           </button>
           <div id="volet-logo-contenu" class="volet-contenu">
             <div id="apercu-logo-commune" class="apercu-logo-commune"></div>
-            <input type="file" id="logo-commune-input" accept="image/jpeg,image/png">
+            <input type="file" id="logo-commune-input" accept="image/jpeg,image/png" aria-label="Logo de la commune (JPEG ou PNG)" title="Logo de la commune (JPEG ou PNG)">
             <p style="font-size:11.5px;color:var(--roseau);">JPEG ou PNG (fond transparent conservé), 4 Mo maximum. Remplace le logo actuel s'il y en a un.</p>
           </div>
         </div>
@@ -839,35 +839,35 @@
 
   <script src="/js/vendor/jsQR.min.js?v=20261005-6"></script>
   <script src="/js/config.js?v=20261215-1"></script>
-  <script src="/js/utils.js?v=20261215-1"></script>
+  <script src="/js/utils.js?v=20261215-2"></script>
   <script src="/js/api.js?v=20261130-1"></script>
   <script src="/js/editeur-riche.js?v=20261005-6"></script>
   <script src="/js/dashboard.js?v=20261213-1"></script>
   <script src="/js/rituels.js?v=20261201-6"></script>
   <script src="/js/aide-redaction.js?v=20261111-1"></script>
   <script src="/js/moderation-publications.js?v=20261129-2"></script>
-  <script src="/js/articles.js?v=20261203-1"></script>
-  <script src="/js/alertes.js?v=20261201-2"></script>
-  <script src="/js/thermometre.js?v=20261130-3"></script>
+  <script src="/js/articles.js?v=20261215-2"></script>
+  <script src="/js/alertes.js?v=20261215-2"></script>
+  <script src="/js/thermometre.js?v=20261215-2"></script>
   <script src="/js/mur.js?v=20261130-2"></script>
-  <script src="/js/agenda.js?v=20261201-2"></script>
+  <script src="/js/agenda.js?v=20261215-2"></script>
   <script src="/js/coups-de-main.js?v=20261203-1"></script>
-  <script src="/js/coups-de-main-form.js?v=20261130-1"></script>
+  <script src="/js/coups-de-main-form.js?v=20261215-2"></script>
   <script src="/js/badges-parcours.js?v=20261117-5"></script>
-  <script src="/js/chasse-tresor.js?v=20261207-2"></script>
-  <script src="/js/conseil.js?v=20261130-2"></script>
-  <script src="/js/annuaire.js?v=20261130-2"></script>
-  <script src="/js/bulletin.js?v=20261005-6"></script>
-  <script src="/js/journal.js?v=20261116-4"></script>
-  <script src="/js/photo-du-jour.js?v=20261130-2"></script>
-  <script src="/js/memoire.js?v=20261130-1"></script>
-  <script src="/js/enigmes.js?v=20261207-1"></script>
+  <script src="/js/chasse-tresor.js?v=20261215-2"></script>
+  <script src="/js/conseil.js?v=20261215-2"></script>
+  <script src="/js/annuaire.js?v=20261215-2"></script>
+  <script src="/js/bulletin.js?v=20261215-2"></script>
+  <script src="/js/journal.js?v=20261215-2"></script>
+  <script src="/js/photo-du-jour.js?v=20261215-2"></script>
+  <script src="/js/memoire.js?v=20261215-2"></script>
+  <script src="/js/enigmes.js?v=20261215-2"></script>
   <script src="/js/mot-de-passe.js?v=20261115-1"></script>
-  <script src="/js/profil.js?v=20261215-1"></script>
+  <script src="/js/profil.js?v=20261215-2"></script>
   <script src="/js/notifications.js?v=20261201-2"></script>
-  <script src="/js/lois.js?v=20261213-1"></script>
+  <script src="/js/lois.js?v=20261215-2"></script>
   <script src="/js/formule.js?v=20261203-4"></script>
-  <script src="/js/moderation.js?v=20261215-1"></script>
+  <script src="/js/moderation.js?v=20261215-2"></script>
   <script src="/js/participation-citoyenne.js?v=20261122-1"></script>
   <script src="/js/navigation.js?v=20261215-1"></script>
 </body>

@@ -494,6 +494,14 @@ button.tuile-oeil:focus-visible { outline: 2px solid var(--eau); outline-offset:
   z-index: 500; transition: opacity .25s ease, transform .25s ease; pointer-events: none;
 }
 .toast-message.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+/* Une erreur de saisie peut tenir sur plusieurs lignes (un champ par ligne) : texteErreur(). */
+.toast-message { white-space: pre-line; }
+.toast-message.toast-erreur { border-radius: 16px; }
+/* Champ refusé (utils.js › marquerChampEnErreur) : bordure rouge + message juste dessous. */
+:is(input, select, textarea)[aria-invalid="true"] { border-color: var(--rouge) !important; box-shadow: 0 0 0 1px var(--rouge); }
+.erreur-champ { margin: 4px 0 10px; font: 600 13px/1.35 'DM Sans', sans-serif; color: var(--rouge); }
+/* Le pictogramme n'est pas lu (texte de remplacement vide) là où le navigateur le permet. */
+.erreur-champ::before { content: "⚠ "; content: "⚠ " / ""; }
 .toast-succes { background: var(--prairie); }
 .toast-erreur { background: var(--rouge); }
 .toast-info { background: var(--eau); }

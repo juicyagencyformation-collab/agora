@@ -1590,11 +1590,11 @@ function ajouterLigneEtape(corps, etapeExistante = null, modifiable = !etapeExis
         <label style="display:block;margin:4px 0;font-size:13px;color:var(--roseau);">📸 Photo (facultative)</label>
         ${etapeExistante?.photo_r2_key ? `<p style="font-size:12px;color:var(--roseau);margin:0 0 4px;">Photo actuelle en place : choisissez un fichier pour la remplacer.</p>
         <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--roseau);margin-bottom:6px;"><input type="checkbox" class="etape-retirer-photo" style="width:auto;margin:0;"> Retirer la photo actuelle</label>` : ''}
-        <input type="file" class="etape-photo" accept="image/*">`;
+        <input type="file" class="etape-photo" accept="image/*" aria-label="Photo de l’étape" title="Photo de l’étape">`;
     } else if (t === 'photo') {
       zoneContenu.innerHTML = `
         ${etapeExistante?.photo_r2_key ? `<p style="font-size:12px;color:var(--roseau);">Photo actuelle en place — choisis un fichier pour la remplacer, laisse vide pour la garder.</p>` : ''}
-        <input type="file" class="etape-photo" accept="image/*">`;
+        <input type="file" class="etape-photo" accept="image/*" aria-label="Photo de l’étape" title="Photo de l’étape">`;
     } else if (t === 'enigme') {
       zoneContenu.innerHTML = `
         <textarea class="etape-contenu" placeholder="Question de l'énigme" maxlength="2000">${etapeExistante?.contenu ? escapeAttr(etapeExistante.contenu) : ''}</textarea>
@@ -1637,6 +1637,10 @@ function appliquerModeAuxEtapes(corps) {
     t.placeholder = balade
       ? 'Indication pour s’y rendre (facultatif) : le point est déjà sur la carte'
       : 'Indice pour trouver le lieu';
+    // Nom lu par le lecteur d’écran, à jour quand on passe de chasse à balade.
+    const nom = balade ? 'Indication pour s’y rendre (facultatif)' : 'Indice pour trouver le lieu';
+    t.setAttribute('aria-label', nom);
+    t.title = nom;
   });
 }
 
@@ -1851,7 +1855,7 @@ async function soumettreChasse(corps, overlay, brouillonId = null) {
       : 'Brouillon enregistré : testez-le, puis publiez-le quand il est prêt.', 'succes');
   } else {
     const data = await res.json();
-    afficherToastMessage(data.erreur ? JSON.stringify(data.erreur) : 'Erreur de création', 'erreur');
+    afficherToastMessage(texteErreur(data, 'Erreur de création'), 'erreur');
   }
 }
 

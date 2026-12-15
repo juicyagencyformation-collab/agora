@@ -329,8 +329,8 @@ function ouvrirModaleEditionAlerte(alerte) {
 
   const html = `
     <form id="form-edition-alerte">
-      <input type="text" id="titre-edition-alerte" maxlength="150" required value="${escapeAttr(alerte.titre)}">
-      <textarea id="description-edition-alerte" required>${escapeAttr(alerte.description)}</textarea>
+      <input type="text" id="titre-edition-alerte" maxlength="150" required aria-label="Titre du signalement" title="Titre du signalement" value="${escapeAttr(alerte.titre)}">
+      <textarea id="description-edition-alerte" required aria-label="Description du problème" title="Description du problème">${escapeAttr(alerte.description)}</textarea>
 
       <label class="label-champ-edition">Localisation (optionnel)</label>
       <button type="button" id="btn-position-edition-alerte">📍 Utiliser ma position actuelle</button>
@@ -371,7 +371,7 @@ function ouvrirModaleEditionAlerte(alerte) {
       }),
     });
     if (res.ok) { fermerModaleFormulaire(overlay); afficherToastMessage('Signalement modifié.', 'succes'); chargerAlertes(); }
-    else { const data = await res.json(); afficherToastMessage(data.erreur ? JSON.stringify(data.erreur) : 'Erreur', 'erreur'); }
+    else { const data = await res.json(); afficherToastMessage(texteErreur(data), 'erreur'); }
   });
 }
 
@@ -460,7 +460,7 @@ function ouvrirModaleCreationAlerte(natureInitiale = 'signalement') {
         });
         if (!resUpload.ok) {
           const data = await resUpload.json().catch(() => ({}));
-          alert(data.erreur || 'Échec de l\'envoi de la photo.');
+          alert(texteErreur(data, 'Échec de l\'envoi de la photo.'));
           return;
         }
         const { key } = await resUpload.json();
@@ -485,7 +485,7 @@ function ouvrirModaleCreationAlerte(natureInitiale = 'signalement') {
       chargerAlertes();
     } else {
       const data = await res.json();
-      afficherToastMessage(data.erreur ? JSON.stringify(data.erreur) : 'Erreur lors du signalement', 'erreur');
+      afficherToastMessage(texteErreur(data, 'Erreur lors du signalement'), 'erreur');
     }
   });
 }

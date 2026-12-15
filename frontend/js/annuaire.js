@@ -427,7 +427,7 @@ function ouvrirModaleAnnuaire(fiche = maFicheAnnuaireActuelle) {
   const html = `
     <form id="form-modale-annuaire">
       <input type="text" id="nom-annuaire-modale" placeholder="Nom de l'association, du commerce ou de l'artisan" maxlength="150" required value="${fiche ? escapeAttr(fiche.nom) : ''}">
-      <select id="categorie-annuaire-modale" ${categorieVerrouillee ? 'disabled' : ''}>
+      <select id="categorie-annuaire-modale" aria-label="Catégorie" title="Catégorie" ${categorieVerrouillee ? 'disabled' : ''}>
         ${typesProposes.map(([cle, label]) =>
           `<option value="${cle}" ${fiche?.categorie === cle ? 'selected' : ''}>${label}</option>`
         ).join('')}
@@ -521,7 +521,7 @@ function ouvrirModaleAnnuaire(fiche = maFicheAnnuaireActuelle) {
     } else {
       const data = await res.json();
       // Message du serveur en clair (ex. « Vous avez déjà une fiche dans l'annuaire de … »), pas en JSON.
-      alert(typeof data.erreur === 'string' ? data.erreur : (data.erreur ? JSON.stringify(data.erreur) : 'Erreur'));
+      alert(texteErreur(data));
     }
   });
 }

@@ -342,8 +342,8 @@ function jrRetoucher(id, apres) {
   const etat = JR.articles.get(id);
   const overlay = ouvrirModaleFormulaire('Retoucher pour le papier', `
     <form id="jr-form-retouche">
-      <input type="text" id="jr-ret-titre" maxlength="200" required value="${jrEsc(etat.titre ?? original.titre)}">
-      <textarea id="jr-ret-texte" rows="12" maxlength="12000">${jrEsc(etat.texte ?? original.texte)}</textarea>
+      <input type="text" id="jr-ret-titre" aria-label="Titre pour le papier" title="Titre pour le papier" maxlength="200" required value="${jrEsc(etat.titre ?? original.titre)}">
+      <textarea id="jr-ret-texte" aria-label="Texte pour le papier" title="Texte pour le papier" rows="12" maxlength="12000">${jrEsc(etat.texte ?? original.texte)}</textarea>
       <p style="font-size:12px;color:var(--roseau);margin:6px 0;">Une ligne = un paragraphe. L'article dans l'appli ne change pas.</p>
       <button type="submit">Enregistrer pour le journal</button>
       <button type="button" id="jr-ret-annuler" style="background:transparent;color:var(--eau);border:1.5px solid var(--eauL);margin-top:6px;">Revenir au texte de l'appli</button>

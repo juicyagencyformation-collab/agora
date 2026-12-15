@@ -103,14 +103,14 @@
       <p class="titre-etape">🧭 Mon compte Explorateur</p>
       <form id="form-inscription">
         <input type="text" name="site_web" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px;" aria-hidden="true">
-        <input type="text" name="prenom" placeholder="Prénom" autocomplete="given-name" maxlength="100" required>
-        <input type="text" name="nom" placeholder="Nom" autocomplete="family-name" maxlength="100" required>
-        <input type="email" name="email" placeholder="Email" autocomplete="email" required>
-        <input type="password" name="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="new-password" minlength="6" required>
+        <input type="text" name="prenom" placeholder="Prénom" aria-label="Prénom" title="Prénom" autocomplete="given-name" maxlength="100" required>
+        <input type="text" name="nom" placeholder="Nom" aria-label="Nom" title="Nom" autocomplete="family-name" maxlength="100" required>
+        <input type="email" name="email" placeholder="Email" aria-label="Email" title="Email" autocomplete="email" required>
+        <input type="password" name="password" placeholder="Mot de passe (6 caractères min.)" aria-label="Mot de passe (6 caractères minimum)" title="Mot de passe (6 caractères minimum)" autocomplete="new-password" minlength="6" required>
         <label class="case"><input type="checkbox" name="age" required> J'ai au moins 15 ans (en-dessous, demandez à un parent de créer le compte).</label>
         <label class="case"><input type="checkbox" name="consentement" required> <span>J'accepte les <a href="/explorateurs/conditions-utilisation.html" target="_blank">conditions d'utilisation</a> et la <a href="/explorateurs/confidentialite.html#explorateurs" target="_blank">politique de confidentialité</a>.</span></label>
         <div id="turnstile-inscription"></div>
-        <p class="erreur" id="erreur-inscription"></p>
+        <p class="erreur" id="erreur-inscription" role="alert"></p>
         <button type="submit">Créer mon compte et jouer</button>
       </form>
       <p class="liens"><a id="vers-connexion">J'ai déjà un compte Explorateur</a></p>
@@ -120,9 +120,9 @@
     <div id="etape-connexion" hidden>
       <p class="titre-etape">🧭 Connexion Explorateur</p>
       <form id="form-connexion">
-        <input type="email" name="email" placeholder="Email" autocomplete="email" required>
-        <input type="password" name="password" placeholder="Mot de passe" autocomplete="current-password" required>
-        <p class="erreur" id="erreur-connexion"></p>
+        <input type="email" name="email" placeholder="Email" aria-label="Email" title="Email" autocomplete="email" required>
+        <input type="password" name="password" placeholder="Mot de passe" aria-label="Mot de passe" title="Mot de passe" autocomplete="current-password" required>
+        <p class="erreur" id="erreur-connexion" role="alert"></p>
         <button type="submit">Me connecter et jouer</button>
       </form>
       <p class="liens"><a href="/explorateurs/connexion.html">Mot de passe oublié ?</a></p>

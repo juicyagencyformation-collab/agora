@@ -194,7 +194,7 @@ function ouvrirModaleMembreConseil(membre = null) {
 
     boutonSubmit.disabled = false;
     if (res.ok) { fermerModaleFormulaire(overlay); chargerConseilMembres(); }
-    else { const d = await res.json(); afficherToastMessage(d.erreur ? JSON.stringify(d.erreur) : 'Erreur', 'erreur'); }
+    else { const d = await res.json(); afficherToastMessage(texteErreur(d), 'erreur'); }
   });
 }
 
@@ -331,7 +331,7 @@ function ouvrirModaleCreationPv() {
       chargerPv();
     } else {
       const data = await res.json();
-      afficherToastMessage(data.erreur ? JSON.stringify(data.erreur) : 'Erreur de publication', 'erreur');
+      afficherToastMessage(texteErreur(data, 'Erreur de publication'), 'erreur');
     }
   });
 }

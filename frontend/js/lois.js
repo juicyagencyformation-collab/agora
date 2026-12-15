@@ -257,7 +257,7 @@ function initFormulaireLoi() {
         }),
       });
       if (res.ok) { fermerModaleFormulaire(overlay); chargerLois(); }
-      else { const d = await res.json(); afficherToastMessage(d.erreur ? JSON.stringify(d.erreur) : 'Erreur', 'erreur'); }
+      else { const d = await res.json(); afficherToastMessage(texteErreur(d), 'erreur'); }
     });
   });
 }

@@ -79,6 +79,8 @@ function initFiltresCategorieArticle() {
   const selectSource = document.createElement('select');
   selectSource.id = 'filtre-source-articles';
   selectSource.className = 'filtre-source-articles';
+  selectSource.setAttribute('aria-label', 'Filtrer par source');
+  selectSource.title = 'Filtrer par source';
   selectSource.innerHTML = `<option value="">Toutes sources</option>
     <option value="mairie">🏛️ La mairie</option>
     <option value="associations">🤝 Associations et commerces</option>
@@ -321,7 +323,7 @@ function htmlFormulaireArticle(ficheIdPreselection = '') {
       ${htmlChampPublierPour('article-modale', estGestionnaireActu ? '🏛️ La mairie' : null, ficheIdPreselection)}
       ${htmlVoletAideRedaction()}
       <input type="text" id="titre-article-modale" placeholder="Titre de l'article" maxlength="200" required>
-      <select id="categorie-article-modale">
+      <select id="categorie-article-modale" aria-label="Catégorie" title="Catégorie">
         ${Object.entries(LABELS_CATEGORIE_ARTICLE).map(([cle, label]) => `<option value="${cle}">${label}</option>`).join('')}
       </select>
       <div id="editeur-article-modale"></div>
@@ -533,7 +535,7 @@ async function soumettreArticleModale(corps, overlay) {
     chargerArticles();
   } else {
     const data = await res.json();
-    alert(typeof data.erreur === 'string' ? data.erreur : (data.erreur ? JSON.stringify(data.erreur) : 'Erreur de publication'));
+    alert(texteErreur(data, 'Erreur de publication'));
   }
 }
 
@@ -542,8 +544,8 @@ async function soumettreArticleModale(corps, overlay) {
 function ouvrirModaleEditionArticle(article) {
   const html = `
     <form id="form-modale-edition-article">
-      <input type="text" id="titre-edition-article-modale" value="${escapeAttr(article.titre)}" maxlength="200">
-      <select id="categorie-edition-article-modale">
+      <input type="text" id="titre-edition-article-modale" aria-label="Titre de l’article" title="Titre de l’article" value="${escapeAttr(article.titre)}" maxlength="200">
+      <select id="categorie-edition-article-modale" aria-label="Catégorie" title="Catégorie">
         ${Object.entries(LABELS_CATEGORIE_ARTICLE).map(([cle, label]) =>
           `<option value="${cle}" ${article.categorie === cle ? 'selected' : ''}>${label}</option>`
         ).join('')}
@@ -681,7 +683,7 @@ function ouvrirModaleEditionArticle(article) {
       chargerArticles();
     } else {
       const data = await res.json();
-      alert(data.erreur ? JSON.stringify(data.erreur) : 'Erreur de modification');
+      alert(texteErreur(data, 'Erreur de modification'));
     }
   });
 }

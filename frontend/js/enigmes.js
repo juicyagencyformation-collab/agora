@@ -258,7 +258,7 @@ function ouvrirModaleCreationEnigme() {
   const html = `
     <form id="form-modale-enigme">
       <p class="aide-couverture" style="margin-top:0;">Sur place, photographiez un détail précis du village (une gargouille, une plaque, un vieux portail…)&nbsp;: les autres habitants devront s’y rendre pour la trouver. L’endroit reste secret jusqu’à ce qu’ils le trouvent.</p>
-      <input type="file" id="fichier-enigme-modale" accept="image/*" capture="environment" required>
+      <input type="file" id="fichier-enigme-modale" aria-label="Photo du détail à trouver" title="Photo du détail à trouver" accept="image/*" capture="environment" required>
       <input type="text" id="indice-enigme-modale" placeholder="Indice (facultatif) : « Levez les yeux près de l’école »" maxlength="200">
       <button type="submit">Publier mon énigme</button>
     </form>
