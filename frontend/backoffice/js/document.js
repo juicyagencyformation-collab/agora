@@ -129,11 +129,13 @@
           ['Transferts', TRANSFERTS], ['Sécurité', SECURITE],
         ])}
         ${fiche('2. Comptes Explorateurs (visiteurs de passage)', [
-          ['Finalité', 'Jouer aux chasses au trésor et énigmes photo des villages'],
+          ['Finalité', 'Jouer aux chasses au trésor, énigmes photo et géocachettes des villages, y transporter des objets voyageurs (sans en créer)'],
           ['Base légale', 'Consentement à l\'inscription (6.1.a)'],
           ['Personnes', 'Touristes et visiteurs inscrits'],
-          ['Données', 'Prénom, nom, email, réussites et points, position ponctuelle lors de la validation d\'une étape'],
-          ['Destinataires', 'Communes visitées (nom selon le réglage d\'affichage, dans les classements) ; sous-traitants : ' + SOUS_TRAITANTS],
+          ['Données', 'Prénom, nom, email, réussites, trouvailles de géocachettes, étapes des objets voyageurs transportés et points ; '
+            + 'position ponctuelle lors de la validation d\'une étape (vérifiée, jamais enregistrée)'],
+          ['Destinataires', 'Communes visitées et leurs joueurs (nom selon le réglage d\'affichage, dans les classements, le registre des '
+            + 'cachettes et le trajet des objets voyageurs) ; sous-traitants : ' + SOUS_TRAITANTS],
           ['Durées', 'Anonymisation après 12 mois sans connexion ; comptes jamais utilisés supprimés après 30 jours'],
           ['Transferts', TRANSFERTS], ['Sécurité', SECURITE],
         ])}

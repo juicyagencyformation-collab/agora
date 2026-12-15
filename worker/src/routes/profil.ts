@@ -12,6 +12,7 @@ import { xpRequisPourNiveau, compteursBadges, XP_ACTIONS } from '../lib/gamifica
 import { calculerPalierCourant } from '../lib/points-citoyens';
 import { photoSuspecte } from '../lib/moderation-image';
 import { collectionParcours } from '../lib/badges-parcours';
+import { rafraichirNomGeocachettes } from '../lib/geocachettes';
 
 const app = new Hono();
 app.use('*', jwtMiddleware);
@@ -159,12 +160,15 @@ app.put('/identite', async (c) => {
   await supabaseUpdate(c.env, 'users', { prenom, nom }, {
     id: `eq.${user_id}`, commune_id: `eq.${commune_id}`,
   });
+  // Seuls noms recopiés dans le contenu : registre des géocachettes et trajets des objets voyageurs.
+  await rafraichirNomGeocachettes(c.env, commune_id, user_id);
   return c.json({ ok: true, prenom, nom });
 });
 
 // PUT /affichage-nom — comment le nom de l'habitant apparaît aux autres sur ses publications
 // (voir lib/nom-public.ts). S'applique aussi à tout ce qu'il a déjà publié : le nom affiché est
-// calculé à chaque lecture, jamais figé dans le contenu.
+// calculé à chaque lecture, jamais figé dans le contenu — sauf le registre des géocachettes et le
+// trajet des objets voyageurs (lus depuis d'autres communes), recopiés ici par rafraichirNomGeocachettes.
 const affichageNomSchema = z.object({ affichage_nom: z.enum(['initiale', 'anonyme']) });
 
 app.put('/affichage-nom', async (c) => {
@@ -176,6 +180,7 @@ app.put('/affichage-nom', async (c) => {
     await supabaseUpdate(c.env, 'users', { affichage_nom: body.data.affichage_nom }, {
       id: `eq.${user_id}`, commune_id: `eq.${commune_id}`,
     });
+    await rafraichirNomGeocachettes(c.env, commune_id, user_id);
     return c.json({ ok: true, affichage_nom: body.data.affichage_nom });
   } catch (e) {
     console.error('Échec mise à jour affichage_nom', e);

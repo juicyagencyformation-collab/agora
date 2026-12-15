@@ -134,6 +134,10 @@ commune (`partages_masques`, aucune écriture chez l'autre). Décisions tracées
    jamais le code de l'objet ni un identifiant de compte. Un Explorateur transporte mais ne crée rien.
    Logique centralisée dans `worker/src/lib/geocachettes-objets.ts` ; tests dans
    `worker/test/geocachettes.test.ts` (bloc « objets voyageurs »). Même règle : ne pas étendre.
+   Le nom du joueur est recopié dans `geocachettes_trouvailles.nom_registre` et
+   `geocachettes_objets_etapes.nom_porteur` : quand il change son prénom/nom ou son réglage « Mon nom… »
+   (`routes/profil.ts`), `rafraichirNomGeocachettes` réécrit SES lignes (user_id + commune du JWT), même
+   chez d'autres communes — promis par la politique de confidentialité (2026-12-15), ne pas retirer.
 3. Zéro framework JS, zéro bibliothèque npm côté client, sauf exceptions explicitement
    validées et vendorées en local (pas de `npm install` client, pas de CDN externe non
    vendoré) : Leaflet.js (cartes) et jsQR (`frontend/js/vendor/jsQR.min.js`, décodage QR —

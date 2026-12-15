@@ -114,6 +114,23 @@ export const etatSchema = z.object({ action: z.enum(['remettre', 'archiver']) })
 // Nom affiché d'un compte (« Marie L. », « Anonyme », « Compte supprimé ») en une chaîne.
 const enTexte = (u: any) => { const n = nomPublic(u); return [n.prenom, n.nom].filter(Boolean).join(' '); };
 
+// Registre des trouveurs (nom_registre) et trajets des objets voyageurs (nom_porteur, migration 139) :
+// le nom y est recopié au moment de la trouvaille ou du dépôt, car ces lignes sont lues depuis
+// d'autres communes sans relire le compte du joueur. Quand l'habitant change son prénom, son nom ou
+// son réglage « Mon nom… » (routes/profil.ts), on recopie le nouveau libellé sur SES lignes
+// (user_id + commune du JWT) : le réglage s'applique aussi au passé, comme partout ailleurs
+// (promis par la politique de confidentialité). Deux écritures, sur ses propres lignes uniquement.
+export async function rafraichirNomGeocachettes(env: any, commune_id: string, user_id: string) {
+  const [u] = await supabaseSelect(env, 'users', { select: COLONNES_NOM_PUBLIC, id: `eq.${user_id}`, commune_id: `eq.${commune_id}` });
+  if (!u) return;
+  const nom = enTexte(u).slice(0, 120);
+  const filtre = { user_id: `eq.${user_id}`, commune_joueur_id: `eq.${commune_id}` };
+  await Promise.all([
+    supabaseUpdate(env, 'geocachettes_trouvailles', { nom_registre: nom }, filtre),
+    supabaseUpdate(env, 'geocachettes_objets_etapes', { nom_porteur: nom }, filtre),
+  ]);
+}
+
 // ── Lecture ──
 
 // Trouveurs de plusieurs cachettes : nombre par cachette et celles que le lecteur a trouvées.

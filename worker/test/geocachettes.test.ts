@@ -12,6 +12,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { sign } from '@tsndr/cloudflare-worker-jwt';
 import geocachettes from '../src/routes/geocachettes';
 import jeuxAilleurs from '../src/routes/jeux_ailleurs';
+import profil from '../src/routes/profil';
 import geocachettesBackoffice from '../src/backoffice/geocachettes';
 import { anonymiserComptes } from '../src/auth';
 import { codeSchema, emojiBadgeSchema, RAYON_GEOCACHETTE_M, derniersMois, moisParis } from '../src/lib/geocachettes';
@@ -368,6 +369,22 @@ describe('dans un autre village (exception règle 2) et Explorateurs', () => {
     db.geocachettes_trouvailles.push({ id: 't', geocachette_id: MOULIN, user_id: 'touriste', commune_id: 'c-tourly' });
     expect((await ailleurs('touriste', `/geocachettes/${LAVOIR}/signaler`, 'POST', { type: 'inadaptee' })).status).toBe(200);
     expect(db.geocachettes.find((g) => g.id === LAVOIR)!.statut).toBe('masquee');
+  });
+
+  it('changer son nom ou passer « anonyme » s’applique aussi au registre et aux trajets passés', async () => {
+    await ailleurs('jean', '/geocachettes/trouver', 'POST', { code: 'LAV234', ...SUR_PLACE_LAVOIR });
+    db.geocachettes_objets_etapes = [
+      { id: 'e1', commune_id: 'c-fay', objet_id: 'o', geocachette_id: LAVOIR, user_id: 'jean', commune_joueur_id: 'c-tourly', nom_porteur: 'Jean D.' },
+      { id: 'e2', commune_id: 'c-fay', objet_id: 'o', geocachette_id: LAVOIR, user_id: 'marie', commune_joueur_id: 'c-fay', nom_porteur: 'Marie M.' },
+    ];
+    expect(db.geocachettes_trouvailles[0].nom_registre).toBe('Jean D.');
+    expect((await appeler(profil, 'jean', '/affichage-nom', 'PUT', { affichage_nom: 'anonyme' })).status).toBe(200);
+    expect(db.geocachettes_trouvailles[0].nom_registre).toBe('Anonyme');
+    expect(db.geocachettes_objets_etapes.map((e: any) => e.nom_porteur)).toEqual(['Anonyme', 'Marie M.']); // jamais les lignes des autres
+    expect((await appeler(profil, 'jean', '/affichage-nom', 'PUT', { affichage_nom: 'initiale' })).status).toBe(200);
+    expect((await appeler(profil, 'jean', '/identite', 'PUT', { prenom: 'Jeannot', nom: 'Lapin' })).status).toBe(200);
+    expect(db.geocachettes_trouvailles[0].nom_registre).toBe('Jeannot L.');
+    expect(db.geocachettes_objets_etapes[0].nom_porteur).toBe('Jeannot L.');
   });
 
   it('fiche d’ailleurs sans le code ni l’identifiant de l’auteur ; ma collection', async () => {

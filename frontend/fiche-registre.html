@@ -50,7 +50,7 @@
       <li>Informer les habitants : actualités, agenda, alertes et vigilances</li>
       <li>Recevoir et suivre les signalements adressés à la mairie</li>
       <li>Gérer les comptes des habitants et modérer les contenus publiés</li>
-      <li>Selon les modules activés : sondages, entraide entre voisins, annuaire, jeux et découverte du patrimoine</li>
+      <li>Selon les modules activés : sondages, entraide entre voisins, annuaire, jeux et découverte du patrimoine (dont géocachettes et objets voyageurs)</li>
     </ul></td></tr>
     <tr><th>Base légale proposée</th><td>Mission d'intérêt public de la commune (article 6.1.e du RGPD) pour l'information municipale et le
       traitement des signalements ; consentement (article 6.1.a) pour l'inscription, les notifications et la localisation.
@@ -59,14 +59,18 @@
       d'associations, personnes mentionnées dans les contenus publiés.</td></tr>
     <tr><th>Données traitées</th><td>Identité (nom, prénom), email, rôle, photo de profil facultative ; contenus publiés (textes,
       photos, commentaires, votes, réponses aux sondages) ; signalements et leur position lorsqu'elle est fournie ; préférences
-      de notification ; points et badges ; données techniques de connexion. Aucune donnée sensible (article 9) n'est demandée.</td></tr>
+      de notification ; points et badges ; données techniques de connexion ; pour les géocachettes : position des cachettes proposées
+      et précision du relevé, registre des trouveurs, trajet des objets voyageurs (cachette, village, date, nom du porteur). La
+      position des joueurs n'est jamais enregistrée. Aucune donnée sensible (article 9) n'est demandée.</td></tr>
     <tr><th>Destinataires</th><td>Élus et agents de la mairie disposant d'un compte d'administration ; les autres habitants pour les
-      contenus publiés ; le sous-traitant et ses sous-traitants ultérieurs (Cloudflare, Supabase, Resend), pour le seul
+      contenus publiés ; les joueurs de toutes les communes et les visiteurs de passage pour le registre des cachettes et le
+      trajet des objets voyageurs (nom selon le réglage de l'habitant : prénom et initiale, ou anonyme) ; le sous-traitant et ses sous-traitants ultérieurs (Cloudflare, Supabase, Resend), pour le seul
       fonctionnement du service.</td></tr>
     <tr><th>Durées de conservation</th><td><ul>
       <li>Compte et contenus : tant que le compte existe ; suppression du compte par l'habitant (anonymisation immédiate) ou par la mairie</li>
       <li>Compte d'habitant sans connexion depuis 3 ans : anonymisé automatiquement, après un email d'avertissement 30 jours avant</li>
       <li>Messages du mur des voisins : 24 à 48 heures ; photo du jour et énigmes photo : durée fixée par la mairie ; demandes d'entraide : 90 jours après expiration</li>
+      <li>Registre des trouveurs et trajets des objets voyageurs : conservés avec la cachette ou l'objet ; à la suppression d'un compte, le nom y est remplacé par « Compte supprimé » et les objets qu'il portait sont déclarés perdus</li>
       <li>Toutes les données de la commune : restituées puis supprimées dans les 30 jours suivant la fin du service</li>
     </ul></td></tr>
     <tr><th>Transferts hors de l'Union européenne</th><td>Base de données (Paris) et fichiers hébergés dans l'Union européenne. Transferts
