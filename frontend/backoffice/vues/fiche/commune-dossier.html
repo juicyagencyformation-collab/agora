@@ -194,10 +194,17 @@
 
           <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px">
             <div>
-              <div style="font-weight:600">Contrat de sous-traitance RGPD (DPA)</div>
-              <div class="bo-info">Pré-rempli avec les infos connues de la commune — à relire et compléter avant tout envoi.</div>
+              <div style="font-weight:600">Contrat de sous-traitance RGPD (DPA) et fiche registre</div>
+              <div class="bo-info">DPA pré-rempli avec les infos connues de la commune — à relire et compléter avant tout envoi.</div>
+              <!-- Fiche registre (frontend/fiche-registre.html, page publique) : au nom de la commune, avec le
+                   téléphone et l'email de ses Infos pratiques ; « Imprimer / enregistrer en PDF » sur la page. -->
+              <div class="bo-info">Fiche registre : le traitement décrit pour le registre de la mairie (article 30), à son nom, avec son téléphone et son email — à enregistrer en PDF depuis la page.</div>
             </div>
-            <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=contrat-dpa&id=' + fiche.commune.id" target="_blank">📄 Générer le contrat DPA</a>
+            <div style="display:flex; gap:8px; flex-wrap:wrap">
+              <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/backoffice/document?type=contrat-dpa&id=' + fiche.commune.id" target="_blank">📄 Générer le contrat DPA</a>
+              <a class="bo-btn bo-btn--sec bo-btn--compact" :href="'/' + fiche.commune.slug + '/fiche-registre'" target="_blank" rel="noopener" style="text-decoration:none"
+                title="Ouvre la fiche registre au nom de la commune (page publique, à enregistrer en PDF)">📋 Fiche registre</a>
+            </div>
           </div>
 
           <!-- Dossier documentaire (backoffice/documents-commune.ts) : documents signés, stockage privé -->
