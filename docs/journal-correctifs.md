@@ -64,8 +64,10 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 ### À retenir
 - Toute nouvelle photo publiée passe par `afficherApercuPhotosDecrites` / `lireDescriptionsPhotos` (formulaire) et
   `textePhoto` / `rendrePhotoAgrandissable` (affichage). Jamais de nouvelle animation `infinite`.
-- Les sous-traitants listés dans les CGU (art. 10.5) et l'annexe du DPA ne mentionnent pas encore la transcription :
-  texte contractuel, à valider par Léandre avant modification.
+- Transcription ajoutée aux textes contractuels (validé par Léandre) : CGU art. 10.5 + paragraphe Mémoire du village,
+  DPA (tableau des traitements et ligne Workers AI, version HTML et Markdown), fiche registre (AIPD). CGU en
+  version du 15 décembre 2026 et `VERSION_CGU = '2026-12-15'` : chaque compte mairie ré-accepte une fois
+  (fenêtre « Avant de continuer »), ce qui vaut information des communes (RGPD art. 28.2), sans email.
 
 ---
 

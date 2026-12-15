@@ -392,6 +392,7 @@ demander à les adapter.
 | **Espace de gestion — élus et agents** | Administrer la Plateforme pour la Commune | Nom, courriel professionnel, rôle, journal des actions d'administration | Mission d'intérêt public | Durée des fonctions + [1 an] |
 | **Données techniques et de connexion** | Sécurité, prévention des abus, diagnostic | Adresse IP, date et heure, identifiant de session, type de navigateur | Intérêt légitime de sécurité / obligation légale | [12 mois] au plus |
 | **Modération automatique des photos (option)** | Détecter les images inappropriées avant publication | Photo soumise par l'habitant | Mission d'intérêt public | Aucune conservation par le service d'analyse après traitement |
+| **Transcription automatique des témoignages vocaux (Mémoire du village)** | Rendre les enregistrements accessibles aux personnes sourdes ou malentendantes (accessibilité numérique) | Enregistrement vocal publié par l'habitant ; texte obtenu, corrigeable par son auteur | Mission d'intérêt public ; obligation légale (art. 47 de la loi n° 2005-102) | Enregistrement : aucune conservation par le service de transcription ; texte : comme le témoignage |
 
 ## Annexe 2 — Mesures techniques et organisationnelles de sécurité
 
@@ -449,7 +450,7 @@ demander à les adapter.
 | **Cloudflare, Inc.** (États-Unis) | Hébergement et distribution de l'application (Cloudflare Pages), exécution du serveur applicatif (Workers), stockage des fichiers (R2) | Fichiers : Union européenne (bucket R2 en juridiction « UE ») ; traitement applicatif sur le réseau mondial, au plus près de l'Utilisateur | Certification *Data Privacy Framework* ; clauses contractuelles types (DPA Cloudflare) |
 | **Supabase, Inc.** (États-Unis) | Base de données PostgreSQL managée | Union européenne (France, Paris) | DPA Supabase incluant les clauses contractuelles types ; hébergement fixé en UE |
 | **Resend, Inc.** (États-Unis) | Envoi des courriels transactionnels (confirmation de compte, réinitialisation de mot de passe, notifications, bilans) | États-Unis | Certification *Data Privacy Framework* ; clauses contractuelles types (DPA Resend) |
-| **Cloudflare, Inc.** — Workers AI *(uniquement si la Commune active l'option)* | Modération automatique des photos par intelligence artificielle | Réseau mondial ; aucune conservation de l'image après analyse, aucune utilisation pour l'entraînement de modèles | Mêmes garanties que Cloudflare ci-dessus |
+| **Cloudflare, Inc.** — Workers AI | Filtre automatique des textes du Mur des voisins ; transcription automatique des témoignages vocaux de la Mémoire du village ; modération automatique des photos par intelligence artificielle *(uniquement si la Commune active l'option)* | Réseau mondial ; aucune conservation du contenu après analyse, aucune utilisation pour l'entraînement de modèles | Mêmes garanties que Cloudflare ci-dessus |
 
 **Services d'acheminement des notifications push (non choisis par le Sous-traitant).** Le
 standard Web Push impose que chaque notification transite par le service push du fournisseur du

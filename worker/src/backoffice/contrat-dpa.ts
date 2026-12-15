@@ -400,6 +400,7 @@ export function genererContratDpaHtml(commune: Commune, infos: InfosDpa, textes?
         <tr><td>Espace de gestion — élus et agents</td><td>Administrer la Plateforme</td><td>Nom, courriel professionnel, rôle, journal des actions</td><td>Mission d'intérêt public</td><td>Durée des fonctions + 1 an</td></tr>
         <tr><td>Données techniques et de connexion</td><td>Sécurité, prévention des abus, diagnostic</td><td>Adresse IP, date et heure, identifiant de session, type de navigateur</td><td>Intérêt légitime / obligation légale</td><td>12 mois au plus</td></tr>
         <tr><td>Modération automatique des photos (option)</td><td>Détecter les images inappropriées avant publication</td><td>Photo soumise par l'habitant</td><td>Mission d'intérêt public</td><td>Aucune conservation après traitement</td></tr>
+        <tr><td>Transcription automatique des témoignages vocaux (Mémoire du village)</td><td>Rendre les enregistrements accessibles aux personnes sourdes ou malentendantes (accessibilité numérique)</td><td>Enregistrement vocal publié par l'habitant ; texte obtenu, corrigeable par son auteur</td><td>Mission d'intérêt public ; obligation légale (art. 47 de la loi n° 2005-102)</td><td>Enregistrement : aucune conservation par le service de transcription ; texte : comme le témoignage</td></tr>
       </tbody></table>
 
       <h2>Annexe 2 — Mesures techniques et organisationnelles de sécurité</h2>
@@ -435,7 +436,7 @@ export function genererContratDpaHtml(commune: Commune, infos: InfosDpa, textes?
         <tr><td>Cloudflare, Inc. (États-Unis)</td><td>Hébergement et distribution de l'application (Pages), serveur applicatif (Workers), stockage des fichiers (R2)</td><td>Fichiers : Union européenne (bucket R2 en juridiction « UE ») ; traitement applicatif sur le réseau mondial</td><td>Certification Data Privacy Framework ; clauses contractuelles types</td></tr>
         <tr><td>Supabase, Inc. (États-Unis)</td><td>Base de données PostgreSQL managée</td><td>Union européenne (France, Paris)</td><td>DPA Supabase ; hébergement fixé en UE</td></tr>
         <tr><td>Resend, Inc. (États-Unis)</td><td>Envoi des courriels transactionnels</td><td>États-Unis</td><td>Certification Data Privacy Framework ; clauses contractuelles types</td></tr>
-        <tr><td>Cloudflare, Inc. — Workers AI</td><td>Filtre automatique des textes du Mur des voisins ; modération automatique des photos par IA (si la Commune active l'option)</td><td>Réseau mondial ; aucune conservation après analyse, aucun entraînement de modèle</td><td>Mêmes garanties que Cloudflare ci-dessus</td></tr>
+        <tr><td>Cloudflare, Inc. — Workers AI</td><td>Filtre automatique des textes du Mur des voisins ; transcription automatique des témoignages vocaux de la Mémoire du village ; modération automatique des photos par IA (si la Commune active l'option)</td><td>Réseau mondial ; aucune conservation après analyse, aucun entraînement de modèle</td><td>Mêmes garanties que Cloudflare ci-dessus</td></tr>
       </tbody></table>
       <p><strong>Services d'acheminement des notifications push (non choisis par le Sous-traitant).</strong> Le
       standard Web Push impose que chaque notification transite par le service push du fournisseur du navigateur
