@@ -328,6 +328,83 @@ function remplirDetailAlerte(zone, alerte) {
   });
 }
 
+// ── Position d'un signalement : celle du téléphone, ou un repère posé à la main sur une carte ──
+// Pas besoin d'être sur place : on touche l'endroit sur la carte, puis on fait glisser le repère
+// pour l'ajuster. Le choix est gardé dans positionSelectionneeAlerte (lu à l'envoi du formulaire).
+function htmlChoixPositionAlerte(prefixe, texteStatut) {
+  return `
+    <label class="label-champ-edition">Localisation (optionnel)</label>
+    <div class="boutons-position-alerte">
+      <button type="button" id="btn-position-${prefixe}">📍 Utiliser ma position actuelle</button>
+      <button type="button" id="btn-carte-${prefixe}" aria-expanded="false" aria-controls="mini-carte-${prefixe}">🗺️ Placer le repère sur la carte</button>
+    </div>
+    <div id="mini-carte-${prefixe}" class="mini-carte-position" hidden aria-label="Carte : touchez l’endroit pour y placer le repère"></div>
+    <p id="position-choisie-${prefixe}" style="font-size:12px;color:var(--roseau);">${texteStatut}</p>`;
+}
+
+function initChoixPositionAlerte(corps, prefixe) {
+  const boutonCarte = corps.querySelector(`#btn-carte-${prefixe}`);
+  const zoneCarte = corps.querySelector(`#mini-carte-${prefixe}`);
+  const statut = corps.querySelector(`#position-choisie-${prefixe}`);
+  let carte = null;
+  let marqueur = null;
+
+  const afficherRepere = (lat, lng) => {
+    if (!carte) return;
+    if (marqueur) { marqueur.setLatLng([lat, lng]); return; }
+    marqueur = L.marker([lat, lng], { draggable: true, keyboard: false }).addTo(carte);
+    marqueur.on('dragend', () => {
+      const { lat: la, lng: lo } = marqueur.getLatLng();
+      placer(la, lo, false);
+    });
+  };
+  const placer = (lat, lng, recentrer) => {
+    positionSelectionneeAlerte = { lat, lng };
+    afficherRepere(lat, lng);
+    if (carte && recentrer) carte.setView([lat, lng], 17);
+    statut.textContent = carte
+      ? '📍 Position enregistrée. Touchez ailleurs sur la carte ou faites glisser le repère pour la corriger.'
+      : '📍 Position enregistrée !';
+    annoncer('Position enregistrée.');
+  };
+
+  const ouvrirCarte = () => {
+    zoneCarte.hidden = false;
+    boutonCarte.setAttribute('aria-expanded', 'true');
+    boutonCarte.textContent = '🗺️ Masquer la carte';
+    if (carte) { carte.invalidateSize(); return; }
+    const p = positionSelectionneeAlerte;
+    carte = L.map(zoneCarte, { maxZoom: 20 }).setView(
+      p ? [p.lat, p.lng] : [window.COMMUNE_LAT ?? 46.6, window.COMMUNE_LNG ?? 2.4],
+      p ? 17 : (window.COMMUNE_COORDS_MANQUANTES ? 6 : 15),
+    );
+    L.tileLayer(
+      'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+      { attribution: '© IGN-F/Geoportail', maxNativeZoom: 19, maxZoom: 20 },
+    ).addTo(carte);
+    if (p) afficherRepere(p.lat, p.lng);
+    else statut.textContent = 'Touchez la carte à l’endroit du problème pour y placer le repère.';
+    carte.on('click', (e) => placer(e.latlng.lat, e.latlng.lng, false));
+    // Carte créée dans une fenêtre qui vient de s'afficher : Leaflet doit recalculer sa taille.
+    setTimeout(() => carte.invalidateSize(), 80);
+  };
+
+  boutonCarte.addEventListener('click', () => {
+    if (zoneCarte.hidden) { ouvrirCarte(); return; }
+    zoneCarte.hidden = true;
+    boutonCarte.setAttribute('aria-expanded', 'false');
+    boutonCarte.textContent = '🗺️ Placer le repère sur la carte';
+  });
+
+  corps.querySelector(`#btn-position-${prefixe}`).addEventListener('click', () => {
+    if (!navigator.geolocation) { afficherToastMessage('Géolocalisation indisponible.', 'erreur'); return; }
+    navigator.geolocation.getCurrentPosition(
+      (position) => placer(position.coords.latitude, position.coords.longitude, true),
+      () => afficherToastMessage('Impossible de récupérer la position. Placez le repère sur la carte.', 'erreur'),
+    );
+  });
+}
+
 // ── Édition d'un signalement (par son auteur ou un gestionnaire) ──
 function ouvrirModaleEditionAlerte(alerte) {
   positionSelectionneeAlerte = (alerte.lat != null && alerte.lng != null)
@@ -338,9 +415,7 @@ function ouvrirModaleEditionAlerte(alerte) {
       <input type="text" id="titre-edition-alerte" maxlength="150" required aria-label="Titre du signalement" title="Titre du signalement" value="${escapeAttr(alerte.titre)}">
       <textarea id="description-edition-alerte" required aria-label="Description du problème" title="Description du problème">${escapeAttr(alerte.description)}</textarea>
 
-      <label class="label-champ-edition">Localisation (optionnel)</label>
-      <button type="button" id="btn-position-edition-alerte">📍 Utiliser ma position actuelle</button>
-      <p id="position-edition-alerte" style="font-size:12px;color:var(--roseau);">${positionSelectionneeAlerte ? '📍 Position enregistrée.' : 'Aucune position.'}</p>
+      ${htmlChoixPositionAlerte('edition-alerte', positionSelectionneeAlerte ? '📍 Position enregistrée.' : 'Aucune position.')}
 
       <label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13.5px;">
         <input type="checkbox" id="urgent-edition-alerte" style="width:auto;margin:0;" ${alerte.urgent ? 'checked' : ''}>
@@ -363,13 +438,7 @@ function ouvrirModaleEditionAlerte(alerte) {
   const overlay = ouvrirModaleFormulaire('Modifier le signalement', html);
   const corps = overlay.querySelector('.corps-modale-formulaire');
 
-  corps.querySelector('#btn-position-edition-alerte').addEventListener('click', () => {
-    if (!navigator.geolocation) { afficherToastMessage('Géolocalisation indisponible.', 'erreur'); return; }
-    navigator.geolocation.getCurrentPosition((position) => {
-      positionSelectionneeAlerte = { lat: position.coords.latitude, lng: position.coords.longitude };
-      corps.querySelector('#position-edition-alerte').textContent = '📍 Position mise à jour !';
-    }, () => afficherToastMessage('Impossible de récupérer la position.', 'erreur'));
-  });
+  initChoixPositionAlerte(corps, 'edition-alerte');
 
   corps.querySelector('#form-edition-alerte').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -419,9 +488,7 @@ function ouvrirModaleCreationAlerte(natureInitiale = 'signalement') {
       <input type="text" id="titre-alerte-modale" placeholder="Titre du signalement" maxlength="150" required>
       <textarea id="description-alerte-modale" placeholder="Décrivez le problème" required></textarea>
 
-      <label class="label-champ-edition">Localisation (optionnel)</label>
-      <button type="button" id="btn-position-alerte">📍 Utiliser ma position actuelle</button>
-      <p id="position-choisie-alerte" style="font-size:12px;color:var(--roseau);">Sans position, le signalement reste dans la liste mais n'apparaît pas sur la carte.</p>
+      ${htmlChoixPositionAlerte('alerte', 'Sans position, le signalement reste dans la liste mais n’apparaît pas sur la carte.')}
 
       <label class="option-signalement-seul" style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13.5px;">
         <input type="checkbox" id="urgent-alerte-modale" style="width:auto;margin:0;">
@@ -461,13 +528,7 @@ function ouvrirModaleCreationAlerte(natureInitiale = 'signalement') {
   const apercuImage = corps.querySelector('#apercu-image-alerte-modale');
   inputImage.addEventListener('change', () => afficherApercuPhotosDecrites(apercuImage, inputImage.files, 1));
 
-  corps.querySelector('#btn-position-alerte').addEventListener('click', () => {
-    if (!navigator.geolocation) { afficherToastMessage('Géolocalisation indisponible.', 'erreur'); return; }
-    navigator.geolocation.getCurrentPosition((position) => {
-      positionSelectionneeAlerte = { lat: position.coords.latitude, lng: position.coords.longitude };
-      corps.querySelector('#position-choisie-alerte').textContent = '📍 Position enregistrée !';
-    }, () => afficherToastMessage('Impossible de récupérer la position.', 'erreur'));
-  });
+  initChoixPositionAlerte(corps, 'alerte');
 
   corps.querySelector('#form-modale-alerte').addEventListener('submit', async (e) => {
     e.preventDefault();
