@@ -199,6 +199,8 @@ async function initCommune() {
     window.COMMUNE_LOGO_URL = commune.logo_url ?? null;
     window.COMMUNE_NOM = commune.nom ?? ''; // gravé sur les médailles des badges de parcours
     window.COMMUNE_ACCES_LIBRE = !!commune.acces_libre;
+    // Géocachettes : sans mairie équipée (espace citoyen), c'est Plateforme-Agora qui valide.
+    window.COMMUNE_ESPACE_OFFICIEL = commune.espace_officiel !== false;
     // Espace citoyen (non adopté par la mairie, migration 100) : bandeau d'information. Absent
     // = officiel par prudence (jamais de bandeau à tort sur une vraie commune cliente).
     if (commune.espace_officiel === false && !commune.acces_libre && !window.EST_EXPLORATEUR) afficherBandeauEspaceCitoyen(commune.nom);
@@ -253,7 +255,7 @@ const CHARGEURS = {
   mur: () => initMur(),
   agenda: () => chargerAgenda(),
   'coups-de-main': () => chargerCoupsDeMain(),
-  'chasse-tresor': () => { chargerChasses(); chargerEnigmes(); },
+  'chasse-tresor': () => { chargerChasses(); chargerEnigmes(); chargerGeocachettes(); },
   conseil: () => chargerConseil(),
   annuaire: () => chargerAnnuaire(),
   bulletin: () => chargerBulletin(),
@@ -422,7 +424,7 @@ document.getElementById('fond-feuille-plus')?.addEventListener('click', fermerFe
     initFormulaireCoupDeMain, initFormulaireDechets, initFormulaireDechetsException, initFormulaireSondage,
     initFormulairePv, initFormulaireMembreConseil, initFormulaireProchainConseil, initFormulaireAnnuaire,
     initFormulaireBulletin, initFormulaireRubrique, initFormulairePhotoDuJour, initFormulaireMemoire,
-    initFormulaireEnigme, initSousOngletsChasse, initVoletSeuilPhoto, initVoletLogo, initVoletCouleurs,
+    initFormulaireEnigme, initSousOngletsChasse, initGeocachettes, initVoletSeuilPhoto, initVoletLogo, initVoletCouleurs,
     initVoletEnigme, initVoletMur, initVoletRgpd, initFormulaireMessageMairie, initVoletRegional,
     initVoletSyncLois, initVoletVigilanceMeteo, initVoletsGeneriquesModeration, initFormulaireInfosMairie,
     initFormulaireBadgeCitoyen, initBoutonDeconnexionProfil, initTogglesCategoriesProfil, initBadgeEntete,
@@ -439,11 +441,16 @@ document.getElementById('fond-feuille-plus')?.addEventListener('click', fermerFe
   // ?village=<slug> : arrivée depuis l'affiche QR d'un village (jouer.html) — on ouvre ses jeux,
   // en visite si ce n'est pas sa propre commune. Paramètre retiré ensuite (pas de ré-entrée au
   // rechargement de la page).
-  const villageDemande = new URLSearchParams(window.location.search).get('village');
-  activerOnglet(villageDemande ? 'chasse-tresor' : 'accueil');
-  if (villageDemande) {
+  // ?cachette=<code> (QR d'une géocachette scanné avec l'appareil photo, via jouer.html) : on ouvre
+  // directement « J'ai trouvé » avec ce code, qui vérifie aussitôt la position.
+  const paramsDemarrage = new URLSearchParams(window.location.search);
+  const villageDemande = paramsDemarrage.get('village');
+  const cachetteDemandee = paramsDemarrage.get('cachette');
+  activerOnglet(villageDemande || cachetteDemandee ? 'chasse-tresor' : 'accueil');
+  if (villageDemande || cachetteDemandee) {
     history.replaceState(history.state, '', window.location.pathname);
-    if (villageDemande !== window.COMMUNE_SLUG) entrerDansVillage(villageDemande);
+    if (villageDemande && villageDemande !== window.COMMUNE_SLUG) entrerDansVillage(villageDemande);
+    if (cachetteDemandee) setTimeout(() => traiterCachetteDemandee(cachetteDemandee), 300);
   }
   celebrerRecompensesConnexion();
 })();

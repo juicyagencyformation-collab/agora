@@ -106,9 +106,15 @@
     });
 
     // Arrivée depuis l'affiche QR d'un village (jouer.html, porte « J'habite ici ») : on ouvre
-    // directement ses jeux après connexion ou inscription.
-    const villageDemande = new URLSearchParams(window.location.search).get('village');
-    const pageApresConnexion = villageDemande ? `index.html?village=${encodeURIComponent(villageDemande)}` : 'index.html';
+    // directement ses jeux après connexion ou inscription. ?cachette= : QR d'une géocachette
+    // (jouer.html), la validation s'ouvre dès l'arrivée dans l'appli.
+    const paramsArrivee = new URLSearchParams(window.location.search);
+    const villageDemande = paramsArrivee.get('village');
+    const cachetteDemandee = /^[A-Za-z0-9]{6}$/.test(paramsArrivee.get('cachette') || '') ? paramsArrivee.get('cachette') : '';
+    const paramsApres = new URLSearchParams();
+    if (villageDemande) paramsApres.set('village', villageDemande);
+    if (cachetteDemandee) paramsApres.set('cachette', cachetteDemandee);
+    const pageApresConnexion = paramsApres.toString() ? `index.html?${paramsApres}` : 'index.html';
 
     formMdpOublie.addEventListener('submit', async (e) => {
       e.preventDefault();

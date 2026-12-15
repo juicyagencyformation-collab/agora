@@ -1328,3 +1328,31 @@ td[data-label="Échéance"] span, .bo-td-montant { white-space: nowrap; }
 .bo-rit-form__choix input[type="radio"] { width: auto; margin: 0; flex-shrink: 0; }
 .bo-rit-ligne { align-items: flex-start; }
 .bo-rit-ligne--masquee .bo-ligne__corps { opacity: .55; }
+
+/* Géocachettes (2026-12-15) : file de validation Plateforme-Agora (vues/geocachettes.html). */
+.bo-geo-bloc { margin-bottom: 22px; }
+.bo-geo-bloc__titre { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 15px; color: var(--bo-titre); }
+.bo-geo-liste { display: flex; flex-direction: column; gap: 12px; }
+.bo-geo-carte { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; padding: 14px; }
+.bo-geo-carte__carte { min-height: 200px; border-radius: 10px; overflow: hidden; background: var(--bo-surface-2); border: 1px solid var(--bo-border); }
+.bo-geo-carte__tete { display: flex; align-items: flex-start; gap: 12px; }
+.bo-geo-carte__tete > div { flex: 1; min-width: 0; }
+.bo-geo-carte__badge { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--bo-accent-doux); border: 2px solid var(--bo-accent); font-size: 22px; }
+.bo-geo-carte__nom { font-weight: 700; font-size: 16px; color: var(--bo-titre); }
+.bo-geo-details { display: grid; gap: 4px; margin: 12px 0 0; font-size: 13.5px; }
+.bo-geo-details > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; }
+.bo-geo-details dt { color: var(--bo-text-faible); font-weight: 600; }
+.bo-geo-details dd { margin: 0; overflow-wrap: anywhere; }
+.bo-geo-details__texte { white-space: pre-wrap; } /* récit et indice : retours à la ligne de l’habitant gardés */
+.bo-geo-carte__photo { display: block; max-width: 280px; max-height: 180px; margin-top: 10px; border-radius: 10px; object-fit: cover; }
+.bo-geo-carte__actions { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--bo-border); }
+.bo-geo-carte__boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bo-geo-carte__boutons .bo-btn { width: auto; margin: 0; }
+.bo-geo-carte__boutons select { width: auto; min-width: 260px; margin: 0; }
+.bo-geo-refus { margin-top: 10px; }
+.bo-geo-refus label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--bo-text-faible); }
+@media (max-width: 720px) {
+  .bo-geo-carte { grid-template-columns: 1fr; }
+  .bo-geo-details > div { grid-template-columns: 1fr; gap: 0; }
+  .bo-geo-carte__boutons select { min-width: 0; width: 100%; }
+}

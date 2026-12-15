@@ -72,6 +72,13 @@ const LABELS_BADGES = {
   fondateur_villages: { nom: 'Fondateur de villages', icone: '👑', description: '50 proches ont rejoint Plateforme-Agora grâce à vous' },
   grand_passeur: { nom: 'Grand passeur', icone: '🌐', description: 'Des proches inscrits dans 10 communes différentes' },
   defricheur: { nom: 'Défricheur', icone: '🌾', description: '3 proches devenus le premier habitant inscrit de leur commune' },
+  // Géocachettes (migration 138).
+  denicheur: { nom: 'Dénicheur', icone: '🔦', description: '5 géocachettes trouvées' },
+  fureteur: { nom: 'Fureteur', icone: '🦡', description: '10 géocachettes trouvées' },
+  grand_fureteur: { nom: 'Grand fureteur', icone: '🗝️', description: '25 géocachettes trouvées' },
+  globe_cacheur: { nom: 'Globe-cacheur', icone: '🌍', description: 'Des géocachettes trouvées dans 3 communes' },
+  premier_trouveur: { nom: 'Premier trouveur', icone: '⭐', description: 'Le tout premier à trouver une géocachette' },
+  poseur: { nom: 'Poseur de boîte', icone: '📦', description: 'Une géocachette cachée et publiée' },
 };
 
 // ── Familles et règles des badges (2026-11-30) ──
@@ -98,7 +105,10 @@ const UNITES_COMPTEURS = {
   inscriptions_evenements: 'inscriptions', anciennete_jours: 'jours', parrainages_valides: 'proches inscrits',
   parrainages_communes: 'communes différentes', parrainages_pionniers: 'premier habitant',
   questions_repondues: 'questions du jour', quiz_sans_faute: 'quiz sans faute', quiz_serie: 'jours d\'affilée',
+  geocachettes_trouvees: 'géocachettes trouvées', geocachettes_communes: 'communes', geocachettes_premieres: 'première trouvaille',
+  geocachettes_posees: 'cachette publiée',
 };
+const GEOCACHETTES = 'Dans Explorer, trouvez des géocachettes : ouvrez la boîte et scannez son étiquette, sur place.';
 const ENIGMES = 'Résolvez des énigmes photo dans Explorer : retrouvez le lieu photographié et validez sur place.';
 const ETAPES = 'Validez des étapes de chasse au trésor ou de balade dans Explorer, sur place.';
 const REGLES_BADGES = {
@@ -141,12 +151,18 @@ const REGLES_BADGES = {
   grand_passeur: ['ambassadeur', 'parrainages_communes', 10, 'Invitez des proches qui habitent dans 10 communes différentes.'],
   defricheur: ['ambassadeur', 'parrainages_pionniers', 3, 'Trois fois, invitez un proche dont la commune n\'avait encore aucun habitant inscrit.'],
   pionnier: ['ambassadeur', 'parrainages_pionniers', 1, 'Invitez un proche dont la commune n\'a encore aucun habitant inscrit : il ouvre la voie pour tout son village.'],
+  denicheur: ['exploration', 'geocachettes_trouvees', 5, GEOCACHETTES], fureteur: ['exploration', 'geocachettes_trouvees', 10, GEOCACHETTES],
+  grand_fureteur: ['exploration', 'geocachettes_trouvees', 25, GEOCACHETTES],
+  globe_cacheur: ['exploration', 'geocachettes_communes', 3, 'Trouvez des géocachettes dans 3 communes différentes : la vôtre et celles que vous visitez.'],
+  premier_trouveur: ['exploration', 'geocachettes_premieres', 1, 'Soyez le tout premier à trouver une géocachette : guettez les nouvelles (⭐ sur la carte).'],
+  poseur: ['exploration', 'geocachettes_posees', 1, 'Cachez une boîte dans votre village (Explorer → Cacher une boîte) : le badge arrive quand elle est publiée.'],
 };
 
 // « Comment gagner des points ? » : miroir de XP_ACTIONS (worker/src/lib/gamification.ts).
 const GAINS_XP = [
   ['🤝', 'Un proche invité qui utilise l\'appli 3 jours (+ bonus de palier jusqu\'à +1000)', 40], ['🏁', 'Terminer un parcours (chasse ou balade)', 50],
-  ['🧭', 'Valider une étape de chasse au trésor', 20], ['🔍', 'Résoudre une énigme photo', 15], ['🧠', 'Le quiz du village (+1, puis +2 par bonne réponse)', 7],
+  ['📦', 'Trouver une géocachette', 30], ['🧭', 'Valider une étape de chasse au trésor', 20],
+  ['🎁', 'Quelqu\'un trouve votre géocachette (10 fois par jour au plus)', 5], ['🔍', 'Résoudre une énigme photo', 15], ['🧠', 'Le quiz du village (+1, puis +2 par bonne réponse)', 7],
   ['🧩', 'Quelqu\'un trouve votre énigme photo', 3], ['❓', 'Répondre à la question du jour', 2], ['🏡', 'Terminer « Mes premiers pas » (une fois)', 30],
   ['🛡️', 'Un signalement confirmé par la mairie', 15], ['🎉', 'Votre événement réunit 10 inscrits', 15],
   ['🚨', 'Signaler un problème (Alertes)', 10], ['💬', 'Écrire sur le Mur des voisins (une fois par jour)', 10],

@@ -3048,3 +3048,189 @@ body.peut-publier-asso #btn-toggle-archives-actu { display: inline-block; }
 .formulaire-conversation textarea { width: 100%; min-height: 54px; }
 .message-signale-revue { margin-top: 8px; padding: 8px 10px; border-radius: 10px; border: 1.5px dashed var(--rouge); background: #fff; }
 .message-signale-revue p { white-space: pre-wrap; }
+
+/* ─── Géocachettes (lot 1, 2026-12-15, maquette validée ; voir frontend/js/geocachettes.js) ─── */
+#sous-contenu-geocachettes { margin-top: 30px; }
+#onglet-chasse-tresor.detail-parcours-ouvert #sous-contenu-geocachettes,
+#onglet-chasse-tresor.detail-enigme-ouvert #sous-contenu-geocachettes { display: none !important; }
+.cadre-carte-geo { position: relative; height: 250px; border-radius: 14px; border: 1px solid var(--eauL); overflow: hidden; background: #EEF1E6; }
+.carte-geocachettes { position: absolute; inset: 0; }
+/* Sous la carte, pas dessus : posée sur la carte, elle cachait les épingles du bas (test du 2026-12-15). */
+.legende-carte-geo { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 6px 4px 0; }
+.legende-carte-geo span { font-size: 12px; font-weight: 600; }
+.leg-a-trouver { color: var(--eau); } .leg-trouvee { color: var(--prairie); } .leg-vierge { color: var(--boue); }
+.btn-recentrer-geo { position: absolute; right: 10px; top: 10px; z-index: 500; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--eauL); background: #fff; color: var(--eau); font-size: 17px; cursor: pointer; }
+.epingle-geo { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); background: var(--eau); }
+.epingle-geo > span { transform: rotate(45deg); font-size: 14px; line-height: 1; color: #fff; font-weight: 700; }
+.epingle-geo.etat-trouvee { background: var(--prairie); }
+.epingle-geo.etat-vierge { background: var(--or); }
+.epingle-geo.etat-mienne { background: var(--roseau); }
+.point-moi-geo { display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--eau); border: 3px solid #fff; box-shadow: 0 0 0 8px rgba(44,95,110,.18); box-sizing: border-box; }
+.popup-geo button { margin-top: 6px; padding: 6px 12px; }
+.filtres-geocachettes { display: flex; gap: 6px; overflow-x: auto; margin: 12px 0 4px; padding-bottom: 2px; scrollbar-width: none; }
+.filtres-geocachettes .filtre-categorie-btn { flex-shrink: 0; min-height: 36px; }
+.entete-liste-geo h5 { margin: 12px 0 8px; font-family: 'Playfair Display', serif; font-size: 17px; color: var(--boue); }
+.liste-geocachettes { display: flex; flex-direction: column; gap: 8px; }
+.liste-geocachettes .btn-plus-geocachettes { align-self: center; }
+.message-geocachettes { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--eauXL); font-size: 14px; line-height: 1.45; color: var(--boue); }
+.ligne-geocachette, .ligne-ma-geo { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--eauL); border-radius: 14px; background: #fff; color: var(--boue); text-align: left; cursor: pointer; font: inherit; }
+.ligne-ma-geo { border: none; border-radius: 0; border-top: 1px solid var(--eauXL); }
+.ligne-geocachette:hover, .ligne-ma-geo:hover { background: var(--eauXL); }
+.ic-ligne-geo { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; font-size: 20px; background: var(--eauXL); }
+.ic-ligne-geo.etat-trouvee { background: #E6EEDF; }
+.ic-ligne-geo.etat-vierge { background: #FBF3DA; }
+.ic-ligne-geo.etat-mienne { background: var(--calc); }
+.texte-ligne-geo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.texte-ligne-geo strong { font-size: 14.5px; }
+.texte-ligne-geo small { font-size: 12px; color: var(--roseau); line-height: 1.35; }
+.distance-ligne-geo { flex-shrink: 0; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--eau); }
+.actions-geocachettes { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.actions-geocachettes .btn-secondaire-explorer { width: 100%; min-height: 46px; }
+.ligne-mairie-geo { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 50px; padding: 0 16px; border: none; background: #F3ECF8; color: var(--admin); font: 600 14px 'DM Sans', sans-serif; cursor: pointer; text-align: left; }
+.statut-geo { flex-shrink: 0; border-radius: 100px; padding: 3px 9px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.statut-attente { background: #FBF3DA; color: #7A5A00; }
+.statut-publiee { background: #E6EEDF; color: #3F5A33; }
+.statut-refusee { background: #F9E3E0; color: #8E2A1F; }
+.collection-geo { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; padding: 12px 16px 16px; }
+.badge-collection-geo { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; }
+.badge-collection-geo strong { font-size: 12px; line-height: 1.2; color: var(--boue); }
+.badge-collection-geo small { font-size: 10.5px; color: var(--roseau); }
+.medaille-geo { flex-shrink: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 76px; height: 76px; border-radius: 50%; background: var(--eau); border: 4px solid var(--or); box-sizing: border-box; color: #fff; font-size: 28px; line-height: 1; }
+.medaille-geo small { margin-top: 3px; font: 9px 'DM Mono', monospace; letter-spacing: .02em; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.medaille-geo.petite { width: 54px; height: 54px; border-width: 3px; font-size: 22px; }
+
+/* Fiche d'une cachette */
+.fiche-geo { display: flex; flex-direction: column; gap: 14px; }
+.entete-fiche-geo { display: flex; gap: 14px; align-items: center; padding: 16px; border-radius: 14px; background: var(--eauXL); }
+.entete-fiche-geo h4 { margin: 0 0 3px; font-family: 'Playfair Display', serif; font-size: 22px; color: var(--eau); }
+.entete-fiche-geo p { margin: 0; font-size: 12.5px; color: var(--roseau); line-height: 1.4; }
+.entete-fiche-geo .etat-fiche-geo { margin-top: 4px; color: var(--boue); font-weight: 600; }
+.puces-fiche-geo { display: flex; flex-wrap: wrap; gap: 6px; }
+.puces-fiche-geo span { background: #fff; border: 1px solid var(--eauL); border-radius: 100px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+.photo-fiche-geo { width: 100%; max-height: 260px; object-fit: cover; border-radius: 14px; }
+.histoire-fiche-geo { margin: 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+.indice-fiche-geo { border: 1px solid var(--eauL); border-radius: 14px; background: #fff; }
+.indice-fiche-geo summary { padding: 12px 14px; font-weight: 600; font-size: 14px; color: var(--eau); cursor: pointer; }
+.indice-fiche-geo p { margin: 0; padding: 0 14px 12px; font-size: 14px; }
+.actions-fiche-geo { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions-fiche-geo > * { flex: 1 1 150px; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; text-decoration: none; box-sizing: border-box; }
+.aide-repliee.centre, .aide-champ-geo.centre { text-align: center; }
+.registre-geo { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--eauL); border-radius: 14px; background: #fff; }
+.titre-registre-geo { display: flex; justify-content: space-between; align-items: baseline; }
+.titre-registre-geo h5 { margin: 0; font-family: 'Playfair Display', serif; font-size: 17px; color: var(--boue); }
+.titre-registre-geo span { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--eau); }
+.premier-registre-geo { display: flex; gap: 10px; align-items: center; margin: 0; padding: 8px 10px; border-radius: 10px; background: #FBF3DA; font-size: 13px; }
+.registre-geo ul { list-style: none; margin: 0; padding: 0; }
+.registre-geo li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--eauXL); font-size: 13px; }
+.registre-geo li span { font-family: 'DM Mono', monospace; font-size: 11.5px; color: var(--roseau); }
+.choix-signalement-geo { display: flex; flex-direction: column; gap: 10px; }
+.choix-signalement-geo button { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1.5px solid var(--eauL); border-radius: 14px; background: #fff; text-align: left; cursor: pointer; font: inherit; color: var(--boue); }
+.choix-signalement-geo small { color: var(--roseau); font-size: 12.5px; line-height: 1.4; }
+
+/* Trouver */
+.trouver-geo { display: flex; flex-direction: column; gap: 12px; }
+.aide-trouver-geo { margin: 0; font-size: 14px; line-height: 1.45; }
+.zone-scanner-geo video { width: 100%; max-height: 320px; border-radius: 14px; background: #000; object-fit: cover; }
+.form-code-geo label { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+.ligne-code-geo { display: flex; gap: 8px; }
+.ligne-code-geo input { flex: 1; min-width: 0; margin: 0; font: 18px 'DM Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
+.etat-trouver-geo { margin: 0; min-height: 1.4em; font-size: 14px; line-height: 1.45; color: var(--boue); }
+
+/* Écran « Trouvée ! » */
+.overlay-trouvee-geo .carte-modale-formulaire { background: linear-gradient(180deg, var(--eau) 0%, var(--eauM) 100%); }
+.overlay-trouvee-geo .entete-modale-formulaire { background: transparent; border-bottom: none; }
+.overlay-trouvee-geo .entete-modale-formulaire h3 { color: #fff; font-size: 0; }
+.ecran-trouvee-geo { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 4px 6px 10px; color: #fff; text-align: center; }
+.surtitre-trouvee-geo { margin: 0; font: 12px 'DM Mono', monospace; letter-spacing: .08em; color: var(--eauXL); }
+.titre-trouvee-geo { margin: 0; font-family: 'Playfair Display', serif; font-weight: 900; font-size: 32px; line-height: 1.15; }
+.grand-badge-geo { display: flex; align-items: center; justify-content: center; width: 160px; height: 160px; border-radius: 50%; background: #fff; animation: apparition-badge-geo .6s cubic-bezier(.34,1.56,.64,1); }
+.grand-badge-geo > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 140px; height: 140px; border-radius: 50%; background: var(--eau); border: 6px solid var(--or); box-sizing: border-box; padding: 0 10px; }
+.grand-badge-geo span { font-size: 46px; line-height: 1; }
+.grand-badge-geo strong { font-family: 'Playfair Display', serif; font-size: 13px; line-height: 1.15; }
+.grand-badge-geo small { font: 9.5px 'DM Mono', monospace; color: rgba(255,255,255,.8); }
+@keyframes apparition-badge-geo { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .grand-badge-geo { animation: none; } }
+.puces-trouvee-geo { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.puces-trouvee-geo span { border-radius: 100px; padding: 6px 14px; background: rgba(255,255,255,.16); font-size: 13.5px; font-weight: 600; }
+.puces-trouvee-geo .xp { background: #E2C97E; color: var(--boue); font: 14px 'DM Mono', monospace; }
+.rang-trouvee-geo { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.palier-trouvee-geo { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,.12); text-align: left; }
+.palier-trouvee-geo > div:first-child { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+.palier-trouvee-geo small { font-size: 12.5px; color: var(--eauXL); }
+.barre-palier-geo { height: 8px; border-radius: 100px; background: rgba(255,255,255,.25); overflow: hidden; }
+.barre-palier-geo i { display: block; height: 100%; border-radius: 100px; background: #E2C97E; } /* or fixe : --aube suit la couleur de la commune (vert à Bonvivre = vert sur vert) */
+.btn-retour-trouvee-geo { width: 100%; min-height: 50px; border-radius: 100px; border: none; background: #fff; color: var(--eau); font: 600 15px 'DM Sans', sans-serif; cursor: pointer; }
+.conseil-trouvee-geo { margin: 0; font-size: 12.5px; color: var(--eauXL); }
+
+/* Cacher une boîte */
+.form-creation-geo { display: flex; flex-direction: column; gap: 18px; }
+.etape-geo { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: none; font-size: 13.5px; font-weight: 600; color: var(--boue); }
+.etape-geo legend { padding: 0; margin-bottom: 6px; font-size: 13.5px; font-weight: 600; }
+.etape-geo input[type="text"], .etape-geo textarea { margin: 0; font-weight: 400; }
+.facultatif-geo { font-weight: 400; color: var(--roseau); }
+.aide-champ-geo { font-size: 12px; font-weight: 400; color: var(--roseau); line-height: 1.45; margin: 0; }
+.carte-creation-geo { height: 170px; border-radius: 14px; border: 1px solid var(--eauL); }
+.etat-position-geo { margin: 0; font-size: 12.5px; font-weight: 400; line-height: 1.45; }
+.choix-ligne-geo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.choix-geo { position: relative; }
+.choix-geo input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choix-geo span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; padding: 4px; border-radius: 12px; border: 1.5px solid var(--eauL); background: #fff; color: var(--roseau); font-size: 13px; font-weight: 600; text-align: center; }
+.choix-geo small { font-size: 11px; font-weight: 400; }
+.choix-geo input:checked + span { background: var(--eau); border-color: var(--eau); color: #fff; }
+.choix-geo input:focus-visible + span { outline: 3px solid var(--aube); outline-offset: 2px; }
+.cases-geo label { display: flex; gap: 10px; align-items: center; font-size: 14px; font-weight: 400; }
+.cases-geo input { width: 20px; height: 20px; margin: 0; accent-color: var(--eau); }
+.apercu-badge-geo { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--eauXL); font-size: 12.5px; font-weight: 400; line-height: 1.4; }
+.apercu-badge-geo .medaille-geo { width: 60px; height: 60px; border-width: 3px; font-size: 24px; }
+.themes-badge-geo { display: flex; flex-wrap: wrap; gap: 6px; }
+.grille-emojis-geo { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }
+.emoji-geo { height: 44px; padding: 0; border-radius: 10px; border: 1px solid var(--eauL); background: var(--eauXL); font-size: 21px; cursor: pointer; }
+.emoji-geo.choisi { background: var(--eau); border: 2px solid var(--or); }
+.engagement-geo { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 14px; background: var(--calc); font-size: 13.5px; line-height: 1.45; }
+.engagement-geo input { width: 20px; height: 20px; flex-shrink: 0; margin: 1px 0 0; accent-color: var(--eau); }
+
+/* Étiquette à imprimer (A6 = format carte postale) */
+.feuille-etiquette-geo { width: 100%; max-width: 420px; margin: 0 auto; border: 2px dashed var(--eauL); background: #fff; color: var(--boue); display: flex; flex-direction: column; }
+.entete-etiquette-geo { display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: var(--eau); color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.entete-etiquette-geo .medaille-geo { width: 56px; height: 56px; border-width: 3px; font-size: 26px; box-shadow: 0 0 0 2px #fff; }
+.entete-etiquette-geo small { display: block; font: 10.5px 'DM Mono', monospace; letter-spacing: .12em; color: rgba(255,255,255,.85); } /* blanc adouci : --aube suit la couleur de la commune et pouvait se fondre dans le fond */
+.entete-etiquette-geo strong { display: block; font-family: 'Playfair Display', serif; font-size: 25px; line-height: 1.1; }
+.corps-etiquette-geo { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 22px 12px; text-align: center; font-size: 13.5px; line-height: 1.45; }
+.corps-etiquette-geo p { margin: 0; }
+.bravo-etiquette-geo { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--eau); }
+.qr-etiquette-geo svg { display: block; width: 44mm; max-width: 180px; height: auto; }
+.code-etiquette-geo { font-size: 12px; color: var(--roseau); }
+.code-etiquette-geo strong { font: 14px 'DM Mono', monospace; letter-spacing: .1em; color: var(--boue); }
+.hasard-etiquette-geo { width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 12px; background: var(--calc); font-size: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pied-etiquette-geo { display: flex; justify-content: space-between; align-items: center; padding: 8px 20px; border-top: 1px solid var(--eauL); font-size: 11.5px; }
+.pied-etiquette-geo span { display: flex; align-items: center; gap: 8px; }
+.pied-etiquette-geo span:last-child { font-family: 'DM Mono', monospace; color: var(--roseau); }
+.pied-etiquette-geo img { width: 24px; height: 24px; }
+.actions-etiquette-geo { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+@media print {
+  html.impression-etiquette-geo body > *:not(.overlay-etiquette-geo) { display: none !important; }
+  html.impression-etiquette-geo, html.impression-etiquette-geo body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  html.impression-etiquette-geo .overlay-etiquette-geo { position: static; display: block; background: none !important; backdrop-filter: none; opacity: 1; }
+  html.impression-etiquette-geo .carte-modale-formulaire { height: auto; max-height: none; overflow: visible; box-shadow: none; transform: none; }
+  html.impression-etiquette-geo .entete-modale-formulaire, html.impression-etiquette-geo .actions-etiquette-geo { display: none !important; }
+  html.impression-etiquette-geo .corps-modale-formulaire { padding: 10mm; }
+  html.impression-etiquette-geo .feuille-etiquette-geo { width: 105mm; height: 148mm; max-width: none; margin: 0; box-sizing: border-box; overflow: hidden; break-inside: avoid; }
+}
+
+/* File de la mairie (Modération) */
+#volet-geocachettes-mairie .volet-contenu.ouvert { max-height: 4000px; }
+.carte-mairie-geo { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; padding: 14px; border: 1px solid var(--eauL); border-radius: 14px; background: #fff; }
+.carte-mairie-geo.statut-masquee, .carte-mairie-geo.statut-pause { border-left: 4px solid var(--rouge); }
+.entete-mairie-geo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.entete-mairie-geo strong { display: block; font-size: 15px; }
+.entete-mairie-geo small { font-size: 12px; color: var(--roseau); }
+.carte-mini-mairie-geo { height: 130px; border-radius: 10px; }
+.precision-mairie-geo { margin: 0; font-size: 12px; color: var(--roseau); }
+.photo-mairie-geo { max-width: 100%; border-radius: 10px; }
+.details-mairie-geo { display: grid; grid-template-columns: 90px 1fr; gap: 4px 8px; margin: 0; font-size: 12.5px; }
+.details-mairie-geo dt { color: var(--roseau); }
+.details-mairie-geo dd { margin: 0; }
+.actions-mairie-geo { display: flex; gap: 8px; }
+.actions-mairie-geo > button { flex: 1; min-height: 44px; }
+.motif-mairie-geo { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--roseau); }
+.motif-mairie-geo select { margin: 0; }

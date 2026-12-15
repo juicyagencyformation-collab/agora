@@ -82,6 +82,9 @@ export const TABLES: Record<string, string> = {
   photos_enigmes: 'id,user_id,url,lat,lng,indice,statut,created_at',
   enigme_reussites: 'id,enigme_id,user_id,distance_metres,created_at',
   enigme_signalements: 'id,enigme_id,user_id,created_at',
+  // Géocachettes (migration 138) : jamais le code de l'étiquette (il prouve la trouvaille, comme un QR de validation).
+  geocachettes: 'id,user_id,nom,histoire,indice,taille,difficulte,en_famille,accessible,courte,badge_emoji,lat,lng,precision_metres,'
+    + 'photo_url,photo_description,statut,validation,motif_refus,decide_le,engagement_le,created_at,updated_at',
   photos_du_jour: 'id,user_id,url,legende,date_publication,statut,libre_de_droit,force_deflout,created_at',
   photo_jour_publications: 'id,user_id,date_publication,created_at',
   photo_likes: 'id,photo_id,user_id,created_at',
@@ -120,10 +123,15 @@ export const TABLES: Record<string, string> = {
 // échouer TOUTE la requête unique ci-dessus) : lues à part, filtrées sur commune_id.
 //   - parrainages : commune du parrain ; JAMAIS filleul_id ni filleul_commune_id (CLAUDE.md, règle 2,
 //     exception parrainage : on ne révèle ni le nom ni la commune du proche invité) ;
-//   - badges_parcours : commune du joueur ; commune_parcours_id = le village du parcours joué.
+//   - badges_parcours : commune du joueur ; commune_parcours_id = le village du parcours joué ;
+//   - geocachettes_trouvailles / _signalements : commune de la cachette ; commune_joueur_id = celle du joueur.
 export const TABLES_A_PART: Record<string, string> = {
   parrainages: 'id,parrain_id,meme_commune,premier_habitant,statut,xp_attribue,xp_parrain,rang,created_at,valide_le',
   badges_parcours: 'id,user_id,type,chasse_id,nom,icone,metal,phrase,village_nom,parcours_titre,rang,niveau,ameliore_le,created_at',
+  // Géocachettes (migration 138) : commune de la cachette ; commune_joueur_id (village du joueur venu
+  // d'ailleurs) n'est pas remis : c'est une donnée d'une autre commune.
+  geocachettes_trouvailles: 'id,geocachette_id,user_id,nom_registre,distance_metres,premier,created_at',
+  geocachettes_signalements: 'id,geocachette_id,user_id,type,created_at',
 };
 
 // Chaque table liée à une commune et non exportée y est NOMMÉE (le test d'inventaire le vérifie).
@@ -188,6 +196,9 @@ export const DESCRIPTIONS: Record<string, string> = {
   photos_enigmes: 'Énigmes photo',
   enigme_reussites: 'Énigmes photo trouvées',
   enigme_signalements: 'Signalements d’énigmes photo',
+  geocachettes: 'Géocachettes cachées par les habitants (sans le code de leur étiquette)',
+  geocachettes_trouvailles: 'Registre des géocachettes trouvées',
+  geocachettes_signalements: 'Signalements de géocachettes (inadaptée, disparue, abîmée)',
   photos_du_jour: 'Photos du jour',
   photo_jour_publications: 'Publications de photos du jour (limite quotidienne)',
   photo_likes: "« J'aime » sur les photos du jour",

@@ -581,7 +581,10 @@ let pileModalesHistorique = [];
 function majVerrouDefilementModale() {
   document.documentElement.classList.toggle('modale-ouverte', pileModalesHistorique.length > 0);
 }
-let fermetureModaleProgrammatique = false;
+// Un compteur, pas un oui/non (2026-12-15) : deux fenêtres fermées d'un coup par le code (fiche +
+// fenêtre « trouver ») déclenchent deux history.back() ; avec un simple drapeau, le 2e retour
+// fermait la fenêtre suivante ou renvoyait vers l'Accueil.
+let fermetureModaleProgrammatique = 0;
 
 // Petits textes citoyen éditables depuis le backoffice sans déploiement (popup module verrouillé
 // dans navigation.js, checklist de démarrage dans dashboard.js — voir worker/src/backoffice/
@@ -664,7 +667,7 @@ function fermerModaleFormulaire(overlay) {
     // Fermeture "depuis l'app" (✕ ou succès du formulaire) : on consomme
     // nous-mêmes l'entrée d'historique posée à l'ouverture (sauf si popstate l'a déjà fait).
     if (history.state?.agoraModale) {
-      fermetureModaleProgrammatique = true;
+      fermetureModaleProgrammatique += 1;
       history.back();
     }
   }
@@ -675,7 +678,7 @@ function fermerModaleFormulaire(overlay) {
 // sur Accueil sans rien d'ouvert, on ne fait rien : le comportement par défaut (quitter l'app)
 // s'applique, comme sur une app native.
 window.addEventListener('popstate', () => {
-  if (fermetureModaleProgrammatique) { fermetureModaleProgrammatique = false; return; }
+  if (fermetureModaleProgrammatique > 0) { fermetureModaleProgrammatique -= 1; return; }
   if (pileModalesHistorique.length) {
     const overlay = pileModalesHistorique[pileModalesHistorique.length - 1];
     // Fenêtre déjà remplie : le retour du téléphone ne doit pas effacer le travail en silence.

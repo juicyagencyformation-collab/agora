@@ -29,6 +29,10 @@ export const XP_ACTIONS = {
   quiz_participation: 1, // + quiz_bonne_reponse par bonne réponse, un quiz par jour
   quiz_bonne_reponse: 2,
   enigme_trouvee_par_autre: 3, // l'auteur d'une énigme, une fois par joueur qui la trouve (migration 128)
+  // Géocachettes (migration 138) : une fois par cachette et par joueur ; la personne qui l'a cachée
+  // gagne un peu à chaque trouvaille (plafond par jour, lib/geocachettes.ts), rien à la création.
+  trouver_geocachette: 30,
+  geocachette_trouvee_par_autre: 5,
 };
 
 // Progression triangulaire : niveau n atteint à partir de 50*n*(n+1)/2 XP cumulés.
@@ -232,6 +236,14 @@ const DEFINITIONS_BADGES = [
   { cle: 'pilier_evenements', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.evenements_crees ?? 0) >= 25 },
   // Au moins un événement organisé a atteint le seuil de succès (voir SEUIL_EVENEMENT_SUCCES).
   { cle: 'evenement_reussi', verifie: async (_e: any, _c: string, _u: string, user: any) => (user.evenements_reussis ?? 0) >= 1 },
+  // Géocachettes (migration 138) : comptées dans les tables (les trouvailles peuvent être dans
+  // d'autres communes : ce sont celles du compte, lues par user_id).
+  { cle: 'denicheur', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).geocachettes_trouvees >= 5 },
+  { cle: 'fureteur', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).geocachettes_trouvees >= 10 },
+  { cle: 'grand_fureteur', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).geocachettes_trouvees >= 25 },
+  { cle: 'globe_cacheur', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).geocachettes_communes >= 3 },
+  { cle: 'premier_trouveur', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).geocachettes_premieres >= 1 },
+  { cle: 'poseur', verifie: async (_e: any, _c: string, _u: string, _user: any, cpt: Compteurs) => (await cpt()).geocachettes_posees >= 1 },
 ];
 
 // Compteurs tirés des tables (pas de colonne dédiée) : calculés une seule fois par vérification,
@@ -239,7 +251,7 @@ const DEFINITIONS_BADGES = [
 type Compteurs = () => Promise<Record<string, number>>;
 export async function compteursBadges(env: any, commune_id: string, user_id: string): Promise<Record<string, number>> {
   const filtre = { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}` };
-  const [alertes, annonces, votes, lois_avis, souvenirs, inscriptions_evenements, questions_repondues, quiz_sans_faute] = await Promise.all([
+  const [alertes, annonces, votes, lois_avis, souvenirs, inscriptions_evenements, questions_repondues, quiz_sans_faute, trouvailles, geocachettes_posees] = await Promise.all([
     supabaseCount(env, 'alertes', filtre),
     supabaseCount(env, 'coups_de_main', filtre),
     supabaseSelect(env, 'votes', { select: 'sondage_id', ...filtre }), // une ligne par choix coché
@@ -248,8 +260,16 @@ export async function compteursBadges(env: any, commune_id: string, user_id: str
     supabaseCount(env, 'event_attendees', filtre),
     supabaseCount(env, 'reponses_question_jour', filtre),
     supabaseCount(env, 'quiz_parties', { ...filtre, score: 'eq.3' }),
+    supabaseSelect(env, 'geocachettes_trouvailles', { select: 'commune_id,premier', user_id: `eq.${user_id}`, limit: '1000' }),
+    supabaseCount(env, 'geocachettes', { ...filtre, statut: 'in.(active,pause)' }),
   ]);
-  return { alertes, annonces, sondages_votes: new Set(votes.map((v: any) => v.sondage_id)).size, lois_avis, souvenirs, inscriptions_evenements, questions_repondues, quiz_sans_faute };
+  return {
+    alertes, annonces, sondages_votes: new Set(votes.map((v: any) => v.sondage_id)).size, lois_avis, souvenirs, inscriptions_evenements, questions_repondues, quiz_sans_faute,
+    geocachettes_trouvees: trouvailles.length,
+    geocachettes_communes: new Set(trouvailles.map((t: any) => t.commune_id)).size,
+    geocachettes_premieres: trouvailles.filter((t: any) => t.premier).length,
+    geocachettes_posees,
+  };
 }
 
 export async function verifierBadges(env: any, commune_id: string, user_id: string): Promise<string[]> {

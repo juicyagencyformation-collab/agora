@@ -247,6 +247,24 @@
             </template>
           </section>
 
+          <!-- Géocachettes des villages sans mairie équipée, à valider par Plateforme-Agora (2026-12-15) :
+               une ligne par cachette, le clic ouvre l'écran « 📦 Géocachettes » où l'on décide. -->
+          <section id="aj-geocachettes" class="bo-carte bo-bloc" x-show="geoBo.length > 0">
+            <header class="bo-bloc__entete">
+              <span class="bo-bloc__titre"><span class="bo-bloc__icone bo-bloc__icone--vert">📦</span>Géocachettes à examiner<span class="bo-bloc__compte" x-text="geoBo.length"></span></span>
+              <span class="bo-bloc__note">Villages sans mairie équipée : c’est Plateforme-Agora qui publie ou refuse.</span>
+            </header>
+            <template x-for="g in geoBo" :key="g.id">
+              <div class="bo-ligne bo-ligne--cliquable" @click="allerGeocachettes()">
+                <div class="bo-ligne__corps">
+                  <div class="bo-ligne__titre"><span x-text="g.badge_emoji + ' ' + g.nom"></span></div>
+                  <div class="bo-info" x-text="g.commune.nom + ' · ' + formatDate(g.created_at)"></div>
+                </div>
+                <span class="bo-statut" :class="g.statut === 'en_attente' ? 'bo-statut--relance' : 'bo-statut--perdu'" x-text="g.statut === 'en_attente' ? 'À valider' : 'Signalée'"></span>
+              </div>
+            </template>
+          </section>
+
           <!-- Rubriques vides : des pastilles « ✓ » au lieu de cartes « rien à faire » (ménage 2026-12-01). -->
           <div class="bo-a-jour" x-show="rubriquesAJour().length > 0">
             <span class="bo-a-jour__titre">À jour :</span>

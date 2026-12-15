@@ -1,7 +1,7 @@
 // frontend/backoffice/js/app.js — cœur de la logique Alpine du backoffice.
 //
 // Depuis le 2026-12-02, le backoffice est découpé par espace : chaque fichier de js/espaces/
-// (aujourdhui, communes, fiche-commune, dossier, prospection, utilisateurs, activite, avis, argent,
+// (aujourdhui, communes, fiche-commune, dossier, prospection, utilisateurs, activite, avis, geocachettes, argent,
 // annonces, tarifs, modeles-email, reglages) renvoie son état et ses fonctions ; backoffice(), en
 // bas de ce fichier, les fusionne avec le cœur (état partagé, init, navigation, recherche ⌘K,
 // favoris, petites aides de mise en forme) en UN SEUL composant Alpine. Pour retrouver une
@@ -292,6 +292,7 @@ function backoffice() {
     ...espaceUtilisateurs(),
     ...espaceActivite(),
     ...espaceAvis(),
+    ...espaceGeocachettes(),
     ...espaceViePlateforme(),
     ...espaceRituels(),
     ...espaceArgent(),

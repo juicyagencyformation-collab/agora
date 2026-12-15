@@ -110,6 +110,18 @@ commune (`partages_masques`, aucune écriture chez l'autre). Décisions tracées
    de village. Responsable de traitement de ces comptes : Léandre Sallé (entrepreneur individuel — jamais « Juicy Solutions » dans un texte légal, ce n'est pas une entité juridique) ; anonymisés après 12
    mois sans connexion (`purgerExplorateursInactifs`, cron horaire). Entrée par l'affiche QR
    `plateforme-agora.fr/<slug>/jouer` (`frontend/jouer.html`). Tests : `worker/test/explorateurs.test.ts`.
+   **Géocachettes (validé par Léandre le 2026-12-15, migration 138) :** boîtes cachées par les
+   habitants (onglet Explorer, clé d'onglet `chasse_tresor`). Les habitants des autres communes et les
+   Explorateurs les trouvent via la même exception `jeux_ailleurs.ts` (liste autour d'une position,
+   fiche, collection, trouver, signaler) : lecture limitée aux cachettes ACTIVES, jamais le code de
+   l'étiquette, jamais l'identifiant du compte qui l'a cachée ; écritures = la trouvaille (UNIQUE par
+   cachette et par joueur, règle 6), le signalement, les XP du joueur et du créateur (plafond 10/jour)
+   et une notification push du créateur. Créer, imprimer l'étiquette et gérer restent chez soi
+   (`worker/src/routes/geocachettes.ts`) ; un Explorateur ne crée rien (middleware inchangé). Village
+   sans mairie équipée (`espace_officiel = false`) : c'est Plateforme-Agora qui valide
+   (`worker/src/backoffice/geocachettes.ts`, écran « 📦 Géocachettes »). Logique centralisée dans
+   `worker/src/lib/geocachettes.ts` ; tests `worker/test/geocachettes.test.ts` et
+   `worker/test/jeux-ailleurs.test.ts`. Ne pas étendre à un autre module sans nouvelle validation.
 3. Zéro framework JS, zéro bibliothèque npm côté client, sauf exceptions explicitement
    validées et vendorées en local (pas de `npm install` client, pas de CDN externe non
    vendoré) : Leaflet.js (cartes) et jsQR (`frontend/js/vendor/jsQR.min.js`, décodage QR —
@@ -176,12 +188,12 @@ Un seul composant Alpine (`x-data="backoffice()"`), réparti en fichiers :
   `vues/reglages/*.html`), inséré à la place de `<div data-inclure="vues/…">` par `js/vues.js`,
   qui charge ENSUITE Alpine (jamais de `<script src=".../alpine...">` direct dans index.html).
 - `js/app.js` : le cœur (état partagé, init, navigation, favoris, aides de mise en forme) +
-  `backoffice()` qui fusionne les 15 fichiers `js/espaces/*.js` (un par espace : état + fonctions).
+  `backoffice()` qui fusionne les 16 fichiers `js/espaces/*.js` (un par espace : état + fonctions).
   Une propriété ne doit exister que dans UN fichier (la dernière fusionnée gagnerait sans erreur).
 - Cache : retouche d'un `js/**/*.js` → son `?v=` dans index.html ; retouche d'un `vues/**/*.html`
   → le `?v=` de `js/vues.js` dans index.html (il sert de version à tous les morceaux).
 - **Avant ET après toute retouche** : `cd outils/verifier-backoffice && node verifier.cjs` (une
-  fois `npm install`) — ouvre les 38 écrans avec une API simulée (aucune donnée réelle, aucun
+  fois `npm install`) — ouvre les 41 écrans avec une API simulée (aucune donnée réelle, aucun
   identifiant), refuse doublons / morceaux orphelins / scripts manquants ; `--instantane=x.json`
   enregistre le texte de chaque écran pour comparer avant/après un remaniement ; `--captures`
   (+ `--theme=clair|sombre`, `--mobile`) photographie chaque écran dans `captures/`.

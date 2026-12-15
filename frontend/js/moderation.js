@@ -138,6 +138,7 @@ async function chargerPanneauModeration() {
   chargerMurEnAttente();
   chargerMemoireEnAttente();
   chargerBadgesCitoyensModeration();
+  chargerGeocachettesMairie();
 }
 
 async function chargerPanneauOngletsActifs() {

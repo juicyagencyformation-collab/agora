@@ -32,6 +32,7 @@ import profil from './routes/profil';
 import rituels from './routes/rituels';
 import push from './routes/push';
 import enigmes from './routes/enigmes';
+import geocachettes from './routes/geocachettes';
 import jeuxAilleurs from './routes/jeux_ailleurs';
 import conseilMembres from './routes/conseil_membres';
 import annuaire from './routes/annuaire';
@@ -124,6 +125,10 @@ app.route('/:slug/coups-de-main', coupsDeMain);
 
 app.use('/:slug/chasses-tresor/*', jwtMiddleware, requireOngletActif('chasse_tresor'));
 app.route('/:slug/chasses-tresor', chassesTresor);
+
+// Géocachettes (migration 138) : jeu de l'onglet Explorer, comme les chasses (même clé d'onglet).
+app.use('/:slug/geocachettes/*', jwtMiddleware, requireOngletActif('chasse_tresor'));
+app.route('/:slug/geocachettes', geocachettes);
 
 // Modération : jamais désactivable, accès filtré par rôle dans la route elle-même
 app.route('/:slug/moderation', moderation);

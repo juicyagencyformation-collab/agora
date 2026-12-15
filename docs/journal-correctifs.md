@@ -5,6 +5,37 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-15 — Deux fenêtres fermées d'un coup : la suivante se refermait toute seule
+
+**Gravité :** moyenne (découvert en testant les géocachettes, pouvait toucher toute fenêtre ouverte juste après
+en avoir fermé deux).
+**Fichiers :** `frontend/js/utils.js` (`fermetureModaleProgrammatique`), `frontend/js/geocachettes.js`.
+
+### Symptôme
+Après « J'ai trouvé » depuis la fiche d'une géocachette, la fiche et la fenêtre du code se fermaient, mais l'écran
+« Bravo » ne s'affichait jamais. Même cause : fermer la fiche puis l'étiquette d'une cachette renvoyait vers l'Accueil.
+
+### Cause
+Chaque fenêtre pose une entrée d'historique (bouton retour du téléphone). Fermée par l'appli, elle la rend avec
+`history.back()`, qui est **asynchrone** ; un simple drapeau oui/non n'absorbait que le premier retour. Le second
+était pris pour un appui sur le bouton retour : il refermait la fenêtre suivante (Bravo) ou renvoyait à l'Accueil.
+
+### Correction
+- `fermetureModaleProgrammatique` devient un **compteur** : chaque fermeture par l'appli absorbe son propre retour.
+- Géocachettes : l'écran Bravo s'ouvre une fois ces retours passés (sinon son entrée d'historique tomberait au milieu).
+
+### Vérification
+Test navigateur (démo Bonvivre, API des géocachettes simulée) : fiche → J'ai trouvé → code → écran Bravo seul ouvert ;
+fiche + étiquette fermées → on reste dans Explorer.
+
+### À retenir
+Ouvrir une fenêtre juste après en avoir fermé une autre par le code : attendre que `fermetureModaleProgrammatique`
+revienne à 0. Au passage : `pluriel` existe déjà dans `dashboard.js` — une constante de même nom dans un autre
+script empêchait **tout** `geocachettes.js` de se charger (« Identifier has already been declared »). Vérifier les
+noms globaux avant d'ajouter un fichier `frontend/js/`.
+
+---
+
 ## 2026-12-15 — Accessibilité (RGAA) lot 3 : photos décrites, transcription des témoignages, animations, PDF, balade
 
 **Gravité :** importante (RGAA 1.1, 1.2, 4.1, 7.3, 10.x, 13.3, 13.8). Migration **137** à passer avant le déploiement.

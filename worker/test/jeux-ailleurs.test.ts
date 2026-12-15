@@ -135,7 +135,7 @@ describe('jeux dans une autre commune', () => {
     const res = await requete('/fay');
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(Object.keys(data).sort()).toEqual(['chasses', 'commune', 'enigmes', 'mon_nom_public']);
+    expect(Object.keys(data).sort()).toEqual(['chasses', 'commune', 'enigmes', 'geocachettes', 'mon_nom_public']);
     expect(data.commune).toEqual({ nom: 'Fay-les-Étangs', slug: 'fay' });
     expect(data.mon_nom_public).toBe('Jean D.');
     const texte = JSON.stringify(data);
@@ -300,7 +300,7 @@ describe('jeux dans une autre commune', () => {
     // Ni sa propre commune (Tourly), ni un village sans jeu, ni Fermeville (jeux coupés par la mairie).
     expect(communes.map((c: any) => c.slug)).toEqual(['fay']);
     expect(communes[0]).toEqual({
-      nom: 'Fay-les-Étangs', slug: 'fay', departement: '60', nb_chasses: 2, nb_enigmes: 1, lat: 49.5, lng: 1.9, distance_km: 11.1,
+      nom: 'Fay-les-Étangs', slug: 'fay', departement: '60', nb_chasses: 2, nb_enigmes: 1, nb_geocachettes: 0, lat: 49.5, lng: 1.9, distance_km: 11.1,
     });
     // Sans position : pas de distance, toujours aucun secret de jeu.
     const sansPosition = (await (await requete('/communes')).json()).communes;

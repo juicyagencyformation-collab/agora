@@ -1,0 +1,88 @@
+<!-- frontend/backoffice/vues/geocachettes.html — écran « 📦 Géocachettes » (lot 1, 2026-12-15). Morceau de index.html, inséré par js/vues.js à la place de <div data-inclure="vues/geocachettes.html"> AVANT le démarrage d’Alpine. État et fonctions : js/espaces/geocachettes.js. -->
+      <!-- Cachettes des villages sans mairie équipée (espace citoyen) : Plateforme-Agora valide à la
+           place de la mairie. Deux blocs : « À valider » puis « Signalées » (masquées tant qu'on n'a pas
+           tranché). Pas de nom de la personne : ce n'est pas utile pour décider. -->
+      <template x-if="!chargement && vue === 'geocachettes'">
+        <div>
+          <div class="bo-entete">
+            <div>
+              <div class="bo-titre">📦 Géocachettes</div>
+              <div class="bo-sous">Villages sans mairie équipée : Plateforme-Agora publie ou refuse les cachettes des habitants, et tranche les signalements.</div>
+            </div>
+            <button class="bo-btn bo-btn--sec bo-btn--compact" @click="chargerGeocachettesBo()">↻ Actualiser</button>
+          </div>
+          <div class="bo-erreur" x-show="erreurChargement" x-text="erreurChargement" style="margin-bottom:16px"></div>
+          <div class="bo-info" x-show="!estAdmin()" style="margin-bottom:14px">Lecture seule : seul le compte administrateur peut décider.</div>
+
+          <template x-if="geoBoCharge && geoBo.length === 0">
+            <div class="bo-carte"><div class="bo-vide-bloc" style="justify-content:center"><span>📦</span><div>Rien à examiner : aucune cachette en attente ni signalée.</div></div></div>
+          </template>
+
+          <template x-for="[titre, liste] in [['⏳ À valider', geoBoEnAttente()], ['🚩 Signalées « inadaptées » (masquées)', geoBoSignalees()]]" :key="titre">
+            <section class="bo-geo-bloc" x-show="liste.length > 0">
+              <h3 class="bo-geo-bloc__titre"><span x-text="titre"></span><span class="bo-bloc__compte" x-text="liste.length"></span></h3>
+              <div class="bo-geo-liste">
+                <template x-for="g in liste" :key="g.id">
+                  <article class="bo-carte bo-geo-carte">
+                    <div class="bo-geo-carte__carte" x-init="$nextTick(() => geoBoMiniCarte($el, g))" role="img" :aria-label="'Position de la cachette « ' + g.nom + ' »'"></div>
+                    <div class="bo-geo-carte__corps">
+                      <header class="bo-geo-carte__tete">
+                        <span class="bo-geo-carte__badge" aria-hidden="true" x-text="g.badge_emoji"></span>
+                        <div>
+                          <div class="bo-geo-carte__nom" x-text="g.nom"></div>
+                          <div class="bo-info">
+                            <span class="bo-lien" @click="g.commune.id && ouvrirFiche(g.commune.id)" x-text="g.commune.nom + (g.commune.departement ? ' (' + g.commune.departement + ')' : '')"></span>
+                            · proposée le <span x-text="formatDate(g.created_at)"></span>
+                          </div>
+                        </div>
+                        <span class="bo-statut" :class="g.statut === 'en_attente' ? 'bo-statut--relance' : 'bo-statut--perdu'"
+                              x-text="g.statut === 'en_attente' ? 'À valider' : 'Masquée'"></span>
+                      </header>
+                      <dl class="bo-geo-details">
+                        <template x-if="g.histoire"><div><dt>Récit</dt><dd class="bo-geo-details__texte" x-text="g.histoire"></dd></div></template>
+                        <template x-if="g.indice"><div><dt>Indice</dt><dd class="bo-geo-details__texte" x-text="g.indice"></dd></div></template>
+                        <div><dt>Boîte</dt><dd x-text="geoBoTaille(g) + ' · ' + geoBoDifficulte(g)"></dd></div>
+                        <div><dt>Pour qui</dt><dd x-text="geoBoPourQui(g)"></dd></div>
+                        <div><dt>Position</dt><dd>
+                          <span x-text="g.precision_metres != null ? 'précision du relevé ' + Math.round(g.precision_metres) + ' m · ' : ''"></span>
+                          <a :href="geoBoLienCarte(g)" target="_blank" rel="noopener">voir sur Géoportail ↗</a>
+                        </dd></div>
+                        <div><dt>Engagement</dt><dd>✓ Lieu public ou accord du propriétaire, rien d’abîmé ni de dangereux</dd></div>
+                        <template x-if="geoBoSignalements(g)"><div><dt>Signalements</dt><dd x-text="geoBoSignalements(g)"></dd></div></template>
+                      </dl>
+                      <template x-if="g.photo_url">
+                        <img class="bo-geo-carte__photo" :src="g.photo_url" :alt="g.photo_description || 'Photo du lieu'" loading="lazy" />
+                      </template>
+
+                      <div class="bo-geo-carte__actions" x-show="estAdmin()">
+                        <template x-if="g.statut === 'en_attente'">
+                          <div class="bo-geo-carte__boutons">
+                            <button class="bo-btn bo-btn--compact" :disabled="geoBoEnCours === g.id" @click="geoBoPublier(g)">✓ Publier</button>
+                            <button class="bo-btn bo-btn--sec bo-btn--compact" :disabled="geoBoEnCours === g.id" @click="geoBoOuvrirRefus(g)">Refuser…</button>
+                          </div>
+                        </template>
+                        <template x-if="g.statut === 'masquee'">
+                          <div class="bo-geo-carte__boutons">
+                            <button class="bo-btn bo-btn--sec bo-btn--compact" :disabled="geoBoEnCours === g.id" @click="geoBoRemettre(g)">Remettre en ligne</button>
+                            <button class="bo-btn bo-btn--sec bo-btn--danger bo-btn--compact" :disabled="geoBoEnCours === g.id" @click="geoBoArchiver(g)">Archiver (signalement fondé)</button>
+                          </div>
+                        </template>
+                        <div class="bo-geo-refus" x-show="geoBoMotifOuvert === g.id">
+                          <label :for="'motif-geo-' + g.id">Motif du refus (montré à la personne qui l’a cachée)</label>
+                          <div class="bo-geo-carte__boutons">
+                            <select :id="'motif-geo-' + g.id" x-model="geoBoMotifChoisi">
+                              <option value="">Choisir un motif…</option>
+                              <template x-for="[cle, lib] in Object.entries(geoBoMotifs)" :key="cle"><option :value="cle" x-text="lib"></option></template>
+                            </select>
+                            <button class="bo-btn bo-btn--sec bo-btn--danger bo-btn--compact" :disabled="!geoBoMotifChoisi || geoBoEnCours === g.id" @click="geoBoRefuser(g)">Refuser</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                </template>
+              </div>
+            </section>
+          </template>
+        </div>
+      </template>

@@ -1221,7 +1221,7 @@ async function positionDeReference() {
 
 function ouvrirRechercheVillage() {
   const overlay = ouvrirModaleFormulaire(window.EST_EXPLORATEUR ? '🧭 Choisir un village' : '🧳 Jouer dans un autre village', `
-    <p style="font-size:12.5px;color:var(--roseau);margin-top:0;">Villages qui proposent des chasses au trésor ou des énigmes photo, à faire sur place.</p>
+    <p style="font-size:12.5px;color:var(--roseau);margin-top:0;">Villages qui proposent des chasses au trésor, des énigmes photo ou des géocachettes, à faire sur place.</p>
     <form id="form-recherche-village" class="recherche-village">
       <input type="text" id="recherche-village" placeholder="🔍 Rechercher un village" autocomplete="off" enterkeyhint="search">
     </form>
@@ -1252,6 +1252,7 @@ function ouvrirRechercheVillage() {
   const jeux = (v) => [
     v.nb_chasses && `${v.nb_chasses} chasse${v.nb_chasses > 1 ? 's' : ''}`,
     v.nb_enigmes && `${v.nb_enigmes} énigme${v.nb_enigmes > 1 ? 's' : ''}`,
+    v.nb_geocachettes && `${v.nb_geocachettes} géocachette${v.nb_geocachettes > 1 ? 's' : ''}`,
   ].filter(Boolean).join(' · ');
   const choisir = async (slug) => { if (await entrerDansVillage(slug)) fermerModaleFormulaire(overlay); };
 
@@ -1275,7 +1276,7 @@ function ouvrirRechercheVillage() {
   const afficher = () => {
     const liste = visibles();
     if (!villages.length) {
-      resultats.innerHTML = '<p class="dechets-vide">Aucun village ne propose encore de chasse ou d’énigme. Revenez bientôt !</p>';
+      resultats.innerHTML = '<p class="dechets-vide">Aucun village ne propose encore de chasse, d’énigme ni de géocachette. Revenez bientôt !</p>';
     } else if (!liste.length) {
       resultats.innerHTML = `<p class="dechets-vide">${champ.value.trim() ? 'Aucun village avec des jeux ne porte ce nom.' : 'Pas de jeux dans ce rayon : élargissez la distance.'}</p>`;
     } else {
@@ -1285,7 +1286,7 @@ function ouvrirRechercheVillage() {
           <span class="ic-village" aria-hidden="true">🏡</span>
           <span class="texte-village">
             <strong>${escapeAttr(v.nom)}</strong>
-            <span class="jeux-village">${v.nb_chasses ? `<em>🗺️ ${v.nb_chasses} chasse${v.nb_chasses > 1 ? 's' : ''}</em>` : ''}${v.nb_enigmes ? `<em>📸 ${v.nb_enigmes} énigme${v.nb_enigmes > 1 ? 's' : ''}</em>` : ''}</span>
+            <span class="jeux-village">${v.nb_chasses ? `<em>🗺️ ${v.nb_chasses} chasse${v.nb_chasses > 1 ? 's' : ''}</em>` : ''}${v.nb_enigmes ? `<em>📸 ${v.nb_enigmes} énigme${v.nb_enigmes > 1 ? 's' : ''}</em>` : ''}${v.nb_geocachettes ? `<em>📦 ${v.nb_geocachettes} géocachette${v.nb_geocachettes > 1 ? 's' : ''}</em>` : ''}</span>
           </span>
           <span class="distance-village">${v.distance_km != null ? `${v.distance_km.toLocaleString('fr-FR')} km` : escapeAttr(v.departement || '')}</span>
           <span class="fleche-village" aria-hidden="true">›</span>
@@ -1348,6 +1349,7 @@ async function entrerDansVillage(slug) {
   appliquerModeVillage();
   chargerChasses();
   chargerEnigmes();
+  chargerGeocachettes();
   return true;
 }
 
@@ -1358,6 +1360,7 @@ function quitterVillage() {
   appliquerModeVillage();
   chargerChasses();
   chargerEnigmes();
+  chargerGeocachettes();
 }
 
 function appliquerModeVillage() {

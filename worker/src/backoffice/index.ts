@@ -9,6 +9,7 @@ import preuvesCgu from './preuves-cgu';
 import quotaResend from './quota-resend';
 import viePlateforme from './vie-plateforme';
 import rituelsContenu from './rituels';
+import geocachettesBo from './geocachettes';
 import plaquette from './plaquette';
 import { routesStaff as conventionsStaff, routesFormulaire as conventionFormulaire } from './conventions';
 import annoncesPlateforme from './annonces-plateforme';
@@ -233,6 +234,7 @@ app.route('/preuves-cgu', preuvesCgu);
 app.route('/quota-resend', quotaResend);
 app.route('/vie-plateforme', viePlateforme);
 app.route('/rituels', rituelsContenu);
+app.route('/geocachettes', geocachettesBo);
 app.route('/plaquette', plaquette);
 // Public, sans session : la secrétaire de mairie remplit les infos de la convention par jeton.
 app.route('/convention-formulaire', conventionFormulaire);

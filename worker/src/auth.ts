@@ -640,7 +640,7 @@ app.post('/basculer/:autreUserId', jwtMiddleware, async (c) => {
 // droit à l'effacement (recommandation CNIL).
 // Partagé avec cron.ts (purgerExplorateursInactifs) : une seule définition de ce qu'« effacer un
 // compte » veut dire, que la demande vienne de la personne ou de la durée de conservation.
-// Groupé (4 requêtes + 1 par compte, l'email anonyme étant propre à chacun) pour rester sous la
+// Groupé (8 requêtes + 1 par compte, l'email anonyme étant propre à chacun) pour rester sous la
 // limite de sous-requêtes d'une exécution du cron.
 export async function anonymiserComptes(env: any, commune_id: string, user_ids: string[]) {
   if (!user_ids.length) return;
@@ -654,6 +654,14 @@ export async function anonymiserComptes(env: any, commune_id: string, user_ids: 
   // participation reste (l'organisateur garde un compte de participants exact).
   await supabaseUpdate(env, 'event_attendees', { contact_telephone: null, contact_email: null }, {
     user_id: ids, commune_id: `eq.${commune_id}`,
+  });
+
+  // Registre des géocachettes (migration 138) : le nom figé au moment de la trouvaille est effacé,
+  // dans toutes les communes (un compte joue aussi ailleurs) ; la ligne reste (rang, premier trouveur).
+  // Ses cachettes encore en attente de validation sont retirées : personne ne viendrait les entretenir.
+  await supabaseUpdate(env, 'geocachettes_trouvailles', { nom_registre: 'Compte supprimé' }, { user_id: ids });
+  await supabaseUpdate(env, 'geocachettes', { statut: 'archivee', updated_at: new Date().toISOString() }, {
+    user_id: ids, commune_id: `eq.${commune_id}`, statut: 'eq.en_attente',
   });
 
   for (const user_id of user_ids) {

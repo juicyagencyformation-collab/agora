@@ -139,7 +139,12 @@
     const slug = decodeURIComponent(window.location.pathname.split('/').filter(Boolean)[0] || '');
     const etapes = ['chargement', 'introuvable', 'choix', 'inscription', 'connexion'];
     const afficher = (nom) => etapes.forEach((e) => { document.getElementById(`etape-${e}`).hidden = e !== nom; });
-    const allerJouer = (maCommune) => { window.location.href = `/${encodeURIComponent(maCommune)}/?village=${encodeURIComponent(slug)}`; };
+    // ?cachette=<code> : QR d'une géocachette (étiquette dans la boîte, migration 138). Le code suit
+    // la personne jusqu'à l'appli, qui ouvre aussitôt « J'ai trouvé » (position vérifiée sur place).
+    const cachette = /^[A-Za-z0-9]{6}$/.test(new URLSearchParams(window.location.search).get('cachette') || '')
+      ? new URLSearchParams(window.location.search).get('cachette').toUpperCase() : '';
+    const suiteCachette = cachette ? `&cachette=${cachette}` : '';
+    const allerJouer = (maCommune) => { window.location.href = `/${encodeURIComponent(maCommune)}/?village=${encodeURIComponent(slug)}${suiteCachette}`; };
 
     // Commune de la session en cours (null = pas connecté). /auth/me répond 403 + votre_commune
     // si la personne est connectée dans une autre commune : c'est exactement ce qu'on veut savoir.
@@ -165,7 +170,11 @@
       document.title = `Jouer à ${commune.nom} — Plateforme-Agora`;
       document.querySelectorAll('.nom-village').forEach((el) => { el.textContent = commune.nom; });
       if (commune.logo_url) document.getElementById('logo').src = commune.logo_url;
-      document.getElementById('porte-habitant').href = `/${encodeURIComponent(slug)}/connexion.html?village=${encodeURIComponent(slug)}`;
+      document.getElementById('porte-habitant').href = `/${encodeURIComponent(slug)}/connexion.html?village=${encodeURIComponent(slug)}${suiteCachette}`;
+      if (cachette) {
+        document.querySelector('#etape-choix h1').textContent = 'Bravo, vous avez trouvé une géocachette !';
+        document.querySelector('#etape-choix .sous-titre').textContent = `Pour gagner son badge, connectez-vous ou créez votre compte : la validation se fait ensuite tout de suite, sur place, à ${commune.nom}.`;
+      }
 
       const maCommune = await communeDeLaSession().catch(() => null);
       if (maCommune) { allerJouer(maCommune); return; }
