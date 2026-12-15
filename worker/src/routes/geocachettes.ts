@@ -27,6 +27,7 @@ import {
   COLONNES_OBJET, COLONNES_OBJET_GESTION, MAX_SIGNALEMENTS_OBJETS_JOUR, JOURS_AVANT_PERDU,
   creationObjetSchema, prendreObjetSchema, deposerObjetSchema, etatObjetSchema,
   creerObjet, prendreObjet, deposerObjet, signalerObjet, changerEtatObjet, ficheObjet, sacEtObjets, objetsDansCachettes, objetsARevoir,
+  peutSupprimerObjet, supprimerObjet,
 } from '../lib/geocachettes-objets';
 
 const app = new Hono();
@@ -463,6 +464,7 @@ app.get('/objets/:id', async (c) => {
   return c.json({
     ...fiche,
     peut_imprimer: createur && !['masque', 'archive'].includes(objet.statut),
+    peut_supprimer: createur && peutSupprimerObjet(objet, user_id),
     peut_gerer: gestion,
   });
 });
@@ -504,6 +506,21 @@ app.patch('/objets/:id/etat', async (c) => {
   const maj = await changerEtatObjet(c.env, objet, action);
   if (!maj) return c.json({ erreur: 'Action impossible dans cet état' }, 409);
   return c.json({ ok: true, statut: maj.statut });
+});
+
+// DELETE /objets/:id — la personne qui l'a créé efface un objet qui n'a encore jamais voyagé
+// (créé par erreur, pour essayer). Après son premier dépôt : archiver seulement.
+app.delete('/objets/:id', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const objet = await lireObjet(c.env, c.req.param('id'));
+  if (!objet || objet.commune_id !== commune_id) return c.json({ erreur: 'Objet introuvable' }, 404);
+  if (objet.user_id !== user_id) return c.json({ erreur: 'Réservé à la personne qui a créé l’objet' }, 403);
+  if (!peutSupprimerObjet(objet, user_id)) {
+    return c.json({ erreur: 'Cet objet a déjà voyagé : son trajet compte aussi pour d’autres joueurs. Archivez-le plutôt.' }, 409);
+  }
+  if (!(await supprimerObjet(c.env, objet, user_id))) return c.json({ erreur: 'Cet objet vient de bouger : rechargez la page.' }, 409);
+  return c.json({ ok: true });
 });
 
 // POST /objets/:id/signaler — nom ou mission inadaptés : masqué aussitôt (règle 4).

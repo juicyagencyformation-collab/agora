@@ -288,7 +288,8 @@ async function ouvrirFicheObjetGeo(id) {
       <div class="actions-discretes-explorer">
         ${!o.est_createur && enJeu ? `<button type="button" class="lien-discret-explorer btn-signaler-objet-geo" ${o.deja_signale ? 'disabled' : ''}>${o.deja_signale ? 'Signalé' : '🚩 Signaler (nom ou mission inadaptés)'}</button>` : ''}
         ${o.peut_declarer_perdu ? '<button type="button" class="lien-discret-explorer" data-etat-objet="perdu">❔ Je pense qu’il est perdu</button>' : ''}
-        ${(o.est_createur || o.peut_gerer) && o.statut !== 'archive' ? '<button type="button" class="lien-danger-explorer" data-etat-objet="archiver">Archiver</button>' : ''}
+        ${o.peut_supprimer ? '<button type="button" class="lien-danger-explorer btn-supprimer-objet-geo">🗑️ Supprimer cet objet</button>'
+          : (o.est_createur || o.peut_gerer) && o.statut !== 'archive' ? '<button type="button" class="lien-danger-explorer" data-etat-objet="archiver">Archiver</button>' : ''}
       </div>
     </div>`);
   overlay.classList.add('overlay-objet-geo');
@@ -328,9 +329,19 @@ async function ouvrirFicheObjetGeo(id) {
     fermerModaleFormulaire(overlay);
     chargerGeocachettes();
   });
+  corps.querySelector('.btn-supprimer-objet-geo')?.addEventListener('click', async () => {
+    if (!confirm('Supprimer cet objet ? Il n’a pas encore voyagé : il est effacé pour de bon (jetez son étiquette si vous l’avez imprimée).')) return;
+    const res = await appelApi(urlGeoChezMoi(`/objets/${o.id}`), { method: 'DELETE' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { afficherToastMessage(data.erreur || 'Suppression impossible.', 'erreur'); return; }
+    afficherToastMessage('Objet supprimé.', 'succes');
+    fermerModaleFormulaire(overlay);
+    chargerGeocachettes();
+  });
   corps.querySelectorAll('[data-etat-objet]').forEach((b) => b.addEventListener('click', async () => {
     const action = b.dataset.etatObjet;
-    const question = { perdu: 'Déclarer cet objet perdu ? Le prochain joueur qui le retrouve pourra le reprendre.', archiver: 'Archiver cet objet ? Il sort du jeu (son voyage reste visible pour vous).', remettre: '' }[action];
+    const archiver = o.est_createur ? 'Archiver cet objet ? Il sort du jeu et disparaît de vos objets.' : 'Archiver cet objet ? Il sort du jeu.';
+    const question = { perdu: 'Déclarer cet objet perdu ? Le prochain joueur qui le retrouve pourra le reprendre.', archiver, remettre: '' }[action];
     if (question && !confirm(question)) return;
     const res = await appelApi(urlGeoChezMoi(`/objets/${o.id}/etat`), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
     const data = await res.json().catch(() => ({}));

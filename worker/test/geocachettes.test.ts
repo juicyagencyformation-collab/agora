@@ -692,6 +692,29 @@ describe('objets voyageurs (lot 4, exception règle 2 étendue le 2026-12-15)', 
     expect(db.geocachettes_objets_etapes[1]).toMatchObject({ commune_id: 'c-tourly', commune_joueur_id: 'c-explo', nom_porteur: 'Tom T.' });
   });
 
+  it('supprimer : seulement par son créateur et tant qu’il n’a jamais voyagé, sinon archiver', async () => {
+    const { objet: o } = await creer();
+    objet().nb_depots = 0; // défaut de la colonne (migration 139)
+    expect((await (await chezMoi('paul', `/objets/${o.id}`)).json()).peut_supprimer).toBe(true);
+    expect((await chezMoi('marie', `/objets/${o.id}`, 'DELETE')).status).toBe(403);       // pas le sien
+    expect((await chezMoi('maire-fay', `/objets/${o.id}`, 'DELETE')).status).toBe(403);   // la mairie archive, ne supprime pas
+    expect((await chezMoi('jean', `/objets/${o.id}`, 'DELETE')).status).toBe(404);        // autre commune
+
+    // Une fois déposé (départ), il a un trajet : plus de suppression.
+    await deposerChezMoi('paul', o.id, 'LAV234', SUR_PLACE_LAVOIR);
+    expect((await (await chezMoi('paul', `/objets/${o.id}`)).json()).peut_supprimer).toBe(false);
+    expect((await chezMoi('paul', `/objets/${o.id}`, 'DELETE')).status).toBe(409);
+    expect(db.geocachettes_objets).toHaveLength(1);
+    expect(db.geocachettes_objets_etapes).toHaveLength(1);
+
+    // Un second objet, jamais déposé : effacé pour de bon, et sa place libérée.
+    const { objet: o2 } = await creer('paul', 'Le galet peint');
+    db.geocachettes_objets.find((x) => x.id === o2.id)!.nb_depots = 0;
+    expect((await chezMoi('paul', `/objets/${o2.id}`, 'DELETE')).status).toBe(200);
+    expect(db.geocachettes_objets.map((x) => x.id)).toEqual([o.id]);
+    expect((await chezMoi('paul', `/objets/${o2.id}`)).status).toBe(404);
+  });
+
   it('signalé : masqué aussitôt, revu par la mairie de son créateur', async () => {
     const { objet: o } = await creer();
     await deposerChezMoi('paul', o.id, 'LAV234', SUR_PLACE_LAVOIR);

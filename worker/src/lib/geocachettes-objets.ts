@@ -330,6 +330,23 @@ export async function signalerObjet(c: any, objet: any, commune_joueur: string, 
 
 // ── Gérer (la personne qui l'a créé ; la mairie de sa commune ou Plateforme-Agora pour un objet masqué) ──
 
+// Supprimer pour de bon : seulement un objet qui n'a JAMAIS voyagé (encore dans le sac de la personne
+// qui l'a créé, aucun dépôt, donc aucune étape). Dès qu'il a voyagé, on l'archive : son trajet porte
+// aussi les étapes d'autres joueurs, et ces étapes servent aux plafonds de points (règle 6).
+// Un objet supprimé ne compte plus dans les 3 créations par semaine : il n'est jamais entré dans le jeu.
+export const peutSupprimerObjet = (o: any, user_id: string) =>
+  o.user_id === user_id && o.statut === 'dans_sac' && o.porteur_id === user_id && (o.nb_depots ?? 0) === 0;
+
+export async function supprimerObjet(env: any, objet: any, user_id: string) {
+  const filtres = {
+    id: `eq.${objet.id}`, commune_id: `eq.${objet.commune_id}`, user_id: `eq.${user_id}`,
+    statut: 'eq.dans_sac', porteur_id: `eq.${user_id}`, nb_depots: 'eq.0',
+  };
+  await supabaseDelete(env, 'geocachettes_objets', filtres);
+  // Déposé entre-temps depuis un autre téléphone : les filtres l'ont protégé, on le dit.
+  return (await supabaseCount(env, 'geocachettes_objets', { id: `eq.${objet.id}` })) === 0;
+}
+
 // Où remettre un objet masqué : là où il était (boîte, sac), sinon perdu.
 const statutRetabli = (o: any) => (o.geocachette_id ? 'dans_cachette' : o.porteur_id ? 'dans_sac' : 'perdu');
 
