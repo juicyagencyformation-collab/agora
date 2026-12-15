@@ -3239,6 +3239,47 @@ body.peut-publier-asso #btn-toggle-archives-actu { display: inline-block; }
 .motif-mairie-geo { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--roseau); }
 .motif-mairie-geo select { margin: 0; }
 
+/* Géocachettes, lot 3 (2026-12-15) : statistiques de sa cachette (fiche) et du village (Modération).
+   Une seule série (trouvailles par mois) : une couleur, pas de légende, barres fines arrondies en haut. */
+.stats-geo { padding: 0 14px; border: 1px solid var(--eauL); border-radius: 14px; background: #fff; }
+.stats-geo > summary { list-style: none; overflow: hidden; display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; font-family: 'Playfair Display', serif; font-size: 17px; color: var(--boue); }
+.stats-geo > summary::-webkit-details-marker { display: none; }
+.stats-geo > summary em { flex: 1; min-width: 0; text-align: right; font-family: 'DM Sans', sans-serif; font-style: normal; font-size: 12.5px; color: var(--roseau); }
+.stats-geo > summary::after { content: "›"; display: inline-block; width: 18px; line-height: 18px; text-align: center; font-family: 'DM Sans', sans-serif; font-size: 18px; color: var(--roseau); transition: transform .2s; }
+.stats-geo[open] > summary::after { transform: rotate(90deg); }
+.stats-geo[open] { padding-bottom: 14px; }
+.stats-geo > :not(summary) + :not(summary) { margin-top: 12px; }
+.chiffres-geo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+.chiffres-geo > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; border-radius: 10px; background: var(--eauXL); text-align: center; }
+.chiffres-geo dt { order: 2; font-size: 11.5px; line-height: 1.3; color: var(--roseau); }
+.chiffres-geo dd { margin: 0; }
+.nombre-chiffre-geo { order: 1; font-family: 'Playfair Display', serif; font-size: 24px; line-height: 1.1; color: var(--boue); }
+.note-chiffre-geo { order: 3; font-size: 11px; line-height: 1.3; color: var(--roseau); }
+/* Mairie : des notes plus longues, donc une ligne par chiffre (nombre à gauche). */
+.stats-mairie-geo .chiffres-geo { grid-template-columns: 1fr; }
+.stats-mairie-geo .chiffres-geo > div { display: grid; grid-template-columns: 56px 1fr; grid-template-areas: "n l" "n x"; align-items: center; column-gap: 10px; padding: 8px 12px; text-align: left; }
+.stats-mairie-geo .nombre-chiffre-geo { grid-area: n; text-align: center; }
+.stats-mairie-geo .chiffres-geo dt { grid-area: l; font-size: 13px; color: var(--boue); }
+.stats-mairie-geo .note-chiffre-geo { grid-area: x; font-size: 12px; }
+.stats-mairie-geo .chiffres-geo > div:not(:has(.note-chiffre-geo)) { grid-template-areas: "n l"; }
+.barres-geo { display: flex; align-items: stretch; gap: 6px; height: 120px; margin: 0; padding: 0 0 0; list-style: none; }
+.barres-geo li { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.colonne-barre-geo { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--eauL); }
+.barre-geo { display: block; width: min(28px, 100%); min-height: 3px; border-radius: 4px 4px 0 0; background: var(--eau); }
+.barre-geo.vide { min-height: 0; }
+.valeur-barre-geo { margin-bottom: 3px; font-family: 'DM Mono', monospace; font-size: 11.5px; color: var(--boue); }
+.mois-barre-geo { margin-top: 4px; font-size: 11px; text-align: center; color: var(--roseau); }
+.origines-geo { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.origines-geo span { padding: 4px 10px; border-radius: 999px; background: var(--eauXL); font-size: 12.5px; color: var(--boue); }
+.stats-geo .aide-repliee { margin-bottom: 0; }
+.titre-stats-geo { margin: 16px 0 0; font-size: 13px; font-weight: 600; color: var(--boue); }
+.liste-stats-mairie-geo { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.ligne-stats-mairie-geo { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--eauL); border-radius: 10px; background: #fff; font: inherit; font-size: 13.5px; text-align: left; color: var(--boue); cursor: pointer; }
+.ligne-stats-mairie-geo strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ligne-stats-mairie-geo small { flex-shrink: 0; font-size: 12px; color: var(--roseau); }
+.stats-mairie-geo { margin-bottom: 12px; }
+.total-mes-geo { margin: 0 0 10px; font-size: 13px; color: var(--boue); }
+
 /* Géocachettes, lot 2 (2026-12-15) : photo souvenir composée sur le téléphone (geocachettes-souvenir.js). */
 .souvenir-geo { display: flex; flex-direction: column; gap: 12px; }
 .souvenir-geo [hidden] { display: none !important; } /* les display: flex/block ci-dessous l'emportaient sur hidden */

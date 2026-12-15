@@ -43,6 +43,54 @@ const dateLongueGeo = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'num
 // (pluriel existe déjà dans dashboard.js : nom propre ici, et chaque mot s'accorde : « 3 géocachettes trouvées »)
 const plurielGeo = (n, mots) => `${n} ${n > 1 ? mots.split(' ').map((m) => m + 's').join(' ') : mots}`;
 
+// ── Statistiques (lot 3) : des nombres, jamais un nom ──
+
+const moisGeo = (m, format) => new Date(`${m}-15T12:00:00`).toLocaleDateString('fr-FR', { month: format });
+
+// Une barre par mois (une seule série : pas de légende). Valeur écrite sur le mois le plus fort et sur
+// le mois en cours ; chaque mois est lu en entier par les lecteurs d'écran.
+function barresMoisGeo(parMois) {
+  const max = Math.max(...parMois.map((m) => m.nb));
+  if (!max) return '<p class="aide-repliee">Aucune trouvaille ces 6 derniers mois.</p>';
+  const iMax = parMois.findIndex((m) => m.nb === max);
+  return `<ul class="barres-geo" aria-label="Trouvailles par mois, sur les 6 derniers mois">${parMois.map((m, i) => {
+    const ecrite = m.nb && (i === iMax || i === parMois.length - 1);
+    return `<li title="${moisGeo(m.mois, 'long')} : ${plurielGeo(m.nb, 'trouvaille')}">
+      <span class="colonne-barre-geo" aria-hidden="true">${ecrite ? `<span class="valeur-barre-geo">${m.nb}</span>` : ''}<span class="barre-geo${m.nb ? '' : ' vide'}" style="height:${Math.round((m.nb / max) * 100)}%"></span></span>
+      <span class="mois-barre-geo" aria-hidden="true">${moisGeo(m.mois, 'short').replace('.', '')}</span>
+      <span class="visuellement-cache">${moisGeo(m.mois, 'long')} : ${plurielGeo(m.nb, 'trouvaille')}</span>
+    </li>`;
+  }).join('')}</ul>`;
+}
+
+function chiffresGeo(chiffres) {
+  return `<dl class="chiffres-geo">${chiffres.map(([n, libelle, note]) => `<div><dt>${libelle}</dt><dd class="nombre-chiffre-geo">${n}</dd>${note ? `<dd class="note-chiffre-geo">${note}</dd>` : ''}</div>`).join('')}</dl>`;
+}
+
+// D'où viennent les joueurs : habitants, autres villages, gens de passage (Explorateurs).
+function originesGeo(o, suffixe = '') {
+  const parts = [
+    o.habitants && `🏠 ${plurielGeo(o.habitants, 'habitant')}${suffixe}`,
+    o.visiteurs && `🚲 ${o.visiteurs} d’autres villages`,
+    o.explorateurs && `🧭 ${o.explorateurs} de passage`,
+  ].filter(Boolean);
+  return parts.length ? `<p class="origines-geo">${parts.map((p) => `<span>${p}</span>`).join('')}</p>` : '';
+}
+
+// Dans la fiche de sa cachette (et pour la mairie).
+function statsFicheGeo(c) {
+  const s = c.stats;
+  const ailleurs = s.origines.visiteurs + s.origines.explorateurs;
+  return `
+    <details class="stats-geo"${c.est_moi ? ' open' : ''}>
+      <summary>📊 ${c.est_moi ? 'Vos statistiques' : 'En chiffres'}</summary>
+      ${chiffresGeo([[s.total, s.total > 1 ? 'trouvailles en tout' : 'trouvaille en tout'], [s.trente_jours, 'ces 30 derniers jours'], [ailleurs, 'venus d’ailleurs']])}
+      ${barresMoisGeo(s.par_mois)}
+      ${originesGeo(s.origines)}
+      <p class="aide-repliee">${s.derniere ? `Dernière trouvaille le ${dateLongueGeo(s.derniere)}.` : 'Personne ne l’a encore trouvée.'}</p>
+    </details>`;
+}
+
 // ── Chargement ──
 
 async function chargerGeocachettes() {
@@ -173,6 +221,10 @@ function renderAutresGeocachettes() {
       <details class="ligne-repliee">
         <summary><span>📦 Mes cachettes</span><em>${geoEtat.mesCachettes.length}</em></summary>
         <div class="contenu-replie liste-mes-geo">
+          ${(() => {
+            const total = geoEtat.mesCachettes.reduce((n, c) => n + (c.nb_trouveurs || 0), 0);
+            return total ? `<p class="total-mes-geo">📊 Vos cachettes ont été trouvées <strong>${total} fois</strong>. Touchez-en une pour voir ses statistiques.</p>` : '';
+          })()}
           ${geoEtat.mesCachettes.map((c) => {
             const [libelle, classe] = STATUTS_GEO[c.statut] || [c.statut, 'attente'];
             return `<button type="button" class="ligne-ma-geo" data-id="${c.id}">
@@ -296,6 +348,7 @@ async function ouvrirFicheGeocachette(id) {
         ${c.peut_imprimer ? '<button type="button" class="btn-principal-explorer btn-etiquette-geo">🖨️ Imprimer l’étiquette</button>' : ''}
         ${c.statut === 'pause' && (c.est_moi || c.peut_gerer) ? '<button type="button" class="btn-secondaire-explorer btn-remettre-geo">✓ Elle est en place : remettre en ligne</button>' : ''}
       </div>` : ''}
+      ${c.stats ? statsFicheGeo(c) : ''}
       <div class="registre-geo">
         <div class="titre-registre-geo"><h5>📖 Registre des trouveurs</h5><span>${c.registre.total}</span></div>
         ${c.registre.premier ? `<p class="premier-registre-geo"><span aria-hidden="true">⭐</span> <span><strong>${escapeAttr(c.registre.premier.nom)}</strong> l’a trouvée en premier, le ${dateLongueGeo(c.registre.premier.date)}</span></p>` : ''}
@@ -707,9 +760,52 @@ function traiterCachetteDemandee(code) {
 
 // ── File de la mairie (onglet Modération) ──
 
+// Les chiffres du village (lot 3) : replié, au-dessus de la file. Des totaux, jamais un nom de joueur.
+async function chargerStatsGeocachettesMairie() {
+  const zone = document.getElementById('stats-geocachettes-mairie');
+  if (!zone) return;
+  const res = await appelApi(urlGeoChezMoi('/stats')).catch(() => null);
+  const s = res?.ok ? await res.json().catch(() => null) : null;
+  if (!s) { zone.innerHTML = ''; return; }
+  const enLigne = s.cachettes.active;
+  if (!enLigne && !s.trouvailles.total) { zone.innerHTML = ''; return; }
+  const ecart = s.trouvailles.trente_jours - s.trouvailles.trente_jours_avant;
+  const tendance = !s.trouvailles.trente_jours_avant && !s.trouvailles.trente_jours ? ''
+    : ecart > 0 ? `↑ ${ecart} de plus que les 30 jours d’avant` : ecart < 0 ? `↓ ${-ecart} de moins que les 30 jours d’avant` : 'autant que les 30 jours d’avant';
+  const joueurs = s.joueurs.habitants + s.joueurs.visiteurs + s.joueurs.explorateurs;
+  const autresEtats = [
+    s.cachettes.en_attente && `${s.cachettes.en_attente} en attente`,
+    s.cachettes.pause && `${s.cachettes.pause} en pause`,
+    s.cachettes.masquee && `${plurielGeo(s.cachettes.masquee, 'signalée')}`,
+    s.cachettes.archivee && `${plurielGeo(s.cachettes.archivee, 'archivée')}`,
+  ].filter(Boolean).join(' · ');
+  const ligneCachette = (x, droite) => `<li><button type="button" class="ligne-stats-mairie-geo" data-id="${escapeAttr(x.id)}"><span aria-hidden="true">${escapeAttr(x.badge_emoji)}</span><strong>${escapeAttr(x.nom)}</strong><small>${droite}</small></button></li>`;
+  zone.innerHTML = `
+    <details class="stats-geo stats-mairie-geo">
+      <summary>📊 En chiffres<em>${plurielGeo(s.trouvailles.trente_jours, 'trouvaille')} en 30 jours</em></summary>
+      ${chiffresGeo([
+        [enLigne, enLigne > 1 ? 'cachettes en ligne' : 'cachette en ligne', autresEtats],
+        [s.trouvailles.trente_jours, s.trouvailles.trente_jours > 1 ? 'trouvailles ces 30 jours' : 'trouvaille ces 30 jours', tendance],
+        [joueurs, joueurs > 1 ? 'joueurs en 6 mois' : 'joueur en 6 mois', `${plurielGeo(s.trouvailles.total, 'trouvaille')} depuis le début`],
+      ])}
+      <h5 class="titre-stats-geo">Trouvailles par mois</h5>
+      ${barresMoisGeo(s.par_mois)}
+      ${joueurs ? `<h5 class="titre-stats-geo">Qui joue (6 derniers mois)</h5>${originesGeo(s.joueurs)}` : ''}
+      ${s.plus_trouvees.length ? `<h5 class="titre-stats-geo">Les plus trouvées (6 derniers mois)</h5>
+        <ol class="liste-stats-mairie-geo">${s.plus_trouvees.map((x) => ligneCachette(x, `${x.nb} fois`)).join('')}</ol>` : ''}
+      ${s.a_verifier.length ? `<h5 class="titre-stats-geo">À vérifier sur place</h5>
+        <p class="aide-repliee">En ligne, mais personne ne les a trouvées depuis plus de 60 jours : un petit passage pour voir si la boîte est toujours là&nbsp;?</p>
+        <ul class="liste-stats-mairie-geo">${s.a_verifier.map((x) => ligneCachette(x, x.derniere ? `dernière le ${dateCourteGeo(x.derniere)}` : 'jamais trouvée')).join('')}</ul>` : ''}
+      ${s.tronque ? '<p class="aide-repliee">Très nombreuses trouvailles : les chiffres par mois portent sur les 10 000 plus récentes.</p>' : ''}
+      <p class="aide-repliee">Aucun nom de joueur ici : seulement des totaux.</p>
+    </details>`;
+  zone.querySelectorAll('.ligne-stats-mairie-geo').forEach((b) => b.addEventListener('click', () => ouvrirFicheGeocachette(b.dataset.id)));
+}
+
 async function chargerGeocachettesMairie() {
   const zone = document.getElementById('liste-geocachettes-mairie');
   if (!zone) return;
+  chargerStatsGeocachettesMairie();
   const res = await appelApi(urlGeoChezMoi('/gestion')).catch(() => null);
   if (!res?.ok) { zone.innerHTML = ''; return; }
   const { cachettes, motifs } = await res.json();

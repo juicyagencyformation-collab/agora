@@ -20,6 +20,7 @@ import { attribuerXp, XP_ACTIONS, gererStreakExploration, incrementerCompteurUti
 import { envoyerNotificationAUtilisateurs, utilisateursAbonnesA } from './push';
 import { distanceMetres } from './geo';
 import { COLONNES_NOM_PUBLIC, nomPublic } from './nom-public';
+import { SLUG_EXPLORATEURS } from '../middleware/explorateurs';
 
 export const RAYON_GEOCACHETTE_M = 40;
 export const DISTANCE_MIN_ENTRE_CACHETTES_M = 50;
@@ -353,4 +354,135 @@ export async function collectionGeocachettes(env: any, user_id: string) {
     id: t.geocachette_id, nom: parId.get(t.geocachette_id)?.nom ?? 'Cachette', badge_emoji: parId.get(t.geocachette_id)?.badge_emoji ?? '📦',
     commune_nom: nomCommune.get(t.commune_id) ?? '', premier: !!t.premier, date: t.created_at,
   }));
+}
+
+// ── Statistiques (lot 3) : des nombres, jamais un nom ni un identifiant de joueur ──
+// Fenêtre de MOIS_STATS mois (mois de Paris) lue en une ou quelques requêtes ; les totaux de tous
+// les temps passent par des comptages exacts (supabaseCount), jamais par une liste plafonnée.
+
+export const MOIS_STATS = 6;
+export const JOURS_SANS_TROUVAILLE_A_VERIFIER = 60;
+const MAX_LIGNES_STATS = 10_000; // au-delà (jamais vu dans un village), les séries sont marquées « tronquées »
+const JOUR_MS = 86_400_000;
+
+const FORMAT_MOIS_PARIS = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' });
+
+export function moisParis(date: Date | string): string {
+  const parties = FORMAT_MOIS_PARIS.formatToParts(new Date(date));
+  return `${parties.find((p) => p.type === 'year')!.value}-${parties.find((p) => p.type === 'month')!.value}`;
+}
+
+// Les MOIS_STATS derniers mois (« 2026-07 » … « 2026-12 »), le mois en cours compris.
+export function derniersMois(maintenant: Date): string[] {
+  const [annee, mois] = moisParis(maintenant).split('-').map(Number);
+  return Array.from({ length: MOIS_STATS }, (_, i) => new Date(Date.UTC(annee, mois - MOIS_STATS + i, 1)).toISOString().slice(0, 7));
+}
+
+async function idCommuneExplorateurs(env: any): Promise<string | null> {
+  const [explo] = await supabaseSelect(env, 'communes', { select: 'id', slug: `eq.${SLUG_EXPLORATEURS}` });
+  return explo?.id ?? null;
+}
+
+// Trouvailles de la fenêtre, page par page (PostgREST plafonne chaque réponse à 1000 lignes).
+async function trouvaillesDeLaFenetre(env: any, filtre: Record<string, string>, mois: string[]) {
+  const depuis = new Date(Date.parse(`${mois[0]}-01T00:00:00Z`) - JOUR_MS).toISOString(); // marge fuseau
+  const page = 1000;
+  let lignes: any[] = [];
+  for (let offset = 0; offset < MAX_LIGNES_STATS; offset += page) {
+    const lot = await supabaseSelect(env, 'geocachettes_trouvailles', {
+      select: 'geocachette_id,user_id,commune_joueur_id,created_at', ...filtre, created_at: `gte.${depuis}`,
+      order: 'created_at.desc', limit: String(page), offset: String(offset),
+    });
+    lignes = lignes.concat(lot);
+    if (lot.length < page) return { lignes: lignes.filter((t) => mois.includes(moisParis(t.created_at))), tronque: false };
+  }
+  return { lignes: lignes.filter((t) => mois.includes(moisParis(t.created_at))), tronque: true };
+}
+
+function parMois(lignes: any[], mois: string[]) {
+  const nb = new Map(mois.map((m) => [m, 0]));
+  for (const t of lignes) { const m = moisParis(t.created_at); if (nb.has(m)) nb.set(m, nb.get(m)! + 1); }
+  return mois.map((m) => ({ mois: m, nb: nb.get(m)! }));
+}
+
+const depuisJours = (t: any, maintenant: Date, de: number, a = 0) => {
+  const age = maintenant.getTime() - Date.parse(t.created_at);
+  return age < de * JOUR_MS && age >= a * JOUR_MS;
+};
+
+// Pour la personne qui a caché la boîte (et la mairie) : d'où viennent ses trouveurs, le rythme.
+export async function statsCachette(env: any, cachette: any, maintenant = new Date()) {
+  const mois = derniersMois(maintenant);
+  const explo = await idCommuneExplorateurs(env);
+  const [{ lignes }, habitants, horsVillage, explorateurs] = await Promise.all([
+    trouvaillesDeLaFenetre(env, { geocachette_id: `eq.${cachette.id}` }, mois),
+    supabaseCount(env, 'geocachettes_trouvailles', { geocachette_id: `eq.${cachette.id}`, commune_joueur_id: `eq.${cachette.commune_id}` }),
+    supabaseCount(env, 'geocachettes_trouvailles', { geocachette_id: `eq.${cachette.id}`, commune_joueur_id: `neq.${cachette.commune_id}` }),
+    explo ? supabaseCount(env, 'geocachettes_trouvailles', { geocachette_id: `eq.${cachette.id}`, commune_joueur_id: `eq.${explo}` }) : Promise.resolve(0),
+  ]);
+  return {
+    trente_jours: lignes.filter((t) => depuisJours(t, maintenant, 30)).length,
+    par_mois: parMois(lignes, mois),
+    origines: { habitants, visiteurs: Math.max(0, horsVillage - explorateurs), explorateurs },
+  };
+}
+
+// Pour la mairie : toutes les cachettes du village, agrégées. Aucun nom de joueur ni de créateur.
+export async function statsCommuneGeocachettes(env: any, commune_id: string, maintenant = new Date()) {
+  const mois = derniersMois(maintenant);
+  const [cachettes, { lignes, tronque }, total, explo] = await Promise.all([
+    supabaseSelect(env, 'geocachettes', { select: 'id,nom,badge_emoji,statut,created_at', commune_id: `eq.${commune_id}`, limit: '1000' }),
+    trouvaillesDeLaFenetre(env, { commune_id: `eq.${commune_id}` }, mois),
+    supabaseCount(env, 'geocachettes_trouvailles', { commune_id: `eq.${commune_id}` }),
+    idCommuneExplorateurs(env),
+  ]);
+
+  const par_statut: Record<string, number> = { active: 0, en_attente: 0, pause: 0, masquee: 0, refusee: 0, archivee: 0 };
+  for (const x of cachettes) if (x.statut in par_statut) par_statut[x.statut] += 1;
+
+  // Personnes différentes sur la fenêtre, selon d'où vient leur compte.
+  const origine = new Map<string, 'habitants' | 'visiteurs' | 'explorateurs'>();
+  for (const t of lignes) {
+    origine.set(t.user_id, t.commune_joueur_id === commune_id ? 'habitants' : t.commune_joueur_id === explo ? 'explorateurs' : 'visiteurs');
+  }
+  const joueurs = { habitants: 0, visiteurs: 0, explorateurs: 0 };
+  for (const o of origine.values()) joueurs[o] += 1;
+
+  const nbParCachette = new Map<string, number>();
+  const derniere = new Map<string, string>();
+  for (const t of lignes) {
+    nbParCachette.set(t.geocachette_id, (nbParCachette.get(t.geocachette_id) ?? 0) + 1);
+    if (!derniere.has(t.geocachette_id)) derniere.set(t.geocachette_id, t.created_at); // lignes du plus récent au plus ancien
+  }
+  const parId = new Map(cachettes.map((x: any) => [x.id, x]));
+  const resume = (x: any) => ({ id: x.id, nom: x.nom, badge_emoji: x.badge_emoji });
+
+  const plus_trouvees = [...nbParCachette.entries()]
+    .filter(([id]) => parId.has(id) && parId.get(id).statut !== 'archivee')
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([id, nb]) => ({ ...resume(parId.get(id)), nb }));
+
+  // Boîtes en ligne sans trouvaille depuis 60 jours (ou jamais, une fois en ligne depuis 60 jours) :
+  // un passage sur place pour vérifier qu'elles sont toujours là.
+  const seuil = maintenant.getTime() - JOURS_SANS_TROUVAILLE_A_VERIFIER * JOUR_MS;
+  const a_verifier = cachettes
+    .filter((x: any) => x.statut === 'active' && Date.parse(x.created_at) < seuil && !(derniere.has(x.id) && Date.parse(derniere.get(x.id)!) >= seuil))
+    .map((x: any) => ({ ...resume(x), derniere: derniere.get(x.id) ?? null, depuis: x.created_at }))
+    .sort((a: any, b: any) => Date.parse(a.derniere ?? a.depuis) - Date.parse(b.derniere ?? b.depuis))
+    .slice(0, 20);
+
+  return {
+    cachettes: par_statut,
+    trouvailles: {
+      total,
+      trente_jours: lignes.filter((t) => depuisJours(t, maintenant, 30)).length,
+      trente_jours_avant: lignes.filter((t) => depuisJours(t, maintenant, 60, 30)).length,
+    },
+    joueurs,
+    par_mois: parMois(lignes, mois),
+    plus_trouvees,
+    a_verifier,
+    tronque,
+  };
 }

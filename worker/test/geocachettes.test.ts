@@ -14,7 +14,7 @@ import geocachettes from '../src/routes/geocachettes';
 import jeuxAilleurs from '../src/routes/jeux_ailleurs';
 import geocachettesBackoffice from '../src/backoffice/geocachettes';
 import { anonymiserComptes } from '../src/auth';
-import { codeSchema, emojiBadgeSchema, RAYON_GEOCACHETTE_M } from '../src/lib/geocachettes';
+import { codeSchema, emojiBadgeSchema, RAYON_GEOCACHETTE_M, derniersMois, moisParis } from '../src/lib/geocachettes';
 
 type Ligne = Record<string, any>;
 let db: Record<string, Ligne[]>;
@@ -388,5 +388,67 @@ describe('Plateforme-Agora (backoffice) et RGPD', () => {
     await chezMoi('paul', '/trouver', 'POST', { code: 'LAV234', ...SUR_PLACE_LAVOIR });
     await anonymiserComptes(ENV, 'c-fay', ['paul']);
     expect(db.geocachettes_trouvailles[0].nom_registre).toBe('Compte supprimé');
+  });
+});
+
+describe('statistiques (lot 3) : des nombres, jamais un nom', () => {
+  const ilYa = (jours: number) => new Date(Date.now() - jours * 86_400_000).toISOString();
+  const CROIX = '55555555-5555-4555-8555-555555555555';
+  const trouvaille = (geocachette_id: string, user_id: string, commune_joueur_id: string, jours: number) =>
+    db.geocachettes_trouvailles.push({ id: crypto.randomUUID(), commune_id: 'c-fay', geocachette_id, user_id, commune_joueur_id, nom_registre: `Nom ${user_id}`, premier: false, created_at: ilYa(jours) });
+
+  beforeEach(() => {
+    db.users.push({ id: 'maire-fay', commune_id: 'c-fay', prenom: 'Fanny', nom: 'Maire', role: 'maire', xp: 0 });
+    db.geocachettes[0].created_at = ilYa(200);
+    db.geocachettes.push({ ...cachette(CROIX, 'c-fay', 'paul', 'La croix', 'CRO234', 49.6, 1.95), created_at: ilYa(120) });
+    db.geocachettes.push({ ...cachette('66666666-6666-4666-8666-666666666666', 'c-fay', 'paul', 'Le puits', 'PUI234', 49.7, 1.96), created_at: ilYa(10) });
+    db.geocachettes.push({ ...cachette('77777777-7777-4777-8777-777777777777', 'c-fay', 'paul', 'La grange', 'GRA234', 49.8, 1.97), statut: 'en_attente' });
+    trouvaille(LAVOIR, 'paul', 'c-fay', 3);       // habitant
+    trouvaille(LAVOIR, 'jean', 'c-tourly', 20);   // autre village
+    trouvaille(LAVOIR, 'touriste', 'c-explo', 45); // de passage
+    trouvaille(LAVOIR, 'ancien', 'c-fay', 400);    // hors fenêtre, compte quand même dans les totaux
+    trouvaille(CROIX, 'jean', 'c-tourly', 90);     // la croix : plus rien depuis 90 jours
+  });
+
+  it('les mois de la fenêtre sont ceux de Paris, le mois en cours compris', () => {
+    const mois = derniersMois(new Date('2026-12-31T23:30:00Z')); // déjà le 1er janvier à Paris
+    expect(mois).toEqual(['2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01']);
+    expect(moisParis('2026-06-30T22:30:00Z')).toBe('2026-07');
+  });
+
+  it('la mairie : totaux, origines, plus trouvées et boîtes à vérifier', async () => {
+    const res = await chezMoi('maire-fay', '/stats');
+    expect(res.status).toBe(200);
+    const d = await res.json();
+    expect(d.cachettes).toMatchObject({ active: 3, en_attente: 1 });
+    expect(d.trouvailles).toEqual({ total: 5, trente_jours: 2, trente_jours_avant: 1 });
+    expect(d.joueurs).toEqual({ habitants: 1, visiteurs: 1, explorateurs: 1 }); // jean compté une fois
+    expect(d.par_mois).toHaveLength(6);
+    expect(d.par_mois.reduce((n: number, m: any) => n + m.nb, 0)).toBe(4);
+    expect(d.plus_trouvees[0]).toMatchObject({ nom: 'Le vieux lavoir', nb: 3 });
+    // La croix : rien depuis 90 jours. Le puits : en ligne depuis 10 jours seulement, pas encore à vérifier.
+    expect(d.a_verifier.map((x: any) => x.nom)).toEqual(['La croix']);
+    expect(d.a_verifier[0].derniere).toBeTruthy();
+    const texte = JSON.stringify(d);
+    for (const interdit of ['Nom paul', 'Nom jean', 'paul', 'jean', 'touriste', 'LAV234', 'c-tourly', 'user_id']) expect(texte).not.toContain(interdit);
+  });
+
+  it('les chiffres du village sont réservés à la mairie', async () => {
+    expect((await chezMoi('paul', '/stats')).status).toBe(403);
+  });
+
+  it('la personne qui l’a cachée voit les statistiques de sa boîte, pas les autres joueurs', async () => {
+    const d = await (await chezMoi('marie', `/${LAVOIR}`)).json();
+    expect(d.stats).toMatchObject({ total: 4, trente_jours: 2, origines: { habitants: 2, visiteurs: 1, explorateurs: 1 } });
+    expect(d.stats.par_mois).toHaveLength(6);
+    expect(d.stats.derniere).toBe(db.geocachettes_trouvailles[0].created_at);
+    expect(JSON.stringify(d.stats)).not.toContain('c-tourly');
+
+    expect((await (await chezMoi('paul', `/${LAVOIR}`)).json()).stats).toBeUndefined();
+    expect((await (await chezMoi('maire-fay', `/${LAVOIR}`)).json()).stats.total).toBe(4);
+  });
+
+  it('pas de statistiques tant que la boîte attend sa validation', async () => {
+    expect((await (await chezMoi('paul', '/77777777-7777-4777-8777-777777777777')).json()).stats).toBeUndefined();
   });
 });

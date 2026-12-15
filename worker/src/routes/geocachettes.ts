@@ -19,7 +19,7 @@ import {
   COLONNES_JOUEUR, COLONNES_GESTION, MOTIFS_REFUS_GEOCACHETTE, DISTANCE_MIN_ENTRE_CACHETTES_M, MAX_EN_ATTENTE_PAR_PERSONNE,
   MAX_CREATIONS_PAR_SEMAINE, RAYON_GEOCACHETTE_M, creationSchema, decisionSchema, etatSchema, signalementSchema, trouverSchema,
   genererCodeCachette, etatTrouvailles, projeterCachette, ficheCachette, trouverCachette, signalerCachette,
-  deciderCachette, changerEtatCachette, collectionGeocachettes,
+  deciderCachette, changerEtatCachette, collectionGeocachettes, statsCachette, statsCommuneGeocachettes,
 } from '../lib/geocachettes';
 
 const app = new Hono();
@@ -196,6 +196,13 @@ app.get('/gestion', async (c) => {
   });
 });
 
+// GET /stats — les chiffres du village pour la mairie (lot 3) : des totaux, jamais un nom de joueur.
+// Déclarée AVANT /:id.
+app.get('/stats', async (c) => {
+  if (!estGestionnaire(c.get('role'))) return c.json({ erreur: 'Réservé à la mairie' }, 403);
+  return c.json(await statsCommuneGeocachettes(c.env, c.get('commune_id')));
+});
+
 // POST /trouver — { code, lat, lng } : le code de l'étiquette (QR ou à la main) + la position.
 app.post('/trouver', async (c) => {
   const commune_id = c.get('commune_id');
@@ -222,15 +229,20 @@ app.get('/:id', async (c) => {
   const proprio = cachette.user_id === user_id;
   const gestion = estGestionnaire(c.get('role'));
   if (cachette.statut !== 'active' && !proprio && !gestion) return c.json({ erreur: 'Géocachette introuvable' }, 404);
-  const [fiche, mesSignalements] = await Promise.all([
+  // Statistiques (lot 3) : seulement pour la personne qui l'a cachée et la mairie, une fois la boîte
+  // passée en ligne (avant, il n'y a rien à compter).
+  const avecStats = (proprio || gestion) && ['active', 'pause', 'masquee', 'archivee'].includes(cachette.statut);
+  const [fiche, mesSignalements, stats] = await Promise.all([
     ficheCachette(c.env, cachette, user_id),
     supabaseSelect(c.env, 'geocachettes_signalements', { select: 'type', geocachette_id: `eq.${cachette.id}`, user_id: `eq.${user_id}` }),
+    avecStats ? statsCachette(c.env, cachette) : Promise.resolve(null),
   ]);
   return c.json({
     ...fiche,
     mes_signalements: mesSignalements.map((s: any) => s.type),
     peut_imprimer: (proprio || gestion) && ['active', 'pause'].includes(cachette.statut),
     peut_gerer: gestion,
+    ...(stats ? { stats: { ...stats, total: fiche.registre.total, derniere: fiche.registre.derniers[0]?.date ?? null } } : {}),
     ...(proprio ? { validation: cachette.validation, motif_refus: cachette.motif_refus ? MOTIFS_REFUS_GEOCACHETTE[cachette.motif_refus] : null } : {}),
   });
 });
