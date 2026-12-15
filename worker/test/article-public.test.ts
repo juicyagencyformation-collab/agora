@@ -68,6 +68,12 @@ describe('sanitizeHtml', () => {
     expect(sanitizeHtml(html)).toBe('<b>gras</b> <i>it</i><br><span style="color: rgb(255, 0, 0)">rouge</span> <a href="https://exemple.fr" target="_blank" rel="noopener noreferrer">lien</a>');
   });
 
+  it('garde intertitres et listes à puces, sans aucun attribut', () => {
+    expect(sanitizeHtml('<h3 style="color:red" onclick="x()">Travaux</h3><ul class="a"><li>Rue A</li><li>Rue B</li></ul>'))
+      .toBe('<h3>Travaux</h3><ul><li>Rue A</li><li>Rue B</li></ul>');
+    expect(sanitizeHtml('<h1>x</h1><h4>y</h4><ol><li>z</li></ol>')).toBe('xy<li>z</li>');
+  });
+
   it("retire tout attribut d'événement, même collé au nom de balise", () => {
     expect(sanitizeHtml('<b onmouseover="alert(1)">x</b>')).toBe('<b>x</b>');
     expect(sanitizeHtml('<span/onclick=alert(1)>x</span>')).toBe('<span>x</span>');

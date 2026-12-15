@@ -66,7 +66,8 @@ export function htmlEnParagraphes(html: string): string[] {
       return lisible.toLowerCase().includes(site.toLowerCase()) ? lisible : `${lisible} (${site})`;
     })
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n')
+    .replace(/<\/(p|h3|li)>/gi, '\n')
+    .replace(/<li>/gi, '• ')
     .replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, '&');

@@ -112,14 +112,15 @@ function ouvrirModaleCreationBulletin(bulletin = null) {
   `;
   const overlay = ouvrirModaleFormulaire(bulletin ? 'Modifier le brouillon' : 'Rédiger un bulletin', html);
   const corps = overlay.querySelector('.corps-modale-formulaire');
-  editeurBulletin = creerEditeurRiche('editeur-bulletin-modale');
+  editeurBulletin = creerEditeurRiche('editeur-bulletin-modale', { libelle: 'Texte du bulletin', indication: 'Écrivez le bulletin…' });
   if (bulletin) editeurBulletin.setHtml(bulletin.contenu_html);
 
   corps.querySelector('#form-modale-bulletin').addEventListener('submit', async (e) => {
     e.preventDefault();
     const titre = corps.querySelector('#titre-bulletin-modale').value.trim();
     const contenu_html = editeurBulletin.getHtml();
-    if (!titre || !contenu_html) return;
+    if (!titre) return;
+    if (!contenu_html) { signalerChampInvalide(editeurBulletin.zone, 'Le texte est vide : écrivez quelque chose avant d’enregistrer.'); return; }
 
     const res = await appelApi(`/${window.COMMUNE_SLUG}/bulletin${bulletin ? '/' + bulletin.id : ''}`, {
       method: bulletin ? 'PATCH' : 'POST',
@@ -253,14 +254,15 @@ function ouvrirModaleCreationRubrique() {
   `;
   const overlay = ouvrirModaleFormulaire('Proposer une rubrique', html);
   const corps = overlay.querySelector('.corps-modale-formulaire');
-  editeurRubrique = creerEditeurRiche('editeur-rubrique-modale');
+  editeurRubrique = creerEditeurRiche('editeur-rubrique-modale', { libelle: 'Texte de la rubrique', indication: 'Écrivez votre rubrique…' });
 
   corps.querySelector('#form-modale-rubrique').addEventListener('submit', async (e) => {
     e.preventDefault();
     const titre = corps.querySelector('#titre-rubrique-modale').value.trim();
     const nom_auteur = corps.querySelector('#nom-auteur-rubrique-modale').value.trim();
     const contenu_html = editeurRubrique.getHtml();
-    if (!titre || !contenu_html) return;
+    if (!titre) return;
+    if (!contenu_html) { signalerChampInvalide(editeurRubrique.zone, 'Le texte est vide : écrivez quelque chose avant d’enregistrer.'); return; }
 
     const res = await appelApi(`/${window.COMMUNE_SLUG}/bulletin/rubriques`, {
       method: 'POST',
@@ -372,14 +374,15 @@ function ouvrirModaleProposition(bulletin) {
   `;
   const overlay = ouvrirModaleFormulaire('Proposer une version', html);
   const corps = overlay.querySelector('.corps-modale-formulaire');
-  const editeurProposition = creerEditeurRiche('editeur-proposition-modale');
+  const editeurProposition = creerEditeurRiche('editeur-proposition-modale', { libelle: 'Texte proposé', indication: 'Écrivez votre version…' });
   editeurProposition.setHtml(bulletin.contenu_html);
 
   corps.querySelector('#form-modale-proposition').addEventListener('submit', async (e) => {
     e.preventDefault();
     const titre = corps.querySelector('#titre-proposition-modale').value.trim();
     const contenu_html = editeurProposition.getHtml();
-    if (!titre || !contenu_html) return;
+    if (!titre) return;
+    if (!contenu_html) { signalerChampInvalide(editeurProposition.zone, 'Le texte est vide : écrivez quelque chose avant d’enregistrer.'); return; }
 
     const res = await appelApi(`/${window.COMMUNE_SLUG}/bulletin/${bulletin.id}/propositions`, {
       method: 'POST',

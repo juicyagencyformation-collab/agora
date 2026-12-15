@@ -3,7 +3,8 @@
 // simples regex .replace(/<[^>]+>/g, '') laissent affichées telles quelles.
 function texteBrutDepuisHtml(html) {
   const div = document.createElement('div');
-  div.innerHTML = html;
+  // Fin de ligne, de sous-titre ou de puce : un espace, pour que les mots ne se collent pas.
+  div.innerHTML = String(html ?? '').replace(/<br\s*\/?>|<\/(?:p|h3|li)>/gi, (m) => `${m} `);
   return div.textContent || '';
 }
 
@@ -1053,8 +1054,111 @@ function texteErreur(data, defaut = 'Une erreur est survenue. Réessayez.') {
   return phrases.length ? phrases.join('\n') : defaut;
 }
 
+// ── Tuiles « Ajouter des photos » / « Joindre un PDF » (2026-12-15) ──
+// Le bouton natif « Choisir un fichier — Aucun fichier choisi » est remplacé partout par une
+// tuile : icône, libellé clair, puis le nom du fichier (ou le nombre de photos) une fois choisi,
+// avec un ✕ pour retirer le choix. Le vrai champ reste dans la tuile (visuellement caché mais
+// focalisable : clavier, lecteur d'écran et validation « required » fonctionnent comme avant) ;
+// il garde son id et ses écouteurs, aucun module n'a donc à changer. Personnalisation facultative
+// sur le champ : data-libelle (« Ajouter des photos »), data-aide (« 10 au maximum ») ;
+// data-sans-tuile pour s'en passer. Les champs déjà cachés ou placés dans une étiquette maison
+// (couverture de chasse, photo de profil) ne sont pas touchés.
+function descriptionTuileFichier(champ) {
+  const types = (champ.accept || '').toLowerCase();
+  const images = /image/.test(types);
+  const pdf = /pdf/.test(types);
+  const plusieurs = champ.multiple;
+  if (images && !pdf) {
+    return {
+      icone: '📷',
+      libelle: champ.hasAttribute('capture') ? 'Prendre ou choisir une photo' : (plusieurs ? 'Ajouter des photos' : 'Ajouter une photo'),
+      aide: 'Appareil photo ou galerie',
+    };
+  }
+  if (pdf && !images) return { icone: '📄', libelle: 'Joindre un PDF', aide: 'Document PDF' };
+  if (pdf) return { icone: '📎', libelle: plusieurs ? 'Joindre des documents' : 'Joindre un document', aide: 'PDF ou photo' };
+  return { icone: '📎', libelle: 'Choisir un fichier', aide: '' };
+}
+function texteSelectionFichiers(champ) {
+  const fichiers = [...(champ.files || [])];
+  if (!fichiers.length) return '';
+  if (fichiers.length === 1) return fichiers[0].name;
+  const toutesImages = fichiers.every((f) => f.type.startsWith('image/'));
+  return `${fichiers.length} ${toutesImages ? 'photos choisies' : 'fichiers choisis'}`;
+}
+function majTuileFichier(champ) {
+  const bloc = champ.closest('.bloc-tuile-fichier');
+  if (!bloc) return;
+  const selection = texteSelectionFichiers(champ);
+  bloc.classList.toggle('rempli', !!selection);
+  bloc.querySelector('.tuile-fichier-etat').textContent = selection ? `✓ ${selection}` : bloc.dataset.aide;
+  bloc.querySelector('.tuile-fichier-retirer').hidden = !selection;
+}
+function ameliorerChampFichier(champ) {
+  if (champ.closest('.bloc-tuile-fichier, label') || champ.hidden || champ.dataset.sansTuile != null
+    || champ.style.display === 'none' || champ.style.opacity === '0' || !champ.parentElement) return;
+  const defaut = descriptionTuileFichier(champ);
+  const bloc = document.createElement('div');
+  bloc.className = 'bloc-tuile-fichier';
+  bloc.dataset.aide = champ.dataset.aide || defaut.aide;
+  bloc.innerHTML = `
+    <label class="tuile-fichier">
+      <span class="tuile-fichier-icone" aria-hidden="true">${defaut.icone}</span>
+      <span class="tuile-fichier-textes">
+        <span class="tuile-fichier-titre"></span>
+        <span class="tuile-fichier-etat"></span>
+      </span>
+    </label>
+    <button type="button" class="tuile-fichier-retirer" hidden>✕</button>`;
+  const titre = champ.dataset.libelle || defaut.libelle;
+  bloc.querySelector('.tuile-fichier-titre').textContent = titre;
+  const retirer = bloc.querySelector('.tuile-fichier-retirer');
+  retirer.setAttribute('aria-label', champ.multiple ? 'Retirer les fichiers choisis' : 'Retirer le fichier choisi');
+  retirer.title = retirer.getAttribute('aria-label');
+  champ.parentElement.insertBefore(bloc, champ);
+  bloc.querySelector('.tuile-fichier').prepend(champ);
+  champ.classList.add('champ-fichier-tuile');
+  // Nom lu : celui que le champ avait déjà, sinon l'étiquette de section juste au-dessus
+  // (« Logo (optionnel) ») suivie du libellé de la tuile. L'état (fichier choisi) est lu après.
+  const idTuile = idPourChamp(champ);
+  const titreTuile = bloc.querySelector('.tuile-fichier-titre');
+  const etatTuile = bloc.querySelector('.tuile-fichier-etat');
+  titreTuile.id = `${idTuile}-tuile-titre`;
+  etatTuile.id = `${idTuile}-tuile-etat`;
+  if (!champ.getAttribute('aria-label') && !champ.getAttribute('aria-labelledby')) {
+    let section = null;
+    for (let precedent = bloc.previousElementSibling; precedent; precedent = precedent.previousElementSibling) {
+      if (precedent.matches(CHAMPS_SAISIE) || precedent.querySelector(CHAMPS_SAISIE)) break;
+      if ((precedent.tagName === 'LABEL' && !precedent.htmlFor) || precedent.classList.contains('label-champ-edition')) { section = precedent; break; }
+    }
+    if (section && !section.id) section.id = `${idTuile}-section`;
+    champ.setAttribute('aria-labelledby', [section?.id, titreTuile.id].filter(Boolean).join(' '));
+  }
+  champ.setAttribute('aria-describedby', [champ.getAttribute('aria-describedby'), etatTuile.id].filter(Boolean).join(' '));
+  champ.addEventListener('change', () => {
+    majTuileFichier(champ);
+    const selection = texteSelectionFichiers(champ);
+    if (selection) annoncer(selection.endsWith('choisies') || selection.endsWith('choisis') ? selection : `Fichier choisi : ${selection}`);
+  });
+  champ.form?.addEventListener('reset', () => setTimeout(() => majTuileFichier(champ)));
+  retirer.addEventListener('click', () => {
+    champ.value = '';
+    // Les modules réagissent comme à un nouveau choix (aperçus vidés, descriptions retirées).
+    champ.dispatchEvent(new Event('change', { bubbles: true }));
+    champ.focus();
+    annoncer('Choix retiré.');
+  });
+  majTuileFichier(champ);
+}
+function ameliorerChampsFichier(racine) {
+  if (!racine || racine.nodeType !== Node.ELEMENT_NODE || !racine.isConnected) return;
+  if (racine.matches('input[type="file"]')) ameliorerChampFichier(racine);
+  racine.querySelectorAll('input[type="file"]').forEach(ameliorerChampFichier);
+}
+
 // Tout contenu ajouté plus tard (onglets chargés, listes, fenêtres) est traité au fil de l'eau,
-// par lots, une fois par image affichée : emojis décoratifs rendus muets, champs nommés.
+// par lots, une fois par image affichée : emojis décoratifs rendus muets, champs nommés,
+// champs « fichier » présentés en tuile.
 (() => {
   let enAttente = new Set();
   let planifie = false;
@@ -1063,6 +1167,7 @@ function texteErreur(data, defaut = 'Une erreur est survenue. Réessayez.') {
     const lot = enAttente;
     enAttente = new Set();
     lot.forEach((n) => {
+      ameliorerChampsFichier(n);
       if (REGEX_EMOJI_SEUL) masquerEmojisDecoratifs(n);
       etiqueterChamps(n);
     });
@@ -1074,6 +1179,7 @@ function texteErreur(data, defaut = 'Une erreur est survenue. Réessayez.') {
     });
     if (!planifie && enAttente.size) { planifie = true; requestAnimationFrame(traiter); }
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  ameliorerChampsFichier(document.body);
   if (REGEX_EMOJI_SEUL) masquerEmojisDecoratifs(document.body);
   etiqueterChamps(document.body);
 })();

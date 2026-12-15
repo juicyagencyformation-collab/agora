@@ -203,23 +203,111 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 700; margin: 0
 .badge-en_cours { background: rgba(226,201,126,.25); color: #8B6A2A; }
 .badge-resolue { background: rgba(92,122,78,.15); color: var(--prairie); }
 
-/* ─── Éditeur riche ─── */
-.toolbar-editeur { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; align-items: center; }
-.toolbar-editeur button {
-  padding: 5px 10px; border: 1.5px solid var(--eauL); border-radius: 8px;
-  background: #fff; color: var(--eau); font-family: 'DM Mono', monospace; font-size: 12px;
-  min-width: 34px; cursor: pointer;
+/* ─── Éditeur riche (refonte 2026-12-15) : barre d'outils et texte dans un même cadre ─── */
+.editeur-riche {
+  border: 1.5px solid var(--eauL); border-radius: var(--r); background: #fff;
+  margin-bottom: 10px; overflow: hidden;
 }
-.toolbar-editeur button.actif { background: var(--eau); color: #fff; border-color: var(--eau); }
-.toolbar-editeur input[type="color"] {
-  width: 34px; height: 30px; padding: 2px; border: 1.5px solid var(--eauL);
-  border-radius: 8px; background: #fff; cursor: pointer;
+.editeur-riche:focus-within { border-color: var(--eau); box-shadow: 0 0 0 3px rgba(44,95,110,.12); }
+.editeur-riche .toolbar-editeur {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0;
+  padding: 6px; background: var(--eauXL); border-bottom: 1px solid var(--eauL);
 }
+.groupe-outils-editeur { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; }
+.groupe-outils-editeur + .groupe-outils-editeur { border-left: 1px solid var(--eauL); }
+.groupe-outils-editeur:first-child { padding-left: 0; }
+.editeur-riche .toolbar-editeur button {
+  min-width: 34px; height: 36px; padding: 0 7px; margin: 0;
+  border: 1.5px solid transparent; border-radius: 8px; background: transparent;
+  color: var(--eau); font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.editeur-riche .toolbar-editeur button.btn-texte-editeur { font-size: 13px; padding: 0 6px; }
+.editeur-riche .toolbar-editeur button:hover { background: #fff; border-color: var(--eauL); }
+.editeur-riche .toolbar-editeur button.actif { background: var(--eau); border-color: var(--eau); color: #fff; }
+.editeur-riche .toolbar-editeur button:focus-visible,
+.choix-couleur-editeur:focus-within { outline: 2px solid var(--eau); outline-offset: 1px; }
+.choix-couleur-editeur {
+  display: inline-grid; place-items: center; width: 34px; height: 36px; border-radius: 8px; cursor: pointer;
+}
+.choix-couleur-editeur:hover { background: #fff; }
+.editeur-riche .choix-couleur-editeur input[type="color"] {
+  width: 26px; height: 26px; margin: 0; padding: 0; border: 1.5px solid var(--eauL);
+  border-radius: 6px; background: none; cursor: pointer;
+}
+.barre-lien-editeur {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  padding: 8px; background: var(--eauXL); border-bottom: 1px solid var(--eauL);
+}
+.barre-lien-editeur[hidden] { display: none; }
+.editeur-riche .barre-lien-editeur input {
+  flex: 1 1 180px; min-width: 0; margin: 0; padding: 8px 10px; font-size: 15px; background: #fff;
+}
+.editeur-riche .barre-lien-editeur input[aria-invalid="true"] { border-color: var(--rouge); }
+.editeur-riche .barre-lien-editeur button { padding: 8px 14px; margin: 0; font-size: 13px; }
+.editeur-riche .barre-lien-editeur .btn-retirer-lien,
+.editeur-riche .barre-lien-editeur .btn-annuler-lien { background: #fff; color: var(--eau); border: 1.5px solid var(--eauL); }
+.editeur-riche .barre-lien-editeur .btn-retirer-lien { color: var(--rouge); }
 .zone-edition {
-  border: 1.5px solid var(--eauL); border-radius: var(--r); padding: 10px;
-  min-height: 90px; font-family: 'DM Sans', sans-serif; font-size: 16px;
+  position: relative; min-height: 160px; padding: 12px 14px; outline: none;
+  font-family: 'DM Sans', sans-serif; font-size: 16px; line-height: 1.5; color: var(--boue);
+  overflow-wrap: anywhere;
 }
-.zone-edition:focus { border-color: var(--eau); }
+.zone-edition.vide::before {
+  content: attr(data-indication); position: absolute; left: 14px; top: 12px;
+  color: var(--roseau); pointer-events: none;
+}
+.editeur-riche > .erreur-champ { margin: 0; padding: 6px 14px 8px; }
+.editeur-riche:has(.zone-edition[aria-invalid="true"]) { border-color: var(--rouge); }
+/* Sous-titres et listes : même rendu dans l'éditeur et dans l'article publié. */
+.zone-edition h3, .contenu-article h3 {
+  font-family: 'DM Sans', sans-serif; font-size: 17.5px; font-weight: 700; line-height: 1.3;
+  color: var(--eau); margin: 14px 0 4px;
+}
+.zone-edition h3:first-child, .contenu-article h3:first-child { margin-top: 0; }
+.zone-edition ul, .contenu-article ul { margin: 6px 0; padding-left: 22px; }
+.zone-edition li, .contenu-article li { margin: 3px 0; }
+.zone-edition p { margin: 0 0 8px; }
+.zone-edition a { color: var(--eau); }
+
+/* ─── Tuiles « Ajouter des photos » / « Joindre un PDF » (ameliorerChampsFichier, utils.js) ─── */
+.bloc-tuile-fichier { position: relative; display: flex; align-items: stretch; gap: 6px; margin: 4px 0 10px; min-width: 0; }
+.tuile-fichier {
+  position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; min-height: 60px; border: 1.5px dashed var(--eauM); border-radius: var(--r);
+  background: var(--eauXL); color: var(--eau); cursor: pointer; transition: background .15s, border-color .15s;
+}
+.tuile-fichier:hover { background: #fff; border-color: var(--eau); }
+.tuile-fichier:focus-within { outline: 3px solid var(--eau); outline-offset: 2px; }
+.tuile-fichier input.champ-fichier-tuile {
+  position: absolute; left: 50%; bottom: 0; width: 1px; height: 1px; margin: 0; padding: 0;
+  border: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none;
+}
+.tuile-fichier-icone { flex: none; font-size: 24px; line-height: 1; }
+.tuile-fichier-textes { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tuile-fichier-titre { font-size: 14.5px; font-weight: 700; line-height: 1.25; }
+.tuile-fichier-etat {
+  font-size: 12px; color: var(--roseau); line-height: 1.3;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.bloc-tuile-fichier.rempli .tuile-fichier { border-style: solid; border-color: var(--prairie); background: #fff; }
+.bloc-tuile-fichier.rempli .tuile-fichier-etat { color: var(--prairie); font-weight: 600; }
+.bloc-tuile-fichier .tuile-fichier-retirer {
+  flex: none; width: 44px; margin: 0; padding: 0; border-radius: var(--r);
+  border: 1.5px solid var(--eauL); background: #fff; color: var(--rouge); font-size: 16px; font-weight: 700;
+}
+.bloc-tuile-fichier .tuile-fichier-retirer:hover { background: #FBEDEB; border-color: var(--rouge); }
+.bloc-tuile-fichier .tuile-fichier-retirer[hidden] { display: none; }
+/* Deux tuiles côte à côte (photos + PDF d'un article) : icône au-dessus, ✕ dans le coin. */
+.rangee-tuiles-fichier { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
+.rangee-tuiles-fichier .bloc-tuile-fichier { margin: 0; }
+.rangee-tuiles-fichier .tuile-fichier { flex-direction: column; justify-content: center; text-align: center; gap: 6px; min-height: 96px; padding: 12px 8px; }
+.rangee-tuiles-fichier .tuile-fichier-textes { align-items: center; width: 100%; }
+.rangee-tuiles-fichier .tuile-fichier-etat { max-width: 100%; }
+.rangee-tuiles-fichier .bloc-tuile-fichier .tuile-fichier-retirer {
+  position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0,0,0,.15);
+}
+@media (max-width: 340px) { .rangee-tuiles-fichier { grid-template-columns: 1fr; } }
 
 /* Enregistreur audio (Mémoire du village) */
 .zone-audio-souvenir { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

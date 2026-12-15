@@ -309,27 +309,45 @@ function htmlBlocSondageArticle() {
   `;
 }
 
+// Titre et catégorie, avec leur titre de section (même présentation en création et en modification).
+function htmlChampsTitreCategorieArticle(prefixe, article = null) {
+  return `
+      <label class="label-champ-edition" for="titre-${prefixe}">Titre</label>
+      <input type="text" id="titre-${prefixe}" placeholder="Ex. : Fermeture de la mairie le 24 décembre" maxlength="200" required value="${article ? escapeAttr(article.titre) : ''}">
+      <label class="label-champ-edition" for="categorie-${prefixe}">Catégorie</label>
+      <select id="categorie-${prefixe}">
+        ${Object.entries(LABELS_CATEGORIE_ARTICLE).map(([cle, label]) =>
+          `<option value="${cle}" ${article?.categorie === cle ? 'selected' : ''}>${label}</option>`).join('')}
+      </select>`;
+}
+
+// Photos et PDF : deux tuiles côte à côte (rendues par ameliorerChampsFichier, utils.js), les
+// photos choisies s'affichent dessous, chacune avec sa description.
+function htmlPiecesJointesArticle(prefixe, avecPdfExistant = false) {
+  return `
+      <span class="label-champ-edition">Photos et document <span class="mention-optionnel">(facultatif)</span></span>
+      <div class="rangee-tuiles-fichier">
+        <input type="file" id="image-${prefixe}" accept="image/*" multiple data-libelle="Ajouter des photos" data-aide="10 au maximum">
+        <input type="file" id="pdf-${prefixe}" accept="application/pdf" data-libelle="${avecPdfExistant ? 'Remplacer le PDF' : 'Joindre un PDF'}" data-aide="15 Mo maximum">
+      </div>
+      <div id="apercu-images-${prefixe}" class="apercu-images-modale"></div>`;
+}
+
 function htmlFormulaireArticle(ficheIdPreselection = '') {
   // La mairie publie en son nom ou pour une association ; un responsable, seulement pour la sienne.
   const estGestionnaireActu = ['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
   return `
-    <form id="form-modale-article">
+    <form id="form-modale-article" class="formulaire-article">
       ${htmlChampPublierPour('article-modale', estGestionnaireActu ? '🏛️ La mairie' : null, ficheIdPreselection)}
-      ${htmlVoletAideRedaction()}
-      <input type="text" id="titre-article-modale" placeholder="Titre de l'article" maxlength="200" required>
-      <select id="categorie-article-modale" aria-label="Catégorie" title="Catégorie">
-        ${Object.entries(LABELS_CATEGORIE_ARTICLE).map(([cle, label]) => `<option value="${cle}">${label}</option>`).join('')}
-      </select>
+      ${htmlChampsTitreCategorieArticle('article-modale')}
+      <div class="entete-champ-texte">
+        <span class="label-champ-edition" id="libelle-texte-article-modale">Texte</span>
+        ${htmlVoletAideRedaction()}
+      </div>
       <div id="editeur-article-modale"></div>
-      <label style="display:block;margin:10px 0 4px;font-size:13px;color:var(--roseau);">Photos (optionnel — jusqu'à 10)</label>
-      <input type="file" id="image-article-modale" accept="image/*" multiple>
-      <div id="apercu-images-article-modale" class="apercu-images-modale"></div>
-      <label style="display:block;margin:10px 0 4px;font-size:13px;color:var(--roseau);">Document PDF (optionnel — 15 Mo max.)</label>
-      <input type="file" id="pdf-article-modale" accept="application/pdf">
-      <p id="nom-pdf-article-modale" style="font-size:12.5px;color:var(--roseau);margin:4px 0 0;"></p>
+      ${htmlPiecesJointesArticle('article-modale')}
       ${htmlBlocSondageArticle()}
-      ${htmlChampPartageActu('article-modale', false)}
-      <button type="submit" style="margin-top:12px;">Publier</button>
+      <button type="submit" class="btn-publier-article">Publier</button>
       ${htmlLienCharte()}
     </form>
   `;
@@ -341,11 +359,11 @@ async function ouvrirModaleCreationArticle(options = {}) {
   if (!(await exigerCharteAvantPublication(() => ouvrirModaleCreationArticle(options)))) return;
   const overlay = ouvrirModaleFormulaire('Publier un article', htmlFormulaireArticle(options.ficheId || ''));
   const corps = overlay.querySelector('.corps-modale-formulaire');
-  editeurArticleActuel = creerEditeurRiche('editeur-article-modale');
+  editeurArticleActuel = creerEditeurRiche('editeur-article-modale', { idLibelle: 'libelle-texte-article-modale', indication: 'Écrivez votre article…' });
   choixSondageCompteur = 0;
   initVoletAideRedaction(corps, {
     editeur: editeurArticleActuel,
-    zoneEditeur: corps.querySelector('#editeur-article-modale .zone-edition'),
+    zoneEditeur: editeurArticleActuel.zone,
     inputTitre: corps.querySelector('#titre-article-modale'),
     selectCategorie: corps.querySelector('#categorie-article-modale'),
     selectPublierPour: corps.querySelector('#publier-pour-article-modale'),
@@ -355,11 +373,6 @@ async function ouvrirModaleCreationArticle(options = {}) {
   const apercu = corps.querySelector('#apercu-images-article-modale');
   // Chaque photo choisie avec son champ « Que montre la photo ? » (accessibilité, lot 3).
   inputImages.addEventListener('change', () => afficherApercuPhotosDecrites(apercu, inputImages.files, 10));
-
-  const inputPdf = corps.querySelector('#pdf-article-modale');
-  inputPdf.addEventListener('change', () => {
-    corps.querySelector('#nom-pdf-article-modale').textContent = inputPdf.files[0]?.name || '';
-  });
 
   initBlocSondageArticle(corps);
 
@@ -477,7 +490,11 @@ async function soumettreArticleModale(corps, overlay) {
   const titre = corps.querySelector('#titre-article-modale').value.trim();
   const categorie = corps.querySelector('#categorie-article-modale').value;
   const contenuHtml = nettoyerHtmlAideRedaction(editeurArticleActuel.getHtml());
-  if (!titre || !contenuHtml) return;
+  if (!titre) return;
+  if (!contenuHtml) {
+    signalerChampInvalide(editeurArticleActuel.zone, 'Le texte est vide : écrivez l’article avant de le publier.');
+    return;
+  }
   if (articleContientACompleter(titre, contenuHtml)) {
     const alerte = corps.querySelector('#alerte-a-completer');
     alerte.hidden = false;
@@ -485,8 +502,14 @@ async function soumettreArticleModale(corps, overlay) {
     return;
   }
 
+  // Partage avec les communes voisines : demandé au moment de publier (2026-12-15), plutôt
+  // qu'une case qu'on oublie. « Chez nous seulement » est le premier choix ; fermer = annuler.
+  const partageAutour = await demanderPartageVoisins();
+  if (partageAutour === null) return;
+
   const boutonSubmit = corps.querySelector('button[type="submit"]');
   boutonSubmit.disabled = true;
+  boutonSubmit.textContent = 'Publication…';
 
   const fichiers = [...corps.querySelector('#image-article-modale').files].slice(0, 10);
   const photos = await envoyerPhotosDecrites(fichiers,
@@ -495,6 +518,7 @@ async function soumettreArticleModale(corps, overlay) {
   const sondage = lireSondageDuFormulaire(corps);
   const fichierPv = await uploaderPdfArticle(corps.querySelector('#pdf-article-modale').files[0]);
 
+  // Réseau coupé (fetch rejette) : le bouton ne doit pas rester bloqué sur « Publication… ».
   const res = await appelApi(`/${window.COMMUNE_SLUG}/actus`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -503,17 +527,21 @@ async function soumettreArticleModale(corps, overlay) {
       image_r2_keys: photos.cles, images_textes_alternatifs: photos.textes,
       fichier_pv_url: fichierPv?.url, fichier_pv_type: fichierPv?.type,
       fiche_id: lireChampPublierPour(corps, 'article-modale'),
-      partage_autour: !!corps.querySelector('#partage-actu-article-modale')?.checked,
+      partage_autour: partageAutour,
     }),
-  });
+  }).catch(() => null);
   boutonSubmit.disabled = false;
+  boutonSubmit.textContent = 'Publier';
 
-  if (res.ok) {
+  if (!res) {
+    afficherToastMessage('Connexion impossible : l’article n’a pas été publié. Vérifiez le réseau et réessayez.', 'erreur');
+  } else if (res.ok) {
     effacerBrouillonAideRedaction();
     fermerModaleFormulaire(overlay);
+    afficherToastMessage(partageAutour ? 'Article publié et partagé avec les communes voisines.' : 'Article publié.', 'succes');
     chargerArticles();
   } else {
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     alert(texteErreur(data, 'Erreur de publication'));
   }
 }
@@ -522,31 +550,23 @@ async function soumettreArticleModale(corps, overlay) {
 
 function ouvrirModaleEditionArticle(article) {
   const html = `
-    <form id="form-modale-edition-article">
-      <input type="text" id="titre-edition-article-modale" aria-label="Titre de l’article" title="Titre de l’article" value="${escapeAttr(article.titre)}" maxlength="200">
-      <select id="categorie-edition-article-modale" aria-label="Catégorie" title="Catégorie">
-        ${Object.entries(LABELS_CATEGORIE_ARTICLE).map(([cle, label]) =>
-          `<option value="${cle}" ${article.categorie === cle ? 'selected' : ''}>${label}</option>`
-        ).join('')}
-      </select>
+    <form id="form-modale-edition-article" class="formulaire-article">
+      ${htmlChampsTitreCategorieArticle('edition-article-modale', article)}
+      <span class="label-champ-edition" id="libelle-texte-edition-article-modale">Texte</span>
       <div id="editeur-edition-article-modale"></div>
-      <label style="display:block;margin:10px 0 4px;font-size:13px;color:var(--roseau);">Photos actuelles</label>
+      ${(article.images || []).length || article.fichier_pv_url ? `
+      <span class="label-champ-edition">Déjà joints</span>
       <div id="images-existantes-edition" class="apercu-images-modale"></div>
-      <label style="display:block;margin:10px 0 4px;font-size:13px;color:var(--roseau);">Ajouter des photos (jusqu'à 10)</label>
-      <input type="file" id="image-edition-article-modale" accept="image/*" multiple>
-      <div id="apercu-images-edition-modale" class="apercu-images-modale"></div>
-      <label style="display:block;margin:10px 0 4px;font-size:13px;color:var(--roseau);">Document PDF (optionnel — 15 Mo max.)</label>
-      <div id="pdf-existant-edition"></div>
-      <input type="file" id="pdf-edition-article-modale" accept="application/pdf">
-      <p id="nom-pdf-edition-modale" style="font-size:12.5px;color:var(--roseau);margin:4px 0 0;"></p>
+      <div id="pdf-existant-edition"></div>` : ''}
+      ${htmlPiecesJointesArticle('edition-article-modale', !!article.fichier_pv_url)}
       ${htmlBlocSondageArticle()}
       ${htmlChampPartageActu('edition-article', article.partage_autour)}
-      <button type="submit" style="margin-top:12px;">Enregistrer</button>
+      <button type="submit" class="btn-publier-article">Enregistrer</button>
     </form>
   `;
   const overlay = ouvrirModaleFormulaire('Modifier l\'article', html);
   const corps = overlay.querySelector('.corps-modale-formulaire');
-  const editeur = creerEditeurRiche('editeur-edition-article-modale');
+  const editeur = creerEditeurRiche('editeur-edition-article-modale', { idLibelle: 'libelle-texte-edition-article-modale', indication: 'Écrivez votre article…' });
   editeur.setHtml(article.contenu_html);
   choixSondageCompteur = 0;
   initBlocSondageArticle(corps, article.sondage);
@@ -557,6 +577,7 @@ function ouvrirModaleEditionArticle(article) {
   const descriptionsModifiees = new Map();
   const zoneExistantes = corps.querySelector('#images-existantes-edition');
   const rendreImagesExistantes = () => {
+    if (!zoneExistantes) return;
     zoneExistantes.innerHTML = '';
     (article.images || []).forEach((img) => {
       if (idsSupprimees.has(img.id)) return;
@@ -579,14 +600,14 @@ function ouvrirModaleEditionArticle(article) {
       zoneExistantes.appendChild(bloc);
     });
     zoneExistantes.classList.toggle('apercu-photos-decrites', zoneExistantes.children.length > 0);
-    if (!zoneExistantes.children.length) {
-      zoneExistantes.innerHTML = '<p style="font-size:12.5px;color:var(--roseau);margin:0;">Aucune photo.</p>';
+    if (!zoneExistantes.children.length && !article.fichier_pv_url) {
+      zoneExistantes.innerHTML = '<p style="font-size:12.5px;color:var(--roseau);margin:0;">Plus aucune pièce jointe.</p>';
     }
   };
   rendreImagesExistantes();
 
   const inputImages = corps.querySelector('#image-edition-article-modale');
-  const apercu = corps.querySelector('#apercu-images-edition-modale');
+  const apercu = corps.querySelector('#apercu-images-edition-article-modale');
   inputImages.addEventListener('change', () => afficherApercuPhotosDecrites(apercu, inputImages.files, 10));
 
   // PDF existant : un bouton "retirer" le marque pour suppression à l'enregistrement (comme
@@ -594,31 +615,34 @@ function ouvrirModaleEditionArticle(article) {
   let pvRetire = false;
   const zonePvExistant = corps.querySelector('#pdf-existant-edition');
   const rendrePvExistant = () => {
+    if (!zonePvExistant) return;
     if (!article.fichier_pv_url || pvRetire) { zonePvExistant.innerHTML = ''; return; }
     zonePvExistant.innerHTML = `
-      <div class="vignette-image-editable" style="display:inline-flex;align-items:center;gap:8px;">
-        <a href="${article.fichier_pv_url}" target="_blank" rel="noopener" class="lien-fichier-pv-pdf">📄 Document actuel</a>
-        <button type="button" class="btn-retirer-image" title="Retirer">×</button>
+      <div class="piece-jointe-existante">
+        <a href="${article.fichier_pv_url}" target="_blank" rel="noopener">📄 Document PDF actuel <span class="visuellement-cache">(ouvre un nouvel onglet)</span></a>
+        <button type="button" class="btn-retirer-piece" title="Retirer ce document" aria-label="Retirer ce document">✕</button>
       </div>
     `;
-    zonePvExistant.querySelector('.btn-retirer-image').addEventListener('click', () => {
+    zonePvExistant.querySelector('.btn-retirer-piece').addEventListener('click', () => {
       pvRetire = true;
       rendrePvExistant();
+      annoncer('Document retiré.');
     });
   };
   rendrePvExistant();
 
   const inputPdf = corps.querySelector('#pdf-edition-article-modale');
-  inputPdf.addEventListener('change', () => {
-    corps.querySelector('#nom-pdf-edition-modale').textContent = inputPdf.files[0]?.name || '';
-  });
 
   corps.querySelector('#form-modale-edition-article').addEventListener('submit', async (e) => {
     e.preventDefault();
     const titre = corps.querySelector('#titre-edition-article-modale').value.trim();
     const categorie = corps.querySelector('#categorie-edition-article-modale').value;
     const contenu_html = editeur.getHtml();
-    if (!titre || !contenu_html) return;
+    if (!titre) return;
+    if (!contenu_html) {
+      signalerChampInvalide(editeur.zone, 'Le texte est vide : écrivez l’article avant d’enregistrer.');
+      return;
+    }
     if (articleContientACompleter(titre, contenu_html)) {
       afficherToastMessage('Complétez les passages [À COMPLÉTER] avant d\'enregistrer.', 'erreur');
       return;
@@ -655,20 +679,54 @@ function ouvrirModaleEditionArticle(article) {
         partage_autour: !!corps.querySelector('#partage-actu-edition-article')?.checked,
         ...fichierPvPatch,
       }),
-    });
+    }).catch(() => null);
     boutonSubmit.disabled = false;
-    if (res.ok) {
+    if (!res) {
+      afficherToastMessage('Connexion impossible : les modifications n’ont pas été enregistrées. Réessayez.', 'erreur');
+    } else if (res.ok) {
       fermerModaleFormulaire(overlay);
       chargerArticles();
     } else {
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       alert(texteErreur(data, 'Erreur de modification'));
     }
   });
 }
 
 // ── Partage avec les communes voisines (migration 122) ──
-// Case décochée par défaut : une actualité reste dans la commune sauf choix explicite.
+// À la création, la question est posée au moment de publier (demanderPartageVoisins) ; en
+// modification, la case reste (décochée par défaut : une actualité reste dans la commune sauf
+// choix explicite). Renvoie true (partager), false (chez nous seulement) ou null (fenêtre fermée :
+// rien n'est publié).
+function demanderPartageVoisins() {
+  return new Promise((resoudre) => {
+    const overlay = ouvrirModaleFormulaire('Partager aussi avec les communes voisines ?', `
+      <p class="texte-choix-partage">Votre article peut aussi paraître dans «&nbsp;Autour de nous&nbsp;» chez les communes partenaires proches. Leur mairie peut le masquer chez elle.</p>
+      <div class="boutons-choix-partage">
+        <button type="button" class="btn-choix-partage" data-partage="non">
+          <span aria-hidden="true">🏠</span><span><strong>Publier chez nous seulement</strong><small>Visible par les habitants de la commune</small></span>
+        </button>
+        <button type="button" class="btn-choix-partage" data-partage="oui">
+          <span aria-hidden="true">🗺️</span><span><strong>Publier et partager</strong><small>Aussi dans «&nbsp;Autour de nous&nbsp;» des communes voisines</small></span>
+        </button>
+      </div>`);
+    overlay.classList.add('fenetre-choix-partage');
+    let repondu = false;
+    const repondre = (valeur) => {
+      if (repondu) return;
+      repondu = true;
+      surveillance.disconnect();
+      resoudre(valeur);
+    };
+    overlay.querySelectorAll('[data-partage]').forEach((btn) => btn.addEventListener('click', () => {
+      repondre(btn.dataset.partage === 'oui');
+      fermerModaleFormulaire(overlay);
+    }));
+    // Fermée autrement (✕, Échap, retour du téléphone) : on n'a pas de réponse, rien n'est publié.
+    const surveillance = new MutationObserver(() => { if (!overlay.isConnected) repondre(null); });
+    surveillance.observe(document.body, { childList: true });
+  });
+}
 function htmlChampPartageActu(prefixe, valeurActuelle) {
   return `
     <label class="bloc-partage-autour">

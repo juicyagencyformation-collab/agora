@@ -6,11 +6,12 @@
 // avant d'exposer ce HTML sur une page publique (/lire/<id>). Un « < » qui n'ouvre pas une
 // balise complète est échappé : sinon `<img src=x onerror=…` sans « > » final reprendrait vie
 // une fois collé devant d'autre HTML.
-const BALISES_SANS_ATTRIBUT = ['b', 'i', 'u', 's', 'br', 'p'];
+// h3, ul, li (2026-12-15) : intertitre et liste à puces de la barre d'outils de l'éditeur.
+const BALISES_SANS_ATTRIBUT = ['b', 'i', 'u', 's', 'br', 'p', 'h3', 'ul', 'li'];
 const PROPRIETES_STYLE_OK = ['color', 'text-transform', 'text-decoration', 'background-color'];
 
 function reconstruireBalise(balise: string): string {
-  const m = balise.match(/^<(\/?)([a-z]+)([^>]*)>$/i);
+  const m = balise.match(/^<(\/?)([a-z][a-z0-9]*)([^>]*)>$/i);
   if (!m) return '';
   const [, fermante, nomBrut, attrs] = m;
   const nom = nomBrut.toLowerCase();

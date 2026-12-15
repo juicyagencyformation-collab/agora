@@ -1,5 +1,6 @@
 // frontend/js/aide-redaction.js
-// Aide à la rédaction des articles (volet replié du formulaire « Publier un article ») :
+// Aide à la rédaction des articles (lien « Besoin d'aide pour écrire ? » au-dessus du texte du
+// formulaire « Publier un article », qui déplie le volet) :
 // l'élu note l'essentiel, on assemble un prompt « journaliste de PQR » (charte de Munich),
 // on l'ouvre pré-rempli dans l'assistant choisi (ChatGPT, Le Chat, Claude) en le copiant aussi,
 // puis la réponse collée est découpée (TITRE / CHAPEAU / TEXTE) et placée dans le formulaire.
@@ -31,7 +32,7 @@ const cleBrouillonAideRedaction = () => `agora-aide-redaction-${window.COMMUNE_S
 function htmlVoletAideRedaction() {
   return `
     <details class="volet-aide-redaction" id="volet-aide-redaction">
-      <summary>✨ Aide à la rédaction <span class="sous-volet-aide">optionnel</span></summary>
+      <summary>✨ Besoin d'aide pour écrire ?</summary>
       <div class="contenu-aide-redaction">
         <p class="intro-aide-redaction">Notez l'essentiel en quelques mots. Un assistant rédige l'article selon les règles du journalisme, puis vous relisez.</p>
 
@@ -198,7 +199,8 @@ TEXTE :
 
 // Découpe la réponse de l'IA (TITRE / CHAPEAU / TEXTE, gras Markdown toléré car le bouton
 // « copier » de ChatGPT copie en Markdown) en HTML limité aux balises que garde
-// worker/src/lib/sanitize.ts : chapeau et intertitres en <p><b>, paragraphes en <p>.
+// worker/src/lib/sanitize.ts : chapeau en <p><b>, intertitres en <h3> (bouton « Sous-titre » de
+// l'éditeur), paragraphes en <p>.
 function analyserReponseAideRedaction(brut) {
   const lignes = brut.replace(/\r/g, '').replace(/\*\*/g, '').split('\n');
   const marqueur = (ligne, mot) => ligne.match(new RegExp(`^\\s*#*\\s*${mot}\\s*:\\s*(.*)$`, 'i'));
@@ -221,7 +223,7 @@ function analyserReponseAideRedaction(brut) {
   let html = chapeau ? `<p><b>${echapper(chapeau)}</b></p>` : '';
   corpsTexte.join('\n').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean).forEach((bloc) => {
     html += /^#{1,4}\s+/.test(bloc)
-      ? `<p><b>${echapper(bloc.replace(/^#{1,4}\s+/, ''))}</b></p>`
+      ? `<h3>${echapper(bloc.replace(/^#{1,4}\s+/, ''))}</h3>`
       : `<p>${echapper(bloc).replace(/\n/g, '<br>')}</p>`;
   });
   return {

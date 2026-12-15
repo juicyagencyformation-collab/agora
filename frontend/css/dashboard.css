@@ -1336,6 +1336,40 @@ html.modale-ouverte, html.modale-ouverte body { overflow: hidden; }
 .bloc-action-civique .label-champ-edition { margin-top: 0; color: var(--eau); }
 .aide-action-civique { font-size: 11px; color: var(--roseau); margin: 4px 0 0; }
 
+/* ─── Formulaire d'article (création et modification, refonte 2026-12-15) ─── */
+.formulaire-article .label-champ-edition { margin-top: 14px; }
+.formulaire-article .label-champ-edition:first-child { margin-top: 0; }
+.mention-optionnel { text-transform: none; letter-spacing: 0; font-weight: 400; }
+form button.btn-publier-article { display: block; width: 100%; margin-top: 16px; padding: 13px 18px; font-size: 15.5px; }
+.piece-jointe-existante {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 8px 8px 14px; margin-top: 8px; border: 1px solid var(--eauL); border-radius: 10px; background: #fff;
+}
+.piece-jointe-existante a { color: var(--eau); font-weight: 600; font-size: 14px; text-decoration: none; }
+.piece-jointe-existante a:hover { text-decoration: underline; }
+form .piece-jointe-existante .btn-retirer-piece {
+  flex: none; width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  background: #fff; color: var(--rouge); border: 1.5px solid var(--eauL); font-size: 14px;
+}
+form .piece-jointe-existante .btn-retirer-piece:hover { background: #FBEDEB; border-color: var(--rouge); }
+
+/* Question « Partager aussi avec les communes voisines ? » posée au moment de publier : une
+   feuille basse à la hauteur de son contenu (pas tout l'écran comme un formulaire long). */
+.fenetre-choix-partage .carte-modale-formulaire { height: auto; border-radius: 20px 20px 0 0; }
+.fenetre-choix-partage .entete-modale-formulaire { padding-top: 16px; }
+.texte-choix-partage { margin: 0 0 14px; font-size: 14px; color: var(--boue); line-height: 1.45; }
+.boutons-choix-partage { display: flex; flex-direction: column; gap: 10px; }
+.corps-modale-formulaire .btn-choix-partage {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 14px 16px;
+  border: 1.5px solid var(--eauL); border-radius: var(--r); background: #fff; color: var(--eau);
+  font-family: 'DM Sans', sans-serif; text-align: left; cursor: pointer;
+}
+.corps-modale-formulaire .btn-choix-partage:hover { border-color: var(--eau); background: var(--eauXL); }
+.corps-modale-formulaire .btn-choix-partage:focus-visible { outline: 3px solid var(--eau); outline-offset: 2px; }
+.btn-choix-partage > span:first-child { font-size: 24px; flex: none; }
+.btn-choix-partage strong { display: block; font-size: 15px; }
+.btn-choix-partage small { display: block; font-size: 12.5px; font-weight: 400; color: var(--roseau); margin-top: 2px; }
+
 /* Case "Autour de moi" — volontairement bien visible (encadré coloré). */
 .bloc-partage-autour {
   display: flex; align-items: flex-start; gap: 10px; cursor: pointer;
@@ -1874,7 +1908,20 @@ body.carte-balade-plein-ecran { overflow: hidden; }
 .volet-aide-redaction > summary::-webkit-details-marker { display: none; }
 .volet-aide-redaction > summary::after { content: "▾"; margin-left: 6px; transition: transform .15s ease; }
 .volet-aide-redaction[open] > summary::after { transform: rotate(180deg); }
-.sous-volet-aide { font-weight: 400; color: var(--roseau); font-size: 12.5px; margin-left: auto; }
+/* Depuis le 2026-12-15 : un lien discret « ✨ Besoin d'aide pour écrire ? » à droite du titre
+   « Texte » ; une fois ouvert, le volet prend toute la largeur au-dessus de l'éditeur. */
+.entete-champ-texte {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  column-gap: 10px; margin-top: 8px;
+}
+.entete-champ-texte > .label-champ-edition { margin: 0 0 3px; }
+.entete-champ-texte > .volet-aide-redaction { margin: 0 0 6px; }
+.entete-champ-texte > .volet-aide-redaction[open], .entete-champ-texte > .alerte-a-completer { flex-basis: 100%; }
+.volet-aide-redaction:not([open]) { border-color: transparent; background: transparent; }
+.volet-aide-redaction:not([open]) > summary { padding: 6px 2px; font-size: 13px; font-weight: 600; gap: 4px; }
+.volet-aide-redaction:not([open]) > summary:hover { color: var(--eauM); }
+.volet-aide-redaction:not([open]) > summary::after { margin-left: 0; }
+.volet-aide-redaction > summary:focus-visible { outline: 2px solid var(--eau); outline-offset: 2px; border-radius: 6px; }
 .contenu-aide-redaction { padding: 0 14px 14px; }
 .intro-aide-redaction { margin: 0 0 8px; font-size: 13px; color: var(--boue); }
 .etape-aide-redaction {

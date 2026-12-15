@@ -60,7 +60,7 @@ function echapperHtml(texte) {
 
 function resumeTexte(html, longueur = 200) {
   const texte = String(html ?? '')
-    .replace(/<br\s*\/?>|<\/p>/gi, ' ')
+    .replace(/<br\s*\/?>|<\/(p|h3|li)>/gi, ' ')
     .replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ').trim();
@@ -98,6 +98,9 @@ function gabaritPagePublique({ titre, metas = '', corps }) {
     h1 { font-family: 'Fraunces', Georgia, serif; font-size: 1.75rem; line-height: 1.2; margin: 0 0 6px; text-wrap: balance; }
     .date { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
     .contenu { overflow-wrap: anywhere; }
+    .contenu h3 { font-size: 19px; margin: 20px 0 6px; line-height: 1.3; }
+    .contenu ul { margin: 8px 0; padding-left: 24px; }
+    .contenu li { margin: 4px 0; }
     .contenu a { color: var(--green); }
     .images-suite img { display: block; width: 100%; border-radius: 12px; margin-top: 14px; }
     .partage { display: inline-block; margin-top: 22px; font-size: 15px; color: var(--navy); font-weight: 600; }
