@@ -3091,6 +3091,11 @@ body.peut-publier-asso #btn-toggle-archives-actu { display: inline-block; }
 .statut-attente { background: #FBF3DA; color: #7A5A00; }
 .statut-publiee { background: #E6EEDF; color: #3F5A33; }
 .statut-refusee { background: #F9E3E0; color: #8E2A1F; }
+.statut-brouillon { background: var(--calc); color: var(--boue); } /* brouillon (migration 140) : vu de son seul auteur */
+.photo-brouillon-geo { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+.photo-brouillon-geo img { width: 96px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--eauL); }
+.form-creation-geo .btn-brouillon-geo { margin-top: -8px; }
+.form-creation-geo .btn-supprimer-brouillon-geo { align-self: center; }
 .collection-geo { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; padding: 12px 16px 16px; }
 .badge-collection-geo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; padding: 6px 4px; border: none; border-radius: 12px; background: none; font: inherit; cursor: pointer; }
 .badge-collection-geo:hover { background: var(--eauXL, #EAF4F7); }

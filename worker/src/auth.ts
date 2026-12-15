@@ -640,7 +640,7 @@ app.post('/basculer/:autreUserId', jwtMiddleware, async (c) => {
 // droit à l'effacement (recommandation CNIL).
 // Partagé avec cron.ts (purgerExplorateursInactifs) : une seule définition de ce qu'« effacer un
 // compte » veut dire, que la demande vienne de la personne ou de la durée de conservation.
-// Groupé (une douzaine de requêtes + 1 par compte, l'email anonyme étant propre à chacun) pour rester sous la
+// Groupé (une quinzaine de requêtes + 1 par compte, l'email anonyme étant propre à chacun) pour rester sous la
 // limite de sous-requêtes d'une exécution du cron.
 export async function anonymiserComptes(env: any, commune_id: string, user_ids: string[]) {
   if (!user_ids.length) return;
@@ -663,6 +663,14 @@ export async function anonymiserComptes(env: any, commune_id: string, user_ids: 
   await supabaseUpdate(env, 'geocachettes', { statut: 'archivee', updated_at: new Date().toISOString() }, {
     user_id: ids, commune_id: `eq.${commune_id}`, statut: 'eq.en_attente',
   });
+  // Ses brouillons (migration 140), jamais montrés à personne : supprimés, photos comprises (un seul
+  // appel R2 pour toutes les clés).
+  const brouillons = await supabaseSelect(env, 'geocachettes', { select: 'photo_r2_key', user_id: ids, commune_id: `eq.${commune_id}`, statut: 'eq.brouillon' });
+  if (brouillons.length) {
+    await supabaseDelete(env, 'geocachettes', { user_id: ids, commune_id: `eq.${commune_id}`, statut: 'eq.brouillon' });
+    const cles = brouillons.map((b: any) => b.photo_r2_key).filter(Boolean);
+    if (cles.length && env.BUCKET_R2) await env.BUCKET_R2.delete(cles).catch(() => {});
+  }
   // Objets voyageurs (migration 139) : son nom sur les trajets est effacé ; les objets qu'il portait
   // sont déclarés perdus (le prochain qui les trouve les reprend) ; ceux qu'il a créés continuent
   // leur voyage, comme ses cachettes publiées.

@@ -1,13 +1,15 @@
 // worker/src/routes/geocachettes.ts
 // Géocachettes dans SA commune (lot 1, migration 138) : la carte, la fiche et son registre, trouver,
 // signaler, créer (validée par la mairie, ou par Plateforme-Agora en espace citoyen), l'étiquette à
-// imprimer, et la gestion par la mairie. Monté derrière l'onglet « Explorer » (chasse_tresor) ; le
+// imprimer, et la gestion par la mairie. Brouillons (migration 140) : préparés au chaud, position
+// relevée sur place, envoyés de n'importe où ; visibles de leur seul auteur. Monté derrière l'onglet « Explorer » (chasse_tresor) ; le
 // commune_id vient TOUJOURS du jeton. Les autres communes et les Explorateurs passent par
 // routes/jeux_ailleurs.ts ; la logique commune est dans lib/geocachettes.ts.
 import { Hono } from 'hono';
 import { jwtMiddleware } from '../middleware/jwt';
-import { supabaseSelect, supabaseInsert, supabaseCount } from '../db';
-import { uploaderFichier } from '../storage';
+import { z } from 'zod';
+import { supabaseSelect, supabaseInsert, supabaseCount, supabaseUpdate, supabaseDelete } from '../db';
+import { uploaderFichier, deleteObject } from '../storage';
 import { estGestionnaire } from '../lib/permissions';
 import { photoSuspecte } from '../lib/moderation-image';
 import { distanceMetres } from '../lib/geo';
@@ -17,7 +19,7 @@ import { badgePremierDuVillage } from '../lib/eveil-village';
 import { nomPublic, COLONNES_NOM_PUBLIC } from '../lib/nom-public';
 import {
   COLONNES_JOUEUR, COLONNES_GESTION, MOTIFS_REFUS_GEOCACHETTE, DISTANCE_MIN_ENTRE_CACHETTES_M, MAX_EN_ATTENTE_PAR_PERSONNE,
-  MAX_CREATIONS_PAR_SEMAINE, RAYON_GEOCACHETTE_M, creationSchema, decisionSchema, etatSchema, signalementSchema, trouverSchema,
+  MAX_CREATIONS_PAR_SEMAINE, MAX_BROUILLONS_PAR_PERSONNE, COLONNES_BROUILLON, RAYON_GEOCACHETTE_M, creationSchema, brouillonSchema, epingleTropLoin, decisionSchema, etatSchema, signalementSchema, trouverSchema,
   genererCodeCachette, etatTrouvailles, projeterCachette, ficheCachette, trouverCachette, signalerCachette,
   deciderCachette, changerEtatCachette, collectionGeocachettes, statsCachette, statsCommuneGeocachettes,
 } from '../lib/geocachettes';
@@ -43,7 +45,8 @@ function projeterMaCachette(c: any, nb: Map<string, number>) {
   return {
     id: c.id, nom: c.nom, badge_emoji: c.badge_emoji, statut: c.statut, validation: c.validation,
     motif_refus: c.motif_refus ? MOTIFS_REFUS_GEOCACHETTE[c.motif_refus] ?? c.motif_refus : null,
-    lat: Number(c.lat), lng: Number(c.lng), created_at: c.created_at, nb_trouveurs: nb.get(c.id) ?? 0,
+    lat: c.lat == null ? null : Number(c.lat), lng: c.lng == null ? null : Number(c.lng), created_at: c.created_at,
+    updated_at: c.updated_at, nb_trouveurs: nb.get(c.id) ?? 0,
   };
 }
 
@@ -101,70 +104,228 @@ app.post('/upload', async (c) => {
   return c.json({ key, url });
 });
 
-// POST / — cacher une boîte. Celle d'un gestionnaire est publiée aussitôt ; celle d'un habitant
-// attend la mairie (espace officiel) ou Plateforme-Agora (espace citoyen, sans mairie équipée).
-app.post('/', async (c) => {
+// ── Créer : brouillon, ou envoi (création directe sur place, ou brouillon qu'on envoie) ──
+
+const premierePasse = (corps: any) => (corps && typeof corps === 'object' ? corps : null);
+const drapeauxSchema = z.object({ brouillon: z.boolean().optional(), envoyer: z.boolean().optional() });
+
+function erreurDeSchema(c: any, erreur: z.ZodError) {
+  const premier = erreur.issues[0];
+  return c.json({ erreur: premier?.message ?? 'Formulaire incomplet', champ: premier?.path?.[0] ?? null }, 400);
+}
+
+// La photo envoyée doit venir de /upload de cette commune (jamais une clé d'ailleurs).
+const photoDeLaCommune = (cle: string | null | undefined, commune_id: string) => !cle || cle.startsWith(`${commune_id}/geocachettes/`);
+
+// Colonnes photo à écrire : undefined = on garde, null = on retire, texte = nouvelle photo. Renvoie
+// aussi l'ancienne clé R2 à effacer quand la photo change ou disparaît.
+function champsPhoto(env: any, d: any, existant: any | null) {
+  if (d.photo_r2_key === undefined) {
+    return { champs: existant?.photo_r2_key ? { photo_description: d.photo_description ?? existant.photo_description ?? null } : {}, aEffacer: null };
+  }
+  const aEffacer = existant?.photo_r2_key && existant.photo_r2_key !== d.photo_r2_key ? existant.photo_r2_key : null;
+  if (!d.photo_r2_key) return { champs: { photo_r2_key: null, photo_url: null, photo_description: null }, aEffacer };
+  return { champs: { photo_r2_key: d.photo_r2_key, photo_url: `${env.R2_PUBLIC_BASE}/${d.photo_r2_key}`, photo_description: d.photo_description ?? null }, aEffacer };
+}
+
+function effacerPhotoPlusTard(c: any, cle: string | null) {
+  if (!cle) return;
+  const tache = deleteObject(c.env, cle).catch((err) => console.warn('Géocachette : photo', err));
+  try { c.executionCtx.waitUntil(tache); } catch { /* tests */ }
+}
+
+// Point relevé : celui envoyé, sinon celui déjà dans le brouillon, sinon l'épingle (ancienne appli).
+function pointReleve(d: any, existant: any | null) {
+  if (d.releve_lat != null && d.releve_lng != null) return { releve_lat: d.releve_lat, releve_lng: d.releve_lng };
+  if (existant?.releve_lat != null && existant?.releve_lng != null) return { releve_lat: Number(existant.releve_lat), releve_lng: Number(existant.releve_lng) };
+  if (d.lat != null && d.lng != null) return { releve_lat: d.lat, releve_lng: d.lng };
+  return { releve_lat: null, releve_lng: null };
+}
+
+// Contrôles d'un ENVOI (plafonds, 50 m d'une autre cachette, épingle) puis colonnes à écrire.
+// Celle d'un gestionnaire est publiée aussitôt ; celle d'un habitant attend la mairie (espace
+// officiel) ou Plateforme-Agora (espace citoyen, sans mairie équipée).
+async function preparerEnvoi(c: any, d: any, existant: any | null): Promise<{ reponse: Response } | { ligne: any; gestionnaire: boolean; aEffacer: string | null }> {
   const commune_id = c.get('commune_id');
   const user_id = c.get('user_id');
-  const role = c.get('role');
-  const corps = creationSchema.safeParse(await c.req.json().catch(() => null));
-  if (!corps.success) {
-    const premier = corps.error.issues[0];
-    return c.json({ erreur: premier?.message ?? 'Formulaire incomplet', champ: premier?.path?.[0] ?? null }, 400);
-  }
-  const d = corps.data;
-  if (d.photo_r2_key && !d.photo_r2_key.startsWith(`${commune_id}/geocachettes/`)) {
-    return c.json({ erreur: 'Photo invalide : renvoyez-la.' }, 400);
-  }
-  const gestionnaire = estGestionnaire(role);
+  const gestionnaire = estGestionnaire(c.get('role'));
+  const releve = pointReleve(d, existant);
+  const tropLoin = epingleTropLoin(d.lat, d.lng, releve.releve_lat, releve.releve_lng);
+  if (tropLoin) return { reponse: c.json({ erreur: tropLoin, champ: 'position' }, 400) };
 
   const ilYa7Jours = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
   const [[commune], voisines, enAttente, recentes] = await Promise.all([
     supabaseSelect(c.env, 'communes', { select: 'espace_officiel', id: `eq.${commune_id}` }),
     supabaseSelect(c.env, 'geocachettes', { select: 'id,nom,lat,lng', commune_id: `eq.${commune_id}`, statut: 'in.(active,pause,en_attente)', limit: '1000' }),
     supabaseCount(c.env, 'geocachettes', { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`, statut: 'eq.en_attente' }),
-    supabaseCount(c.env, 'geocachettes', { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`, created_at: `gte.${ilYa7Jours}` }),
+    // Les brouillons ne comptent pas : seuls les envois de la semaine (created_at = date d'envoi).
+    supabaseCount(c.env, 'geocachettes', { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`, statut: 'neq.brouillon', created_at: `gte.${ilYa7Jours}` }),
   ]);
   if (!gestionnaire && enAttente >= MAX_EN_ATTENTE_PAR_PERSONNE) {
-    return c.json({ erreur: `Vous avez déjà ${enAttente} cachettes en attente de validation : attendez la réponse avant d'en cacher d'autres.` }, 429);
+    return { reponse: c.json({ erreur: `Vous avez déjà ${enAttente} cachettes en attente de validation : attendez la réponse avant d'en envoyer d'autres.` }, 429) };
   }
   if (!gestionnaire && recentes >= MAX_CREATIONS_PAR_SEMAINE) {
-    return c.json({ erreur: `${MAX_CREATIONS_PAR_SEMAINE} cachettes en 7 jours au plus : laissez aux autres le plaisir d'en cacher !` }, 429);
+    return { reponse: c.json({ erreur: `${MAX_CREATIONS_PAR_SEMAINE} cachettes en 7 jours au plus : laissez aux autres le plaisir d'en cacher !` }, 429) };
   }
   const tropProche = voisines.find((v: any) => distanceMetres(d.lat, d.lng, Number(v.lat), Number(v.lng)) < DISTANCE_MIN_ENTRE_CACHETTES_M);
   if (tropProche) {
-    return c.json({ erreur: `Trop près de la cachette « ${tropProche.nom} » : éloignez-vous d'au moins ${DISTANCE_MIN_ENTRE_CACHETTES_M} m.`, champ: 'position' }, 409);
+    return { reponse: c.json({ erreur: `Trop près de la cachette « ${tropProche.nom} » : éloignez-vous d'au moins ${DISTANCE_MIN_ENTRE_CACHETTES_M} m.`, champ: 'position' }, 409) };
   }
-
   const maintenant = new Date().toISOString();
-  const ligne = {
-    commune_id, user_id, nom: d.nom, histoire: d.histoire, indice: d.indice, taille: d.taille, difficulte: d.difficulte,
-    en_famille: d.en_famille, accessible: d.accessible, courte: d.courte, badge_emoji: d.badge_emoji,
-    lat: d.lat, lng: d.lng, precision_metres: d.precision_metres ?? null,
-    photo_r2_key: d.photo_r2_key ?? null, photo_url: d.photo_r2_key ? `${c.env.R2_PUBLIC_BASE}/${d.photo_r2_key}` : null,
-    photo_description: d.photo_r2_key ? d.photo_description : null,
-    statut: gestionnaire ? 'active' : 'en_attente',
-    validation: gestionnaire || commune?.espace_officiel !== false ? 'mairie' : 'plateforme',
-    decide_le: gestionnaire ? maintenant : null,
-    engagement_le: maintenant,
+  const photo = champsPhoto(c.env, d, existant);
+  return {
+    gestionnaire,
+    aEffacer: photo.aEffacer,
+    ligne: {
+      nom: d.nom, histoire: d.histoire, indice: d.indice, taille: d.taille, difficulte: d.difficulte,
+      en_famille: d.en_famille, accessible: d.accessible, courte: d.courte, badge_emoji: d.badge_emoji,
+      lat: d.lat, lng: d.lng, ...releve, precision_metres: d.precision_metres ?? existant?.precision_metres ?? null,
+      ...photo.champs,
+      statut: gestionnaire ? 'active' : 'en_attente',
+      validation: gestionnaire || commune?.espace_officiel !== false ? 'mairie' : 'plateforme',
+      decide_le: gestionnaire ? maintenant : null,
+      engagement_le: maintenant,
+      created_at: maintenant, // date de proposition vue par la mairie (celle de l'envoi pour un brouillon)
+      updated_at: maintenant,
+    },
   };
-  // Code unique : une collision (1 chance sur un milliard par cachette) relance un tirage.
-  let cachette: any = null;
-  for (let essai = 0; essai < 3 && !cachette; essai++) {
-    try { [cachette] = await supabaseInsert(c.env, 'geocachettes', { ...ligne, code: genererCodeCachette() }); } catch (err) { if (essai === 2) throw err; }
-  }
+}
 
+// Après un envoi : prévenir (habitants abonnés ou mairie) et badge « premier du village ».
+async function apresEnvoi(c: any, cachette: any, gestionnaire: boolean) {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
   let nouveaux_badges: string[] = [];
   if (gestionnaire) {
     const tache = deciderApresPublicationDirecte(c.env, cachette).catch((err) => console.warn('Géocachette : publication', err));
     try { c.executionCtx.waitUntil(tache); } catch { /* tests */ }
     const premier = await badgePremierDuVillage(c.env, commune_id, user_id, 'geocachettes', { statut: 'eq.active' });
     if (premier) nouveaux_badges = [premier];
-  } else if (ligne.validation === 'mairie') {
+  } else if (cachette.validation === 'mairie') {
     const tache = prevenirLaMairie(c.env, commune_id, user_id, cachette).catch((err) => console.warn('Géocachette : mairie', err));
     try { c.executionCtx.waitUntil(tache); } catch { /* tests */ }
   }
+  return nouveaux_badges;
+}
+
+// Code unique : une collision (1 chance sur un milliard par cachette) relance un tirage.
+async function insererAvecCode(env: any, ligne: any) {
+  let cachette: any = null;
+  for (let essai = 0; essai < 3 && !cachette; essai++) {
+    try { [cachette] = await supabaseInsert(env, 'geocachettes', { ...ligne, code: genererCodeCachette() }); } catch (err) { if (essai === 2) throw err; }
+  }
+  return cachette;
+}
+
+// POST / — cacher une boîte : { brouillon: true } l'enregistre en brouillon (seul le nom est exigé),
+// sinon c'est un envoi complet, sur place.
+app.post('/', async (c) => {
+  const commune_id = c.get('commune_id');
+  const user_id = c.get('user_id');
+  const brut = premierePasse(await c.req.json().catch(() => null));
+  const drapeaux = drapeauxSchema.safeParse(brut ?? {});
+  const enBrouillon = drapeaux.success && drapeaux.data.brouillon === true;
+  const corps = (enBrouillon ? brouillonSchema : creationSchema).safeParse(brut);
+  if (!corps.success) return erreurDeSchema(c, corps.error);
+  const d: any = corps.data;
+  if (!photoDeLaCommune(d.photo_r2_key, commune_id)) return c.json({ erreur: 'Photo invalide : renvoyez-la.' }, 400);
+
+  if (enBrouillon) {
+    const nb = await supabaseCount(c.env, 'geocachettes', { commune_id: `eq.${commune_id}`, user_id: `eq.${user_id}`, statut: 'eq.brouillon' });
+    if (nb >= MAX_BROUILLONS_PAR_PERSONNE) {
+      return c.json({ erreur: `${MAX_BROUILLONS_PAR_PERSONNE} brouillons au plus : envoyez ou supprimez-en un avant d'en commencer un autre.` }, 429);
+    }
+    const releve = pointReleve(d, null);
+    const tropLoin = epingleTropLoin(d.lat, d.lng, releve.releve_lat, releve.releve_lng);
+    if (tropLoin) return c.json({ erreur: tropLoin, champ: 'position' }, 400);
+    const [commune] = await supabaseSelect(c.env, 'communes', { select: 'espace_officiel', id: `eq.${commune_id}` });
+    const cachette = await insererAvecCode(c.env, {
+      commune_id, user_id, nom: d.nom, histoire: d.histoire, indice: d.indice, taille: d.taille, difficulte: d.difficulte,
+      en_famille: d.en_famille, accessible: d.accessible, courte: d.courte, badge_emoji: d.badge_emoji,
+      lat: d.lat ?? null, lng: d.lng ?? null, ...releve, precision_metres: d.precision_metres ?? null,
+      ...champsPhoto(c.env, d, null).champs,
+      statut: 'brouillon', validation: estGestionnaire(c.get('role')) || commune?.espace_officiel !== false ? 'mairie' : 'plateforme',
+      engagement_le: null,
+    });
+    return c.json({ ok: true, id: cachette.id, statut: 'brouillon' }, 201);
+  }
+
+  const envoi = await preparerEnvoi(c, d, null);
+  if ('reponse' in envoi) return envoi.reponse;
+  const cachette = await insererAvecCode(c.env, { commune_id, user_id, ...envoi.ligne });
+  const nouveaux_badges = await apresEnvoi(c, cachette, envoi.gestionnaire);
   return c.json({ ok: true, id: cachette.id, statut: cachette.statut, validation: cachette.validation, nouveaux_badges }, 201);
+});
+
+// Un brouillon de la personne connectée (jamais celui d'un autre, même pour la mairie).
+async function lireMonBrouillon(c: any) {
+  const b = await lireCachette(c.env, c.get('commune_id'), c.req.param('id'), COLONNES_BROUILLON);
+  return b && b.statut === 'brouillon' && b.user_id === c.get('user_id') ? b : null;
+}
+
+// GET /:id/brouillon — de quoi reprendre le formulaire.
+app.get('/:id/brouillon', async (c) => {
+  const b = await lireMonBrouillon(c);
+  if (!b) return c.json({ erreur: 'Brouillon introuvable' }, 404);
+  const n = (x: any) => (x == null ? null : Number(x));
+  return c.json({
+    id: b.id, nom: b.nom, histoire: b.histoire, indice: b.indice, taille: b.taille, difficulte: b.difficulte,
+    en_famille: b.en_famille, accessible: b.accessible, courte: b.courte, badge_emoji: b.badge_emoji,
+    lat: n(b.lat), lng: n(b.lng), releve_lat: n(b.releve_lat), releve_lng: n(b.releve_lng), precision_metres: b.precision_metres,
+    photo_url: b.photo_url, photo_description: b.photo_description, updated_at: b.updated_at,
+  });
+});
+
+// PUT /:id/brouillon — enregistrer le brouillon, ou { envoyer: true } pour l'envoyer (tout est exigé).
+app.put('/:id/brouillon', async (c) => {
+  const commune_id = c.get('commune_id');
+  const existant = await lireMonBrouillon(c);
+  if (!existant) return c.json({ erreur: 'Brouillon introuvable' }, 404);
+  const brut = premierePasse(await c.req.json().catch(() => null));
+  const drapeaux = drapeauxSchema.safeParse(brut ?? {});
+  const envoyer = drapeaux.success && drapeaux.data.envoyer === true;
+  const corps = (envoyer ? creationSchema : brouillonSchema).safeParse(brut);
+  if (!corps.success) return erreurDeSchema(c, corps.error);
+  const d: any = corps.data;
+  if (!photoDeLaCommune(d.photo_r2_key, commune_id)) return c.json({ erreur: 'Photo invalide : renvoyez-la.' }, 400);
+  const filtre = { id: `eq.${existant.id}`, commune_id: `eq.${commune_id}`, user_id: `eq.${existant.user_id}`, statut: 'eq.brouillon' };
+
+  if (envoyer) {
+    const envoi = await preparerEnvoi(c, d, existant);
+    if ('reponse' in envoi) return envoi.reponse;
+    const [cachette] = await supabaseUpdate(c.env, 'geocachettes', envoi.ligne, filtre);
+    if (!cachette) return c.json({ erreur: 'Ce brouillon a déjà été envoyé.' }, 409);
+    effacerPhotoPlusTard(c, envoi.aEffacer);
+    const nouveaux_badges = await apresEnvoi(c, cachette, envoi.gestionnaire);
+    return c.json({ ok: true, id: cachette.id, statut: cachette.statut, validation: cachette.validation, nouveaux_badges });
+  }
+
+  const releve = d.lat != null ? pointReleve(d, existant) : {};
+  const tropLoin = d.lat != null ? epingleTropLoin(d.lat, d.lng, (releve as any).releve_lat, (releve as any).releve_lng) : null;
+  if (tropLoin) return c.json({ erreur: tropLoin, champ: 'position' }, 400);
+  const photo = champsPhoto(c.env, d, existant);
+  const [maj] = await supabaseUpdate(c.env, 'geocachettes', {
+    nom: d.nom, histoire: d.histoire, indice: d.indice, taille: d.taille, difficulte: d.difficulte,
+    en_famille: d.en_famille, accessible: d.accessible, courte: d.courte, badge_emoji: d.badge_emoji,
+    ...(d.lat != null ? { lat: d.lat, lng: d.lng, ...releve, precision_metres: d.precision_metres ?? existant.precision_metres ?? null } : {}),
+    ...photo.champs,
+    updated_at: new Date().toISOString(),
+  }, filtre);
+  if (!maj) return c.json({ erreur: 'Ce brouillon a déjà été envoyé.' }, 409);
+  effacerPhotoPlusTard(c, photo.aEffacer);
+  return c.json({ ok: true, id: maj.id, statut: 'brouillon' });
+});
+
+// DELETE /:id/brouillon — supprimer son brouillon (et sa photo). Une cachette envoyée, elle, ne
+// se supprime jamais : on l'archive (le registre des trouveurs y est rattaché).
+app.delete('/:id/brouillon', async (c) => {
+  const existant = await lireMonBrouillon(c);
+  if (!existant) return c.json({ erreur: 'Brouillon introuvable' }, 404);
+  await supabaseDelete(c.env, 'geocachettes', {
+    id: `eq.${existant.id}`, commune_id: `eq.${c.get('commune_id')}`, user_id: `eq.${existant.user_id}`, statut: 'eq.brouillon',
+  });
+  effacerPhotoPlusTard(c, existant.photo_r2_key);
+  return c.json({ ok: true });
 });
 
 // Publiée d'emblée par la mairie : on prévient les habitants abonnés, comme une validation.
@@ -383,6 +544,7 @@ app.get('/:id', async (c) => {
   const proprio = cachette.user_id === user_id;
   const gestion = estGestionnaire(c.get('role'));
   if (cachette.statut !== 'active' && !proprio && !gestion) return c.json({ erreur: 'Géocachette introuvable' }, 404);
+  if (cachette.statut === 'brouillon' && !proprio) return c.json({ erreur: 'Géocachette introuvable' }, 404);
   // Statistiques (lot 3) : seulement pour la personne qui l'a cachée et la mairie, une fois la boîte
   // passée en ligne (avant, il n'y a rien à compter).
   const avecStats = (proprio || gestion) && ['active', 'pause', 'masquee', 'archivee'].includes(cachette.statut);
@@ -431,7 +593,7 @@ app.patch('/:id/etat', async (c) => {
   const corps = etatSchema.safeParse(await c.req.json().catch(() => null));
   if (!corps.success) return c.json({ erreur: 'Action invalide' }, 400);
   const cachette = await lireCachette(c.env, c.get('commune_id'), c.req.param('id'));
-  if (!cachette) return c.json({ erreur: 'Géocachette introuvable' }, 404);
+  if (!cachette || cachette.statut === 'brouillon') return c.json({ erreur: 'Géocachette introuvable' }, 404);
   const gestion = estGestionnaire(c.get('role'));
   const proprio = cachette.user_id === c.get('user_id');
   const action = corps.data.action;

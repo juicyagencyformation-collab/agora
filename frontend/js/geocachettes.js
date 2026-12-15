@@ -27,7 +27,7 @@ const DIFFICULTES_GEO = { 1: '●○○ Facile', 2: '●●○ Moyen', 3: '●�
 const FILTRES_GEO = [['en_famille', '👨‍👩‍👧 En famille'], ['accessible', '♿ Accessible'], ['courte', '⏱️ 15 min max']];
 const STATUTS_GEO = {
   en_attente: ['⏳ En attente', 'attente'], active: ['✓ Publiée', 'publiee'], refusee: ['Refusée', 'refusee'],
-  masquee: ['Masquée (signalée)', 'refusee'], pause: ['⏸️ En pause', 'attente'],
+  masquee: ['Masquée (signalée)', 'refusee'], pause: ['⏸️ En pause', 'attente'], brouillon: ['📝 Brouillon', 'brouillon'],
 };
 
 let geoEtat = { cachettes: [], mesCachettes: [], collection: [], sac: [], mesObjets: [], aTraiter: 0, rayon: 40, position: null, filtres: new Set(), tout: false };
@@ -234,10 +234,10 @@ function renderAutresGeocachettes() {
           })()}
           ${geoEtat.mesCachettes.map((c) => {
             const [libelle, classe] = STATUTS_GEO[c.statut] || [c.statut, 'attente'];
-            return `<button type="button" class="ligne-ma-geo" data-id="${c.id}">
+            return `<button type="button" class="ligne-ma-geo" data-id="${c.id}"${c.statut === 'brouillon' ? ' data-brouillon="1"' : ''}>
               <span class="ic-ligne-geo etat-mienne" aria-hidden="true">${escapeAttr(c.badge_emoji)}</span>
               <span class="texte-ligne-geo"><strong>${escapeAttr(c.nom)}</strong>
-                <small>${c.statut === 'refusee' && c.motif_refus ? `Refusée : ${escapeAttr(c.motif_refus)}` : c.statut === 'active' ? `Trouvée par ${c.nb_trouveurs}` : c.validation === 'plateforme' && c.statut === 'en_attente' ? 'Vérifiée par Plateforme-Agora (pas de mairie équipée ici)' : `Cachée le ${dateCourteGeo(c.created_at)}`}</small></span>
+                <small>${c.statut === 'brouillon' ? (c.lat == null ? '📍 À terminer : position à relever sur place' : `À terminer et envoyer · modifié le ${dateCourteGeo(c.updated_at || c.created_at)}`) : c.statut === 'refusee' && c.motif_refus ? `Refusée : ${escapeAttr(c.motif_refus)}` : c.statut === 'active' ? `Trouvée par ${c.nb_trouveurs}` : c.validation === 'plateforme' && c.statut === 'en_attente' ? 'Vérifiée par Plateforme-Agora (pas de mairie équipée ici)' : `Cachée le ${dateCourteGeo(c.created_at)}`}</small></span>
               <span class="statut-geo statut-${classe}">${libelle}</span>
             </button>`;
           }).join('')}
@@ -573,43 +573,67 @@ function celebrerGeocachetteTrouvee(data) {
   }));
 }
 
-// ── Cacher une boîte ──
+// ── Cacher une boîte (ou reprendre un brouillon, migration 140) ──
+// Le texte se prépare au chaud et s'enregistre en brouillon ; la position se relève SUR PLACE (le
+// point relevé est gardé dans le brouillon) et l'épingle ne s'ajuste qu'à AJUSTEMENT_EPINGLE_GEO m
+// autour (le serveur le vérifie aussi) ; l'envoi à la mairie se fait de n'importe où.
+const AJUSTEMENT_EPINGLE_GEO = 30;
 
-function ouvrirCreationGeocachette() {
+// Photo du lieu : compressée puis envoyée ; renvoie sa clé, ou null (message déjà affiché).
+async function envoyerPhotoLieuGeo(fichier) {
+  const compresse = await compresserImage(fichier, 1400, 0.8);
+  const res = await appelApi(urlGeoChezMoi('/upload'), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: compresse });
+  const up = await res.json().catch(() => ({}));
+  if (!res.ok) { afficherToastMessage(up.erreur || 'Photo refusée.', 'erreur'); return null; }
+  return up.key;
+}
+
+async function ouvrirCreationGeocachette(brouillonId = null) {
+  let b = null;
+  if (brouillonId) {
+    const res = await appelApi(urlGeoChezMoi(`/${brouillonId}/brouillon`)).catch(() => null);
+    b = await res?.json().catch(() => null);
+    if (!res?.ok || !b) { afficherToastMessage(b?.erreur || 'Ce brouillon n’existe plus.', 'erreur'); return; }
+  }
   const gestionnaire = ['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
   const destinataire = gestionnaire ? null : (window.COMMUNE_ESPACE_OFFICIEL === false ? 'Plateforme-Agora' : 'la mairie');
-  let position = null;
-  let theme = 2;
-  let emoji = '🫧';
+  let position = b?.lat != null ? { lat: b.lat, lng: b.lng, precision: b.precision_metres ?? null } : null;
+  let releve = b?.releve_lat != null ? { lat: b.releve_lat, lng: b.releve_lng } : (position ? { lat: position.lat, lng: position.lng } : null);
+  let emoji = b?.badge_emoji || '🫧';
+  let theme = Math.max(0, THEMES_BADGES_GEO.findIndex(([, liste]) => liste.split(' ').includes(emoji)));
+  if (!THEMES_BADGES_GEO[theme][1].split(' ').includes(emoji)) theme = 2;
+  let photoRetiree = false;
   let carte = null;
   let marqueur = null;
+  let zone = null;
   const radios = (nom, valeurs, defaut) => Object.entries(valeurs).map(([v, l]) => `
     <label class="choix-geo"><input type="radio" name="${nom}" value="${v}" ${String(v) === String(defaut) ? 'checked' : ''}><span>${Array.isArray(l) ? `${l[0]}<small>${l[1]}</small>` : l}</span></label>`).join('');
-  const overlay = ouvrirModaleFormulaire('+ Cacher une boîte', `
+  const coche = (v) => (v ? 'checked' : '');
+  const overlay = ouvrirModaleFormulaire(b ? '📝 Reprendre mon brouillon' : '+ Cacher une boîte', `
     <form class="form-creation-geo" novalidate>
       <fieldset class="etape-geo">
         <legend>1. Où est cachée la boîte&nbsp;?</legend>
-        <p class="aide-champ-geo">Faites-le debout, à côté de la cachette&nbsp;: c’est ce point que les joueurs devront atteindre.</p>
-        <button type="button" class="btn-secondaire-explorer btn-position-geo">📍 Relever ma position ici</button>
+        <p class="aide-champ-geo">Sur place, debout à côté de la cachette&nbsp;: c’est ce point que les joueurs devront atteindre. Pas encore sur place&nbsp;? Remplissez le reste et enregistrez le brouillon&nbsp;: vous relèverez la position en posant la boîte.</p>
+        <button type="button" class="btn-secondaire-explorer btn-position-geo">${position ? '📍 Relever de nouveau (sur place)' : '📍 Relever ma position ici'}</button>
         <div class="carte-creation-geo" id="carte-creation-geo" hidden></div>
         <p class="etat-position-geo" role="status" aria-live="polite"></p>
       </fieldset>
       <label class="etape-geo">2. Nom de la cachette
-        <input type="text" name="nom" maxlength="60" required placeholder="Ex. Le vieux lavoir">
+        <input type="text" name="nom" maxlength="60" required placeholder="Ex. Le vieux lavoir" value="${escapeAttr(b?.nom || '')}">
       </label>
       <label class="etape-geo">3. Racontez le lieu <span class="facultatif-geo">(facultatif)</span>
-        <textarea name="histoire" rows="3" maxlength="600" placeholder="Une anecdote, un peu d’histoire…"></textarea>
+        <textarea name="histoire" rows="3" maxlength="600" placeholder="Une anecdote, un peu d’histoire…">${escapeAttr(b?.histoire || '')}</textarea>
       </label>
       <label class="etape-geo">4. Un indice <span class="facultatif-geo">(facultatif)</span>
-        <input type="text" name="indice" maxlength="200" placeholder="Ex. Sous la pierre plate, à gauche des marches.">
+        <input type="text" name="indice" maxlength="200" placeholder="Ex. Sous la pierre plate, à gauche des marches." value="${escapeAttr(b?.indice || '')}">
         <span class="aide-champ-geo">Caché aux joueurs tant qu’ils ne le demandent pas.</span>
       </label>
-      <fieldset class="etape-geo"><legend>5. Taille de la boîte</legend><div class="choix-ligne-geo">${radios('taille', TAILLES_GEO, 'petite')}</div></fieldset>
-      <fieldset class="etape-geo"><legend>6. Difficulté</legend><div class="choix-ligne-geo">${radios('difficulte', DIFFICULTES_GEO, 1)}</div></fieldset>
+      <fieldset class="etape-geo"><legend>5. Taille de la boîte</legend><div class="choix-ligne-geo">${radios('taille', TAILLES_GEO, b?.taille || 'petite')}</div></fieldset>
+      <fieldset class="etape-geo"><legend>6. Difficulté</legend><div class="choix-ligne-geo">${radios('difficulte', DIFFICULTES_GEO, b?.difficulte || 1)}</div></fieldset>
       <fieldset class="etape-geo cases-geo"><legend>7. Pour qui&nbsp;?</legend>
-        <label><input type="checkbox" name="en_famille"> 👨‍👩‍👧 Facile avec des enfants</label>
-        <label><input type="checkbox" name="accessible"> ♿ Accessible en fauteuil ou en poussette</label>
-        <label><input type="checkbox" name="courte"> ⏱️ Moins de 15 minutes</label>
+        <label><input type="checkbox" name="en_famille" ${coche(b?.en_famille)}> 👨‍👩‍👧 Facile avec des enfants</label>
+        <label><input type="checkbox" name="accessible" ${coche(b?.accessible)}> ♿ Accessible en fauteuil ou en poussette</label>
+        <label><input type="checkbox" name="courte" ${coche(b?.courte)}> ⏱️ Moins de 15 minutes</label>
       </fieldset>
       <fieldset class="etape-geo"><legend>8. Le dessin du badge</legend>
         <div class="apercu-badge-geo"><span class="medaille-geo" aria-hidden="true"><span class="emoji-apercu-geo">${emoji}</span><small>${escapeAttr((window.COMMUNE_NOM || '').toUpperCase().slice(0, 14))}</small></span><span>Votre badge, aux couleurs de ${escapeAttr(window.COMMUNE_NOM || 'votre village')}. Touchez un thème, puis un dessin.</span></div>
@@ -618,14 +642,17 @@ function ouvrirCreationGeocachette() {
         <span class="aide-champ-geo">Liste non exhaustive&nbsp;: on pourra en ajouter.</span>
       </fieldset>
       <div class="etape-geo">9. Une photo du lieu <span class="facultatif-geo">(facultatif)</span>
-        <input type="file" name="photo" accept="image/*" aria-label="Photo du lieu (jamais la cachette elle-même)">
+        ${b?.photo_url ? `<div class="photo-brouillon-geo"><img src="${escapeAttr(b.photo_url)}" alt="${escapeAttr(b.photo_description || 'Photo du lieu')}"><button type="button" class="lien-danger-explorer btn-retirer-photo-geo">Retirer la photo</button></div>` : ''}
+        <input type="file" name="photo" accept="image/*" aria-label="${b?.photo_url ? 'Remplacer la photo du lieu' : 'Photo du lieu (jamais la cachette elle-même)'}">
         <span class="aide-champ-geo">Le lieu, jamais la cachette elle-même.</span>
-        <input type="text" name="photo_description" maxlength="300" placeholder="Décrivez la photo en une phrase (pour les personnes qui ne la voient pas)" hidden>
+        <input type="text" name="photo_description" maxlength="300" placeholder="Décrivez la photo en une phrase (pour les personnes qui ne la voient pas)" value="${escapeAttr(b?.photo_description || '')}" ${b?.photo_url ? '' : 'hidden'}>
       </div>
-      <label class="engagement-geo"><input type="checkbox" name="engagement" required>
+      <label class="engagement-geo"><input type="checkbox" name="engagement">
         <span>La boîte est sur un lieu public ou j’ai l’accord du propriétaire. Je n’ai rien creusé ni abîmé, et elle ne contient rien de dangereux ni de périssable.</span></label>
       <button type="submit" class="btn-principal-explorer">${gestionnaire ? 'Publier la cachette' : `Envoyer à ${destinataire}`}</button>
-      <p class="aide-champ-geo centre">${gestionnaire ? 'Publiée tout de suite : imprimez ensuite son étiquette et collez-la dans la boîte.' : `${destinataire === 'la mairie' ? 'La mairie vérifie' : 'Plateforme-Agora vérifie'} la cachette avant de la publier. Vous serez prévenu, puis vous imprimerez l’étiquette à coller dans la boîte.`}</p>
+      <button type="button" class="btn-secondaire-explorer btn-brouillon-geo">💾 Enregistrer le brouillon</button>
+      <p class="aide-champ-geo centre">${gestionnaire ? 'Publiée tout de suite : imprimez ensuite son étiquette et collez-la dans la boîte.' : `${destinataire === 'la mairie' ? 'La mairie vérifie' : 'Plateforme-Agora vérifie'} la cachette avant de la publier. Vous serez prévenu, puis vous imprimerez l’étiquette à coller dans la boîte.`} Pas fini&nbsp;? Le brouillon se retrouve dans «&nbsp;Mes cachettes&nbsp;», vous seul le voyez.</p>
+      ${b ? '<button type="button" class="lien-danger-explorer btn-supprimer-brouillon-geo">🗑️ Supprimer ce brouillon</button>' : ''}
     </form>`);
   const corps = overlay.querySelector('.corps-modale-formulaire');
   const form = corps.querySelector('form');
@@ -638,17 +665,56 @@ function ouvrirCreationGeocachette() {
   };
   dessinerThemes();
   corps.querySelector('.themes-badge-geo').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-theme]');
-    if (b) { theme = Number(b.dataset.theme); dessinerThemes(); }
+    const bt = e.target.closest('[data-theme]');
+    if (bt) { theme = Number(bt.dataset.theme); dessinerThemes(); }
   });
   corps.querySelector('.grille-emojis-geo').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-emoji]');
-    if (!b) return;
-    emoji = b.dataset.emoji;
+    const bt = e.target.closest('[data-emoji]');
+    if (!bt) return;
+    emoji = bt.dataset.emoji;
     corps.querySelector('.emoji-apercu-geo').textContent = emoji;
     dessinerThemes();
   });
-  form.photo.addEventListener('change', () => { form.photo_description.hidden = !form.photo.files.length; });
+  const majDescriptionPhoto = () => {
+    form.photo_description.hidden = !form.photo.files.length && !(b?.photo_url && !photoRetiree);
+  };
+  form.photo.addEventListener('change', majDescriptionPhoto);
+  corps.querySelector('.btn-retirer-photo-geo')?.addEventListener('click', (e) => {
+    photoRetiree = true;
+    e.currentTarget.closest('.photo-brouillon-geo').remove();
+    form.photo_description.value = '';
+    majDescriptionPhoto();
+  });
+
+  const textePosition = () => {
+    if (!position) return '';
+    const prec = position.precision != null ? ` · précision <strong>${position.precision} m</strong>${position.precision > 25 ? ' : un peu large, attendez quelques secondes à découvert puis relevez de nouveau.' : ''}` : '';
+    return `📍 Position relevée${prec}. Ajustez l’épingle si besoin (${AJUSTEMENT_EPINGLE_GEO} m au plus).`;
+  };
+  // Carte IGN : l'épingle se déplace dans le cercle de AJUSTEMENT_EPINGLE_GEO m autour du relevé.
+  const afficherCarte = () => {
+    zoneCarte.hidden = false;
+    if (!carte) {
+      carte = L.map(zoneCarte, { zoomControl: false, attributionControl: false, maxZoom: 19 });
+      L.tileLayer(TUILES_IGN_GEO, { maxNativeZoom: 19, maxZoom: 19 }).addTo(carte);
+      zone = L.circle([releve.lat, releve.lng], { radius: AJUSTEMENT_EPINGLE_GEO, weight: 1, color: '#2D5F3F', fillOpacity: 0.08, interactive: false }).addTo(carte);
+      marqueur = L.marker([position.lat, position.lng], { draggable: true, title: 'Cachette', alt: 'Position de la cachette' }).addTo(carte);
+      marqueur.on('dragend', () => {
+        const ll = marqueur.getLatLng();
+        if (releve && L.latLng(releve.lat, releve.lng).distanceTo(ll) > AJUSTEMENT_EPINGLE_GEO) {
+          marqueur.setLatLng([position.lat, position.lng]);
+          etatPos.textContent = `L’épingle s’ajuste de ${AJUSTEMENT_EPINGLE_GEO} m au plus autour de la position relevée. Pour aller plus loin, relevez de nouveau, sur place.`;
+          return;
+        }
+        position = { ...position, lat: ll.lat, lng: ll.lng };
+        etatPos.innerHTML = textePosition();
+      });
+    }
+    zone.setLatLng([releve.lat, releve.lng]);
+    marqueur.setLatLng([position.lat, position.lng]);
+    setTimeout(() => { carte.invalidateSize(); carte.setView([position.lat, position.lng], 18); }, 80);
+  };
+  if (position) { etatPos.innerHTML = textePosition(); afficherCarte(); }
 
   corps.querySelector('.btn-position-geo').addEventListener('click', async (e) => {
     const bouton = e.currentTarget;
@@ -657,53 +723,89 @@ function ouvrirCreationGeocachette() {
     try {
       const p = await obtenirPositionPrecise((prec) => { etatPos.textContent = `Précision : ±${Math.round(prec)} m…`; }, 15000, 8);
       position = { lat: p.coords.latitude, lng: p.coords.longitude, precision: Math.round(p.coords.accuracy) };
-      etatPos.innerHTML = `📍 Position relevée · précision <strong>${position.precision} m</strong>${position.precision > 25 ? ' : un peu large, attendez quelques secondes à découvert puis relevez de nouveau.' : ''} Déplacez l’épingle si besoin.`;
-      zoneCarte.hidden = false;
-      if (!carte) {
-        carte = L.map(zoneCarte, { zoomControl: false, attributionControl: false, maxZoom: 19 });
-        L.tileLayer(TUILES_IGN_GEO, { maxNativeZoom: 19, maxZoom: 19 }).addTo(carte);
-        marqueur = L.marker([position.lat, position.lng], { draggable: true, title: 'Cachette', alt: 'Position de la cachette' }).addTo(carte);
-        marqueur.on('dragend', () => { const ll = marqueur.getLatLng(); position = { ...position, lat: ll.lat, lng: ll.lng }; });
-      }
-      marqueur.setLatLng([position.lat, position.lng]);
-      setTimeout(() => { carte.invalidateSize(); carte.setView([position.lat, position.lng], 18); }, 80);
-      bouton.textContent = '📍 Relever de nouveau';
+      releve = { lat: position.lat, lng: position.lng };
+      etatPos.innerHTML = textePosition();
+      afficherCarte();
+      bouton.textContent = '📍 Relever de nouveau (sur place)';
     } catch {
       etatPos.textContent = 'Impossible de connaître votre position : autorisez la localisation, puis réessayez.';
     }
     bouton.disabled = false;
   });
 
-  form.addEventListener('submit', async (e) => {
+  // Corps commun aux deux envois. photo_r2_key : absent = on garde, null = retirée, texte = nouvelle.
+  const corpsFormulaire = (photo_r2_key) => {
+    const avecPhoto = photo_r2_key || (photo_r2_key === undefined && b?.photo_url && !photoRetiree);
+    return {
+      nom: form.nom.value.trim(), histoire: form.histoire.value.trim() || undefined, indice: form.indice.value.trim() || undefined,
+      taille: form.taille.value, difficulte: Number(form.difficulte.value),
+      en_famille: form.en_famille.checked, accessible: form.accessible.checked, courte: form.courte.checked, badge_emoji: emoji,
+      ...(position ? { lat: position.lat, lng: position.lng, ...(position.precision != null ? { precision_metres: position.precision } : {}) } : {}),
+      ...(releve ? { releve_lat: releve.lat, releve_lng: releve.lng } : {}),
+      ...(photo_r2_key !== undefined ? { photo_r2_key } : {}),
+      photo_description: avecPhoto ? form.photo_description.value.trim() || undefined : undefined,
+    };
+  };
+  const occuper = async (bouton, texte, travail) => {
+    const avant = bouton.textContent;
+    form.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+    bouton.textContent = texte;
+    try { await travail(); } catch { afficherToastMessage('Envoi impossible, vérifiez votre réseau.', 'erreur'); } finally {
+      form.querySelectorAll('button').forEach((x) => { x.disabled = false; });
+      bouton.textContent = avant;
+    }
+  };
+  // Photo : la nouvelle (envoyée d'abord), sinon null si retirée, sinon on garde l'actuelle.
+  const clePhoto = async () => {
+    const fichier = form.photo.files[0];
+    if (fichier) return envoyerPhotoLieuGeo(fichier);
+    return photoRetiree ? null : undefined;
+  };
+  const appel = (chemin, methode, corpsJson) => appelApi(urlGeoChezMoi(chemin), {
+    method: methode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpsJson),
+  });
+
+  corps.querySelector('.btn-brouillon-geo').addEventListener('click', (e) => {
+    if (form.nom.value.trim().length < 3) { signalerChampInvalide(form.nom, 'Donnez au moins un nom à la cachette (3 caractères).'); return; }
+    occuper(e.currentTarget, 'Enregistrement…', async () => {
+      const cle = await clePhoto();
+      if (cle === null && form.photo.files[0]) return; // photo refusée : message déjà affiché
+      const res = b ? await appel(`/${b.id}/brouillon`, 'PUT', corpsFormulaire(cle)) : await appel('', 'POST', { brouillon: true, ...corpsFormulaire(cle) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (data.champ === 'position') etatPos.textContent = data.erreur;
+        afficherToastMessage(data.erreur || 'Enregistrement impossible.', 'erreur');
+        return;
+      }
+      fermerModaleFormulaire(overlay);
+      afficherToastMessage('Brouillon enregistré : retrouvez-le dans « Mes cachettes ».', 'succes');
+      chargerGeocachettes();
+    });
+  });
+
+  corps.querySelector('.btn-supprimer-brouillon-geo')?.addEventListener('click', (e) => {
+    if (!confirm('Supprimer ce brouillon ? Il ne pourra pas être récupéré.')) return;
+    occuper(e.currentTarget, 'Suppression…', async () => {
+      const res = await appelApi(urlGeoChezMoi(`/${b.id}/brouillon`), { method: 'DELETE' });
+      if (!res.ok) { afficherToastMessage('Suppression impossible.', 'erreur'); return; }
+      fermerModaleFormulaire(overlay);
+      afficherToastMessage('Brouillon supprimé.', 'succes');
+      chargerGeocachettes();
+    });
+  });
+
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!position) { etatPos.textContent = 'Relevez d’abord la position de la cachette (étape 1).'; corps.querySelector('.btn-position-geo').focus(); return; }
+    if (!position) { etatPos.textContent = 'Relevez d’abord la position, sur place (étape 1). Pas sur place ? Enregistrez le brouillon.'; corps.querySelector('.btn-position-geo').focus(); return; }
     if (form.nom.value.trim().length < 3) { signalerChampInvalide(form.nom, 'Donnez un nom à la cachette (3 caractères au moins).'); return; }
     if (!form.engagement.checked) { signalerChampInvalide(form.engagement, 'Cochez l’engagement pour continuer.'); return; }
-    const fichier = form.photo.files[0];
-    if (fichier && !form.photo_description.value.trim()) { signalerChampInvalide(form.photo_description, 'Décrivez la photo en une phrase.'); return; }
-    const bouton = form.querySelector('button[type="submit"]');
-    const texteBouton = bouton.textContent;
-    bouton.disabled = true;
-    bouton.textContent = 'Envoi…';
-    try {
-      let photo_r2_key;
-      if (fichier) {
-        const compresse = await compresserImage(fichier, 1400, 0.8);
-        const resUp = await appelApi(urlGeoChezMoi('/upload'), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: compresse });
-        const up = await resUp.json().catch(() => ({}));
-        if (!resUp.ok) { afficherToastMessage(up.erreur || 'Photo refusée.', 'erreur'); return; }
-        photo_r2_key = up.key;
-      }
-      const res = await appelApi(urlGeoChezMoi(), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nom: form.nom.value.trim(), histoire: form.histoire.value.trim() || undefined, indice: form.indice.value.trim() || undefined,
-          taille: form.taille.value, difficulte: Number(form.difficulte.value),
-          en_famille: form.en_famille.checked, accessible: form.accessible.checked, courte: form.courte.checked,
-          badge_emoji: emoji, lat: position.lat, lng: position.lng, precision_metres: position.precision,
-          photo_r2_key, photo_description: photo_r2_key ? form.photo_description.value.trim() : undefined, engagement: true,
-        }),
-      });
+    const photoAvecTexte = form.photo.files[0] || (b?.photo_url && !photoRetiree);
+    if (photoAvecTexte && !form.photo_description.value.trim()) { signalerChampInvalide(form.photo_description, 'Décrivez la photo en une phrase.'); return; }
+    occuper(form.querySelector('button[type="submit"]'), 'Envoi…', async () => {
+      const cle = await clePhoto();
+      if (cle === null && form.photo.files[0]) return;
+      const corpsEnvoi = { ...corpsFormulaire(cle), engagement: true };
+      const res = b ? await appel(`/${b.id}/brouillon`, 'PUT', { envoyer: true, ...corpsEnvoi }) : await appel('', 'POST', corpsEnvoi);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (data.champ === 'position') etatPos.textContent = data.erreur;
@@ -719,12 +821,7 @@ function ouvrirCreationGeocachette() {
         afficherToastMessage(`Envoyée à ${data.validation === 'plateforme' ? 'Plateforme-Agora' : 'la mairie'} : vous serez prévenu dès qu’elle est publiée.`, 'succes');
       }
       chargerGeocachettes();
-    } catch {
-      afficherToastMessage('Envoi impossible, vérifiez votre réseau.', 'erreur');
-    } finally {
-      bouton.disabled = false;
-      bouton.textContent = texteBouton;
-    }
+    });
   });
 }
 
@@ -936,7 +1033,7 @@ function initGeocachettes() {
     if (objet) { ouvrirFicheObjetGeo(objet.dataset.objet); return; }
     if (e.target.closest('.btn-creer-objet-geo')) { ouvrirCreationObjetGeo(); return; }
     const ligne = e.target.closest('.ligne-geocachette, .ligne-ma-geo');
-    if (ligne) { ouvrirFicheGeocachette(ligne.dataset.id); return; }
+    if (ligne) { if (ligne.dataset.brouillon) ouvrirCreationGeocachette(ligne.dataset.id); else ouvrirFicheGeocachette(ligne.dataset.id); return; }
     if (e.target.closest('.btn-plus-geocachettes')) { geoEtat.tout = true; renderGeocachettes(); return; }
     if (e.target.closest('.btn-geo-vers-moderation')) ouvrirGeocachettesMairie();
   });

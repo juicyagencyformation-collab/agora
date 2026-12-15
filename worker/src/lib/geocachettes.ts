@@ -26,6 +26,10 @@ export const RAYON_GEOCACHETTE_M = 40;
 export const DISTANCE_MIN_ENTRE_CACHETTES_M = 50;
 export const MAX_EN_ATTENTE_PAR_PERSONNE = 3;
 export const MAX_CREATIONS_PAR_SEMAINE = 5;
+// Brouillons (migration 140) : préparés au chaud, position relevée sur place, envoyés de n'importe où.
+export const MAX_BROUILLONS_PAR_PERSONNE = 5;
+// L'épingle s'ajuste à 30 m au plus du point relevé par le GPS (marge de 5 m pour les arrondis de la carte).
+export const AJUSTEMENT_MAX_EPINGLE_M = 30;
 export const MAX_XP_CREATEUR_PAR_JOUR = 10; // trouvailles de ses cachettes qui lui rapportent des points, par jour
 export const SEUIL_PAUSE_DISPARUE = 3; // personnes différentes qui signalent « la boîte a disparu »
 export const TAILLE_REGISTRE = 30;
@@ -49,6 +53,9 @@ export const TYPES_SIGNALEMENT_GEOCACHETTE = ['inadaptee', 'disparue', 'abimee']
 // Colonnes montrables à un joueur : JAMAIS le code (il prouve la trouvaille).
 const COLONNES_JOUEUR = 'id,commune_id,user_id,nom,histoire,indice,taille,difficulte,en_famille,accessible,courte,badge_emoji,lat,lng,photo_url,photo_description,statut,created_at';
 export const COLONNES_GESTION = `${COLONNES_JOUEUR},code,validation,motif_refus,decide_le,precision_metres,updated_at`;
+// Ce que l'auteur relit pour continuer son brouillon (jamais le code : l'étiquette n'existe qu'une fois publiée).
+export const COLONNES_BROUILLON = 'id,commune_id,user_id,nom,histoire,indice,taille,difficulte,en_famille,accessible,courte,badge_emoji,'
+  + 'lat,lng,releve_lat,releve_lng,precision_metres,photo_url,photo_r2_key,photo_description,statut,created_at,updated_at';
 export { COLONNES_JOUEUR };
 
 // ── Code de l'étiquette ──
@@ -86,7 +93,7 @@ export const emojiBadgeSchema = z.string().trim().min(1).max(16).refine((e) => {
 
 const texteFacultatif = (max: number) => z.string().trim().max(max).optional().transform((t) => (t ? t : null));
 
-export const creationSchema = z.object({
+const champsCachette = {
   nom: z.string().trim().min(3, 'Nom trop court').max(60, 'Nom trop long (60 caractères au plus)'),
   histoire: texteFacultatif(600),
   indice: texteFacultatif(200),
@@ -96,13 +103,41 @@ export const creationSchema = z.object({
   accessible: z.boolean().default(false),
   courte: z.boolean().default(false),
   badge_emoji: emojiBadgeSchema,
+  precision_metres: z.number().min(0).max(100000).optional(),
+  // Absent : on garde la photo du brouillon ; null : on la retire ; texte : la nouvelle photo envoyée.
+  photo_r2_key: z.string().max(300).nullable().optional(),
+  photo_description: texteFacultatif(300),
+  // Point relevé par le GPS (absent pour une ancienne version de l'appli : l'épingle vaut relevé).
+  releve_lat: z.number().min(-90).max(90).optional(),
+  releve_lng: z.number().min(-180).max(180).optional(),
+};
+
+// Envoi (création directe sur place, ou brouillon qu'on envoie) : tout est exigé.
+export const creationSchema = z.object({
+  ...champsCachette,
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
-  precision_metres: z.number().min(0).max(100000).optional(),
-  photo_r2_key: z.string().max(300).optional(),
-  photo_description: texteFacultatif(300),
   engagement: z.literal(true, { errorMap: () => ({ message: 'Cochez l’engagement : lieu public ou accord, rien d’abîmé ni de dangereux.' }) }),
 });
+
+// Brouillon : seul le nom est exigé ; position et engagement viendront plus tard.
+export const brouillonSchema = z.object({
+  ...champsCachette,
+  taille: champsCachette.taille.default('petite'),
+  difficulte: champsCachette.difficulte.default(1),
+  badge_emoji: emojiBadgeSchema.default('🫧'), // dessin par défaut du formulaire
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
+});
+
+// L'épingle doit rester à AJUSTEMENT_MAX_EPINGLE_M du point relevé (+ 5 m de marge). Renvoie un
+// message d'erreur, ou null si tout va bien (ou si l'on ne connaît pas de point relevé).
+export function epingleTropLoin(lat?: number | null, lng?: number | null, releveLat?: number | null, releveLng?: number | null): string | null {
+  if (lat == null || lng == null || releveLat == null || releveLng == null) return null;
+  return distanceMetres(lat, lng, releveLat, releveLng) > AJUSTEMENT_MAX_EPINGLE_M + 5
+    ? `L’épingle s’ajuste de ${AJUSTEMENT_MAX_EPINGLE_M} m au plus autour de la position relevée : relevez-la de nouveau, sur place.`
+    : null;
+}
 
 export const decisionSchema = z.object({
   decision: z.enum(['publier', 'refuser']),

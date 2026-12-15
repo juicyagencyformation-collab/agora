@@ -83,7 +83,7 @@ export const TABLES: Record<string, string> = {
   enigme_reussites: 'id,enigme_id,user_id,distance_metres,created_at',
   enigme_signalements: 'id,enigme_id,user_id,created_at',
   // Géocachettes (migration 138) : jamais le code de l'étiquette (il prouve la trouvaille, comme un QR de validation).
-  geocachettes: 'id,user_id,nom,histoire,indice,taille,difficulte,en_famille,accessible,courte,badge_emoji,lat,lng,precision_metres,'
+  geocachettes: 'id,user_id,nom,histoire,indice,taille,difficulte,en_famille,accessible,courte,badge_emoji,lat,lng,releve_lat,releve_lng,precision_metres,'
     + 'photo_url,photo_description,statut,validation,motif_refus,decide_le,engagement_le,created_at,updated_at',
   photos_du_jour: 'id,user_id,url,legende,date_publication,statut,libre_de_droit,force_deflout,created_at',
   photo_jour_publications: 'id,user_id,date_publication,created_at',

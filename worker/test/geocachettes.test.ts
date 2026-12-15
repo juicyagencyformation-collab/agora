@@ -257,6 +257,75 @@ describe('créer une géocachette', () => {
   });
 });
 
+describe('brouillons (migration 140) : au chaud, position relevée sur place, envoi de n’importe où', () => {
+  const { lat, lng, engagement: _e, ...TEXTES } = NOUVELLE;
+  const RELEVE = { lat: 49.2, lng: 1.2, releve_lat: 49.2, releve_lng: 1.2, precision_metres: 5 };
+
+  it('un brouillon sans position, visible de son seul auteur', async () => {
+    const res = await chezMoi('jean', '/', 'POST', { brouillon: true, nom: 'Le vieux pont' });
+    expect(res.status).toBe(201);
+    const { id, statut } = await res.json();
+    expect(statut).toBe('brouillon');
+    expect(db.geocachettes.find((g) => g.id === id)).toMatchObject({ statut: 'brouillon', lat: null, engagement_le: null, taille: 'petite', difficulte: 1 });
+    const moi = await (await chezMoi('jean', '/')).json();
+    expect(moi.mes_cachettes.find((x: any) => x.id === id)).toMatchObject({ statut: 'brouillon', lat: null });
+    expect((await chezMoi('jean', `/${id}/brouillon`)).status).toBe(200);
+    // Ni la mairie, ni la carte, ni la file de validation.
+    expect((await chezMoi('maire-tourly', `/${id}`)).status).toBe(404);
+    expect((await chezMoi('maire-tourly', `/${id}/brouillon`)).status).toBe(404);
+    expect(JSON.stringify(await (await chezMoi('maire-tourly', '/')).json())).not.toContain(id);
+    expect(JSON.stringify(await (await chezMoi('maire-tourly', '/gestion')).json())).not.toContain(id);
+    expect((await chezMoi('maire-tourly', `/${id}/etat`, 'PATCH', { action: 'archiver' })).status).toBe(404);
+  });
+
+  it('relevé sur place, épingle ajustable de 30 m au plus, puis envoi de chez soi', async () => {
+    const { id } = await (await chezMoi('jean', '/', 'POST', { brouillon: true, ...TEXTES })).json();
+    // Sur place : le relevé s'enregistre.
+    expect((await chezMoi('jean', `/${id}/brouillon`, 'PUT', { ...TEXTES, ...RELEVE })).status).toBe(200);
+    // Chez soi : l'épingle bouge de 20 m (accepté), pas de 100 m (refusé, sans nouveau relevé).
+    expect((await chezMoi('jean', `/${id}/brouillon`, 'PUT', { ...TEXTES, lat: 49.20018, lng: 1.2 })).status).toBe(200);
+    const loin = await chezMoi('jean', `/${id}/brouillon`, 'PUT', { ...TEXTES, lat: 49.2009, lng: 1.2 });
+    expect(loin.status).toBe(400);
+    expect((await loin.json()).champ).toBe('position');
+    expect(db.geocachettes.find((g) => g.id === id)).toMatchObject({ lat: 49.20018, releve_lat: 49.2 });
+    // Envoi : l'engagement est exigé, puis la mairie est prévenue et la date est celle de l'envoi.
+    expect((await chezMoi('jean', `/${id}/brouillon`, 'PUT', { envoyer: true, ...TEXTES, lat: 49.20018, lng: 1.2 })).status).toBe(400);
+    destinatairesPush = [];
+    const envoi = await chezMoi('jean', `/${id}/brouillon`, 'PUT', { envoyer: true, ...TEXTES, lat: 49.20018, lng: 1.2, engagement: true });
+    expect(envoi.status).toBe(200);
+    expect(await envoi.json()).toMatchObject({ statut: 'en_attente', validation: 'mairie' });
+    const ligne = db.geocachettes.find((g) => g.id === id)!;
+    expect(ligne.engagement_le).toBeTruthy();
+    expect(Date.now() - Date.parse(ligne.created_at)).toBeLessThan(60_000);
+    expect(destinatairesPush.join(' ')).toContain('maire-tourly');
+    // Envoyé : ce n'est plus un brouillon (ni modifiable, ni supprimable par cette porte).
+    expect((await chezMoi('jean', `/${id}/brouillon`, 'PUT', { ...TEXTES })).status).toBe(404);
+    expect((await chezMoi('jean', `/${id}/brouillon`, 'DELETE')).status).toBe(404);
+  });
+
+  it('envoyer sans position est refusé ; 5 brouillons au plus ; suppression', async () => {
+    const { id } = await (await chezMoi('jean', '/', 'POST', { brouillon: true, ...TEXTES })).json();
+    expect((await chezMoi('jean', `/${id}/brouillon`, 'PUT', { envoyer: true, ...TEXTES, engagement: true })).status).toBe(400);
+    for (let i = 0; i < 4; i++) expect((await chezMoi('jean', '/', 'POST', { brouillon: true, nom: `Brouillon ${i}` })).status).toBe(201);
+    expect((await chezMoi('jean', '/', 'POST', { brouillon: true, nom: 'Un de trop' })).status).toBe(429);
+    expect((await chezMoi('paul', `/${id}/brouillon`, 'DELETE')).status).toBe(404); // jamais le brouillon d'un autre
+    expect((await chezMoi('jean', `/${id}/brouillon`, 'DELETE')).status).toBe(200);
+    expect(db.geocachettes.find((g) => g.id === id)).toBeUndefined();
+  });
+
+  it('création directe sur place : l’épingle reste à 30 m du relevé', async () => {
+    const res = await chezMoi('jean', '/', 'POST', { ...NOUVELLE, lat: 49.201, releve_lat: 49.2, releve_lng: 1.2 });
+    expect(res.status).toBe(400);
+    expect((await chezMoi('jean', '/', 'POST', { ...NOUVELLE, releve_lat: 49.2, releve_lng: 1.2 })).status).toBe(201);
+  });
+
+  it('compte supprimé : ses brouillons disparaissent', async () => {
+    await chezMoi('jean', '/', 'POST', { brouillon: true, nom: 'Le vieux pont' });
+    await anonymiserComptes(ENV, 'c-tourly', ['jean']);
+    expect(db.geocachettes.filter((g) => g.user_id === 'jean' && g.statut === 'brouillon')).toEqual([]);
+  });
+});
+
 describe('dans sa commune', () => {
   it('la carte ne livre jamais le code', async () => {
     db.geocachettes.push(cachette('55555555-5555-4555-8555-555555555555', 'c-fay', 'paul', 'La croix', 'CRO234', 49.6, 1.95));
