@@ -68,6 +68,7 @@ function ouvrirDecouvrir(d, nom) {
   const fermer = () => { overlay.classList.remove('visible'); setTimeout(() => overlay.remove(), 250); };
   overlay.querySelector('.fermer-quiz').addEventListener('click', fermer);
   overlay.addEventListener('click', (e) => { if (e.target === overlay) fermer(); });
+  declarerDialogue(overlay, `Découvrir ${nom}`, fermer);
   overlay.querySelector('.btn-enigme-decouvrir')?.addEventListener('click', () => { fermer(); activerOnglet('chasse-tresor'); });
 }
 
@@ -234,6 +235,7 @@ function ouvrirQuiz(d, rafraichirBandeau) {
   document.body.appendChild(overlay);
   requestAnimationFrame(() => overlay.classList.add('visible'));
   const fermer = () => { overlay.classList.remove('visible'); setTimeout(() => overlay.remove(), 250); };
+  declarerDialogue(overlay, 'Quiz du village', fermer);
   const reponses = [];
 
   const ecranQuestion = (i) => {

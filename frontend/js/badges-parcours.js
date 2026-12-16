@@ -215,6 +215,7 @@ function jouerProchainBadgeParcours() {
     }, 300);
   };
   overlay.querySelector('.btn-fermer-badge-parcours').addEventListener('click', fermer);
+  declarerDialogue(overlay, `${surtitre} : ${b.nom}`, fermer);
   overlay.querySelector('.btn-partager-badge-parcours')?.addEventListener('click', () => partagerBadgeParcours(b));
   overlay.querySelector('.btn-collection-badge-parcours')?.addEventListener('click', () => {
     fileBadgesParcours = []; // la collection montre déjà tous les badges gagnés
@@ -372,6 +373,7 @@ function ouvrirDiplomeParcours(b, prenom) {
   document.body.classList.add('impression-diplome');
   const fermer = () => { overlay.remove(); document.body.classList.remove('impression-diplome'); };
   overlay.querySelector('.btn-fermer-diplome').addEventListener('click', fermer);
+  declarerDialogue(overlay, 'Diplôme d’exploration', fermer);
   overlay.querySelector('.btn-imprimer-diplome').addEventListener('click', () => {
     if (typeof window.print === 'function') window.print();
     else afficherToastMessage('L’impression n’est pas disponible sur cet appareil.', 'erreur');

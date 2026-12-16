@@ -261,14 +261,16 @@ function traiterFileCelebrationsBadges() {
   document.body.appendChild(overlay);
   requestAnimationFrame(() => overlay.classList.add('visible'));
 
-  overlay.querySelector('.btn-fermer-badge').addEventListener('click', () => {
+  const fermer = () => {
     overlay.classList.remove('visible');
     setTimeout(() => {
       overlay.remove();
       celebrationBadgeEnCours = false;
       traiterFileCelebrationsBadges();
     }, 300);
-  });
+  };
+  overlay.querySelector('.btn-fermer-badge').addEventListener('click', fermer);
+  declarerDialogue(overlay, `Badge débloqué : ${badge.nom}`, fermer);
 }
 
 // ── Célébration du parrainage (migration 127) : un proche invité vient de valider son 3e jour.
@@ -335,6 +337,7 @@ function celebrerParrainage(c) {
     }, 300);
   };
   overlay.querySelector('.btn-fermer-parrainage').addEventListener('click', fermer);
+  declarerDialogue(overlay, c.nouveaux > 1 ? `${c.nouveaux} proches vous ont rejoint` : 'Un proche vous a rejoint', fermer);
   overlay.querySelector('.btn-inviter-encore').addEventListener('click', () => {
     fermer();
     if (typeof partagerLienInvitation === 'function') partagerLienInvitation();
@@ -437,6 +440,7 @@ function celebrerMonteeNiveau(niveau) {
     setTimeout(() => overlay.remove(), 350);
   };
   overlay.querySelector('.btn-fermer-niveau').addEventListener('click', fermer);
+  declarerDialogue(overlay, `Niveau ${niveau} atteint`, fermer);
   // Sécurité : auto-fermeture au bout de 9s si l'utilisateur ne clique pas (ex. écran laissé de côté).
   setTimeout(() => { if (overlay.isConnected) fermer(); }, 9000);
 }
@@ -765,6 +769,7 @@ async function ouvrirQrPleinEcran(chemin, bouton) {
   }
   const fermer = () => { verrouEcran?.release().catch(() => {}); overlay.remove(); };
   overlay.querySelector('[data-action="fermer"]').addEventListener('click', fermer);
+  declarerDialogue(overlay, 'QR code en plein écran', fermer);
   overlay.querySelector('[data-action="imprimer"]').addEventListener('click', () => {
     // Impression de la page seule (sans l'appli autour) via une iframe invisible.
     const cadre = document.createElement('iframe');
@@ -806,6 +811,28 @@ function annoncer(texte, urgent = false) {
 
 function rendreFocus(element) {
   if (element && element.isConnected && typeof element.focus === 'function') element.focus({ preventScroll: true });
+}
+
+// Fenêtre construite à la main (célébration, quiz, QR, diplôme…) : la déclare comme fenêtre au lecteur
+// d'écran (role=dialog + aria-modal + nom), y met le focus et le rend à l'ouvreur dès qu'elle quitte la
+// page, quel que soit le chemin de fermeture. Échap et la boucle de Tab passent par le gestionnaire
+// ci-dessous (dialogueAuPremierPlan). Sans « fermer » : fenêtre qu'on ne quitte qu'en répondant (accord
+// CGU de la mairie), Échap n'y fait rien. À appeler APRÈS document.body.appendChild(overlay).
+// (RGAA 7.1 et 12.8, 2026-12-16 : ces fenêtres n'étaient ni annoncées ni fermables au clavier.)
+function declarerDialogue(overlay, nom, fermer) {
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', nom);
+  overlay.tabIndex = -1;
+  const ouvreur = document.activeElement;
+  if (fermer) overlay.fermerDialogue = fermer;
+  const observateur = new MutationObserver(() => {
+    if (overlay.isConnected) return;
+    observateur.disconnect();
+    rendreFocus(ouvreur);
+  });
+  observateur.observe(overlay.parentNode || document.body, { childList: true });
+  overlay.focus({ preventScroll: true });
 }
 
 // Fenêtres (tout élément aria-modal="true" visible) : Échap ferme celle du dessus ; Tab reste dedans
@@ -1205,6 +1232,20 @@ function couleurLisible(hex, fond = '#FAFAF8', cible = 4.6) {
   let sortie = hex.toUpperCase();
   for (let k = 1; contrasteCouleurs(sortie, fond) < cible && k < 100; k++) {
     sortie = `#${rgb.map((v) => Math.round(v * (1 - k / 100)).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  }
+  return sortie;
+}
+
+// Couleur d'accent de la mairie (--aube) : elle sert de FOND sous du texte foncé (boutons, pastilles)
+// et de TEXTE sur les fonds sombres (en-tête, célébrations). Trop foncée (vert, bleu…), elle est
+// éclaircie à l'affichage jusqu'à 4,6:1 face à l'encre --boue, sans jamais être refusée ni modifiée
+// en base (RGAA 3.2, 2026-12-16 ; pendant de couleurLisible pour la couleur principale).
+function couleurClaire(hex, encre = '#3D3530', cible = 4.6) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return hex;
+  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  let sortie = hex.toUpperCase();
+  for (let k = 1; contrasteCouleurs(sortie, encre) < cible && k < 100; k++) {
+    sortie = `#${rgb.map((v) => Math.round(v + (255 - v) * (k / 100)).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
   }
   return sortie;
 }

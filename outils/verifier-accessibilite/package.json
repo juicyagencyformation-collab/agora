@@ -1,0 +1,12 @@
+{
+  "name": "verifier-accessibilite",
+  "private": true,
+  "description": "Filet d'accessibilité local (RGAA, lot 5) : passe axe-core sur les pages publiques et l'app des habitants (démo Bonvivre, lecture seule). Jamais déployé, jamais chargé par l'app.",
+  "scripts": {
+    "verifier": "node verifier.cjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "puppeteer-core": "23.11.1"
+  }
+}

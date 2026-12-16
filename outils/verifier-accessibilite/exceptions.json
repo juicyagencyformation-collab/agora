@@ -1,0 +1,8 @@
+[
+  {
+    "vue": "public:rejoindre",
+    "regle": "button-name",
+    "cible": "#btn-meme-commune",
+    "raison": "Faux positif : le filet affiche de force les étapes cachées de rejoindre.html ; en vrai, ce bouton reçoit son texte (« Oui, j'habite moi aussi à … ») AVANT que sa zone ne s'affiche (invitation d'un ami)."
+  }
+]

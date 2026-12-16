@@ -361,7 +361,8 @@ function renderEvent(event) {
     bouton.type = 'button';
     bouton.className = `btn-je-viens${event.je_participe ? ' inscrit' : ''}`;
     bouton.textContent = event.je_participe ? '✓ J\'y vais' : 'Je viens';
-    bouton.setAttribute('aria-label', event.je_participe ? 'Inscrit — toucher pour se désinscrire' : 'S\'inscrire à cet événement');
+    // Le nom lu commence par le texte affiché (RGAA 11.2 / WCAG 2.5.3 : la commande vocale « Je viens » doit marcher).
+    bouton.setAttribute('aria-label', event.je_participe ? 'J\'y vais : inscrit, toucher pour se désinscrire' : 'Je viens : s\'inscrire à cet événement');
     bouton.addEventListener('click', () => ouvrirDialogueParticipation(event));
     el.insertBefore(bouton, el.querySelector('.contenu-article-deplie'));
     el.classList.add('avec-je-viens');

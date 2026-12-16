@@ -75,7 +75,7 @@ function htmlVoletAideRedaction() {
         <p class="note-aide-redaction">Le texte est aussi copié. Si l'assistant s'ouvre vide, appuyez longuement dans sa zone de saisie puis « Coller », et envoyez.</p>
         <details class="voir-prompt-redaction">
           <summary>Voir le texte envoyé à l'assistant</summary>
-          <pre id="aide-red-prompt"></pre>
+          <pre id="aide-red-prompt" tabindex="0" role="region" aria-label="Texte envoyé à l’assistant (faire défiler)"></pre>
         </details>
 
         <div class="etape-aide-redaction"><span>3</span> Récupérer l'article</div>

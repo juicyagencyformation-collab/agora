@@ -503,6 +503,7 @@ async function chargerReglageCouleurs() {
   inputTheme.value = commune.couleur_theme || '#2C5F6E';
   document.getElementById('couleur-accent-input').value = commune.couleur_accent || '#E2C97E';
   majAvisCouleurTheme();
+  majAvisCouleurAccent();
 }
 
 // Couleur principale trop claire pour du texte (2026-12-15, accessibilité) : la mairie garde son
@@ -521,6 +522,21 @@ function majAvisCouleurTheme() {
   }
 }
 
+// Couleur d'accent trop foncée (2026-12-16, accessibilité) : elle sert de fond sous du texte foncé et
+// de texte sur fond sombre, l'appli l'éclaircit donc (couleurClaire, utils.js). Même avis que ci-dessus.
+function majAvisCouleurAccent() {
+  const input = document.getElementById('couleur-accent-input');
+  const avis = document.getElementById('avis-couleur-accent');
+  if (!input || !avis) return;
+  const choisie = input.value.toUpperCase();
+  const utilisee = couleurClaire(choisie);
+  avis.hidden = utilisee === choisie;
+  if (!avis.hidden) {
+    avis.innerHTML = `Couleur trop foncée pour servir de fond sous du texte : l'appli utilisera une version plus claire,
+      <span class="pastille-couleur" style="background:${utilisee}" aria-hidden="true"></span> ${utilisee}, pour rester lisible par tous.`;
+  }
+}
+
 function initVoletCouleurs() {
   const toggle = document.getElementById('toggle-volet-couleurs');
   const volet = document.getElementById('volet-couleurs-contenu');
@@ -531,6 +547,7 @@ function initVoletCouleurs() {
     toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
   });
   document.getElementById('couleur-theme-input')?.addEventListener('input', majAvisCouleurTheme);
+  document.getElementById('couleur-accent-input')?.addEventListener('input', majAvisCouleurAccent);
 
   document.getElementById('form-couleurs').addEventListener('submit', async (e) => {
     e.preventDefault();

@@ -4,7 +4,7 @@
   /* --roseau foncé le 2026-12-15 (accessibilité) : #8B7355 donnait 3,95 à 4,49:1 selon le fond, sous
      le minimum légal de 4,5:1 ; #7D6750 tient au moins 4,7:1 sur tous les fonds de l'appli. */
   --calc: #F5F0E8; --roseau: #7D6750; --boue: #3D3530; --aube: #E2C97E;
-  --blanc: #FAFAF8; --prairie: #5C7A4E; --rouge: #C0392B; --or: #D4AF37;
+  --blanc: #FAFAF8; --prairie: #4E6B42; /* 4,9:1 sur ses fonds teintés (#E5EAE3), était #5C7A4E (3,96:1) — RGAA 3.2, 2026-12-16 */ --rouge: #C0392B; --or: #D4AF37;
   --admin: #6B35A0;
   --sidebar: 240px; --topbar: 58px; --bnav: 64px; --r: 14px;
 }
@@ -141,10 +141,15 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 700; margin: 0
 #btn-ouvrir-plus-onglets.active { color: var(--eau); font-weight: 600; }
 
 /* Module non activé par la mairie : visible mais grisé, avec un cadenas — volontairement pas
-   caché (display:none), le clic dessus est un signal fort côté séquence d'onboarding/upsell. */
+   caché (display:none), le clic dessus est un signal fort côté séquence d'onboarding/upsell.
+   Seule l'icône est estompée : le libellé reste lisible (#756350 = 5:1 sur le fond du menu, RGAA 3.2 ;
+   l'ancienne opacité .45 le descendait à 1,9:1). */
 .sidebar-nav button.onglet-verrouille,
 .barre-onglets button.onglet-verrouille,
-.grille-feuille-plus button.onglet-verrouille { opacity: .45; position: relative; }
+.grille-feuille-plus button.onglet-verrouille { color: #756350; position: relative; }
+.sidebar-nav button.onglet-verrouille .ic,
+.barre-onglets button.onglet-verrouille .ic,
+.grille-feuille-plus button.onglet-verrouille .ic { opacity: .45; }
 .sidebar-nav button.onglet-verrouille::after,
 .barre-onglets button.onglet-verrouille::after,
 .grille-feuille-plus button.onglet-verrouille::after { content: '🔒'; font-size: 10px; margin-left: 4px; }
@@ -157,10 +162,10 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 700; margin: 0
 .titre-plus-complet { margin: 0; padding: 12px 14px 0; font-weight: 700; font-size: 13.5px; color: #8a5a0a; }
 .titre-plus-complet small { display: block; font-weight: 500; font-size: 12px; color: #80622A; margin-top: 2px; }
 .bloc-plus-complet .grille-feuille-plus { padding: 6px 8px 10px; }
-.bloc-plus-complet .grille-feuille-plus button.onglet-verrouille { opacity: .9; }
+.bloc-plus-complet .grille-feuille-plus button.onglet-verrouille .ic { opacity: .9; }
 .bloc-plus-complet .grille-feuille-plus button.onglet-verrouille::after { content: '✨'; }
 .titre-nav-complet { margin: 16px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8a5a0a; }
-.sidebar-nav .titre-nav-complet ~ button.onglet-verrouille { opacity: .75; }
+.sidebar-nav .titre-nav-complet ~ button.onglet-verrouille .ic { opacity: .75; }
 .sidebar-nav .titre-nav-complet ~ button.onglet-verrouille::after { content: '✨'; }
 /* Fenêtre « version complète » : capture du module en tête */
 .apercu-module-verrouille { margin: 0 0 12px; text-align: center; }
@@ -198,9 +203,9 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 700; margin: 0
   margin-right: 4px; background: var(--eauXL); color: var(--eau); font-weight: 600;
 }
 .annonce-offre .badge-type { background: rgba(92,122,78,.15); color: var(--prairie); }
-.annonce-demande .badge-type { background: rgba(226,201,126,.25); color: #8B6A2A; }
+.annonce-demande .badge-type { background: rgba(226,201,126,.25); color: #7A5C22; }
 .badge-ouverte { background: rgba(192,57,43,.12); color: var(--rouge); }
-.badge-en_cours { background: rgba(226,201,126,.25); color: #8B6A2A; }
+.badge-en_cours { background: rgba(226,201,126,.25); color: #7A5C22; }
 .badge-resolue { background: rgba(92,122,78,.15); color: var(--prairie); }
 
 /* ─── Éditeur riche (refonte 2026-12-15) : barre d'outils et texte dans un même cadre ─── */

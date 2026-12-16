@@ -216,6 +216,21 @@ Un seul composant Alpine (`x-data="backoffice()"`), réparti en fichiers :
 - Thème clair/sombre (refonte 2026-12-02) : couleurs UNIQUEMENT via les variables `--bo-*` de
   `css/backoffice.css` (jamais de couleur en dur dans un écran, sauf aperçus fidèles d'autres pages).
 
+## Filet d'accessibilité (outils/verifier-accessibilite/) — RGAA lot 5, 2026-12-16
+- **Avant tout commit qui touche `frontend/`** (hors backoffice) : `cd outils/verifier-accessibilite && node verifier.cjs`
+  (une fois `npm install`). axe-core WCAG 2.2 A/AA, téléphone + ordinateur, fichiers LOCAUX : 13 pages
+  publiques + app des habitants sur la démo Bonvivre (habitants fictifs, lecture seule, écritures bloquées),
+  chaque onglet et chaque fenêtre, en vue habitant puis mairie (rôle simulé dans le navigateur seulement).
+  Code de sortie 1 = erreur à corriger AVANT de pousser (options : `--seulement=public|appli`,
+  `--ecran=mobile|ordinateur`, `--filtre=…`, `--rapport=x.json`).
+- `exceptions.json` : seulement des faux positifs ou défauts assumés, chacun avec sa raison ; jamais pour
+  faire taire une vraie erreur. Nouvelle fenêtre → l'ajouter à `FENETRES` (ou `FENETRES_DONNEES` avec un jeu fictif).
+- Fenêtre construite à la main (hors `ouvrirModaleFormulaire`) : TOUJOURS `declarerDialogue(overlay, nom, fermer)`
+  (`utils.js`) après l'`appendChild` — role=dialog, focus dedans, Échap, focus rendu à la fermeture.
+- Couleurs de la mairie : `--eau` via `couleurLisible` (assombrie), `--aube` via `couleurClaire` (éclaircie) ;
+  jamais une couleur de commune posée telle quelle.
+- La déclaration (`frontend/accessibilite.html`) reste « non conforme » tant que l'audit RGAA (lot 6) n'est pas fait.
+
 ## Pièges déjà rencontrés — à ne PAS reproduire
 - **Le générateur de QR maison (`worker/src/lib/qrcode.ts`) est plafonné à 42 caractères**
   (une seule version QR codée à la main, volontairement, pour tenir un UUID) — ne jamais

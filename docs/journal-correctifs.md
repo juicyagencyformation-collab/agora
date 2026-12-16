@@ -5,6 +5,44 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-16 — Accessibilité, lot 5 : filet axe-core et défauts de l'app trouvés au premier passage
+
+**Gravité :** moyenne (défauts réels de l'app des habitants, absents de la déclaration faute de contrôle).
+**Fichiers :** `outils/verifier-accessibilite/` (nouveau), `frontend/css/base.css`, `css/dashboard.css`, `js/utils.js`,
+`js/navigation.js`, `js/rituels.js`, `js/badges-parcours.js`, `js/agenda.js`, `js/chasse-tresor.js`, `js/aide-redaction.js`,
+`js/moderation.js`, `index.html`, `guide-communes.html`, `CLAUDE.md`.
+
+### Symptôme
+Premier passage du filet (104 vues : pages publiques + chaque onglet et fenêtre de l'app, habitant et mairie,
+téléphone et ordinateur) : contrastes ratés (vert prairie 3,96:1 sur les badges « résolue », ocre 4,35:1,
+onglets verrouillés 1,89:1 à cause d'une opacité .45, accent de commune foncé sous du texte foncé 2,93:1),
+pastille météo VIDE affichée, boutons dont le nom lu ne reprend pas le texte affiché (« Je viens », une de
+parcours), zone défilante inaccessible au clavier (aide à la rédaction), et 9 fenêtres construites à la main
+(quiz, Découvrir, célébrations, diplôme, QR, accord CGU) ni annoncées ni fermables au clavier.
+
+### Cause
+Les lots 1-3 ont corrigé l'app par règles connues, sans contrôle automatique ; la démo n'avait jamais été
+passée à axe. `.pastille-meteo { display: inline-flex }` l'emportait sur l'attribut `hidden`.
+
+### Correction
+- `--prairie` #5C7A4E → #4E6B42, ocre #8B6A2A → #7A5C22, libellé des onglets verrouillés lisible (#756350,
+  seule l'icône reste estompée), titre « Badge débloqué » en ocre.
+- `couleurClaire()` : l'accent de la mairie (`--aube`) est éclairci à l'affichage s'il est trop foncé
+  (or par défaut inchangé), avec un avis sous le sélecteur comme pour la couleur principale.
+- `declarerDialogue()` (utils.js) appliquée aux 9 fenêtres maison ; l'accord CGU ne se ferme pas par Échap.
+- `.pastille-meteo[hidden] { display: none }`, noms accessibles alignés sur le texte visible, `<pre>` défilant focalisable.
+
+### Vérification
+Filet : 104 vues, 0 erreur ; régression volontaire (ancien vert + bouton vide) → code de sortie 1. Test
+clavier des fenêtres : 16/16 (annoncées, focus dedans, Échap ferme et rend le focus, CGU non fermable,
+aucune erreur JS). Avis de couleur d'accent : OK.
+
+### À retenir
+Le filet ne voit que ce que la démo Bonvivre affiche : un contraste qui dépend d'une couleur de commune
+n'est testé qu'avec celles de Bonvivre — d'où `couleurLisible` / `couleurClaire` systématiques.
+
+---
+
 ## 2026-12-16 — Accessibilité, lot 4 : pages publiques du site
 
 **Gravité :** moyenne (4 non-conformités affichées dans la déclaration d'accessibilité du site).

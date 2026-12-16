@@ -28,6 +28,8 @@ function afficherGateCguSousTraitance() {
     </div>
   `;
   document.body.appendChild(overlay);
+  // Pas de fonction de fermeture : on ne quitte cet écran qu'en acceptant (Échap n'y fait rien).
+  declarerDialogue(overlay, 'Avant de continuer : accord de la commune');
 
   const case_ = overlay.querySelector('#case-accepter-cgu-soustraitance');
   const bouton = overlay.querySelector('#btn-accepter-cgu-soustraitance');
@@ -182,10 +184,11 @@ const CAPTURES_MODULES = {
   annuaire: 'annuaire', bulletin: 'bulletin', 'photo-du-jour': 'photo-du-jour', memoire: 'memoire', lois: 'lois',
 };
 
-// Couleur de la mairie trop claire pour du texte : corrigée à l'affichage (couleurLisible, utils.js).
+// Couleur de la mairie trop claire pour du texte : corrigée à l'affichage (couleurLisible, utils.js) ;
+// couleur d'accent trop foncée pour servir de fond clair : éclaircie (couleurClaire, utils.js).
 function appliquerTheme(commune) {
   if (commune.couleur_theme) document.documentElement.style.setProperty('--eau', couleurLisible(commune.couleur_theme));
-  if (commune.couleur_accent) document.documentElement.style.setProperty('--aube', commune.couleur_accent);
+  if (commune.couleur_accent) document.documentElement.style.setProperty('--aube', couleurClaire(commune.couleur_accent));
 }
 
 async function initCommune() {

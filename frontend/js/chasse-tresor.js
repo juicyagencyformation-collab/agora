@@ -203,7 +203,7 @@ function renderUneParcours(ch) {
   const el = document.createElement('article');
   el.className = 'une-parcours';
   el.innerHTML = `
-    <button type="button" class="couverture-parcours couverture-une" aria-label="Ouvrir « ${escapeAttr(ch.titre)} »">
+    <button type="button" class="couverture-parcours couverture-une">
       ${fondParcours(ch)}
       <span class="puce-parcours">${libelleTypeParcours(ch, true)}</span>
       ${medailleCarteParcours(ch)}
