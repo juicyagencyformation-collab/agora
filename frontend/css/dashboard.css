@@ -2608,6 +2608,11 @@ body.est-admin #btn-toggle-archives-actu,
 body.peut-publier-asso #btn-toggle-archives-actu { display: inline-block; }
 .entete-article-compact.ligne-actu { display: flex; align-items: center; gap: 11px; }
 .vignette-ligne-actu { width: 68px; height: 68px; flex: none; border-radius: 12px; object-fit: cover; }
+/* Actualité avec photo (hors la première, en bannière) : photo pleine largeur en bandeau de 110 px,
+   titre dessous (2026-12-16). */
+.entete-article-compact.ligne-actu-photo { display: block; padding: 0; }
+.bandeau-ligne-actu { display: block; width: 100%; height: 110px; object-fit: cover; }
+.ligne-actu-photo .texte-entete-article { padding: 9px 12px 11px; }
 .date-article-banniere { font-family: 'DM Sans', sans-serif !important; }
 .outils-actus .filtre-source-articles { flex: 0 0 auto; width: auto !important; max-width: 170px; }
 .outils-actus { gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }

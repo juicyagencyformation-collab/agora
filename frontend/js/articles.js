@@ -91,8 +91,10 @@ function initFiltresCategorieArticle() {
   if (outils) outils.prepend(selectSource); else zone.before(selectSource);
 }
 
-// enGrand : la première actualité (bannière photo) ; les suivantes en lignes compactes avec
-// vignette (2026-11-30, maquette validée) — on en voit 4 ou 5 par écran au lieu d'une et demie.
+// enGrand : la première actualité (bannière photo) ; les suivantes avec photo en bandeau pleine
+// largeur moins haut, titre dessous (2026-12-16, choix de Léandre : « j'aime bien en photo pleine »,
+// remplace la vignette de la maquette du 2026-11-30) ; sans photo, et dans les archives (outil de
+// gestion), en lignes compactes.
 function renderArticle(article, enGrand = false) {
   const conteneur = document.getElementById('liste-articles');
   const el = document.createElement('article');
@@ -110,6 +112,7 @@ function renderArticle(article, enGrand = false) {
       ? `<span class="badge-categorie-article badge-retire">🚫 Retiré : ${escapeAttr(article.motif_retrait)}</span>`
       : '<span class="badge-categorie-article badge-masque">⚠️ Masqué (signalé)</span>';
 
+  const enBandeau = miniature && !enGrand && !modeArchivesActu;
   el.innerHTML = miniature && enGrand ? `
     <button type="button" class="entete-article-compact entete-article-banniere">
       <img src="${miniature}" class="banniere-article-img" loading="lazy" alt="">
@@ -119,6 +122,16 @@ function renderArticle(article, enGrand = false) {
         ${badgeMasque}
         <h3 class="titre-article-banniere">${escapeAttr(article.titre)}</h3>
         <span class="date-article-banniere">${dateAffichee}${article.deja_lu ? ' · lu ✓' : ''}</span>
+      </div>
+    </button>
+    <div class="contenu-article-deplie" hidden></div>
+  ` : enBandeau ? `
+    <button type="button" class="entete-article-compact ligne-actu-photo">
+      <img src="${escapeAttr(miniature)}" class="bandeau-ligne-actu" loading="lazy" alt="">
+      <div class="texte-entete-article">
+        <span class="badge-categorie-article ${article.association ? 'badge-association' : ''}">${libelleBadge}</span>${badgeMasque}
+        <h3 class="titre-article-compact">${escapeAttr(article.titre)}</h3>
+        <span class="date-article-compact">${dateAffichee}${article.deja_lu ? ' · lu ✓' : ''}</span>
       </div>
     </button>
     <div class="contenu-article-deplie" hidden></div>
