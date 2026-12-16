@@ -5,6 +5,28 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-16 — Entraide : photo en bandeau et badges illisibles (contrastes)
+
+**Gravité :** moyenne (textes sous 4,5:1 depuis l'origine du module ; jamais vus faute d'annonce dans la démo).
+**Fichiers :** `frontend/js/coups-de-main.js`, `css/dashboard.css`, `guide-communes.html`, `outils/verifier-accessibilite/verifier.cjs`.
+
+### Symptôme
+Demande de Léandre : photo pleine largeur comme les actualités. En remplissant l'onglet d'annonces fictives
+pour le filet : badges de catégorie de 1,8:1 (Courses, jaune) à 4,2:1, badge « Demande » à 2,4:1, annonce
+pourvue à 2,1:1 (opacité .55 sur toute la carte).
+
+### Correction
+- Photo en bandeau de 110 px sur toute la largeur de la carte (1re ligne de la grille), vrai bouton
+  « Agrandir la photo » (clavier compris, nommé avec la description de l'auteur).
+- Texte des badges de catégorie assombri par `couleurLisible(couleur, '#FFFFFF', 5.2)` ; « Demande » en
+  #8A5A12 ; annonce pourvue sur fond beige, photo grisée, texte pleinement lisible.
+- Filet : annonces fictives (`DONNEES_ONGLETS['coups-de-main']`, une par catégorie, avec et sans photo, une pourvue).
+
+### Vérification
+Filet : 0 erreur ; capture téléphone sur la démo (annonces fictives) relue.
+
+---
+
 ## 2026-12-16 — Photo du jour : la grille déborde à droite, la 2e colonne est coupée
 
 **Gravité :** moyenne (affichage cassé sur téléphone, vu par Léandre sur Eaucourt-sur-Somme).

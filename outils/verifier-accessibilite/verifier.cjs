@@ -103,6 +103,19 @@ const DONNEES_ONGLETS = {
     [['Beau lever de soleil du mardi 15 décembre sur la route du marais', '🥇'], ['Le lavoir', '🥈'], [null, null], ['Fête du village', null]]
       .forEach(([legende, medaille], i) => g.appendChild(renderPhotoDuJour({ ...base, id: 'fictive-' + i, legende, est_moi: i === 2 }, medaille)));
   })()`,
+  // Une annonce par catégorie (chaque couleur de badge est contrôlée), avec et sans photo, une pourvue.
+  'coups-de-main': `(() => {
+    const l = document.getElementById('liste-annonces');
+    if (!l || l.querySelector('.carte-article-compacte')) return;
+    l.innerHTML = '';
+    const dans = (j) => new Date(Date.now() + j * 86400000).toISOString();
+    Object.keys(LABELS_CATEGORIE).forEach((categorie, i) => l.appendChild(renderAnnonce({
+      id: 'fictive-' + i, type: i % 2 ? 'demande' : 'offre', categorie, titre: 'Prête une tondeuse pour le week-end du marais', description: 'Texte.',
+      auteur_prenom: 'Camille', auteur_nom: 'D.', user_id: 'autre', expires_at: dans(i + 1), pourvu: i === 7, messages_non_lus: i === 1 ? 2 : 0,
+      photo_url: i % 3 === 0 ? '/icons/icon-192.png' : null, photo_texte_alternatif: i === 0 ? 'Une tondeuse rouge' : null,
+      reactions: i === 2 ? [{ emoji: '👍', total: 2, moi: false }] : [],
+    })));
+  })()`,
 };
 
 // ── Réseau : fichiers locaux, API en lecture seule, rien d'autre ─────────────────────────────

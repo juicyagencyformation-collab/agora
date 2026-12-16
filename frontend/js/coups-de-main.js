@@ -66,6 +66,8 @@ function renderAnnonce(annonce) {
   el.className = 'carte-article-compacte carte-annonce-coloree';
   if (annonce.pourvu) el.classList.add('annonce-pourvue');
   el.dataset.annonceId = annonce.id;
+  // Liseré et fond du badge dans la couleur de la catégorie ; son TEXTE, assombri jusqu'à 5,2:1 sur
+  // blanc (≥ 4,5:1 sur la teinte du badge, RGAA 3.2, 2026-12-16 : #F0B429 était à 1,8:1).
   const couleur = COULEURS_CATEGORIE[annonce.categorie] || COULEURS_CATEGORIE.autre;
   // Carte compacte (2026-11-30, maquette validée) : vert = offre, orange = demande ; pas de
   // description en liste (titre seul, texte complet une fois la carte dépliée).
@@ -73,22 +75,25 @@ function renderAnnonce(annonce) {
   el.classList.add(estOffre ? 'annonce-offre' : 'annonce-demande');
   const joursRestants = Math.ceil((new Date(annonce.expires_at) - Date.now()) / 86_400_000);
   const echeance = joursRestants <= 0 ? 'expire aujourd\'hui' : joursRestants === 1 ? 'encore 1 jour' : `encore ${joursRestants} jours`;
-  // Sans photo : pas de vignette (les badges Offre/Demande et la bordure colorée suffisent) —
-  // le texte prend toute la largeur de la carte.
-  const miniature = annonce.photo_url
-    // Dans le bouton de la carte : décrite seulement si l'auteur l'a fait (sinon le titre suffit).
-    ? `<img src="${annonce.photo_url}" class="miniature-liste-article" loading="lazy" alt="${escapeAttr(annonce.photo_texte_alternatif || '')}">`
+  // Avec photo : bandeau pleine largeur en haut de la carte, comme les actualités (2026-12-16, choix
+  // de Léandre) ; un appui l'ouvre en grand. Vrai bouton : utilisable aussi au clavier, nommé avec la
+  // description de l'auteur s'il en a écrit une. Sans photo : le texte prend toute la largeur.
+  const description = annonce.photo_texte_alternatif || '';
+  const bandeau = annonce.photo_url
+    ? `<button type="button" class="bandeau-annonce" aria-label="${escapeAttr(`Agrandir la photo${description ? ` : ${description}` : ''}`)}">
+        <img src="${escapeAttr(annonce.photo_url)}" loading="lazy" alt=""></button>`
     : '';
+  if (bandeau) el.classList.add('avec-bandeau');
 
   el.innerHTML = `
+    ${bandeau}
     <button type="button" class="entete-article-compact">
-      ${miniature}
       <div class="texte-entete-article">
         <div class="badges-event-compact">
           ${annonce.pourvu ? '<span class="badge-statut-alerte badge-statut-resolue">✅ Pourvu</span>' : ''}
           ${annonce.messages_non_lus ? `<span class="badge-messages-non-lus" title="Messages non lus">💬 ${annonce.messages_non_lus}</span>` : ''}
           <span class="badge-type-annonce">${estOffre ? '🎁 Offre' : '🙋 Demande'}</span>
-          ${annonce.categorie && annonce.categorie !== 'autre' ? `<span class="badge-categorie-article" style="color:${couleur};background:${couleur}1A;">${LABELS_CATEGORIE[annonce.categorie]}</span>` : ''}
+          ${annonce.categorie && annonce.categorie !== 'autre' ? `<span class="badge-categorie-article" style="color:${couleurLisible(couleur, '#FFFFFF', 5.2)};background:${couleur}1A;">${LABELS_CATEGORIE[annonce.categorie]}</span>` : ''}
         </div>
         <h3 class="titre-article-compact">${escapeAttr(annonce.titre)}</h3>
         <span class="ligne-infos">${escapeAttr(annonce.auteur_prenom)} ${escapeAttr(annonce.auteur_nom)} · ${echeance}</span>
@@ -99,23 +104,18 @@ function renderAnnonce(annonce) {
   `;
   initReactionsAnnonce(el.querySelector('.zone-reactions-annonce'), annonce);
 
-  // Vignette = photo en grand (lightbox), comme dans l'agenda, sans replier/déplier la carte.
-  const vignette = el.querySelector('.entete-article-compact img');
-  if (vignette) {
-    vignette.style.cursor = 'zoom-in';
-    vignette.addEventListener('click', (e) => {
-      e.stopPropagation(); // ne remonte pas jusqu'au bouton d'accordéon
-      ouvrirLightbox(annonce.photo_url, '', annonce.photo_texte_alternatif || '', textePhoto(annonce.photo_texte_alternatif, annonce.titre));
-    });
-  }
+  // Bandeau = photo en grand (lightbox), sans replier/déplier la carte.
+  el.querySelector('.bandeau-annonce')?.addEventListener('click', () => {
+    ouvrirLightbox(annonce.photo_url, '', description, textePhoto(annonce.photo_texte_alternatif, annonce.titre));
+  });
 
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
   el.querySelector('.entete-article-compact').addEventListener('click', () => {
     deploye = !deploye;
     zoneDepliee.hidden = !deploye;
-    // Déplié : l'extrait disparaît de l'en-tête (le texte complet est juste en dessous) ; la
-    // vignette reste, comme dans l'agenda — un appui dessus ouvre la photo en grand.
+    // Déplié : l'extrait disparaît de l'en-tête (le texte complet est juste en dessous) ; le
+    // bandeau photo reste — un appui dessus ouvre la photo en grand.
     el.classList.toggle('annonce-depliee', deploye);
     if (deploye && zoneDepliee.dataset.rempli !== 'true') {
       const estAuteurOuGestionnaire = annonce.user_id === window.USER_ID || ['admin', 'elu', 'maire', 'superadmin'].includes(window.ROLE);
