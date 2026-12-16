@@ -123,6 +123,24 @@ describe('Connexion au backoffice', () => {
     expect(emails).toHaveLength(1);
   });
 
+  it('plusieurs onglets renouvellent en même temps : tous gardent la session, l’ancien jeton expire ensuite', async () => {
+    const onglet1 = await connexionComplete();
+    const onglet2 = navigateur();
+    Object.assign(onglet2.cookies, onglet1.cookies);           // même navigateur, même cookie
+    const cookieInitial = onglet1.cookies.agora_bo_refresh;
+    expect((await onglet1.post('/refresh')).res.status).toBe(200);
+    const second = await onglet2.post('/refresh');               // jeton qu'onglet 1 vient de renouveler
+    expect(second.res.status).toBe(200);
+    expect(onglet2.cookies.agora_bo_refresh).toBeTruthy();
+    expect(db.staff_refresh_tokens.at(-1)!.mfa_valide_jusqu).toBe(db.staff_refresh_tokens[0].mfa_valide_jusqu); // jamais prolongé
+    expect(Date.parse(db.staff_refresh_tokens[0].expires_at) - Date.now()).toBeLessThanOrEqual(60_000);
+    db.staff_refresh_tokens[0].expires_at = new Date(Date.now() - 1000).toISOString(); // délai de grâce passé
+    const premierJeton = navigateur();
+    Object.assign(premierJeton.cookies, { agora_bo_refresh: cookieInitial });
+    expect((await premierJeton.post('/refresh')).res.status).toBe(401);
+    expect((await onglet2.post('/refresh')).res.status).toBe(200); // les onglets, eux, ont un jeton neuf
+  });
+
   it('le lendemain : code du jour demandé, sans mot de passe, et l\'ancienne session est remplacée', async () => {
     const nav = await connexionComplete();
     db.staff_refresh_tokens[0].mfa_valide_jusqu = '2020-01-01T04:00:00.000Z';

@@ -5,6 +5,37 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-16 — Backoffice : code de double authentification redemandé plusieurs fois par jour
+
+**Gravité :** moyenne (gêne quotidienne, aucune faille).
+**Fichiers :** `worker/src/backoffice/auth.ts` (`/refresh`), `worker/test/double-authentification-backoffice.test.ts`.
+
+### Symptôme
+Léandre devait retaper mot de passe + code du jour plusieurs fois dans la même journée, alors que le code est
+censé valoir jusqu'au lendemain 5 h.
+
+### Cause
+Chaque page du backoffice (index, document, plaquette, affiche, stickers) renouvelle la session toutes les 10 min,
+et toutes en même temps au réveil de l'ordinateur. Le jeton de renouvellement était révoqué sur-le-champ : un seul
+onglet gagnait, les autres recevaient 401… et la réponse d'échec **effaçait le cookie de session**, y compris celui
+que l'onglet gagnant venait de recevoir. Tout le monde repartait à la connexion complète.
+(`api.js` évitait déjà la course DANS un onglet, pas ENTRE onglets.)
+
+### Correction
+- L'ancien jeton reste valable 60 s après un renouvellement (délai de grâce), puis expire ; jamais prolongé, et
+  l'échéance du code du jour est inchangée.
+- Un `/refresh` refusé n'efface plus le cookie.
+
+### Vérification
+Nouveau test « plusieurs onglets renouvellent en même temps » : échoue sans la correction, passe avec ; suite
+complète 860/860.
+
+### À retenir
+Rotation de jeton à usage unique + plusieurs onglets = toujours un délai de grâce côté serveur. Ne jamais effacer un
+cookie de session dans la réponse d'un échec de renouvellement.
+
+---
+
 ## 2026-12-15 — Deux fenêtres fermées d'un coup : la suivante se refermait toute seule
 
 **Gravité :** moyenne (découvert en testant les géocachettes, pouvait toucher toute fenêtre ouverte juste après

@@ -133,20 +133,27 @@ app.post('/login/renvoyer-code', async (c) => {
   return c.json({ ok: true });
 });
 
+// Délai de grâce de la rotation (2026-12-16) : plusieurs onglets du backoffice (fiche, document,
+// plaquette…) renouvellent chacun la session, souvent au même instant (réveil de l'ordinateur).
+// Avec un jeton révoqué sur-le-champ, un seul gagnait ; l'autre recevait 401 et effaçait le cookie
+// de TOUS les onglets : retour à la connexion (mot de passe + code) plusieurs fois par jour.
+// L'ancien jeton reste donc valable GRACE_ROTATION_MS, puis expire ; il n'est jamais prolongé.
+const GRACE_ROTATION_MS = 60 * 1000;
+
 app.post('/refresh', async (c) => {
   const enregistrement = await sessionDuCookie(c);
-  if (!enregistrement) {
-    deleteCookie(c, 'agora_bo_refresh', { path: '/' });
-    return c.json({ erreur: 'Session expirée, reconnexion requise' }, 401);
-  }
+  // Pas d'effacement du cookie ici : un échec venu d'un autre onglet écraserait le cookie neuf.
+  if (!enregistrement) return c.json({ erreur: 'Session expirée, reconnexion requise' }, 401);
   // Code du jour expiré (ou session antérieure à la double authentification) : la session reste,
   // mais rien ne s'ouvre sans le code. Le cookie est gardé pour /demander-code.
   if (!enregistrement.mfa_valide_jusqu || new Date(enregistrement.mfa_valide_jusqu) <= new Date()) {
     return c.json({ erreur: 'Code du jour requis', code_requis: true }, 401);
   }
 
-  // Rotation : le refresh token consommé est révoqué, un nouveau couple est émis.
-  await supabaseUpdate(c.env, 'staff_refresh_tokens', { revoked: true }, { id: `eq.${enregistrement.id}` });
+  // Rotation : le refresh token consommé expire dans GRACE_ROTATION_MS (jamais plus tard que prévu),
+  // un nouveau couple est émis.
+  const finDeGrace = Math.min(new Date(enregistrement.expires_at).getTime(), Date.now() + GRACE_ROTATION_MS);
+  await supabaseUpdate(c.env, 'staff_refresh_tokens', { expires_at: new Date(finDeGrace).toISOString() }, { id: `eq.${enregistrement.id}` });
   await ouvrirSession(c, enregistrement.staff_id, new Date(enregistrement.mfa_valide_jusqu));
   return c.json({ ok: true });
 });
