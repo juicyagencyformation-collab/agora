@@ -91,6 +91,20 @@ const FENETRES_DONNEES = [
   ['ouvrirDiplomeParcours', `ouvrirDiplomeParcours(${BADGE_FICTIF}, 'Camille')`, 800],
 ];
 
+// Onglets que la démo laisse vides : remplis avec des données FICTIVES avant contrôle (rendu par les
+// fonctions de l'app elles-mêmes), sinon leurs cartes ne seraient jamais vues. Légendes longues exprès.
+const DONNEES_ONGLETS = {
+  'photo-du-jour': `(() => {
+    const g = document.getElementById('grille-photos-jour');
+    if (!g || g.querySelector('.carte-photo-jour')) return;
+    g.innerHTML = '';
+    const base = { url: '/icons/icon-192.png', est_moi: false, auteur_prenom: 'Camille', auteur_nom: 'D.', total_likes: 3, deja_like: false,
+      deja_valide: true, total_validations: 3, seuil_validations: 3, libre_de_droit: true, deja_signale: false };
+    [['Beau lever de soleil du mardi 15 décembre sur la route du marais', '🥇'], ['Le lavoir', '🥈'], [null, null], ['Fête du village', null]]
+      .forEach(([legende, medaille], i) => g.appendChild(renderPhotoDuJour({ ...base, id: 'fictive-' + i, legende, est_moi: i === 2 }, medaille)));
+  })()`,
+};
+
 // ── Réseau : fichiers locaux, API en lecture seule, rien d'autre ─────────────────────────────
 async function preparer(page, cheminPage, fichierPage) {
   await page.setBypassServiceWorker(true);
@@ -125,13 +139,56 @@ async function preparer(page, cheminPage, fichierPage) {
 async function auditer(page, contexte) {
   const pret = await page.evaluate(() => typeof window.axe !== 'undefined');
   if (!pret) await page.evaluate(`${AXE};axe.configure({ locale: ${AXE_FR} });`);
-  return page.evaluate(async (contexte, tags) => {
+  const violations = await page.evaluate(async (contexte, tags) => {
     const r = await axe.run(contexte ? document.querySelector(contexte) : document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] });
     return r.violations.map((v) => ({
       regle: v.id, impact: v.impact, aide: v.help, lien: v.helpUrl,
       elements: v.nodes.map((n) => ({ cible: n.target.join(' '), html: n.html.slice(0, 160), resume: (n.failureSummary || '').split('\n').slice(1).join(' ').trim() })),
     }));
   }, contexte, TAGS);
+  const debordements = await debordementHorizontal(page, contexte);
+  if (debordements.length) {
+    violations.push({ regle: 'debordement-horizontal', impact: 'serious', lien: 'https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/#10.11',
+      aide: 'Le contenu ne doit pas sortir de l’écran (RGAA 10.11, WCAG 1.4.10)', elements: debordements });
+  }
+  return violations;
+}
+
+// Débordement horizontal (non vu par axe) : un élément à moitié hors de l'écran, sans être dans une zone
+// qui défile exprès (carrousel en overflow-x auto/scroll) ni rogné par un petit cadre (photo recadrée).
+// Un cadre pleine largeur en overflow hidden (body, page) ne compte PAS comme voulu : il ne fait que
+// cacher le défaut (cas vécu : la grille de la Photo du jour coupée à droite, 2026-12-16).
+async function debordementHorizontal(page, contexte) {
+  return page.evaluate((contexte) => {
+    const racine = contexte ? document.querySelector(contexte) : document.body;
+    if (!racine) return [];
+    const vw = document.documentElement.clientWidth;
+    const voulu = (el) => {
+      for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+        const ox = getComputedStyle(a).overflowX;
+        if (ox === 'auto' || ox === 'scroll') return true;
+        if ((ox === 'hidden' || ox === 'clip') && a.getBoundingClientRect().width < vw * 0.95) return true;
+      }
+      return false;
+    };
+    const nommer = (el) => el.id ? `#${el.id}` : el.tagName.toLowerCase() + [...el.classList].slice(0, 2).map((c) => '.' + c).join('');
+    const fautifs = [];
+    for (const el of racine.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      if (r.width <= 1 || r.height <= 1) continue;
+      const aCheval = (r.left < vw - 1 && r.right > vw + 1) || (r.left < -1 && r.right > 1);
+      if (!aCheval) continue;
+      // Seul le CONTENU compte (texte, commande, champ, image décrite) : un décor sans texte (rayons,
+      // confettis d'une célébration) qui sort de l'écran ne gêne personne.
+      const contenu = el.matches('a[href], button, input, select, textarea, img[alt]:not([alt=""]), [role="img"][aria-label]') || !!el.innerText?.trim();
+      if (!contenu) continue;
+      const st = getComputedStyle(el);
+      if (st.position === 'fixed' || st.visibility === 'hidden' || voulu(el)) continue;
+      if (fautifs.some((f) => f.el.contains(el))) continue;
+      fautifs.push({ el, depasse: Math.round(Math.max(r.right - vw, -r.left)) });
+    }
+    return fautifs.slice(0, 8).map(({ el, depasse }) => ({ cible: nommer(el), html: el.outerHTML.slice(0, 160), resume: `dépasse de ${depasse} px sur un écran de ${vw} px` }));
+  }, contexte);
 }
 
 // ── Pages publiques ───────────────────────────────────────────────────────────────────────────
@@ -193,6 +250,7 @@ async function vueAppli(navigateur, role, ecran) {
       await page.evaluate((cle) => activerOnglet(cle), cle);
       await page.waitForNetworkIdle({ idleTime: 500, timeout: 8000 }).catch(() => {});
       await attendre(600);
+      if (DONNEES_ONGLETS[cle]) { await page.evaluate(DONNEES_ONGLETS[cle]); await attendre(300); }
       await page.evaluate((cle) => document.querySelectorAll(`#onglet-${cle} details`).forEach((d) => { d.open = true; }), cle);
       // Le premier onglet est contrôlé avec toute la page (en-tête, navigation) ; les suivants, seuls.
       resultats.push({ vue: `appli:${role}:onglet:${cle}`, violations: await auditer(page, i === 0 ? null : `#onglet-${cle}`) });

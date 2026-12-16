@@ -224,7 +224,8 @@ Un seul composant Alpine (`x-data="backoffice()"`), réparti en fichiers :
   Code de sortie 1 = erreur à corriger AVANT de pousser (options : `--seulement=public|appli`,
   `--ecran=mobile|ordinateur`, `--filtre=…`, `--rapport=x.json`).
 - `exceptions.json` : seulement des faux positifs ou défauts assumés, chacun avec sa raison ; jamais pour
-  faire taire une vraie erreur. Nouvelle fenêtre → l'ajouter à `FENETRES` (ou `FENETRES_DONNEES` avec un jeu fictif).
+  faire taire une vraie erreur. Nouvelle fenêtre → l'ajouter à `FENETRES` (ou `FENETRES_DONNEES` avec un jeu fictif) ;
+  onglet vide dans la démo → données fictives dans `DONNEES_ONGLETS`. Contrôle aussi le débordement horizontal (RGAA 10.11).
 - Fenêtre construite à la main (hors `ouvrirModaleFormulaire`) : TOUJOURS `declarerDialogue(overlay, nom, fermer)`
   (`utils.js`) après l'`appendChild` — role=dialog, focus dedans, Échap, focus rendu à la fermeture.
 - Couleurs de la mairie : `--eau` via `couleurLisible` (assombrie), `--aube` via `couleurClaire` (éclaircie) ;

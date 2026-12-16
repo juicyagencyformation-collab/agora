@@ -5,6 +5,37 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-16 — Photo du jour : la grille déborde à droite, la 2e colonne est coupée
+
+**Gravité :** moyenne (affichage cassé sur téléphone, vu par Léandre sur Eaucourt-sur-Somme).
+**Fichiers :** `frontend/css/dashboard.css`, `outils/verifier-accessibilite/verifier.cjs`.
+
+### Symptôme
+Sur téléphone, la 1re colonne de la Photo du jour occupait les deux tiers de l'écran ; la 2e sortait à droite,
+coupée. La légende d'une photo (« Beau lever de soleil du Mardi 15 décembre ») tenait sur une seule ligne.
+
+### Cause
+Grille en `repeat(2, 1fr)` : une colonne `1fr` ne descend jamais sous la largeur minimale de son contenu,
+et la légende était en `white-space: nowrap` (règle de l'ancienne présentation, sur l'image). Une légende
+longue élargissait sa colonne. Invisible tant que les légendes étaient courtes ; la démo Bonvivre n'a aucune
+photo du jour, donc le filet du lot 5 ne voyait pas cette grille.
+
+### Correction
+- `grid-template-columns: repeat(2, minmax(0, 1fr))` ; légende sur 2 lignes au plus (« … »), opacité pleine
+  (l'ancienne opacité .9 la descendait à 4,33:1). La légende complète reste lisible en agrandissant la photo.
+- Filet : nouveau contrôle **débordement horizontal** (RGAA 10.11, sur chaque vue : un contenu à cheval sur
+  le bord de l'écran, hors carrousel voulu) et **données fictives** pour les onglets vides de la démo
+  (`DONNEES_ONGLETS`, rendues par les fonctions de l'app : photos du jour avec légende longue).
+
+### Vérification
+Filet sur l'ANCIEN CSS : débordement détecté (`div.carte-photo-jour`) ; sur le CSS corrigé : 0 erreur.
+
+### À retenir
+Grille ou flex avec du texte en `nowrap` : toujours `minmax(0, 1fr)` / `min-width: 0`. Un onglet vide dans
+la démo n'est pas contrôlé : lui donner des données fictives dans le filet.
+
+---
+
 ## 2026-12-16 — Accessibilité, lot 5 : filet axe-core et défauts de l'app trouvés au premier passage
 
 **Gravité :** moyenne (défauts réels de l'app des habitants, absents de la déclaration faute de contrôle).

@@ -352,8 +352,10 @@ button.tuile-oeil:focus-visible { outline: 2px solid var(--eau); outline-offset:
 .badge-nom { font-size: 10.5px; color: var(--roseau); line-height: 1.2; }
 
 /* ─── Photo du jour ─── */
+/* minmax(0, 1fr) : une colonne peut devenir plus étroite que son contenu. Avec 1fr seul, une légende
+   longue (sur une ligne) élargissait sa colonne et poussait l'autre hors de l'écran (2026-12-16). */
 .grille-photos-jour {
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px;
 }
 .carte-photo-jour {
   position: relative; aspect-ratio: 1; border-radius: var(--r); overflow: hidden;
@@ -2451,7 +2453,9 @@ body.est-admin .bloc-outils-bulletin { display: flex; margin: -4px 0 12px; paddi
 .bande-photo-jour { padding: 7px 9px 8px; display: flex; flex-direction: column; gap: 4px; }
 .bande-photo-jour .auteur-photo-jour { color: var(--boue); text-shadow: none; font-size: 13px; font-weight: 700; margin: 0; }
 .bande-photo-jour .auteur-photo-jour em { font-style: normal; color: var(--prairie); }
-.bande-photo-jour .legende-photo-jour { color: var(--roseau); text-shadow: none; font-size: 11.5px; margin: 0; }
+/* Légende sur 2 lignes au plus (coupée par « … »), jamais une seule ligne qui déborde. */
+.bande-photo-jour .legende-photo-jour { color: var(--roseau); text-shadow: none; font-size: 11.5px; margin: 0; opacity: 1;
+  white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .actions-photo-jour { display: flex; align-items: center; gap: 6px; }
 .actions-photo-jour button { font-size: 12.5px; padding: 3px 9px; border-radius: 100px; border: 1.5px solid var(--eauL); background: #fff; color: var(--boue); font-weight: 700; }
 .actions-photo-jour .btn-like-photo { border-color: #f3c6c6; background: #fff5f5 !important; color: var(--rouge); }
