@@ -5,6 +5,41 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-16 — Accessibilité, lot 4 : pages publiques du site
+
+**Gravité :** moyenne (4 non-conformités affichées dans la déclaration d'accessibilité du site).
+**Fichiers :** `frontend/accueil.html`, `rejoindre.html`, `jouer.html`, `guide-communes.html`, `accessibilite.html`, `sw.js`.
+
+### Symptôme
+Un contrôle axe-core des 13 pages publiques relevait 59 textes trop peu contrastés (accueil 16, rejoindre 2,
+guide 41) et un tableau défilant inaccessible au clavier dans le guide. À la main : focus clavier parfois
+invisible, aucun lien « Aller au contenu », pas de zone `<main>` sur rejoindre et jouer, liens sans adresse,
+erreurs du formulaire de demande non rattachées à leur champ, animations en boucle infinie.
+
+### Cause
+Vert de marque `#2bb37f` (≈ 2,7:1 sur blanc) utilisé pour du texte et des boutons ; bruns et gris du guide
+juste sous 4,5:1 ; pages écrites avant le plan RGAA.
+
+### Correction
+- `--green-dark: #1a7a56` (≥ 4,5:1) pour le texte et les boutons, le vert clair reste décoratif ; bruns du guide foncés.
+- `:focus-visible` partout (3 px, orange sur fond sombre), lien d'évitement, `<main>`, `href="#"` + `preventDefault`.
+- Formulaire de demande : message sous chaque champ (`aria-invalid`, `aria-describedby`), résumé, focus sur le 1er champ en erreur.
+- Animations : jouées 1 à 3 fois, seulement quand la zone est à l'écran (IntersectionObserver), plus aucune `infinite`.
+- Tableaux défilants du guide : `tabindex=0`, `role=region`, nom accessible.
+- Déclaration : les 4 lignes du site retirées ; l'état reste « Non conforme » (aucun audit RGAA).
+
+### Vérification
+axe-core (WCAG 2.2 A/AA) sur les 13 pages, mobile et ordinateur : aucune erreur (sauf un faux positif : bouton
+vide de rejoindre révélé de force par le test, rempli avant d'être affiché). Test clavier : 12/12.
+
+### À retenir
+**Piège de test :** l'accueil embarque la démo `/bonvivre/`, qui installe le VRAI service worker de production ;
+dans un même navigateur, les pages suivantes étaient alors servies depuis le site en ligne, pas depuis les
+fichiers locaux (faux « rien n'a changé »). Toujours un contexte de navigateur neuf par page
+(`browser.createBrowserContext()`).
+
+---
+
 ## 2026-12-16 — Backoffice : code de double authentification redemandé plusieurs fois par jour
 
 **Gravité :** moyenne (gêne quotidienne, aucune faille).

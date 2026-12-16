@@ -100,16 +100,15 @@
   <script src="/js/config.js?v=20261215-1"></script>
   <script>
     // À mettre à jour à chaque lot de corrections d'accessibilité (voir l'en-tête de ce fichier).
-    const DATE_DECLARATION = '15 décembre 2026';
+    const DATE_DECLARATION = '16 décembre 2026';
     // [texte, concerne l'application d'une commune, concerne le site plateforme-agora.fr]
     const NON_CONFORMITES = [
-      ['Les messages d’erreur du formulaire de demande ne sont pas rattachés au champ concerné.', false, true],
       // Lot 3 (15 décembre 2026) : cartes doublées d'une liste, transcription des témoignages vocaux,
       // description des photos, animations limitées à 5 s et réglage « Réduire les animations ».
       ['Certains documents PDF déposés (comptes-rendus scannés, par exemple) ne sont pas accessibles ; une version texte peut être demandée à la mairie depuis le lien du document.', true, false],
-      ['Certaines animations ne peuvent pas être mises en pause.', false, true],
-      ['Des textes et boutons du site plateforme-agora.fr manquent de contraste, et le contour du focus clavier y est parfois absent.', false, true],
-      ['Le site plateforme-agora.fr n’a pas de lien d’évitement « Aller au contenu ».', false, true],
+      // Lot 4 (16 décembre 2026) : pages publiques du site (accueil, rejoindre, jouer, guide des communes) :
+      // contrastes, focus visible, lien « Aller au contenu », zones <main>, erreurs du formulaire de demande
+      // rattachées à leur champ, animations jouées un nombre limité de fois.
     ];
 
     const $ = (id) => document.getElementById(id);
@@ -123,6 +122,12 @@
         li.textContent = texte;
         $('liste-non-conformites').appendChild(li);
       });
+      if (!lignes.length) {
+        // Aucun défaut connu ne veut pas dire conforme : seul un audit RGAA le dira (l'état reste « Non conforme »).
+        const li = document.createElement('li');
+        li.textContent = 'Aucune non-conformité connue à ce jour. Un audit complet reste à faire et pourra en révéler d’autres.';
+        $('liste-non-conformites').appendChild(li);
+      }
       $('titre-non-conformites').textContent = `Non-conformités connues (${lignes.length})`;
       $('bloc-derogations').hidden = !pourCommune;
     }

@@ -25,7 +25,7 @@
   <style>
     /* Identité existante : marine, vert, orange, corail sur fond crème ; Fraunces + Inter. */
     :root {
-      --navy: #1B2A4A; --navy-2: #24365e; --green: #2EAB7B; --green-light: #e8f7f1; --green-dark: #1f8a62;
+      --navy: #1B2A4A; --navy-2: #24365e; --green: #2EAB7B; --green-light: #e8f7f1; --green-dark: #1a7a56; /* texte et boutons : ≥ 4,5:1 (RGAA 3.2) ; --green = décoration seulement */
       --orange: #F4A529; --orange-light: #fef5e4; --coral: #E8623A; --coral-light: #fdeee9;
       --cream: #F8F7F4; --white: #fff; --muted: #626b7a; --border: #e6e3dc;
       --titre: 'Fraunces', Georgia, serif; --texte: 'Inter', system-ui, sans-serif;
@@ -38,15 +38,24 @@
     a { color: inherit; }
     .wrap { max-width: 1180px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
     section { padding-block: 88px; }
-    .surtitre { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--green); margin-bottom: 10px; }
+    .surtitre { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--green-dark); margin-bottom: 10px; }
     h1, h2, h3 { font-family: var(--titre); margin: 0; text-wrap: balance; }
     h2 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; font-weight: 800; }
     .sous { color: var(--muted); font-size: 17px; max-width: 60ch; margin: 14px 0 0; }
     .centre { text-align: center; } .centre .sous { margin-inline: auto; }
     .btn { display: inline-flex; align-items: center; gap: 8px; border: none; border-radius: 12px; padding: 14px 22px; font: 600 15px var(--texte); cursor: pointer; text-decoration: none; transition: transform .15s, box-shadow .15s, background .15s; }
-    .btn:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-    .btn--vert { background: var(--green); color: #fff; box-shadow: 0 8px 22px rgba(46,171,123,.35); }
-    .btn--vert:hover { background: var(--green-dark); transform: translateY(-1px); }
+    :focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+    .hero :focus-visible, .preuve :focus-visible, #modules :focus-visible, .final :focus-visible, .resultat :focus-visible, .offre--mise-en-avant :focus-visible { outline-color: var(--orange); }
+    .final form.demande :focus-visible { outline-color: var(--navy); }
+    /* Lien « Aller au contenu » (RGAA 12.7) : invisible tant qu'il n'a pas le focus (1er arrêt de la touche Tab). */
+    .lien-evitement { position: fixed; top: 8px; left: 8px; z-index: 10000; transform: translateY(-200%); background: #fff; color: var(--navy); font: 600 15px var(--texte);
+      text-decoration: none; padding: 10px 16px; border-radius: 100px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+    .lien-evitement:focus { transform: none; }
+    /* Erreurs du formulaire de demande, chacune sous son champ (RGAA 11.10). */
+    form.demande [aria-invalid="true"] { border-color: #b42318; }
+    form.demande .erreur-champ { display: block; margin-top: 5px; font-size: 13px; font-weight: 600; color: #b42318; }
+    .btn--vert { background: var(--green-dark); color: #fff; box-shadow: 0 8px 22px rgba(46,171,123,.35); }
+    .btn--vert:hover { background: #145f43; transform: translateY(-1px); }
     .btn--marine { background: var(--navy); color: #fff; }
     .btn--contour { background: transparent; color: var(--navy); border: 1.5px solid var(--border); }
 
@@ -65,16 +74,16 @@
     .hero::before { content: ""; position: absolute; width: 720px; height: 720px; right: -220px; top: -260px; border-radius: 50%; background: radial-gradient(circle, rgba(46,171,123,.16), transparent 65%); pointer-events: none; }
     .hero .wrap { display: grid; grid-template-columns: 1.08fr .92fr; gap: 48px; align-items: center; position: relative; }
     .badge-live { display: inline-flex; align-items: center; gap: 8px; background: var(--green-light); color: var(--green-dark); font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 100px; }
-    .badge-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.8s infinite; }
+    .badge-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.8s 2; }
     @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(46,171,123,.5); } 50% { box-shadow: 0 0 0 6px rgba(46,171,123,0); } }
     .hero h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.02; font-weight: 800; margin-top: 18px; letter-spacing: -.02em; }
-    .hero h1 em { color: var(--green); font-style: italic; font-weight: 600; }
+    .hero h1 em { color: var(--green-dark); font-style: italic; font-weight: 600; }
     .hero .sous { font-size: 18px; }
     .recherche { margin-top: 30px; background: var(--white); border-radius: 18px; box-shadow: var(--ombre); padding: 18px; border: 1px solid var(--border); position: relative; }
     .recherche label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
     .recherche .champ { display: flex; gap: 10px; }
     .recherche input { flex: 1; min-width: 0; font: 500 17px var(--texte); padding: 14px 16px; border: 1.5px solid var(--border); border-radius: 12px; color: var(--navy); }
-    .recherche input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px var(--green-light); }
+    .recherche input:focus { outline: none; border-color: var(--green-dark); box-shadow: 0 0 0 4px var(--green-light); }
     .suggestions { list-style: none; margin: 6px 0 0; padding: 6px; position: absolute; left: 18px; right: 18px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--ombre); z-index: 5; max-height: 280px; overflow-y: auto; }
     .suggestions li { padding: 10px 12px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
     .suggestions li:hover, .suggestions li[aria-selected="true"] { background: var(--green-light); }
@@ -103,7 +112,7 @@
     .porte--mairie p { color: rgba(255,255,255,.75); }
     @media (max-width: 520px) { .portes { grid-template-columns: 1fr; } }
     .preuves-mini { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font-size: 13px; color: var(--muted); }
-    .preuves-mini span::before { content: "✓ "; color: var(--green); font-weight: 700; }
+    .preuves-mini span::before { content: "✓ "; color: var(--green-dark); font-weight: 700; }
 
     /* Téléphone live */
     .scene { display: grid; justify-items: center; gap: 18px; }
@@ -175,24 +184,24 @@
     .themes-modules button.actif { background: #fff; border-color: #fff; color: var(--navy); }
     /* Thèmes en onglets (2026-11-30) : un onglet = ses modules seulement ; UNE couleur pleine par thème,
        la même sur l'onglet actif, la présentation et les cartes. */
-    [data-couleur-theme="essentiel"], .diapo--t-essentiel { --tc: #23a06f; }
+    [data-couleur-theme="essentiel"], .diapo--t-essentiel { --tc: #1a7a56; }
     [data-couleur-theme="democratie"], .diapo--t-democratie { --tc: #3f5fd6; }
-    [data-couleur-theme="associations"], .diapo--t-associations { --tc: #e07a12; }
-    [data-couleur-theme="village"], .diapo--t-village { --tc: #d9542c; }
+    [data-couleur-theme="associations"], .diapo--t-associations { --tc: #b1600e; }
+    [data-couleur-theme="village"], .diapo--t-village { --tc: #c84d28; }
     .themes-modules button { border: 2px solid var(--tc); color: #fff; background: transparent; font-size: 15.5px; font-weight: 700; padding: 10px 18px; }
     .themes-modules button[aria-selected="true"] { background: var(--tc); box-shadow: 0 8px 22px color-mix(in srgb, var(--tc) 45%, transparent); }
     .presentation-theme { margin: 18px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 16px; color: rgba(255,255,255,.85); }
     .presentation-theme[hidden] { display: none; }
     .presentation-theme b { font-family: var(--titre); font-size: 22px; color: #fff; }
     .presentation-theme em { font-style: normal; font-weight: 800; font-size: 13.5px; padding: 6px 13px; border-radius: 100px; }
-    .presentation-theme .offre-gratuite { background: #fff; color: #1f8a62; }
+    .presentation-theme .offre-gratuite { background: #fff; color: var(--green-dark); }
     .presentation-theme .offre-complete { background: rgba(255,255,255,.14); color: #fff; border: 1.5px solid rgba(255,255,255,.35); }
     .diapo { background: var(--tc) !important; border-color: transparent !important; box-shadow: 0 20px 44px color-mix(in srgb, var(--tc) 30%, transparent); }
     .diapo[hidden] { display: none; }
     .diapo p { color: rgba(255,255,255,.92); }
     .legende-modules { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
     .legende-modules span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 100px; font-size: 14px; font-weight: 600; }
-    .legende-modules .l-gratuit { background: var(--green); color: #fff; box-shadow: 0 8px 22px rgba(46,171,123,.35); }
+    .legende-modules .l-gratuit { background: var(--green-dark); color: #fff; box-shadow: 0 8px 22px rgba(46,171,123,.35); }
     .legende-modules .l-complete { border: 1.5px solid rgba(255,255,255,.25); color: rgba(255,255,255,.85); }
     .legende-modules i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
     .fleches-modules { display: flex; gap: 10px; }
@@ -212,7 +221,7 @@
     .ecran-tel { border-radius: 30px; padding: 7px; background: #0b1324; box-shadow: 0 18px 40px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08); }
     .ecran-tel img { display: block; width: 100%; height: auto; aspect-ratio: 390 / 844; object-fit: cover; border-radius: 24px; background: #e9eee9; }
     .diapo h3 { font-size: 21px; line-height: 1.2; color: #fff; }
-    .diapo p { margin: -6px 0 0; font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.75); }
+    .diapo p { margin: -6px 0 0; font-size: 14px; line-height: 1.5; color: #fff; }
     /* Titre au-dessus (2 lignes réservées : toutes les captures démarrent à la même hauteur),
        description sous la capture (2026-11-30). */
     .diapo:not(.diapo--intercalaire) h3 { min-height: 2.4em; display: flex; align-items: flex-end; }
@@ -235,19 +244,20 @@
     .reglage { max-width: 620px; margin: 30px auto 0; background: var(--green-light); border-radius: 16px; padding: 18px 22px; }
     .reglage .ligne { display: flex; justify-content: space-between; font-weight: 600; }
     .reglage .ligne b { font-family: var(--titre); font-size: 22px; color: var(--green-dark); }
-    .reglage input { width: 100%; accent-color: var(--green); margin-top: 10px; }
+    .reglage input { width: 100%; accent-color: var(--green-dark); margin-top: 10px; }
     .reglage small { color: var(--muted); }
     .offres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 30px; align-items: stretch; }
     .offre { border: 1px solid var(--border); border-radius: 20px; padding: 26px; display: grid; gap: 14px; align-content: start; background: var(--cream); position: relative; }
     .offre--mise-en-avant { background: var(--navy); color: #fff; border-color: var(--navy); }
-    .offre .nom { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--green); }
+    .offre.offre--mise-en-avant .nom, .offre.offre--mise-en-avant li::before { color: var(--green); } /* vert clair sur marine : 5:1 */
+    .offre .nom { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--green-dark); }
     .offre h3 { font-size: 22px; }
     .offre .montant { font-family: var(--titre); font-size: 44px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
     .offre .montant small { font-family: var(--texte); font-size: 14px; font-weight: 500; opacity: .7; }
     .offre .montant-mois { font-size: 17px; font-weight: 600; margin-top: -6px; font-variant-numeric: tabular-nums; }
     .offre .montant-hab { font-size: 13px; opacity: .65; margin-top: -10px; }
     .offre ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; font-size: 14px; }
-    .offre li::before { content: "✓  "; color: var(--green); font-weight: 700; }
+    .offre li::before { content: "✓  "; color: var(--green-dark); font-weight: 700; }
     .offre .fondateur { font-size: 13px; background: var(--coral-light); color: #a53a17; padding: 8px 10px; border-radius: 10px; }
     .offre--mise-en-avant .fondateur { background: rgba(232,98,58,.2); color: #ffd3c4; }
     .offre .btn { justify-content: center; margin-top: auto; }
@@ -261,7 +271,7 @@
     .marque .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
     /* « votre » : élément marketing qui pulse (2026-11-29) ; coupé par prefers-reduced-motion (règle globale). */
     .marque h2 em { display: inline-block; margin-inline: .14em; font-style: italic; color: var(--c); transition: color .3s;
-      animation: battement-votre 1.5s ease-in-out infinite; transform-origin: 50% 60%; }
+       transform-origin: 50% 60%; }
     /* Battement de cœur : « boum-boum » (le second plus faible), puis repos ; halo à chaque battement. */
     @keyframes battement-votre {
       0%   { transform: scale(1);    text-shadow: 0 0 0 transparent; }
@@ -304,7 +314,10 @@
     .appli-t .cal em { font-style: normal; font-size: 6.5px; font-weight: 700; color: #e5484d; text-transform: uppercase; }
     .appli-t .cal strong { font-size: 17px; font-weight: 400; line-height: 1; }
     .appli-t--commune i { position: relative; background: var(--c); box-shadow: 0 0 0 2px #fff, 0 6px 14px rgba(0,0,0,.3); transition: background .3s; }
-    .appli-t--commune i::after { content: ""; position: absolute; inset: -5px; border-radius: 14px; border: 2px solid #fff; animation: halo-icone 2.4s ease-out infinite; }
+    .appli-t--commune i::after { content: ""; position: absolute; inset: -5px; border-radius: 14px; border: 2px solid #fff; opacity: 0; }
+    /* Jouées une fois, quand la section arrive à l'écran (classe posée par le script) : < 5 s, RGAA 13.8. */
+    .marque.en-vue h2 em { animation: battement-votre 1.5s ease-in-out 3; }
+    .marque.en-vue .appli-t--commune i::after { animation: halo-icone 2.4s ease-out 2; }
     @keyframes halo-icone { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
     .appli-t--commune svg { width: 22px; height: 23px; }
     .appli-t--commune span { font-weight: 700; max-width: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -387,13 +400,13 @@
     .feuille-habitant h3 { font-size: 24px; padding-right: 40px; }
     .feuille-habitant p { margin: 6px 0 16px; color: var(--muted); font-size: 14.5px; }
     .feuille-habitant input { width: 100%; font: 500 17px var(--texte); padding: 14px 16px; border: 1.5px solid var(--border); border-radius: 14px; }
-    .feuille-habitant input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px var(--green-light); }
+    .feuille-habitant input:focus { outline: none; border-color: var(--green-dark); box-shadow: 0 0 0 4px var(--green-light); }
     .feuille-habitant ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
     .feuille-habitant li button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 13px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); font: 600 15.5px var(--texte); color: var(--navy); cursor: pointer; }
-    .feuille-habitant li button:hover, .feuille-habitant li button:focus-visible { border-color: var(--green); background: var(--green-light); }
+    .feuille-habitant li button:hover, .feuille-habitant li button:focus-visible { border-color: var(--green-dark); background: var(--green-light); }
     .feuille-habitant li button span { flex: 1; }
     .feuille-habitant li small { color: var(--muted); font-weight: 500; font-size: 13px; white-space: nowrap; }
-    .feuille-habitant li button::after { content: "→"; color: var(--green); font-weight: 700; }
+    .feuille-habitant li button::after { content: "→"; color: var(--green-dark); font-weight: 700; }
     .feuille-habitant .vide { color: var(--muted); font-size: 14px; padding: 8px 2px; }
     .feuille-habitant .deja { display: block; margin-top: 16px; font-size: 14px; color: var(--muted); }
     html.feuille-ouverte, html.feuille-ouverte body { overflow: hidden; }
@@ -406,7 +419,7 @@
       box-shadow: 0 16px 40px rgba(232,98,58,.45), 0 0 0 1px rgba(255,255,255,.12) inset; transition: transform .2s, box-shadow .2s; }
     .promo-fondatrice:hover { transform: translateY(-2px); box-shadow: 0 22px 50px rgba(232,98,58,.55), 0 0 0 1px rgba(255,255,255,.18) inset; }
     .promo-fondatrice::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent);
-      transform: skewX(-18deg); animation: reflet-promo 4.5s ease-in-out 1.2s infinite; pointer-events: none; }
+      transform: skewX(-18deg); animation: reflet-promo 4.5s ease-in-out 1.2s 1 forwards; pointer-events: none; }
     @keyframes reflet-promo { 0%, 55% { left: -40%; } 85%, 100% { left: 130%; } }
     .promo-fondatrice .remise { padding: 16px 20px 16px 22px; font-family: var(--titre); font-weight: 800; font-size: 46px; line-height: .95; letter-spacing: -.02em; text-align: center; }
     .promo-fondatrice .remise small { display: block; font-family: var(--texte); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-top: 6px; opacity: .9; }
@@ -456,7 +469,7 @@
     .faq details { background: var(--white); border: 1px solid var(--border); border-radius: 14px; padding: 4px 18px; }
     .faq summary { cursor: pointer; font-weight: 600; padding: 14px 0; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
     .faq summary::-webkit-details-marker { display: none; }
-    .faq summary::after { content: "+"; font-size: 20px; color: var(--green); line-height: 1; }
+    .faq summary::after { content: "+"; font-size: 20px; color: var(--green-dark); line-height: 1; }
     .faq details[open] summary::after { content: "–"; }
     .faq p { margin: 0 0 16px; color: var(--muted); }
 
@@ -474,7 +487,7 @@
     form.demande label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
     form.demande input, form.demande select, form.demande textarea { width: 100%; padding: 11px 13px; border: 1.5px solid var(--border); border-radius: 10px; font: 15px var(--texte); color: var(--navy); background: #fff; }
     form.demande textarea { min-height: 80px; resize: vertical; }
-    form.demande input:focus, form.demande select:focus, form.demande textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--green-light); }
+    form.demande input:focus, form.demande select:focus, form.demande textarea:focus { outline: none; border-color: var(--green-dark); box-shadow: 0 0 0 3px var(--green-light); }
     form.demande .btn { justify-content: center; }
     .merci { grid-column: 1 / -1; background: var(--green-light); color: var(--green-dark); border-radius: 12px; padding: 16px; font-weight: 600; }
     @media (max-width: 860px) { .final .wrap { grid-template-columns: 1fr; } form.demande { grid-template-columns: 1fr; } }
@@ -511,7 +524,7 @@
     .telephone { box-shadow: 0 40px 90px rgba(0,0,0,.5), inset 0 0 0 2px #3a4868; }
     .preuve { background: var(--white); color: var(--navy); border-bottom: 1px solid var(--border); }
     .preuve .lieu small { color: var(--muted); }
-    .maj::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 6px; vertical-align: 1px; animation: pulse 1.8s infinite; }
+    .maj::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 6px; vertical-align: 1px; animation: pulse 1.8s 2; }
     .chiffres div { border-left-color: var(--border); }
     .chiffres b { color: var(--green-dark); }
     .chiffres span { color: var(--muted); }
@@ -524,6 +537,7 @@
   </style>
 </head>
 <body>
+<a class="lien-evitement" href="#haut">Aller au contenu</a>
 
 <header class="barre">
   <div class="wrap">
@@ -538,7 +552,7 @@
   </div>
 </header>
 
-<main id="haut">
+<main id="haut" tabindex="-1">
   <!-- 1. Haut de page : la commune du visiteur + la vraie application -->
   <section class="hero" id="demo">
     <div class="wrap">
@@ -775,11 +789,11 @@
         <h2>Combien de temps votre mairie peut-elle gagner ?</h2>
         <p class="sous">Réglez avec vos propres chiffres, <b>par mois</b>.</p>
         <div class="curseurs">
-          <div class="curseur" style="--col:#e08a1e;--fond:var(--orange-light)">
+          <div class="curseur" style="--col:#a66616;--fond:var(--orange-light)">
             <div class="tete-curseur"><span class="ico">📮</span><label for="c-avis">Avis distribués dans les boîtes aux lettres<small>Impression et tournée : 3 h chacun</small></label><output id="o-avis" for="c-avis"></output></div>
             <input id="c-avis" type="range" min="0" max="6" step="1" value="1">
           </div>
-          <div class="curseur" style="--col:#2EAB7B;--fond:var(--green-light)">
+          <div class="curseur" style="--col:#1a7a56;--fond:var(--green-light)">
             <div class="tete-curseur"><span class="ico">📞</span><label for="c-appels">Appels pour une question courante<small>Jour des poubelles, horaires, date d’une fête… : 5 min chacun</small></label><output id="o-appels" for="c-appels"></output></div>
             <input id="c-appels" type="range" min="0" max="80" step="1" value="20">
           </div>
@@ -899,6 +913,7 @@
         <p class="appel">Vous préférez téléphoner ? <b>06 48 06 10 97</b></p>
       </div>
       <form class="demande" id="form-demande" novalidate>
+        <p class="plein" style="font-size:13px;margin:0">Tous les champs sont obligatoires, sauf ceux marqués « facultatif ».</p>
         <div class="plein"><label for="f-demande">Votre demande</label>
           <select id="f-demande" required><option value="">Choisir…</option><option value="gratuit">Activer la version gratuite</option><option value="devis">Recevoir un devis (version payante)</option><option value="fondatrice">Devenir commune fondatrice</option></select></div>
         <div><label for="f-nom">Nom et prénom</label><input id="f-nom" required autocomplete="name"></div>
@@ -1157,6 +1172,12 @@
 
   // ── L'application de VOTRE village : couleur du nuancier, nom de la commune recherchée
   var sectionMarque = document.getElementById('votre-appli');
+  // Ses animations (« votre » qui bat, halo de l'icône) jouent une fois, quand la section devient visible (RGAA 13.8 : < 5 s).
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entrees, obs) {
+      if (entrees.some(function (e) { return e.isIntersecting; })) { sectionMarque.classList.add('en-vue'); obs.disconnect(); }
+    }, { threshold: 0.35 }).observe(sectionMarque);
+  } else sectionMarque.classList.add('en-vue');
   document.querySelectorAll('.nuancier button').forEach(function (b) {
     b.addEventListener('click', function () {
       sectionMarque.style.setProperty('--c', b.dataset.couleur);
@@ -1295,13 +1316,44 @@
   document.querySelectorAll('[data-demande]').forEach(function (l) {
     l.addEventListener('click', function () { document.getElementById('f-demande').value = l.getAttribute('data-demande'); });
   });
+  // Chaque erreur s'affiche sous SON champ et lui est rattachée (aria-invalid + aria-describedby, RGAA 11.10).
+  var ERREURS_DEMANDE = {
+    'f-demande': 'Choisissez votre demande.',
+    'f-nom': 'Indiquez votre nom et votre prénom.',
+    'f-fonction': 'Choisissez votre fonction.',
+    'f-commune': 'Indiquez le nom ou le code postal de votre commune.',
+    'f-email': 'Indiquez une adresse email valide, par exemple mairie@commune.fr.',
+  };
+  function majErreurChamp(champ) {
+    var err = document.getElementById('err-' + champ.id);
+    if (champ.checkValidity()) {
+      champ.removeAttribute('aria-invalid'); champ.removeAttribute('aria-describedby');
+      if (err) err.remove();
+      return false;
+    }
+    if (!err) { err = document.createElement('span'); err.className = 'erreur-champ'; err.id = 'err-' + champ.id; champ.insertAdjacentElement('afterend', err); }
+    err.textContent = ERREURS_DEMANDE[champ.id];
+    champ.setAttribute('aria-invalid', 'true'); champ.setAttribute('aria-describedby', err.id);
+    return true;
+  }
+  function marquerErreurs() {
+    var premier = null;
+    Object.keys(ERREURS_DEMANDE).forEach(function (id) { var c = document.getElementById(id); if (majErreurChamp(c) && !premier) premier = c; });
+    return premier;
+  }
+  ['input', 'change'].forEach(function (type) {
+    document.getElementById('form-demande').addEventListener(type, function (e) {
+      if (e.target.getAttribute('aria-invalid') === 'true') majErreurChamp(e.target);
+    });
+  });
   document.getElementById('form-demande').addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target, statut = document.getElementById('f-statut');
     var v = function (id) { return document.getElementById(id).value.trim(); };
-    if (!f.checkValidity()) {
-      statut.textContent = 'Merci d\u2019indiquer votre demande, votre nom, votre fonction, votre commune et un email valide.';
-      var inv = f.querySelector(':invalid'); if (inv) inv.focus(); return;
+    var premier = marquerErreurs();
+    if (premier) {
+      statut.textContent = 'Le formulaire contient des erreurs : chacune est indiquée sous son champ.';
+      premier.focus(); return;
     }
     var bouton = f.querySelector('button[type="submit"]');
     bouton.disabled = true; statut.textContent = 'Envoi…';

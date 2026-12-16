@@ -12,12 +12,15 @@
     :root {
       --navy: #1B2A4A; --navy-light: #2d4270;
       --green: #2EAB7B; --green-light: #e8f7f1;
+      --green-dark: #1a7a56; /* texte et contours : ≥ 4,5:1 (RGAA 3.2) ; --green = décoration seulement */
       --orange: #F4A529; --orange-light: #fef5e4;
       --coral: #E8623A; --coral-light: #fdeee9;
       --white: #FFFFFF; --cream: #F8F7F4;
       --text-muted: #6b7280; --border-light: #e8e6e1;
     }
     * { box-sizing: border-box; }
+    /* Focus clavier visible partout (RGAA 10.7). */
+    :focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
     body {
       font-family: 'Inter', sans-serif;
       color: var(--navy);
@@ -48,7 +51,7 @@
     .sous-titre { text-align: center; font-size: 14px; color: var(--text-muted); margin: 0 0 22px; line-height: 1.5; }
     .badge-gratuit {
       display: flex; align-items: center; justify-content: center; gap: 6px;
-      background: var(--green-light); color: var(--green);
+      background: var(--green-light); color: var(--green-dark);
       border-radius: 100px; padding: 6px 14px; font-size: 12px; font-weight: 600;
       width: fit-content; margin: 0 auto 22px;
     }
@@ -59,7 +62,7 @@
       transition: border-color .15s, box-shadow .15s;
     }
     input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus {
-      border-color: var(--green); box-shadow: 0 0 0 3px var(--green-light);
+      border-color: var(--green-dark); box-shadow: 0 0 0 3px var(--green-light);
     }
     form button, button.btn-principal {
       width: 100%; background: var(--navy); color: var(--white); border: none;
@@ -84,7 +87,7 @@
     .case-rgpd input { width: auto; margin: 2px 0 0; }
     .case-rgpd a { color: var(--navy); }
     .lien-retour { text-align: center; margin-top: 16px; font-size: 13px; }
-    .lien-retour a { color: var(--green); font-weight: 600; cursor: pointer; text-decoration: none; }
+    .lien-retour a { color: var(--green-dark); font-weight: 600; cursor: pointer; text-decoration: none; }
     .lien-retour a:hover { text-decoration: underline; }
     .lien-confidentialite { display: block; text-align: center; margin-top: 18px; font-size: 12px; color: var(--text-muted); text-decoration: underline; }
     .bloc-conseil { background: var(--orange-light); border-radius: 12px; padding: 14px 16px; margin: 0 0 12px; font-size: 13.5px; line-height: 1.6; color: #6b5a2a; }
@@ -110,7 +113,7 @@
   </style>
 </head>
 <body>
-  <div class="carte-rejoindre">
+  <main class="carte-rejoindre">
     <div class="marque">
       <img src="/icons/icon-192.png?v=20261005-6" alt="Plateforme-Agora" />
       <div class="marque-texte">
@@ -147,7 +150,7 @@
         <p id="message-introuvable" role="status" style="font-size:12.5px;color:var(--text-muted);margin:0 0 4px;"></p>
         <button type="submit">Envoyer la demande</button>
       </form>
-      <p class="lien-retour"><a id="vers-recherche-depuis-introuvable">← Refaire une recherche</a></p>
+      <p class="lien-retour"><a href="#" id="vers-recherche-depuis-introuvable">← Refaire une recherche</a></p>
     </div>
 
     <div id="etape-demande" hidden>
@@ -163,7 +166,7 @@
         <p id="erreur-demande" role="alert" style="font-size:13px;color:var(--coral);margin:0 0 6px;"></p>
         <button type="submit">Recevoir le lien de création</button>
       </form>
-      <p class="lien-retour"><a id="vers-recherche-depuis-demande">← Refaire une recherche</a></p>
+      <p class="lien-retour"><a href="#" id="vers-recherche-depuis-demande">← Refaire une recherche</a></p>
     </div>
 
     <div id="etape-envoye" hidden>
@@ -173,7 +176,7 @@
         avec un lien pour créer votre compte — pensez à vérifier vos spams s'il n'arrive pas
         d'ici quelques minutes.
       </p>
-      <p class="lien-retour"><a id="vers-recherche-depuis-envoye">← Refaire une recherche</a></p>
+      <p class="lien-retour"><a href="#" id="vers-recherche-depuis-envoye">← Refaire une recherche</a></p>
     </div>
 
     <div id="etape-finalisation" hidden>
@@ -214,7 +217,7 @@
     </div>
 
     <p class="lien-retour" id="vers-connexion-ligne"><a href="connexion.html">J'ai déjà un compte</a></p>
-  </div>
+  </main>
 
   <a href="confidentialite.html" class="lien-confidentialite">Politique de confidentialité (RGPD)</a>
   <a href="mentions-legales.html" class="lien-confidentialite">Mentions légales</a>
@@ -278,9 +281,9 @@
     function afficherResultats(resultats, q) {
       if (!resultats.length) {
         listeResultats.hidden = true;
-        zoneMessage.innerHTML = `Aucune commune trouvée pour « ${echapperTexte(q)} ». <a id="lien-village-introuvable" style="color:var(--green);font-weight:600;cursor:pointer">Faire une demande</a>`;
+        zoneMessage.innerHTML = `Aucune commune trouvée pour « ${echapperTexte(q)} ». <a href="#" id="lien-village-introuvable" style="color:var(--green-dark);font-weight:600;cursor:pointer">Faire une demande</a>`;
         zoneMessage.className = '';
-        document.getElementById('lien-village-introuvable').addEventListener('click', () => afficherEtape('introuvable'));
+        document.getElementById('lien-village-introuvable').addEventListener('click', (e) => { e.preventDefault(); afficherEtape('introuvable'); });
         return;
       }
       zoneMessage.textContent = '';
@@ -310,9 +313,9 @@
       afficherEtape('demande');
     }
 
-    document.getElementById('vers-recherche-depuis-demande').addEventListener('click', () => afficherEtape('recherche'));
-    document.getElementById('vers-recherche-depuis-introuvable').addEventListener('click', () => afficherEtape('recherche'));
-    document.getElementById('vers-recherche-depuis-envoye').addEventListener('click', () => afficherEtape('recherche'));
+    document.getElementById('vers-recherche-depuis-demande').addEventListener('click', (e) => { e.preventDefault(); afficherEtape('recherche'); });
+    document.getElementById('vers-recherche-depuis-introuvable').addEventListener('click', (e) => { e.preventDefault(); afficherEtape('recherche'); });
+    document.getElementById('vers-recherche-depuis-envoye').addEventListener('click', (e) => { e.preventDefault(); afficherEtape('recherche'); });
 
     document.getElementById('form-demande').addEventListener('submit', async (e) => {
       e.preventDefault();

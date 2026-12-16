@@ -21,6 +21,7 @@
     :root {
       --navy: #1B2A4A; --navy-light: #2d4270;
       --green: #2EAB7B; --green-light: #e8f7f1;
+      --green-dark: #1a7a56; /* texte et contours : ≥ 4,5:1 (RGAA 3.2) ; --green = décoration seulement */
       --orange-light: #fef5e4; --coral: #E8623A;
       --white: #FFFFFF; --cream: #F8F7F4;
       --text-muted: #6b7280; --border-light: #e8e6e1;
@@ -45,7 +46,9 @@
       padding: 14px 16px; margin-bottom: 10px; font-family: inherit; color: var(--navy);
       transition: border-color .15s, box-shadow .15s; text-decoration: none;
     }
-    .porte:hover, .porte:focus-visible { border-color: var(--green); box-shadow: 0 2px 10px rgba(46,171,123,.12); outline: none; }
+    .porte:hover { border-color: var(--green); box-shadow: 0 2px 10px rgba(46,171,123,.12); }
+    /* Focus clavier visible partout (RGAA 10.7). */
+    :focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
     .porte .ic { font-size: 26px; }
     .porte strong { display: block; font-size: 15px; }
     .porte span.detail { font-size: 12.5px; color: var(--text-muted); }
@@ -53,7 +56,7 @@
       width: 100%; font-family: inherit; font-size: 14.5px; color: var(--navy);
       border: 1px solid var(--border-light); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; outline: none;
     }
-    input:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-light); }
+    input:focus { border-color: var(--green-dark); box-shadow: 0 0 0 3px var(--green-light); }
     form button {
       width: 100%; background: var(--navy); color: var(--white); border: none; padding: 13px 20px; border-radius: 10px;
       font-family: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; margin-top: 4px;
@@ -66,7 +69,7 @@
     .erreur { font-size: 13px; color: var(--coral); margin: 0 0 6px; min-height: 1em; }
     .bloc-info { background: var(--orange-light); border-radius: 12px; padding: 12px 14px; margin: 14px 0 0; font-size: 12.5px; line-height: 1.55; color: #6b5a2a; }
     .liens { text-align: center; margin-top: 14px; font-size: 13px; }
-    .liens a { color: var(--green); font-weight: 600; cursor: pointer; text-decoration: none; }
+    .liens a { color: var(--green-dark); font-weight: 600; cursor: pointer; text-decoration: none; }
     .liens a:hover { text-decoration: underline; }
     .titre-etape { font-family: 'Fraunces', serif; font-weight: 700; font-size: 1.1rem; margin: 0 0 14px; text-align: center; }
     .pied { display: block; text-align: center; margin-top: 18px; font-size: 12px; color: var(--text-muted); }
@@ -74,7 +77,7 @@
   </style>
 </head>
 <body>
-  <div class="carte">
+  <main class="carte">
     <div class="marque"><img id="logo" src="/icons/icon-192.png?v=20261005-6" alt="Plateforme-Agora" /></div>
 
     <div id="etape-chargement"><p class="sous-titre">Chargement…</p></div>
@@ -113,8 +116,8 @@
         <p class="erreur" id="erreur-inscription" role="alert"></p>
         <button type="submit">Créer mon compte et jouer</button>
       </form>
-      <p class="liens"><a id="vers-connexion">J'ai déjà un compte Explorateur</a></p>
-      <p class="liens"><a class="vers-choix">← Retour</a></p>
+      <p class="liens"><a href="#" id="vers-connexion">J'ai déjà un compte Explorateur</a></p>
+      <p class="liens"><a href="#" class="vers-choix">← Retour</a></p>
     </div>
 
     <div id="etape-connexion" hidden>
@@ -126,9 +129,9 @@
         <button type="submit">Me connecter et jouer</button>
       </form>
       <p class="liens"><a href="/explorateurs/connexion.html">Mot de passe oublié ?</a></p>
-      <p class="liens"><a class="vers-choix">← Retour</a></p>
+      <p class="liens"><a href="#" class="vers-choix">← Retour</a></p>
     </div>
-  </div>
+  </main>
   <p class="pied"><a href="/explorateurs/confidentialite.html#explorateurs">Confidentialité</a> · <a href="/explorateurs/mentions-legales.html">Mentions légales</a> · <a href="/accessibilite">Accessibilité : non conforme</a></p>
 
   <script src="/js/turnstile.js?v=20261106-3"></script>
@@ -208,8 +211,8 @@
     // Anti-robots (js/turnstile.js) : chrono relancé à l'ouverture du formulaire Explorateur.
     const protectionInscription = protegerFormulaire(document.getElementById('turnstile-inscription'), 'inscription');
     document.getElementById('porte-passage').addEventListener('click', () => { afficher('inscription'); protectionInscription.redemarrerChrono(); });
-    document.getElementById('vers-connexion').addEventListener('click', () => afficher('connexion'));
-    document.querySelectorAll('.vers-choix').forEach((a) => a.addEventListener('click', () => afficher('choix')));
+    document.getElementById('vers-connexion').addEventListener('click', (e) => { e.preventDefault(); afficher('connexion'); });
+    document.querySelectorAll('.vers-choix').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); afficher('choix'); }));
 
     document.getElementById('form-inscription').addEventListener('submit', async (e) => {
       e.preventDefault();
