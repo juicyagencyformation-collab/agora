@@ -75,6 +75,7 @@ beforeEach(() => {
     parametres_facturation: [
       { cle: 'entreprise_raison_sociale', valeur: 'SALLE LEANDRE' }, { cle: 'entreprise_siret', valeur: '88299247200010' },
       { cle: 'entreprise_mention_tva', valeur: 'TVA non applicable, art. 293 B du CGI' }, { cle: 'entreprise_email', valeur: 'contact@plateforme-agora.fr' },
+      { cle: 'entreprise_cp_ville', valeur: '80580 Eaucourt-sur-Somme' },
     ],
   };
   vi.stubGlobal('fetch', fetchFake);
@@ -300,6 +301,24 @@ describe('signature électronique du Prestataire', () => {
     expect(html).not.toContain('AUTRE RAISON SOCIALE');
     expect(html.match(/Signé électroniquement par Léandre SALLE/g)).toHaveLength(2); // convention + DPA
     expect(html).toContain(conv.signature_prestataire_empreinte.slice(0, 8));
+  });
+
+  it('remplit « Fait à …, le … » du Prestataire à la signature (convention + DPA), jamais celui de la mairie', async () => {
+    const { html: avant } = await (await routesStaff.request('/c1/document', { headers: await sessionStaff() }, ENV)).json() as any;
+    expect(avant).not.toContain('FAIT_PRESTATAIRE');
+    expect(avant).not.toContain('Fait à Eaucourt-sur-Somme');
+    expect(avant).not.toContain('Fait en deux exemplaires');
+    expect(avant.match(/Fait à …………………, le ……………/g)).toHaveLength(4); // 2 blocs convention + 2 blocs DPA
+
+    await routesStaff.request('/c1/signer', { method: 'POST', headers: await sessionStaff() }, ENV);
+    const conv = db.conventions[0];
+    const jour = new Date(conv.signature_prestataire_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+    // Inscrit dans l'instantané lui-même, donc couvert par l'empreinte.
+    expect(conv.document_signe_html.match(new RegExp(`Fait à Eaucourt-sur-Somme, le ${jour}`, 'g'))).toHaveLength(2);
+    expect(conv.document_signe_html).not.toContain('FAIT_PRESTATAIRE');
+    const { html } = await (await routesStaff.request('/c1/document', { headers: await sessionStaff() }, ENV)).json() as any;
+    expect(html.match(/Fait à Eaucourt-sur-Somme, le /g)).toHaveLength(2);
+    expect(html.match(/Fait à …………………, le ……………/g)).toHaveLength(2); // la mairie complète les siens
   });
 
   it('verrouille le contenu après signature (staff et mairie), pas le suivi du statut', async () => {

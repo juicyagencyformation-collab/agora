@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { supabaseSelect, supabaseInsert, supabaseUpdate, journaliser } from '../db';
 import { backofficeMiddleware, exigerAdmin } from '../middleware/backoffice';
 import { departementDeLaCommune } from '../lib/regions';
-import { genererConventionHtml, LIBELLES_ONGLETS, assemblerConventionEtDpa, appliquerSignature, empreinteSha256, nettoyerTexteConvention } from './convention-document';
+import { genererConventionHtml, LIBELLES_ONGLETS, assemblerConventionEtDpa, appliquerSignature, empreinteSha256, nettoyerTexteConvention, lieuDeSignature, remplirFaitPrestataire } from './convention-document';
 import { genererContratDpaHtml } from './contrat-dpa';
 import { infosContratDpa, chargerImageSignature } from './facturation';
 import { TOUS_LES_ONGLETS, chargerOngletsGratuits, appliquerOngletsSurCommune } from './administration';
@@ -145,7 +145,7 @@ routesStaff.patch('/:id', async (c) => {
 
 // Convention + DPA en annexe 1, NON signé (marqueurs de signature vides) : c'est ce document qui est
 // signé et dont l'empreinte est calculée. Régénéré depuis la fiche tant que la convention n'est pas figée.
-async function documentComplet(env: any, conv: any): Promise<{ html: string; commune_nom: string | undefined }> {
+async function documentComplet(env: any, conv: any): Promise<{ html: string; commune_nom: string | undefined; lieu: string }> {
   const [[commune], entreprise, departement, onglets, dpa, ongletsGratuits] = await Promise.all([
     supabaseSelect(env, 'communes', { select: 'nom,slug', id: `eq.${conv.commune_id}` }),
     chargerEntreprise(env),
@@ -159,7 +159,7 @@ async function documentComplet(env: any, conv: any): Promise<{ html: string; com
   const ongletsActifs = Object.keys(LIBELLES_ONGLETS).filter((cle) => !desactives.includes(cle));
   const convention = genererConventionHtml(conv, commune, departement, entreprise, ongletsActifs, ongletsGratuits);
   const html = dpa ? assemblerConventionEtDpa(convention, genererContratDpaHtml(dpa.commune, dpa.infos, dpa.textes)) : convention;
-  return { html, commune_nom: commune?.nom };
+  return { html, commune_nom: commune?.nom, lieu: lieuDeSignature(entreprise) };
 }
 
 routesStaff.get('/:id/document', async (c) => {
@@ -273,8 +273,10 @@ routesStaff.post('/:id/signer', exigerAdmin, async (c) => {
   if (!conv) return c.json({ erreur: 'Convention introuvable' }, 404);
   if (conv.signature_prestataire_le) return c.json({ erreur: 'Déjà signée par vous.' }, 400);
   if (['signee', 'annulee'].includes(conv.statut)) return c.json({ erreur: 'Convention déjà signée ou annulée.' }, 400);
-  const { html, commune_nom } = await documentComplet(c.env, conv);
+  const { html: aSigner, commune_nom, lieu } = await documentComplet(c.env, conv);
   const maintenant = new Date().toISOString();
+  // « Fait à <ville du siège>, le <date> » du Prestataire inscrit AVANT le calcul de l'empreinte.
+  const html = remplirFaitPrestataire(aSigner, maintenant, lieu);
   const empreinte = await empreinteSha256(html);
   await supabaseUpdate(c.env, 'conventions', {
     document_signe_html: html, signature_prestataire_le: maintenant, signature_prestataire_par: c.get('staff_id'),

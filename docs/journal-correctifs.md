@@ -5,6 +5,35 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-17 — Convention signée : « Fait à …, le … » du Prestataire resté en pointillés
+
+**Gravité :** moyenne (document envoyable à la mairie, mais incomplet côté Prestataire).
+**Fichiers :** `worker/src/backoffice/convention-document.ts`, `worker/src/backoffice/conventions.ts`,
+`worker/test/conventions.test.ts`.
+
+### Symptôme
+PDF de la convention de Tourly après « ✍️ Signer et figer » : signature et empreinte présentes, mais
+« Fait en deux exemplaires, à ……, le ….. / ….. / ……… » (convention) et « Fait à ……, le …… » (bloc
+Sous-traitant du DPA en annexe 1) vides.
+
+### Cause
+La signature ne remplaçait que le marqueur du bloc de signature : les lignes « Fait à » étaient du texte fixe
+du gabarit. La convention n'avait en outre qu'une ligne commune aux deux parties, qui ne peut pas porter deux
+dates de signature différentes (signature électronique d'un côté, mairie plus tard de l'autre).
+
+### Correction
+- Ligne commune « Fait en deux exemplaires » retirée : chaque bloc de signature a son « Fait à …, le … ».
+- Celui du Prestataire (convention + DPA) est un marqueur rempli au moment de « Signer et figer » : ville du
+  réglage « code postal et ville » + date de signature, inscrits AVANT le calcul de l'empreinte (donc
+  couverts par elle). Non signé : pointillés. Celui de la mairie reste toujours à compléter par elle.
+- Les documents déjà figés ne changent pas (instantané) : annuler la signature puis signer à nouveau.
+
+### Vérification
+Test `conventions.test.ts` : 4 lignes en pointillés avant signature, 2 remplies après (instantané et
+document servi), 2 restées vides pour la mairie. 44 tests convention + DPA passent.
+
+---
+
 ## 2026-12-17 — Accord CGU : la case à cocher est invisible sur iPhone, une secrétaire reste bloquée
 
 **Gravité :** haute (une mairie ne pouvait plus entrer dans l'app).

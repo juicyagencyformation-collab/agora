@@ -213,6 +213,7 @@ export function genererConventionHtml(
       .contrat .signatures { display: flex; gap: 24px; margin-top: 30px; }
       .contrat .signatures > div { flex: 1; border: 1px dashed var(--bord); border-radius: 10px; padding: 14px 16px; text-align: center; font-size: 12px; color: var(--gris); }
       .contrat .signatures b { display: block; font-size: 13px; color: var(--encre); margin-bottom: 40px; }
+      .contrat .signatures .fait { margin: 6px 0 4px; }
     </style>
 
     <div class="contrat">
@@ -305,10 +306,9 @@ export function genererConventionHtml(
       `}</div>
 
       <h2>Signatures</h2>
-      <p>Fait en deux exemplaires, à ……………………, le ….. / ….. / ………</p>
       <div class="signatures">
-        <div><b>Pour le Prestataire</b>Léandre SALLE<br>Signature :${MARQUEUR_SIGNATURE}</div>
-        <div><b>Pour la commune de ${nomCommune}</b>${conv.signataire_nom ? echapper(conv.signataire_nom) + ', ' : ''}${echapper(qualite)}<br>Signature et cachet :</div>
+        <div><b>Pour le Prestataire</b>Léandre SALLE${MARQUEUR_FAIT_PRESTATAIRE}Signature :${MARQUEUR_SIGNATURE}</div>
+        <div><b>Pour la commune de ${nomCommune}</b>${conv.signataire_nom ? echapper(conv.signataire_nom) + ', ' : ''}${echapper(qualite)}${FAIT_A_COMPLETER}Signature et cachet :</div>
       </div>
     </div>
   `;
@@ -319,6 +319,24 @@ export function genererConventionHtml(
 // stocké en base) : son empreinte SHA-256 prouve qu'il n'a pas changé depuis. Le marqueur ci-dessous
 // réserve, dans chaque zone « Pour le Prestataire / Sous-traitant », la place du bloc de signature.
 export const MARQUEUR_SIGNATURE = '<!--SIGNATURE_PRESTATAIRE-->';
+// « Fait à …, le … » du Prestataire (2026-12-17) : rempli AU MOMENT de « Signer et figer » (ville du
+// siège + date de signature), donc compris dans l'instantané et dans son empreinte ; laissé en
+// pointillés tant que le document n'est pas signé. Celui de la commune reste toujours à compléter
+// par la mairie. Comme MARQUEUR_SIGNATURE, c'est un commentaire HTML : un texte personnalisé ne peut
+// pas le contenir (nettoyerHtmlDocument retire les commentaires).
+export const MARQUEUR_FAIT_PRESTATAIRE = '<!--FAIT_PRESTATAIRE-->';
+export const FAIT_A_COMPLETER = '<div class="fait">Fait à …………………, le ……………</div>';
+
+// Ville du siège tirée du réglage « code postal et ville » (« 80580 Eaucourt-sur-Somme » → « Eaucourt-sur-Somme »).
+export function lieuDeSignature(entreprise: Record<string, any>): string {
+  return String(entreprise?.entreprise_cp_ville ?? '').replace(/^\s*\d{4,5}\s*/, '').trim();
+}
+
+export function remplirFaitPrestataire(html: string, le: string, lieu: string): string {
+  const jour = new Date(le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+  const fait = '<div class="fait">Fait à ' + (lieu ? echapper(lieu) : '…………………') + ', le ' + echapper(jour) + '</div>';
+  return html.split(MARQUEUR_FAIT_PRESTATAIRE).join(fait);
+}
 
 // Les deux documents utilisent les mêmes classes (.contrat) avec des styles différents : le DPA est
 // renommé en .contrat-dpa pour que chacun garde sa mise en page sur la même page.
@@ -326,8 +344,8 @@ export function assemblerConventionEtDpa(conventionHtml: string, dpaHtml: string
   const dpa = dpaHtml
     .replace(/\.contrat\b/g, '.contrat-dpa')
     .replace(/class="contrat"/g, 'class="contrat-dpa"')
-    .replace('<div class="fait">Fait à …………………, le ……………</div>Signature</div>',
-      '<div class="fait">Fait à …………………, le ……………</div>Signature' + MARQUEUR_SIGNATURE + '</div>');
+    .replace(FAIT_A_COMPLETER + 'Signature</div>',
+      MARQUEUR_FAIT_PRESTATAIRE + 'Signature' + MARQUEUR_SIGNATURE + '</div>');
   return conventionHtml
     + '<div style="break-before: page; page-break-before: always; margin-top: 40px"></div>'
     + '<p style="text-align:center; font-size:12px; color:var(--gris); text-transform:uppercase; letter-spacing:.08em">Annexe 1 à la convention</p>'
@@ -349,9 +367,11 @@ export function blocSignaturePrestataire(sig: SignaturePrestataire): string {
     + '<div style="font-size:9px; line-height:1.4; color:var(--gris); font-family:monospace; margin-top:4px; word-break:break-all">Empreinte SHA-256 du document : ' + echapper(empreinte) + '</div>';
 }
 
-// signature null = document non signé : les marqueurs disparaissent simplement.
+// signature null = document non signé : les marqueurs de signature disparaissent simplement.
+// Un « Fait à » encore marqué (document non signé) redevient des pointillés.
 export function appliquerSignature(html: string, signature: SignaturePrestataire | null): string {
-  return html.split(MARQUEUR_SIGNATURE).join(signature ? blocSignaturePrestataire(signature) : '');
+  return html.split(MARQUEUR_SIGNATURE).join(signature ? blocSignaturePrestataire(signature) : '')
+    .split(MARQUEUR_FAIT_PRESTATAIRE).join(FAIT_A_COMPLETER);
 }
 
 export async function empreinteSha256(html: string): Promise<string> {
