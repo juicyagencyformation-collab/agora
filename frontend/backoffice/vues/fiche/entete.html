@@ -25,6 +25,14 @@
                   <template x-if="fiche?.commune.email_mairie"><a :href="'mailto:' + fiche.commune.email_mairie" x-text="'✉️ ' + fiche.commune.email_mairie"></a></template>
                   <template x-if="fiche?.commune.telephone_mairie"><a :href="lienTel(fiche.commune.telephone_mairie)" x-text="'📞 ' + fiche.commune.telephone_mairie"></a></template>
                 </div>
+                <!-- Référent·e de la commune (migration 142), saisi dans l'onglet Configuration. -->
+                <template x-if="fiche?.commune.referent_nom || fiche?.commune.referent_email || fiche?.commune.referent_telephone">
+                  <div class="bo-fiche-hero__liens">
+                    <span><span aria-hidden="true">👤 </span>Référent·e : <strong x-text="fiche.commune.referent_nom || 'sans nom'"></strong><span x-show="fiche.commune.referent_fonction" x-text="' (' + fiche.commune.referent_fonction + ')'"></span></span>
+                    <template x-if="fiche.commune.referent_email"><a :href="'mailto:' + fiche.commune.referent_email"><span aria-hidden="true">✉️ </span><span x-text="fiche.commune.referent_email"></span></a></template>
+                    <template x-if="fiche.commune.referent_telephone"><a :href="lienTel(fiche.commune.referent_telephone)"><span aria-hidden="true">📞 </span><span x-text="fiche.commune.referent_telephone"></span></a></template>
+                  </div>
+                </template>
                 <!-- Statut de l'espace (migration 100) : officiel = adopté par la mairie ; citoyen =
                      ouvert par les habitants, bandeau « non géré par la mairie » dans l'app. -->
                 <div class="bo-fiche-hero__pastilles">

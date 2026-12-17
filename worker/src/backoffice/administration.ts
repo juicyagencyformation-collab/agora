@@ -198,7 +198,8 @@ app.get('/communes/:id', async (c) => {
   const id = c.req.param('id');
 
   const [commune] = await supabaseSelect(c.env, 'communes', {
-    select: 'id,slug,nom,population,logo_url,contact_email,telephone_mairie,email_mairie,horaires_ouverture,permanences,couleur_theme,couleur_accent,lat,lng,departement,forfait,quota_go,statut_client,prix_annuel_ttc,duree_engagement_mois,prochaine_echeance,formule,etoiles,espace_officiel,created_at',
+    select: 'id,slug,nom,population,logo_url,contact_email,telephone_mairie,email_mairie,horaires_ouverture,permanences,couleur_theme,couleur_accent,lat,lng,departement,forfait,quota_go,statut_client,prix_annuel_ttc,duree_engagement_mois,prochaine_echeance,formule,etoiles,espace_officiel,created_at,'
+      + 'referent_nom,referent_fonction,referent_email,referent_telephone',
     id: `eq.${id}`,
   });
   if (!commune) return c.json({ erreur: 'Commune introuvable' }, 404);
@@ -1744,12 +1745,18 @@ const configurationCommuneSchema = z.object({
   permanences: z.string().max(2000).nullable().optional(),
   telephone_mairie: z.string().max(500).nullable().optional(),
   email_mairie: z.string().max(200).nullable().optional(),
+  // Référent·e de la commune (migration 142) : backoffice seulement, jamais renvoyé par l'application.
+  referent_nom: z.string().max(150, 'Nom du référent : 150 caractères au plus.').nullable().optional(),
+  referent_fonction: z.string().max(100, 'Fonction du référent : 100 caractères au plus.').nullable().optional(),
+  referent_email: z.string().trim().max(200).refine((v) => v === '' || z.string().email().safeParse(v).success, 'Email du référent invalide.').nullable().optional(),
+  referent_telephone: z.string().max(30, 'Téléphone du référent : 30 caractères au plus.').nullable().optional(),
 });
 
 app.patch('/communes/:id/configuration', async (c) => {
   const id = c.req.param('id');
-  const body = configurationCommuneSchema.safeParse(await c.req.json());
-  if (!body.success) return c.json({ erreur: body.error.flatten() }, 400);
+  const body = configurationCommuneSchema.safeParse(await c.req.json().catch(() => null));
+  // Message lisible (et non l'objet d'erreurs de Zod, qui s'affichait « [object Object] »).
+  if (!body.success) return c.json({ erreur: body.error.issues[0]?.message ?? 'Données invalides' }, 400);
   const patch: Record<string, unknown> = {};
   for (const [cle, valeur] of Object.entries(body.data)) {
     patch[cle] = typeof valeur === 'string' ? (valeur.trim() || null) : valeur;

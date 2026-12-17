@@ -50,6 +50,8 @@ const COMMUNE = {
   statut_client: 'active', formule: 'autonomie', forfait: '', quota_go: 1, espace_officiel: true, niveau_national: false,
   created_at: IL_Y_A(40), prochaine_echeance: null, lat: 50.05, lng: 1.9, logo_url: null, onglets_config: {},
   email_contact: 'mairie@village-test.example', telephone: '03 22 00 00 00', nb_utilisateurs: 12, stockage_octets: 1024,
+  // Référent·e fictif (migration 142) : l'en-tête de la fiche n'affiche ce bloc que s'il existe.
+  referent_nom: 'Camille Exemple', referent_fonction: 'Secrétaire de mairie', referent_email: 'secretariat@village-test.example', referent_telephone: '03 22 00 00 01',
 };
 const PROSPECT = {
   id: 'p1', nom: 'Village-Prospect', code_insee: '80998', statut: 'contacte', population: 300, departement: '80',

@@ -20,6 +20,8 @@ function espaceFiche() {
     activiteCommune: [],       // flux borné à la commune ouverte, pour le tiroir de la fiche
     configCommuneEnCours: false,
     configCommuneMsg: '',
+    referentEnCours: false,
+    referentMsg: '',
     coordsEnCours: false,
     coordsMsg: '',
     accesEnCours: false,
@@ -549,6 +551,28 @@ function espaceFiche() {
         this.configCommuneMsg = e.message || 'Échec';
       } finally {
         this.configCommuneEnCours = false;
+      }
+    },
+    // Référent·e de la commune (migration 142) : même route que la configuration, champs du référent
+    // seulement. Backoffice seulement : jamais renvoyé par l'application.
+    async enregistrerReferent() {
+      const cm = this.fiche?.commune;
+      if (!cm) return;
+      this.referentEnCours = true;
+      this.referentMsg = '';
+      try {
+        await boFetch('/administration/communes/' + cm.id + '/configuration', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            referent_nom: cm.referent_nom ?? '', referent_fonction: cm.referent_fonction ?? '',
+            referent_email: cm.referent_email ?? '', referent_telephone: cm.referent_telephone ?? '',
+          }),
+        });
+        this.referentMsg = 'Référent·e enregistré·e.';
+      } catch (e) {
+        this.referentMsg = e.message || 'Échec de l’enregistrement';
+      } finally {
+        this.referentEnCours = false;
       }
     },
     async envoyerLogoCommune(evenement) {

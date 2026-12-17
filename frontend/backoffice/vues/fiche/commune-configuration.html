@@ -34,36 +34,65 @@
 
             <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:14px">
               <div>
-                <label style="margin-top:0">Couleur principale</label>
-                <input type="color" :value="fiche?.commune.couleur_theme || '#2C5F6E'" @input="fiche.commune.couleur_theme = $event.target.value" style="width:70px; height:36px; padding:2px" />
+                <label for="config-couleur-theme" style="margin-top:0">Couleur principale</label>
+                <input id="config-couleur-theme" type="color" :value="fiche?.commune.couleur_theme || '#2C5F6E'" @input="fiche.commune.couleur_theme = $event.target.value" style="width:70px; height:36px; padding:2px" />
               </div>
               <div>
-                <label style="margin-top:0">Couleur d'accent</label>
-                <input type="color" :value="fiche?.commune.couleur_accent || '#E2C97E'" @input="fiche.commune.couleur_accent = $event.target.value" style="width:70px; height:36px; padding:2px" />
+                <label for="config-couleur-accent" style="margin-top:0">Couleur d'accent</label>
+                <input id="config-couleur-accent" type="color" :value="fiche?.commune.couleur_accent || '#E2C97E'" @input="fiche.commune.couleur_accent = $event.target.value" style="width:70px; height:36px; padding:2px" />
               </div>
             </div>
 
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px 16px">
               <div>
-                <label style="margin-top:0">Horaires d'ouverture</label>
-                <textarea rows="3" x-model="fiche.commune.horaires_ouverture" placeholder="Lun-Ven 9h-12h et 14h-17h"></textarea>
+                <label for="config-horaires" style="margin-top:0">Horaires d'ouverture</label>
+                <textarea id="config-horaires" rows="3" x-model="fiche.commune.horaires_ouverture" placeholder="Lun-Ven 9h-12h et 14h-17h"></textarea>
               </div>
               <div>
-                <label style="margin-top:0">Permanences</label>
-                <textarea rows="3" x-model="fiche.commune.permanences" placeholder="M. le Maire reçoit le mardi 17h-19h sur RDV"></textarea>
+                <label for="config-permanences" style="margin-top:0">Permanences</label>
+                <textarea id="config-permanences" rows="3" x-model="fiche.commune.permanences" placeholder="M. le Maire reçoit le mardi 17h-19h sur RDV"></textarea>
               </div>
               <div>
-                <label style="margin-top:0">Téléphone(s)</label>
-                <textarea rows="2" x-model="fiche.commune.telephone_mairie" placeholder="03 22 00 00 00"></textarea>
+                <label for="config-telephone" style="margin-top:0">Téléphone(s)</label>
+                <textarea id="config-telephone" rows="2" x-model="fiche.commune.telephone_mairie" placeholder="03 22 00 00 00"></textarea>
               </div>
               <div>
-                <label style="margin-top:0">Email de la mairie</label>
-                <input type="email" x-model="fiche.commune.email_mairie" placeholder="mairie@macommune.fr" />
+                <label for="config-email" style="margin-top:0">Email de la mairie</label>
+                <input id="config-email" type="email" x-model="fiche.commune.email_mairie" placeholder="mairie@macommune.fr" />
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:12px; margin-top:14px">
               <button class="bo-btn bo-btn--compact" @click="enregistrerConfigurationCommune()" :disabled="configCommuneEnCours">Enregistrer</button>
-              <span class="bo-info" x-text="configCommuneMsg"></span>
+              <span class="bo-info" role="status" x-text="configCommuneMsg"></span>
+            </div>
+          </div>
+
+          <!-- Référent·e de la commune (migration 142, 2026-12-17) : la personne qui suit Plateforme-Agora à la
+               mairie. Backoffice seulement (jamais renvoyé par l'application), affiché dans l'en-tête de la fiche. -->
+          <div class="bo-section-titre"><span aria-hidden="true">👤</span> Référent·e de la commune</div>
+          <div class="bo-carte" style="padding:16px 18px; margin-bottom:16px">
+            <div class="bo-info" style="margin-bottom:12px">La personne qui suit Plateforme-Agora à la mairie (souvent la secrétaire). Visible seulement ici et dans l’en-tête de la fiche, jamais dans l’application.</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:10px 16px">
+              <div>
+                <label for="referent-nom" style="margin-top:0">Nom et prénom</label>
+                <input id="referent-nom" type="text" maxlength="150" autocomplete="off" x-model="fiche.commune.referent_nom" placeholder="Delphine Martin" />
+              </div>
+              <div>
+                <label for="referent-fonction" style="margin-top:0">Fonction</label>
+                <input id="referent-fonction" type="text" maxlength="100" autocomplete="off" x-model="fiche.commune.referent_fonction" placeholder="Secrétaire de mairie" />
+              </div>
+              <div>
+                <label for="referent-email" style="margin-top:0">Email</label>
+                <input id="referent-email" type="email" maxlength="200" autocomplete="off" x-model="fiche.commune.referent_email" placeholder="secretariat@macommune.fr" />
+              </div>
+              <div>
+                <label for="referent-telephone" style="margin-top:0">Téléphone</label>
+                <input id="referent-telephone" type="tel" maxlength="30" autocomplete="off" x-model="fiche.commune.referent_telephone" placeholder="03 22 00 00 00" />
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px; margin-top:14px">
+              <button type="button" class="bo-btn bo-btn--compact" @click="enregistrerReferent()" :disabled="referentEnCours">Enregistrer le référent</button>
+              <span class="bo-info" role="status" x-text="referentMsg"></span>
             </div>
           </div>
 

@@ -194,6 +194,8 @@ Depuis "Communes clientes" ou Ctrl/Cmd+K.
 
 Section **« ⚙️ Configurer la commune »** de la fiche : logo, couleurs, horaires, permanences, téléphone et email de la mairie — les mêmes réglages que l'onglet « Ma commune » de l'application, sans se connecter à son compte. Chaque modification est inscrite au journal d'activité. Pour les déchets : « Se connecter en tant que ». Vigilance météo : automatique, d'après le département affiché dans la carte « Coordonnées GPS et département » (onglet Configuration) ; s'il manque ou semble faux, bouton « Récupérer les coordonnées » (source officielle geo.api.gouv.fr). Il n'y a plus de « contact RGPD » à régler (retiré le 2026-12-17) : les pages légales affichent l'email de la mairie (« Infos mairie »), et l'adresse « Contact » de la fiche reste privée.
 
+Juste en dessous, **« 👤 Référent·e de la commune »** (depuis le 2026-12-17) : nom, fonction, email et téléphone de la personne qui suit Plateforme-Agora à la mairie (souvent la secrétaire). Bouton « Enregistrer le référent ». Il s'affiche dans l'en-tête de la fiche (email et téléphone cliquables) et n'apparaît jamais dans l'application. Le mettre à jour dès qu'un changement d'interlocuteur est connu.
+
 ### 6.2 Forfait et modules
 
 Boutons rapides "🆓 Passer en Gratuit" / "💶 Passer en Version complète", ou case par case (14 modules). Passer en Gratuit vide automatiquement le prix et l'échéance.

@@ -25,7 +25,8 @@ app.use('*', backofficeMiddleware);
 
 const COLONNES_COMMUNE = 'id,slug,nom,population,departement,lat,lng,couleur_theme,couleur_accent,logo_url,horaires_ouverture,permanences,'
   + 'telephone_mairie,email_mairie,contact_email,prochain_conseil_date,partage_regional,photo_jour_seuil_validations,'
-  + 'photo_jour_max_par_jour,photo_jour_duree,rayon_validation_enigme,enigme_duree,mur_duree,espace_officiel,essai_mur_ouvert_le,created_at';
+  + 'photo_jour_max_par_jour,photo_jour_duree,rayon_validation_enigme,enigme_duree,mur_duree,espace_officiel,essai_mur_ouvert_le,created_at,'
+  + 'referent_nom,referent_fonction,referent_email,referent_telephone';
 
 export const TABLES: Record<string, string> = {
   users: 'id,nom,prenom,email,role,affichage_nom,avatar_url,photo_profil_url,banniere_url,created_at,consentement_rgpd_le,'
