@@ -23,8 +23,11 @@ function afficherGateCguSousTraitance() {
              lien deviendrait sinon une colonne à part. -->
         <span>J'ai lu et j'accepte, au nom de la commune, les <a href="conditions-utilisation.html" target="_blank">conditions générales d'utilisation</a>, y compris l'accord de sous-traitance RGPD (article 10). Je déclare être le maire, un élu titulaire d'une délégation, ou un agent habilité par le maire.</span>
       </label>
+      <p class="erreur-accord-cgu" id="erreur-accord-cgu" role="alert"></p>
       <p style="font-size:12.5px">Un accusé de réception sera envoyé par email à vous et à la mairie.</p>
-      <button class="btn-accepter-cgu" id="btn-accepter-cgu-soustraitance" disabled>Continuer</button>
+      <!-- Jamais grisé (2026-12-17) : un bouton désactivé ne dit pas pourquoi ; un appui sans la case
+           cochée l'explique et y amène. -->
+      <button type="button" class="btn-accepter-cgu" id="btn-accepter-cgu-soustraitance">Continuer</button>
     </div>
   `;
   document.body.appendChild(overlay);
@@ -33,8 +36,20 @@ function afficherGateCguSousTraitance() {
 
   const case_ = overlay.querySelector('#case-accepter-cgu-soustraitance');
   const bouton = overlay.querySelector('#btn-accepter-cgu-soustraitance');
-  case_.addEventListener('change', () => { bouton.disabled = !case_.checked; });
+  const erreur = overlay.querySelector('#erreur-accord-cgu');
+  case_.setAttribute('aria-describedby', 'erreur-accord-cgu');
+  case_.addEventListener('change', () => {
+    if (!case_.checked) return;
+    erreur.textContent = '';
+    case_.removeAttribute('aria-invalid');
+  });
   bouton.addEventListener('click', async () => {
+    if (!case_.checked) {
+      erreur.textContent = 'Cochez la case ci-dessus pour continuer.';
+      case_.setAttribute('aria-invalid', 'true');
+      case_.focus();
+      return;
+    }
     bouton.disabled = true;
     bouton.textContent = 'Enregistrement…';
     try {

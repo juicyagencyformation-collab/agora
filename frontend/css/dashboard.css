@@ -642,13 +642,31 @@ button.tuile-oeil:focus-visible { outline: 2px solid var(--eau); outline-offset:
 }
 .carte-cgu-soustraitance h2 { font-family: 'Playfair Display', serif; font-size: 19px; color: var(--eau); margin-bottom: 10px; }
 .carte-cgu-soustraitance p { font-size: 13.5px; line-height: 1.6; color: var(--roseau); margin-bottom: 10px; }
-.carte-cgu-soustraitance label { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--roseau); margin: 14px 0; }
-.carte-cgu-soustraitance input[type="checkbox"] { width: auto; margin: 2px 0 0; }
+/* Case d'accord bien visible (2026-12-17, iPhone : la case native de 12 px au contour pâle passait
+   inaperçue) : zone encadrée qu'on touche en entier, case dessinée de 24 px au contour franc. */
+.carte-cgu-soustraitance label {
+  display: flex; align-items: flex-start; gap: 12px; font-size: 13.5px; line-height: 1.5; color: var(--boue);
+  margin: 14px 0 8px; padding: 14px; border: 2px solid var(--eau); border-radius: 12px; background: var(--eauXL); cursor: pointer;
+}
+.carte-cgu-soustraitance input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; flex: none; width: 26px; height: 26px; margin: 0;
+  border: 2px solid var(--eau); border-radius: 7px; background: #fff; display: grid; place-content: center; cursor: pointer;
+}
+.carte-cgu-soustraitance input[type="checkbox"]::before {
+  content: ""; width: 12px; height: 7px; border-left: 3px solid #fff; border-bottom: 3px solid #fff;
+  transform: translateY(-2px) rotate(-45deg); opacity: 0;
+}
+.carte-cgu-soustraitance input[type="checkbox"]:checked { background: var(--eau); }
+.carte-cgu-soustraitance input[type="checkbox"]:checked::before { opacity: 1; }
+.carte-cgu-soustraitance input[type="checkbox"]:focus-visible { outline: 3px solid var(--boue); outline-offset: 2px; }
+.carte-cgu-soustraitance input[type="checkbox"][aria-invalid="true"] { border-color: var(--rouge); box-shadow: 0 0 0 2px var(--rouge); }
+.erreur-accord-cgu { font-size: 13px; font-weight: 600; color: var(--rouge); margin: 0 0 10px; }
+.erreur-accord-cgu:empty { display: none; }
 .carte-cgu-soustraitance .btn-accepter-cgu {
   width: 100%; padding: 12px; border-radius: 100px; border: none; background: var(--eau); color: #fff;
   font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 14px; cursor: pointer;
 }
-.carte-cgu-soustraitance .btn-accepter-cgu:disabled { opacity: .5; cursor: not-allowed; }
+.carte-cgu-soustraitance .btn-accepter-cgu:disabled { opacity: .7; cursor: wait; }
 .confetti {
   position: absolute; top: -10px; width: 8px; height: 8px; border-radius: 2px;
   animation: chute-confetti 1.6s ease-in forwards;

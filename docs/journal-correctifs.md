@@ -5,6 +5,32 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-17 — Accord CGU : la case à cocher est invisible sur iPhone, une secrétaire reste bloquée
+
+**Gravité :** haute (une mairie ne pouvait plus entrer dans l'app).
+**Fichiers :** `frontend/js/navigation.js` (`afficherGateCguSousTraitance`), `css/dashboard.css`, `css/base.css`.
+
+### Symptôme
+Capture d'une secrétaire (Tourly) : fenêtre « Avant de continuer », aucune case visible, bouton « Continuer »
+grisé, sans explication.
+
+### Cause
+Case native de Safari iOS : 12 px, contour gris pâle (contraste bien sous 3:1), perdue devant un long texte.
+Le bouton désactivé ne disait pas ce qui manquait.
+
+### Correction
+- Zone encadrée qu'on touche en entier, case dessinée de 26 px au contour franc (couleur de la commune).
+- « Continuer » n'est plus grisé : un appui sans la case cochée affiche « Cochez la case ci-dessus pour
+  continuer » (`role="alert"`), marque la case invalide et y place le focus.
+- Toute l'app : taille minimale de 20 px et couleur de la commune pour les cases et boutons radio
+  (`:where()`, sans priorité). Le contour des cases non cochées reste celui du système : à reprendre.
+
+### Vérification
+Moteur de Safari (Playwright WebKit) : case 26 × 26, cochée en touchant le texte. Test du vrai code sur la
+démo : message, focus et fermeture OK. Filet : 112 vues, 0 erreur.
+
+---
+
 ## 2026-12-17 — « Ma commune » rangée en groupes ; vigilance météo et contact RGPD retirés
 
 **Gravité :** moyenne (le volet « Contact RGPD » écrasait sans le dire le contact privé de la commune

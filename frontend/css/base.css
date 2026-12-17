@@ -397,6 +397,10 @@ form input:focus, form textarea:focus, form select:focus { border-color: var(--e
    100% des champs de formulaire ci-dessus : sans cette règle, le picker s'écrase en un long
    trait fin plutôt que d'afficher un vrai carré de couleur (voir CLAUDE.md, module Déchets). */
 form input[type="color"] { width: 50px; height: 38px; padding: 3px; cursor: pointer; }
+/* Cases à cocher et boutons radio (2026-12-17) : sur iPhone, la case native fait 12 px au contour gris
+   pâle, presque invisible (une secrétaire est restée bloquée sur l'accord CGU). Taille minimale et
+   couleur de la commune partout ; :where() = aucune priorité, un style dédié l'emporte toujours. */
+:where(input[type="checkbox"], input[type="radio"]) { min-width: 20px; min-height: 20px; flex-shrink: 0; accent-color: var(--eau); }
 form button {
   padding: 10px 18px; border-radius: 100px; border: none;
   background: var(--eau); color: #fff; font-family: 'DM Sans', sans-serif;
