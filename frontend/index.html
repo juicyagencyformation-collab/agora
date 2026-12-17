@@ -11,9 +11,9 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/base.css?v=20261216-1">
-  <link rel="stylesheet" href="/css/lightbox.css?v=20261117-4">
+  <link rel="stylesheet" href="/css/lightbox.css?v=20261217-1">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261216-4">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261217-1">
 </head>
 <body>
 
@@ -139,7 +139,7 @@
 
       <div class="pastilles-exploration outils-alertes">
         <button type="button" id="btn-perdu-trouve-alerte" class="filtre-categorie-btn pastille-perdu-trouve">🔎 Perdu / trouvé</button>
-        <button type="button" id="btn-toggle-carte-alertes" class="filtre-categorie-btn pastille-outil">🗺️ Carte</button>
+        <button type="button" id="btn-toggle-carte-alertes" class="filtre-categorie-btn pastille-outil" aria-expanded="false" aria-controls="carte-alertes">🗺️ Carte</button>
         <button type="button" id="btn-toggle-archives-alertes" class="filtre-categorie-btn pastille-outil">🗄️ Archives</button>
       </div>
       <div id="carte-alertes" style="height:320px;border-radius:14px;overflow:hidden;margin:0 0 10px;" hidden></div>
@@ -181,7 +181,7 @@
 
       <div id="sous-contenu-agenda-local">
         <div class="pastilles-exploration" id="outils-agenda">
-          <button type="button" id="btn-toggle-carte-agenda" class="filtre-categorie-btn pastille-outil">🗺️ Voir sur la carte</button>
+          <button type="button" id="btn-toggle-carte-agenda" class="filtre-categorie-btn pastille-outil" aria-expanded="false" aria-controls="carte-agenda">🗺️ Voir sur la carte</button>
           <button type="button" id="btn-toggle-historique-agenda" class="filtre-categorie-btn pastille-outil">🕰️ Événements passés</button>
         </div>
         <div id="carte-agenda" style="height:300px;border-radius:14px;overflow:hidden;margin-bottom:12px;" hidden></div>
@@ -195,7 +195,7 @@
           <button type="button" class="filtre-categorie-btn active" data-rayon="20">20 km</button>
           <button type="button" class="filtre-categorie-btn" data-rayon="50">50 km</button>
         </div>
-        <div class="pastilles-exploration"><button type="button" id="btn-toggle-carte-autour" class="filtre-categorie-btn pastille-outil">🗺️ Voir sur la carte</button></div>
+        <div class="pastilles-exploration"><button type="button" id="btn-toggle-carte-autour" class="filtre-categorie-btn pastille-outil" aria-expanded="false" aria-controls="carte-autour-de-moi">🗺️ Voir sur la carte</button></div>
         <div id="carte-autour-de-moi" style="height:300px;border-radius:14px;overflow:hidden;margin-bottom:12px;" hidden></div>
         <p id="message-autour-de-moi" style="font-size:12.5px;color:var(--roseau);"></p>
         <div id="liste-autour-de-moi"></div>
@@ -889,38 +889,38 @@
 
   <script src="/js/vendor/jsQR.min.js?v=20261005-6"></script>
   <script src="/js/config.js?v=20261215-1"></script>
-  <script src="/js/utils.js?v=20261216-1"></script>
+  <script src="/js/utils.js?v=20261217-1"></script>
   <script src="/js/api.js?v=20261130-1"></script>
   <script src="/js/editeur-riche.js?v=20261215-5"></script>
   <script src="/js/dashboard.js?v=20261215-3"></script>
   <script src="/js/rituels.js?v=20261216-1"></script>
   <script src="/js/aide-redaction.js?v=20261216-1"></script>
   <script src="/js/moderation-publications.js?v=20261129-2"></script>
-  <script src="/js/articles.js?v=20261216-1"></script>
-  <script src="/js/alertes.js?v=20261215-4"></script>
-  <script src="/js/thermometre.js?v=20261215-2"></script>
-  <script src="/js/mur.js?v=20261130-2"></script>
-  <script src="/js/agenda.js?v=20261216-1"></script>
-  <script src="/js/coups-de-main.js?v=20261216-1"></script>
+  <script src="/js/articles.js?v=20261217-1"></script>
+  <script src="/js/alertes.js?v=20261217-1"></script>
+  <script src="/js/thermometre.js?v=20261217-1"></script>
+  <script src="/js/mur.js?v=20261217-1"></script>
+  <script src="/js/agenda.js?v=20261217-1"></script>
+  <script src="/js/coups-de-main.js?v=20261217-1"></script>
   <script src="/js/coups-de-main-form.js?v=20261215-3"></script>
   <script src="/js/badges-parcours.js?v=20261216-1"></script>
-  <script src="/js/chasse-tresor.js?v=20261216-1"></script>
-  <script src="/js/conseil.js?v=20261215-3"></script>
-  <script src="/js/annuaire.js?v=20261215-3"></script>
-  <script src="/js/bulletin.js?v=20261215-5"></script>
+  <script src="/js/chasse-tresor.js?v=20261217-1"></script>
+  <script src="/js/conseil.js?v=20261217-1"></script>
+  <script src="/js/annuaire.js?v=20261217-1"></script>
+  <script src="/js/bulletin.js?v=20261217-1"></script>
   <script src="/js/journal.js?v=20261215-2"></script>
-  <script src="/js/photo-du-jour.js?v=20261215-3"></script>
-  <script src="/js/memoire.js?v=20261215-3"></script>
-  <script src="/js/enigmes.js?v=20261215-3"></script>
+  <script src="/js/photo-du-jour.js?v=20261217-1"></script>
+  <script src="/js/memoire.js?v=20261217-1"></script>
+  <script src="/js/enigmes.js?v=20261217-1"></script>
   <script src="/js/geocachettes.js?v=20261215-14"></script>
   <script src="/js/geocachettes-souvenir.js?v=20261215-10"></script>
   <script src="/js/geocachettes-objets.js?v=20261216-1"></script>
   <script src="/js/mot-de-passe.js?v=20261115-1"></script>
   <script src="/js/profil.js?v=20261215-12"></script>
   <script src="/js/notifications.js?v=20261215-12"></script>
-  <script src="/js/lois.js?v=20261215-2"></script>
+  <script src="/js/lois.js?v=20261217-1"></script>
   <script src="/js/formule.js?v=20261203-4"></script>
-  <script src="/js/moderation.js?v=20261216-1"></script>
+  <script src="/js/moderation.js?v=20261217-1"></script>
   <script src="/js/participation-citoyenne.js?v=20261122-1"></script>
   <script src="/js/navigation.js?v=20261216-1"></script>
 </body>

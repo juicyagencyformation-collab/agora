@@ -225,7 +225,9 @@ function initToggleCarteAgenda() {
     const zone = document.getElementById('carte-agenda');
     const ouverte = zone.hidden;
     zone.hidden = !ouverte;
-    btn.textContent = ouverte ? '📋 Revenir à la liste' : '🗺️ Voir sur la carte';
+    // La liste reste affichée sous la carte ; état ouvert/fermé lu par le lecteur d'écran (RGAA lot 6).
+    btn.setAttribute('aria-expanded', String(ouverte));
+    btn.textContent = ouverte ? '🗺️ Masquer la carte' : '🗺️ Voir sur la carte';
     if (ouverte) {
       setTimeout(() => {
         if (!carteAgenda) {
@@ -263,7 +265,8 @@ function initToggleCarteAutourDeMoi() {
     const zone = document.getElementById('carte-autour-de-moi');
     const ouverte = zone.hidden;
     zone.hidden = !ouverte;
-    btn.textContent = ouverte ? '📋 Revenir à la liste' : '🗺️ Voir sur la carte';
+    btn.setAttribute('aria-expanded', String(ouverte));
+    btn.textContent = ouverte ? '🗺️ Masquer la carte' : '🗺️ Voir sur la carte';
     if (ouverte) {
       setTimeout(() => {
         if (!carteAutourDeMoi) {
@@ -370,8 +373,12 @@ function renderEvent(event) {
 
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
-  el.querySelector('.entete-event-compact').addEventListener('click', () => {
+  // État lu par le lecteur d'écran : « réduit » / « développé » (audit RGAA lot 6, critère 7.1).
+  const enteteDepliable = el.querySelector('.entete-event-compact');
+  enteteDepliable.setAttribute('aria-expanded', 'false');
+  enteteDepliable.addEventListener('click', () => {
     deploye = !deploye;
+    enteteDepliable.setAttribute('aria-expanded', String(deploye));
     zoneDepliee.hidden = !deploye;
     if (deploye && zoneDepliee.dataset.rempli !== 'true') {
       remplirContenuEvenement(zoneDepliee, event, peutModifier);
@@ -400,7 +407,7 @@ function remplirContenuEvenement(zone, event, peutModifier) {
     ${event.description ? `<p>${texteAvecLiensCliquables(event.description)}</p>` : ''}
     <p style="font-size:11.5px;color:var(--roseau);">Organisé par ${event.association ? escapeAttr(event.association.nom) : `${escapeAttr(event.auteur_prenom)} ${escapeAttr(event.auteur_nom)}`}</p>
 
-    <button type="button" class="btn-toggle-participants">👥 Voir les participants ▾</button>
+    <button type="button" class="btn-toggle-participants" aria-expanded="false">👥 Voir les participants ▾</button>
     <div class="zone-participants-repliable" hidden></div>
 
 
@@ -453,6 +460,7 @@ function remplirContenuEvenement(zone, event, peutModifier) {
   zone.querySelector('.btn-toggle-participants').addEventListener('click', (e) => {
     const ouvert = zoneParticipants.hidden;
     zoneParticipants.hidden = !ouvert;
+    e.currentTarget.setAttribute('aria-expanded', String(ouvert));
     e.target.textContent = `👥 ${ouvert ? 'Masquer' : 'Voir'} les participants ${ouvert ? '▲' : '▾'}`;
     if (ouvert && !zoneParticipants.dataset.rempli) {
       zoneParticipants.innerHTML = event.participants.length
@@ -466,7 +474,7 @@ function remplirContenuEvenement(zone, event, peutModifier) {
   zone.querySelector('.btn-modifier-event')?.addEventListener('click', () => ouvrirEditionEvent(event));
   zone.querySelector('.btn-supprimer-event')?.addEventListener('click', async () => {
     if (!confirm('Supprimer cet événement ?')) return;
-    await appelApi(`/${window.COMMUNE_SLUG}/agenda/${event.id}`, { method: 'DELETE' });
+    if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/agenda/${event.id}`, 'Événement supprimé.')) return;
     chargerAgenda();
   });
 

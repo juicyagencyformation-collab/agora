@@ -91,8 +91,12 @@ function renderLoi(l) {
 
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
-  el.querySelector('.entete-article-compact').addEventListener('click', () => {
+  // État lu par le lecteur d'écran : « réduit » / « développé » (audit RGAA lot 6, critère 7.1).
+  const enteteDepliable = el.querySelector('.entete-article-compact');
+  enteteDepliable.setAttribute('aria-expanded', 'false');
+  enteteDepliable.addEventListener('click', () => {
     deploye = !deploye;
+    enteteDepliable.setAttribute('aria-expanded', String(deploye));
     zoneDepliee.hidden = !deploye;
     el.classList.toggle('ouverte', deploye);
     if (deploye && zoneDepliee.dataset.rempli !== 'true') {

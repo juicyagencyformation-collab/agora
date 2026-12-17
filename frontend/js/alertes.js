@@ -55,7 +55,10 @@ function initToggleCarteAlertes() {
     const zone = document.getElementById('carte-alertes');
     const ouverte = zone.hidden;
     zone.hidden = !ouverte;
-    btn.textContent = ouverte ? '☰ Liste' : '🗺️ Carte';
+    // La liste reste affichée sous la carte : « Masquer la carte » dit vrai, et l'état ouvert/fermé
+    // est lu par le lecteur d'écran (audit RGAA lot 6).
+    btn.setAttribute('aria-expanded', String(ouverte));
+    btn.textContent = ouverte ? '🗺️ Masquer la carte' : '🗺️ Carte';
     if (ouverte) {
       setTimeout(() => {
         if (!carteAlertes) {
@@ -191,8 +194,12 @@ function renderCarteAlerteCompacte(alerte) {
 
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
-  el.querySelector('.entete-article-compact').addEventListener('click', () => {
+  // État lu par le lecteur d'écran : « réduit » / « développé » (audit RGAA lot 6, critère 7.1).
+  const enteteDepliable = el.querySelector('.entete-article-compact');
+  enteteDepliable.setAttribute('aria-expanded', 'false');
+  enteteDepliable.addEventListener('click', () => {
     deploye = !deploye;
+    enteteDepliable.setAttribute('aria-expanded', String(deploye));
     zoneDepliee.hidden = !deploye;
     if (deploye && zoneDepliee.dataset.rempli !== 'true') {
       remplirDetailAlerte(zoneDepliee, alerte);

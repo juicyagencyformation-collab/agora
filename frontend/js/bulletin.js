@@ -34,8 +34,12 @@ function renderBulletin(bulletin) {
 
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
-  el.querySelector('.entete-article-compact').addEventListener('click', () => {
+  // État lu par le lecteur d'écran : « réduit » / « développé » (audit RGAA lot 6, critère 7.1).
+  const enteteDepliable = el.querySelector('.entete-article-compact');
+  enteteDepliable.setAttribute('aria-expanded', 'false');
+  enteteDepliable.addEventListener('click', () => {
     deploye = !deploye;
+    enteteDepliable.setAttribute('aria-expanded', String(deploye));
     zoneDepliee.hidden = !deploye;
     if (deploye && zoneDepliee.dataset.rempli !== 'true') {
       remplirContenuBulletin(zoneDepliee, bulletin, estBrouillon);
@@ -69,7 +73,7 @@ function remplirContenuBulletin(zone, bulletin, estBrouillon) {
     });
     bar.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
       if (!confirm('Supprimer ce bulletin ?')) return;
-      await appelApi(`/${window.COMMUNE_SLUG}/bulletin/${bulletin.id}`, { method: 'DELETE' });
+      if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/bulletin/${bulletin.id}`, 'Bulletin supprimé.')) return;
       chargerBulletin();
     });
     zone.appendChild(bar);
@@ -187,7 +191,7 @@ function renderRubriqueAttente(r) {
   });
   el.querySelector('[data-action="refuser"]').addEventListener('click', async () => {
     if (!confirm('Refuser cette rubrique ? Elle sera définitivement supprimée.')) return;
-    await appelApi(`/${window.COMMUNE_SLUG}/bulletin/rubriques/${r.id}`, { method: 'DELETE' });
+    if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/bulletin/rubriques/${r.id}`, 'Rubrique refusée.')) return;
     chargerRubriques();
   });
   return el;
@@ -213,8 +217,12 @@ function renderRubrique(r) {
 
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
-  el.querySelector('.entete-article-compact').addEventListener('click', () => {
+  // État lu par le lecteur d'écran : « réduit » / « développé » (audit RGAA lot 6, critère 7.1).
+  const enteteDepliable = el.querySelector('.entete-article-compact');
+  enteteDepliable.setAttribute('aria-expanded', 'false');
+  enteteDepliable.addEventListener('click', () => {
     deploye = !deploye;
+    enteteDepliable.setAttribute('aria-expanded', String(deploye));
     zoneDepliee.hidden = !deploye;
     if (deploye && zoneDepliee.dataset.rempli !== 'true') {
       zoneDepliee.innerHTML = `<div class="contenu-article">${linkifierHtmlRiche(r.contenu_html)}</div>`;
@@ -224,7 +232,7 @@ function renderRubrique(r) {
         bar.innerHTML = `<button data-action="retirer">Retirer</button>`;
         bar.querySelector('[data-action="retirer"]').addEventListener('click', async () => {
           if (!confirm('Retirer cette rubrique du bulletin ?')) return;
-          await appelApi(`/${window.COMMUNE_SLUG}/bulletin/rubriques/${r.id}`, { method: 'DELETE' });
+          if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/bulletin/rubriques/${r.id}`, 'Rubrique retirée du bulletin.')) return;
           chargerRubriques();
         });
         zoneDepliee.appendChild(bar);
@@ -316,8 +324,12 @@ function renderProposition(bulletinId, p) {
 
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
-  el.querySelector('.entete-article-compact').addEventListener('click', () => {
+  // État lu par le lecteur d'écran : « réduit » / « développé » (audit RGAA lot 6, critère 7.1).
+  const enteteDepliable = el.querySelector('.entete-article-compact');
+  enteteDepliable.setAttribute('aria-expanded', 'false');
+  enteteDepliable.addEventListener('click', () => {
     deploye = !deploye;
+    enteteDepliable.setAttribute('aria-expanded', String(deploye));
     zoneDepliee.hidden = !deploye;
     if (deploye && zoneDepliee.dataset.rempli !== 'true') {
       remplirContenuProposition(zoneDepliee, bulletinId, p);
@@ -358,7 +370,7 @@ function remplirContenuProposition(zone, bulletinId, p) {
   });
   zone.querySelector('[data-action="rejeter"]').addEventListener('click', async () => {
     if (!confirm('Rejeter cette proposition ?')) return;
-    await appelApi(`/${window.COMMUNE_SLUG}/bulletin/${bulletinId}/propositions/${p.id}`, { method: 'DELETE' });
+    if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/bulletin/${bulletinId}/propositions/${p.id}`, 'Proposition rejetée.')) return;
     chargerBulletin();
   });
 }

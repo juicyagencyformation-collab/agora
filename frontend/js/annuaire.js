@@ -150,8 +150,12 @@ function renderFicheAnnuaire(fiche) {
 
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
-  el.querySelector('.entete-article-compact').addEventListener('click', () => {
+  // État lu par le lecteur d'écran : « réduit » / « développé » (audit RGAA lot 6, critère 7.1).
+  const enteteDepliable = el.querySelector('.entete-article-compact');
+  enteteDepliable.setAttribute('aria-expanded', 'false');
+  enteteDepliable.addEventListener('click', () => {
     deploye = !deploye;
+    enteteDepliable.setAttribute('aria-expanded', String(deploye));
     zoneDepliee.hidden = !deploye;
     // Fiche ouverte : la description complète est en dessous, l'extrait de l'en-tête ferait doublon.
     el.classList.toggle('fiche-ouverte', deploye);
@@ -196,6 +200,7 @@ function remplirContenuFicheAnnuaire(zone, fiche) {
       if (!confirm(`Supprimer définitivement la fiche « ${fiche.nom} » ?\n\nSon logo, ses documents, et les actualités et événements publiés en son nom seront aussi supprimés. Impossible de revenir en arrière.`)) return;
       const res = await appelApi(`/${window.COMMUNE_SLUG}/annuaire/${fiche.id}`, { method: 'DELETE' });
       if (!res.ok) { afficherToastMessage((await res.json()).erreur || 'Suppression impossible.', 'erreur'); return; }
+      afficherToastMessage('Fiche supprimée.', 'succes');
       chargerAnnuaire();
     });
     bar.querySelector('[data-action="responsables"]')?.addEventListener('click', () => ouvrirModaleResponsables(fiche));
@@ -339,7 +344,7 @@ function renderDemandesAssociations(demandes) {
   }));
   bloc.querySelectorAll('[data-refuser]').forEach((btn) => btn.addEventListener('click', async () => {
     if (!confirm('Refuser cette demande ?')) return;
-    await appelApi(`/${window.COMMUNE_SLUG}/annuaire/${btn.dataset.fiche}/responsables/${btn.dataset.refuser}`, { method: 'DELETE' });
+    if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/annuaire/${btn.dataset.fiche}/responsables/${btn.dataset.refuser}`, 'Demande refusée.')) return;
     chargerAnnuaire();
   }));
   return bloc;
@@ -381,7 +386,7 @@ async function ouvrirModaleResponsables(fiche) {
     }));
     zone.querySelectorAll('[data-retirer]').forEach((btn) => btn.addEventListener('click', async () => {
       if (!confirm('Retirer ce responsable ?')) return;
-      await appelApi(`${base}/${btn.dataset.retirer}`, { method: 'DELETE' });
+      if (!await supprimerAvecMessage(`${base}/${btn.dataset.retirer}`, 'Responsable retiré.')) return;
       rafraichir();
     }));
     zone.querySelector('#form-ajout-responsable').addEventListener('submit', async (e) => {
@@ -456,8 +461,7 @@ function ouvrirModaleAnnuaire(fiche = maFicheAnnuaireActuelle) {
   corps.querySelectorAll('.btn-suppr-document-annuaire-modale').forEach((btn) => {
     btn.addEventListener('click', async () => {
       if (!confirm('Supprimer ce document ?')) return;
-      const res = await appelApi(`/${window.COMMUNE_SLUG}/annuaire/${fiche.id}/documents/${btn.dataset.docId}`, { method: 'DELETE' });
-      if (res.ok) btn.closest('.ligne-document-annuaire-modale').remove();
+      if (await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/annuaire/${fiche.id}/documents/${btn.dataset.docId}`, 'Document supprimé.')) btn.closest('.ligne-document-annuaire-modale').remove();
     });
   });
 

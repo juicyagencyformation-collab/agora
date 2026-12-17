@@ -687,7 +687,7 @@ async function chargerPhotosEnAttente() {
     });
     carte.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
       if (!confirm('Supprimer définitivement cette photo ?')) return;
-      await appelApi(`/${window.COMMUNE_SLUG}/photo-du-jour/${p.id}`, { method: 'DELETE' });
+      if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/photo-du-jour/${p.id}`, 'Photo supprimée.')) return;
       chargerPhotosEnAttente();
     });
     zone.appendChild(carte);
@@ -724,7 +724,7 @@ async function chargerEnigmesEnAttente() {
     });
     carte.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
       if (!confirm('Supprimer définitivement cette énigme ?')) return;
-      await appelApi(`/${window.COMMUNE_SLUG}/enigmes/${e.id}`, { method: 'DELETE' });
+      if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/enigmes/${e.id}`, 'Énigme supprimée.')) return;
       chargerEnigmesEnAttente();
     });
     zone.appendChild(carte);
@@ -762,7 +762,7 @@ async function chargerMemoireEnAttente() {
     });
     carte.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
       if (!confirm('Supprimer définitivement ce souvenir ?')) return;
-      await appelApi(`/${window.COMMUNE_SLUG}/memoire/${s.id}`, { method: 'DELETE' });
+      if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/memoire/${s.id}`, 'Souvenir supprimé.')) return;
       chargerMemoireEnAttente();
     });
     zone.appendChild(carte);
@@ -810,7 +810,7 @@ async function chargerMurEnAttente() {
     });
     carte.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
       if (!confirm('Supprimer définitivement ce commentaire ?')) return;
-      await appelApi(base, { method: 'DELETE' });
+      if (!await supprimerAvecMessage(base, 'Commentaire supprimé.')) return;
       chargerMurEnAttente();
     });
     zone.appendChild(carte);
@@ -833,7 +833,7 @@ async function chargerMurEnAttente() {
     });
     carte.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
       if (!confirm('Supprimer définitivement ce message ?')) return;
-      await appelApi(`/${window.COMMUNE_SLUG}/mur/${p.id}`, { method: 'DELETE' });
+      if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/mur/${p.id}`, 'Message supprimé.')) return;
       chargerMurEnAttente();
     });
     zone.appendChild(carte);
@@ -991,7 +991,7 @@ async function chargerListeDechetsModeration() {
 
   zone.querySelectorAll('.btn-supprimer-dechet').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      await appelApi(`/${window.COMMUNE_SLUG}/dechets/${btn.dataset.id}`, { method: 'DELETE' });
+      if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/dechets/${btn.dataset.id}`, 'Collecte retirée.')) return;
       chargerListeDechetsModeration();
     });
   });
@@ -1010,7 +1010,7 @@ async function chargerListeDechetsModeration() {
 
   zoneExceptions.querySelectorAll('.btn-supprimer-dechet-exception').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      await appelApi(`/${window.COMMUNE_SLUG}/dechets/exceptions/${btn.dataset.id}`, { method: 'DELETE' });
+      if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/dechets/exceptions/${btn.dataset.id}`, 'Date exceptionnelle retirée.')) return;
       chargerListeDechetsModeration();
     });
   });
@@ -1125,8 +1125,7 @@ async function chargerBadgesCitoyensModeration() {
     carte.querySelector('[data-action="modifier"]').addEventListener('click', () => ouvrirModaleBadgeCitoyen(b));
     carte.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
       if (!confirm('Supprimer ce badge citoyen ?')) return;
-      const res = await appelApi(`/${window.COMMUNE_SLUG}/moderation/badges-citoyens/${b.id}`, { method: 'DELETE' });
-      if (!res.ok) { const data = await res.json(); alert(texteErreur(data)); return; }
+      if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/moderation/badges-citoyens/${b.id}`, 'Badge supprimé.')) return;
       chargerBadgesCitoyensModeration();
     });
 

@@ -116,7 +116,10 @@ function ouvrirLightbox(url, filtreCss = '', legende = '', texteAlternatif = '')
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', nom || 'Image agrandie');
   overlay.tabIndex = -1;
+  // Bouton « Fermer » visible (audit RGAA lot 6) : sans lui, la fenêtre n'avait aucun élément où
+  // poser le focus ; NVDA gardait alors Échap pour lui-même et la photo restait ouverte.
   overlay.innerHTML = `
+    <button type="button" class="lightbox-fermer" aria-label="Fermer la photo">✕</button>
     <img src="${url}" class="lightbox-image" alt="${escapeAttr(nom)}" style="filter:${filtreCss};">
     ${legende ? `<div class="lightbox-legende" aria-hidden="true">${escapeAttr(legende)}</div>` : ''}
   `;
@@ -124,7 +127,7 @@ function ouvrirLightbox(url, filtreCss = '', legende = '', texteAlternatif = '')
   overlay.fermerDialogue = () => { overlay.remove(); rendreFocus(ouvreur); };
   overlay.addEventListener('click', overlay.fermerDialogue);
   document.body.appendChild(overlay);
-  overlay.focus();
+  overlay.querySelector('.lightbox-fermer').focus();
 }
 
 // Composant sondage réutilisé par Actualités et Thermomètre : carte avec volet dépliable
@@ -704,6 +707,20 @@ window.addEventListener('popstate', () => {
     activerOnglet('accueil');
   }
 });
+
+// Suppression (audit RGAA lot 6, critère 7.5) : le succès est annoncé au lecteur d'écran et montré
+// à l'écran, un échec est expliqué. Avant, la plupart des suppressions rechargeaient la liste en
+// silence : rien n'était lu, et un refus du serveur passait inaperçu. Renvoie true si c'est fait.
+async function supprimerAvecMessage(url, messageSucces, messageEchec = 'Suppression impossible. Réessayez.') {
+  const res = await appelApi(url, { method: 'DELETE' });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    afficherToastMessage(texteErreur(data, messageEchec), 'erreur');
+    return false;
+  }
+  afficherToastMessage(messageSucces, 'succes');
+  return true;
+}
 
 // Toast de message générique (succès/erreur/info) — plus élégant qu'un alert() natif du navigateur.
 function afficherToastMessage(texte, type = 'info') {

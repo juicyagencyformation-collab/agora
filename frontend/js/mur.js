@@ -119,6 +119,7 @@ function renderPost(post) {
   const btnCommentaires = el.querySelector('.btn-toggle-commentaires');
   const afficherCommentaires = (ouvert) => {
     zoneRepliable.hidden = !ouvert;
+    btnCommentaires.setAttribute('aria-expanded', String(ouvert));
     btnCommentaires.textContent = `💬 ${post.commentaires.length ? `${post.commentaires.length} commentaire${post.commentaires.length > 1 ? 's' : ''}` : 'Répondre'} ${ouvert ? '▴' : '▾'}`;
   };
   afficherCommentaires(false);
@@ -156,7 +157,7 @@ function renderPost(post) {
 
   el.querySelector('.btn-supprimer-post')?.addEventListener('click', async () => {
     if (!confirm('Supprimer ce message ?')) return;
-    await appelApi(`/${window.COMMUNE_SLUG}/mur/${post.id}`, { method: 'DELETE' });
+    if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/mur/${post.id}`, 'Message supprimé.')) return;
     chargerMur();
   });
 
@@ -168,7 +169,9 @@ function avatarAuteurMur(prenom, nom, classe = 'avatar-post-mur') {
   const texte = `${prenom || ''} ${nom || ''}`;
   let h = 0;
   for (const c of texte) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const couleurs = ['#2C5F6E', '#5C7A4E', '#B5651D', '#6B35A0', '#C0392B', '#4A8FA0', '#8B7355', '#2e8b57', '#d98a1c'];
+  // Initiale en blanc : chaque teinte tient au moins 4,5:1 (audit RGAA lot 6). Même nombre de
+  // couleurs qu'avant, pour qu'un habitant garde sa teinte habituelle.
+  const couleurs = ['#2C5F6E', '#5C7A4E', '#A0561A', '#6B35A0', '#C0392B', '#3A7482', '#7A6448', '#277A4C', '#9A5E10'];
   const ini = `${(prenom || '').charAt(0)}${(nom || '').charAt(0)}`.toUpperCase();
   return `<span class="${classe}" style="background:${couleurs[h % couleurs.length]}" aria-hidden="true">${escapeAttr(ini)}</span>`;
 }
@@ -212,7 +215,7 @@ function renderCommentaire(post, cm, estGestionnaire) {
   });
   p.querySelector('[data-action="supprimer"]')?.addEventListener('click', async () => {
     if (!confirm('Supprimer ce commentaire ?')) return;
-    await appelApi(base, { method: 'DELETE' });
+    if (!await supprimerAvecMessage(base, 'Commentaire supprimé.')) return;
     chargerMur();
   });
   p.querySelector('[data-action="retirer"]')?.addEventListener('click', () =>

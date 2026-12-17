@@ -127,8 +127,7 @@ function renderMembreConseil(membre, enLigne = false) {
   el.querySelector('[data-action="modifier"]')?.addEventListener('click', () => ouvrirModaleMembreConseil(membre));
   el.querySelector('[data-action="supprimer"]')?.addEventListener('click', async () => {
     if (!confirm(`Retirer ${membre.prenom} ${membre.nom} du conseil ?`)) return;
-    const res = await appelApi(`/${window.COMMUNE_SLUG}/conseil-membres/${membre.id}`, { method: 'DELETE' });
-    if (res.ok) chargerConseilMembres();
+    if (await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/conseil-membres/${membre.id}`, `${membre.prenom} ${membre.nom} retiré(e) du conseil.`)) chargerConseilMembres();
   });
   return el;
 }
@@ -236,8 +235,12 @@ function renderPv(a) {
 
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
-  el.querySelector('.entete-article-compact').addEventListener('click', () => {
+  // État lu par le lecteur d'écran : « réduit » / « développé » (audit RGAA lot 6, critère 7.1).
+  const enteteDepliable = el.querySelector('.entete-article-compact');
+  enteteDepliable.setAttribute('aria-expanded', 'false');
+  enteteDepliable.addEventListener('click', () => {
     deploye = !deploye;
+    enteteDepliable.setAttribute('aria-expanded', String(deploye));
     zoneDepliee.hidden = !deploye;
     if (deploye && zoneDepliee.dataset.rempli !== 'true') {
       zoneDepliee.innerHTML = `<div class="contenu-article">${linkifierHtmlRiche(a.contenu_html)}</div>`;
@@ -262,7 +265,7 @@ function renderPv(a) {
         bar.innerHTML = `<button data-action="supprimer">Supprimer</button>`;
         bar.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
           if (!confirm('Supprimer ce compte-rendu ?')) return;
-          await appelApi(`/${window.COMMUNE_SLUG}/actus/${a.id}`, { method: 'DELETE' });
+          if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/actus/${a.id}`, 'Compte-rendu supprimé.')) return;
           chargerPv();
         });
         zoneDepliee.appendChild(bar);

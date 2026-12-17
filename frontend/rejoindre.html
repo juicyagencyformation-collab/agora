@@ -73,12 +73,16 @@
     form button:hover, button.btn-principal:hover { background: var(--navy-light); }
     form button:active, button.btn-principal:active { transform: scale(.98); }
     .liste-resultats { list-style: none; padding: 0; margin: 6px 0 0; max-height: 260px; overflow-y: auto; }
-    .liste-resultats li {
-      border: 1px solid var(--border-light); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
+    .liste-resultats li { margin-bottom: 8px; }
+    /* Chaque résultat est un vrai bouton (audit RGAA lot 6) : atteignable au clavier et lu
+       « bouton » par le lecteur d'écran — un simple <li> cliquable ne l'était pas. */
+    .choix-commune {
+      width: 100%; text-align: left; font: inherit; background: #fff; color: inherit;
+      border: 1px solid var(--border-light); border-radius: 12px; padding: 12px 14px;
       cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
       transition: border-color .15s, box-shadow .15s;
     }
-    .liste-resultats li:hover { border-color: var(--green); box-shadow: 0 2px 10px rgba(46,171,123,.1); }
+    .choix-commune:hover, .choix-commune:focus-visible { border-color: var(--green); box-shadow: 0 2px 10px rgba(46,171,123,.1); }
     .nom-commune-resultat { font-weight: 600; font-size: 14.5px; color: var(--navy); }
     .meta-commune-resultat { font-size: 12px; color: var(--text-muted); }
     #zone-message { font-size: 13px; color: var(--text-muted); min-height: 18px; margin: 8px 0 0; line-height: 1.5; }
@@ -134,7 +138,7 @@
       <label for="champ-recherche" id="etiquette-recherche" class="etiquette-recherche" hidden>🔎 Votre commune</label>
       <input type="text" id="champ-recherche" placeholder="Nom de votre commune ou code postal…" autocomplete="off">
       <ul class="liste-resultats" id="liste-resultats" hidden></ul>
-      <p id="zone-message"></p>
+      <p id="zone-message" role="status"></p>
       <div id="zone-meme-commune" class="zone-meme-commune" hidden>
         Même village que la personne qui vous invite ?<br>
         <button type="button" id="btn-meme-commune" class="btn-meme-commune"></button>
@@ -286,18 +290,19 @@
         document.getElementById('lien-village-introuvable').addEventListener('click', (e) => { e.preventDefault(); afficherEtape('introuvable'); });
         return;
       }
-      zoneMessage.textContent = '';
+      // Annoncé par le lecteur d'écran (zone role="status") : sinon rien ne dit que la liste est apparue.
+      zoneMessage.textContent = resultats.length === 1 ? '1 commune trouvée.' : `${resultats.length} communes trouvées.`;
       listeResultats.hidden = false;
       listeResultats.innerHTML = '';
       resultats.forEach((r) => {
         const li = document.createElement('li');
-        li.innerHTML = `
+        li.innerHTML = `<button type="button" class="choix-commune">
           <span>
             <span class="nom-commune-resultat">${echapperTexte(r.nom)}</span>
             <span class="meta-commune-resultat"> · ${echapperTexte(r.code_postal || r.departement || '')}</span>
-          </span>
+          </span></button>
         `;
-        li.addEventListener('click', () => ouvrirDemande(r));
+        li.querySelector('button').addEventListener('click', () => ouvrirDemande(r));
         listeResultats.appendChild(li);
       });
     }

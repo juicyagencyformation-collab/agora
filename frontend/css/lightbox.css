@@ -4,6 +4,13 @@
   z-index: 1000; cursor: zoom-out;
 }
 .lightbox-image { max-width: 95vw; max-height: 95vh; object-fit: contain; }
+/* Fermer (audit RGAA lot 6) : vrai bouton, au-dessus de la photo, cible de 44 px. */
+.lightbox-fermer {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px;
+  width: 44px; height: 44px; border-radius: 50%; border: 2px solid #fff;
+  background: rgba(0,0,0,.6); color: #fff; font-size: 20px; line-height: 1; cursor: pointer;
+}
+.lightbox-fermer:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .lightbox-legende {
   position: absolute; left: 0; right: 0; bottom: 28px;
   text-align: center; padding: 0 28px; color: #fff; font-size: 14px; line-height: 1.4;

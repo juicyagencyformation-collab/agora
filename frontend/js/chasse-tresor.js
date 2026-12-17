@@ -277,6 +277,7 @@ function renderDetailBrouillon(brouillon) {
     if (!confirm('Supprimer ce brouillon et toutes ses étapes ?')) return;
     const res = await appelApi(`/${window.COMMUNE_SLUG}/chasses-tresor/${brouillon.id}`, { method: 'DELETE' });
     if (!res.ok) { afficherToastMessage('Échec de la suppression.', 'erreur'); return; }
+    afficherToastMessage('Brouillon supprimé.', 'succes');
     idChasseDetailOuverte = null;
     chargerChasses();
   });
@@ -729,6 +730,7 @@ function renderDetailChasse(chasse) {
       afficherToastMessage(data.erreur || 'Échec de la suppression.', 'erreur');
       return;
     }
+    afficherToastMessage('Parcours supprimé.', 'succes');
     idChasseDetailOuverte = null;
     chargerChasses();
   });

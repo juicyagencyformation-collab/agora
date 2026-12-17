@@ -2535,7 +2535,7 @@ body.est-admin .zone-date-conseil { margin: 0 0 12px; padding: 0; border: 0; tex
 .bloc-date-pv { width: 54px; flex: none; text-align: center; background: var(--eauXL); border-radius: 10px; padding: 7px 0; color: var(--eau); }
 .bloc-date-pv b { display: block; font: 900 21px 'Playfair Display', serif; line-height: 1; }
 .bloc-date-pv small { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; }
-.bloc-date-pv i { font-style: normal; font-size: 9.5px; opacity: .75; }
+.bloc-date-pv i { font-style: normal; font-size: 9.5px; } /* plus d'opacité réduite : 3,8:1 (audit RGAA lot 6) */
 .ligne-pv .extrait-article-compact { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .pastille-pdf { display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--rouge); background: #fdeee9; border-radius: 100px; padding: 1px 8px; }
 /* Élus */
@@ -2709,6 +2709,8 @@ body.peut-publier-asso #btn-toggle-archives-actu { display: inline-block; }
 .outils-annuaire::-webkit-scrollbar { display: none; }
 .outils-annuaire .filtre-categorie-btn { flex: none; padding: 6px 11px; font-size: 12.5px; }
 .outils-annuaire .filtre-categorie-btn i { font-style: normal; opacity: .65; margin-left: 2px; }
+/* Catégorie choisie (fond foncé) : le nombre en pleine couleur, sinon 4,3:1 (audit RGAA lot 6). */
+.outils-annuaire .filtre-categorie-btn.active i { opacity: 1; }
 .carte-fiche-annuaire { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .carte-fiche-annuaire > .ligne-fiche-annuaire { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 11px; }
 .carte-fiche-annuaire > .contenu-article-deplie { grid-column: 1 / -1; grid-row: 2; }

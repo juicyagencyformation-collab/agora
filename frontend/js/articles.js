@@ -150,8 +150,12 @@ function renderArticle(article, enGrand = false) {
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
 
-  el.querySelector('.entete-article-compact').addEventListener('click', () => {
+  // État lu par le lecteur d'écran : « réduit » / « développé » (audit RGAA lot 6, critère 7.1).
+  const enteteDepliable = el.querySelector('.entete-article-compact');
+  enteteDepliable.setAttribute('aria-expanded', 'false');
+  enteteDepliable.addEventListener('click', () => {
     deploye = !deploye;
+    enteteDepliable.setAttribute('aria-expanded', String(deploye));
     zoneDepliee.hidden = !deploye;
     if (deploye && zoneDepliee.dataset.rempli !== 'true') {
       remplirContenuDeplie(zoneDepliee, article);
@@ -252,7 +256,7 @@ function remplirContenuDeplie(zone, article) {
     bar.innerHTML = `<button data-action="modifier">Modifier</button><button data-action="archive-toggle">${labelArchive}</button><button data-action="supprimer">Supprimer</button>`;
     bar.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
       if (!confirm('Supprimer cet article et ses images ?')) return;
-      await appelApi(`/${window.COMMUNE_SLUG}/actus/${article.id}`, { method: 'DELETE' });
+      if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/actus/${article.id}`, 'Article supprimé.')) return;
       chargerArticles();
     });
     bar.querySelector('[data-action="archive-toggle"]').addEventListener('click', async () => {

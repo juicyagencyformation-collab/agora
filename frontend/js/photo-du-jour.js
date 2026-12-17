@@ -103,7 +103,7 @@ function renderPhotoDuJour(p, medaille) {
     if (!confirm('Supprimer votre photo ? Elle disparaîtra de la galerie.\n\nAttention : cela ne permet pas d\'en publier une autre aujourd\'hui.')) return;
     const res = await appelApi(`/${window.COMMUNE_SLUG}/photo-du-jour/${p.id}`, { method: 'DELETE' });
     if (!res.ok) { const d = await res.json().catch(() => ({})); afficherToastMessage(d.erreur || 'Suppression impossible.', 'erreur'); return; }
-    afficherToastMessage('Photo supprimée.');
+    afficherToastMessage('Photo supprimée.', 'succes');
     chargerPhotoDuJour();
   });
 

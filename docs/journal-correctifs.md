@@ -5,6 +5,39 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-17 — Audit RGAA (lot 6), tests au lecteur d'écran : 4 défauts trouvés par Léandre
+
+**Gravité :** moyenne (gênant pour une personne aveugle, rien de visible pour les autres).
+**Fichiers :** `frontend/js/utils.js` (`supprimerAvecMessage`, photo agrandie), `css/lightbox.css`, `rejoindre.html`,
+`index.html`, et 15 modules (`agenda`, `alertes`, `annuaire`, `articles`, `bulletin`, `chasse-tresor`, `conseil`,
+`coups-de-main`, `enigmes`, `lois`, `memoire`, `moderation`, `mur`, `thermometre`, `photo-du-jour`).
+
+### Symptômes (pas-à-pas NVDA + Firefox, tests A3, A8, A11, A14)
+- Rejoindre : « Aucune commune trouvée » n'était pas lu ; les résultats (simples `<li>` cliquables) ne se
+  choisissaient pas au clavier.
+- Photo agrandie : Échap ne fermait pas (aucun élément où poser le focus, NVDA gardait Échap pour lui).
+- Carte des alertes (et de l'agenda) : le bouton ne disait pas « réduit / développé ».
+- Suppression d'une actu : aucune confirmation lue. 29 suppressions sur 40 rechargeaient la liste en
+  silence, et un refus du serveur passait inaperçu.
+
+### Correction
+- Rejoindre : zone de message en `role="status"` (« 6 communes trouvées. », « Aucune commune… ») ; chaque
+  résultat est un vrai bouton.
+- Photo agrandie : bouton « Fermer la photo » visible (44 px), qui prend le focus à l'ouverture.
+- `aria-expanded` sur les 11 en-têtes dépliables (actus, annonces, alertes, agenda, annuaire, bulletin,
+  conseil, lois, mémoire), les boutons de carte (alertes, agenda, autour de moi : libellé « Masquer la carte »,
+  la liste restant affichée), « Voir les participants » et les commentaires du mur.
+- `supprimerAvecMessage(url, succès)` : message de succès (lu et affiché) ou erreur expliquée.
+- Contrastes trouvés par le filet sur 3 onglets que la démo n'affichait pas encore (mur, conseil, annuaire) :
+  pastilles d'initiale du mur (5 teintes assombries, même nombre de couleurs), jour de la semaine des
+  comptes-rendus (plus d'opacité réduite), nombre de fiches sur la catégorie choisie de l'annuaire.
+
+### Vérification
+Test navigateur sur la démo Bonvivre (fichiers locaux, suppressions simulées 200 / 403) : 11 contrôles OK ;
+filet complet : 112 vues, 0 erreur. Le pas-à-pas iPhone (VoiceOver) reste à faire.
+
+---
+
 ## 2026-12-16 — Entraide : photo en bandeau et badges illisibles (contrastes)
 
 **Gravité :** moyenne (textes sous 4,5:1 depuis l'origine du module ; jamais vus faute d'annonce dans la démo).

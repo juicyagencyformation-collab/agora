@@ -193,7 +193,7 @@ function renderDetailEnigme(enigme) {
   });
   zone.querySelector('.btn-supprimer-enigme')?.addEventListener('click', async () => {
     if (!confirm('Supprimer cette énigme ?')) return;
-    await appelApi(`/${window.COMMUNE_SLUG}/enigmes/${enigme.id}`, { method: 'DELETE' });
+    if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/enigmes/${enigme.id}`, 'Énigme supprimée.')) return;
     idEnigmeDetailOuverte = null;
     chargerEnigmes();
   });

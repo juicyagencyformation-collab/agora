@@ -111,8 +111,12 @@ function renderAnnonce(annonce) {
 
   const zoneDepliee = el.querySelector('.contenu-article-deplie');
   let deploye = false;
-  el.querySelector('.entete-article-compact').addEventListener('click', () => {
+  // État lu par le lecteur d'écran : « réduit » / « développé » (audit RGAA lot 6, critère 7.1).
+  const enteteDepliable = el.querySelector('.entete-article-compact');
+  enteteDepliable.setAttribute('aria-expanded', 'false');
+  enteteDepliable.addEventListener('click', () => {
     deploye = !deploye;
+    enteteDepliable.setAttribute('aria-expanded', String(deploye));
     zoneDepliee.hidden = !deploye;
     // Déplié : l'extrait disparaît de l'en-tête (le texte complet est juste en dessous) ; le
     // bandeau photo reste — un appui dessus ouvre la photo en grand.
@@ -206,7 +210,7 @@ function renderAnnonce(annonce) {
         bar.querySelector('[data-action="modifier"]').addEventListener('click', () => ouvrirModaleCreationCoupDeMain(annonce));
         bar.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
           if (!confirm('Supprimer cette annonce ?')) return;
-          await appelApi(`/${window.COMMUNE_SLUG}/coups-de-main/${annonce.id}`, { method: 'DELETE' });
+          if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/coups-de-main/${annonce.id}`, 'Annonce supprimée.')) return;
           chargerCoupsDeMain();
         });
         zoneDepliee.appendChild(bar);

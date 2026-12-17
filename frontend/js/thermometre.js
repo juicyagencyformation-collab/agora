@@ -139,7 +139,7 @@ function renderCarteSondage(sondage, etat) {
     carte.querySelector('[data-action="modifier"]').addEventListener('click', () => ouvrirModaleCreationSondage(sondage));
     carte.querySelector('[data-action="supprimer"]').addEventListener('click', async () => {
       if (!confirm('Supprimer ce sondage ?')) return;
-      await appelApi(`/${window.COMMUNE_SLUG}/sondages/${sondage.id}`, { method: 'DELETE' });
+      if (!await supprimerAvecMessage(`/${window.COMMUNE_SLUG}/sondages/${sondage.id}`, 'Sondage supprimé.')) return;
       chargerThermometre();
     });
   }
