@@ -383,6 +383,32 @@ describe('signature électronique du Prestataire', () => {
     expect(db.conventions[0].document_signe_html).toContain('Article 1 — Mon texte');
   });
 
+  it('texte personnalisé : les informations de la mairie restent reliées au formulaire par lien', async () => {
+    // Léandre réécrit le texte généré (champs reliés compris, comme le renvoie l'éditeur)…
+    const { html } = await (await routesStaff.request('/c1/document', { headers: await sessionStaff() }, ENV)).json() as any;
+    const corps = html.match(/<div data-corps-convention>([\s\S]*?)<\/div>\s*<h2>Signatures/)[1];
+    expect(corps).toContain('data-champ="deliberation_reference"');
+    const retouche = corps.replace('Article 2 — Objet et statut de commune fondatrice', 'Article 2 — Objet réécrit');
+    expect((await routesStaff.request('/c1/texte', { method: 'PUT', headers: await json(), body: JSON.stringify({ texte: retouche }) }, ENV)).status).toBe(200);
+    expect(db.conventions[0].texte_personnalise).toContain('data-champ="deliberation_reference"');
+
+    // … puis la secrétaire remplit le formulaire : le texte réécrit se met à jour, sa retouche reste.
+    const envoi = await routesFormulaire.request(`/${JETON}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deliberation_reference: '30-30/11/2026', deliberation_date: '2026-11-30', siret_commune: '21600631200013', citation_autorisee: true, option_reconduction: 'annuelle' }) }, ENV);
+    expect(envoi.status).toBe(200);
+    const apres = (await (await routesStaff.request('/c1/document', { headers: await sessionStaff() }, ENV)).json() as any).html as string;
+    const texte = apres.replace(/<[^>]+>/g, '');
+    expect(texte).toContain('Article 2 — Objet réécrit');
+    expect(texte).toContain('agissant en vertu de la délibération n° 30-30/11/2026 du 30 novembre 2026');
+    expect(texte).toContain('SIRET 21600631200013');
+    expect(texte).toContain('☒ oui ☐ non');
+    expect(texte).toContain('renouvelable chaque année par décision expresse de la Commune');
+
+    // La signature fige la valeur du moment, dans l'instantané.
+    await routesStaff.request('/c1/signer', { method: 'POST', headers: await sessionStaff() }, ENV);
+    expect(db.conventions[0].document_signe_html).toContain('30-30/11/2026');
+  });
+
   it('texte personnalisé : retour au texte automatique, refusé après signature ou à un assistant', async () => {
     await routesStaff.request('/c1/texte', { method: 'PUT', headers: await json(), body: JSON.stringify({ texte: '<p>Libre</p>' }) }, ENV);
     await routesStaff.request('/c1/texte', { method: 'PUT', headers: await json(), body: JSON.stringify({ texte: null }) }, ENV);

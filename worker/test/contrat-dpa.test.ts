@@ -67,7 +67,7 @@ describe('Contrat DPA — informations à compléter', () => {
     expect(champ('adresse_mairie').source).toBe('annuaire');
     expect(champ('telephone_alerte').valeur).toBe('03 44 00 00 00');
     expect(champ('signataire_qualite').valeur).toBe('maire');
-    expect(d.html).toContain('Mme Marie Dupont, maire');
+    expect(d.html.replace(/<[^>]+>/g, '')).toContain('Mme Marie Dupont, maire'); // champs reliés : <span data-champ>
     // Restent : DPO, plafond, assurance
     expect(d.manquants).toBe(3);
     expect(d.html).toContain('data-champ="dpo"');
@@ -84,9 +84,10 @@ describe('Contrat DPA — informations à compléter', () => {
     const d = await lire();
     expect(d.manquants).toBe(0);
     expect(d.html).not.toContain('class="a-completer"');
-    expect(d.html).toContain('10 000 euros');
-    expect(d.html).toContain('numéro SIREN 123456789,');
-    expect(d.html).toContain("s'engage à souscrire une police");
+    const texte = d.html.replace(/<[^>]+>/g, ''); // valeurs dans des champs reliés (<span data-champ>)
+    expect(texte).toContain('10 000 euros');
+    expect(texte).toContain('numéro SIREN 123456789,');
+    expect(texte).toContain("s'engage à souscrire une police");
     expect(d.html).toContain('CDG 60 &lt;script&gt;');
     expect(d.html).not.toContain('<script>x');
     expect(d.champs.find((ch: any) => ch.cle === 'dpo').source).toBeNull();
@@ -131,6 +132,21 @@ describe('Contrat DPA — texte modifiable par commune', () => {
     const d = await lire();
     expect(d.texte_personnalise_le).toBeNull();
     expect(d.html).toContain('Article 1 — Définitions');
+  });
+
+  it('texte réécrit : les champs reliés suivent le panneau (et la convention), clés inconnues retirées', async () => {
+    // Texte réécrit en gardant deux champs reliés (un vide, un rempli) et en en forgeant deux faux.
+    await texte({ contrat: '<p>Contrat propre à Fay. DPO : <span class="a-completer" data-champ="dpo">[● DPO de la commune]</span>.'
+      + ' Signé par <span data-champ="signataire_nom">Ancien nom</span>.'
+      + ' <span data-champ="piege" onclick="x()">A</span><b data-champ="dpo">B</b></p>' });
+    expect(db.dpa_communes[0].texte_contrat).toContain('<span>A</span><b>B</b>'); // clé inconnue, balise autre que span : retirées
+    await ecrire({ dpo: 'CDG 60' });
+    const d = await lire();
+    const texteSeul = d.html.replace(/<[^>]+>/g, '');
+    expect(texteSeul).toContain('Contrat propre à Fay. DPO : CDG 60.');
+    expect(texteSeul).toContain('Signé par Mme Marie Dupont.'); // repris de la convention, plus « Ancien nom »
+    expect(d.html).not.toContain('Ancien nom');
+    expect(d.html).not.toMatch(/onclick|data-champ="piege"/);
   });
 
   it('refuse un texte vide, un champ inconnu, un assistant, et un DPA figé par la convention signée', async () => {

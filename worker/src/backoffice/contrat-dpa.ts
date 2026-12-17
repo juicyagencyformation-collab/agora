@@ -6,7 +6,7 @@
 // Léandre relit et complète les [●] restants avant tout envoi à une vraie commune — depuis le
 // panneau « Informations à compléter » du document (frontend/backoffice/js/document.js), qui
 // enregistre via PUT /administration/contrat-dpa/:communeId (facturation.ts).
-import { nettoyerHtmlDocument } from './convention-document';
+import { nettoyerHtmlDocument, champRelie, rafraichirChamps } from './convention-document';
 
 function echapper(s: string | null | undefined): string {
   return String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]!));
@@ -36,9 +36,11 @@ export type InfosDpa = Partial<Record<CleDpa, string>> & {
 type Commune = { nom: string; population?: number | null };
 
 // Trou du document : étiqueté (on sait ce qui manque, même imprimé) et relié à son champ du panneau.
+// Rempli ou non, chaque information est un champ relié (champRelie) : un texte réécrit à la main la
+// garde et la remet à jour à chaque génération (rafraichirChamps), comme dans la convention.
 function manque(cle: CleDpa): string {
   const libelle = CHAMPS_DPA.find((ch) => ch.cle === cle)!.libelle;
-  return `<span class="a-completer" data-champ="${cle}" title="À compléter">[● ${echapper(libelle)}]</span>`;
+  return champRelie(cle, `[● ${echapper(libelle)}]`, true);
 }
 
 // Texte réécrit à la main pour une commune (2026-11-23, migration 121) : deux parties, séparées par
@@ -46,27 +48,28 @@ function manque(cle: CleDpa): string {
 export type TextesDpa = { contrat?: string | null; annexes?: string | null };
 // Classes de mise en page du DPA gardées par le nettoyage (aucun autre attribut ne survit).
 const CLASSES_DPA = ['entete', 'marque', 'ref', 'sous-titre', 'version', 'partie', 'et', 'grille', 'fiche', 'a-completer'];
+const CLES_CHAMPS_DPA = CHAMPS_DPA.map((ch) => ch.cle);
 export function nettoyerTexteDpa(html: string): string {
-  return nettoyerHtmlDocument(html, CLASSES_DPA);
+  return nettoyerHtmlDocument(html, CLASSES_DPA, CLES_CHAMPS_DPA);
 }
 
 export function genererContratDpaHtml(commune: Commune, infos: InfosDpa, textes?: TextesDpa): string {
-  const val = (cle: CleDpa) => (infos[cle] ? echapper(infos[cle]) : manque(cle));
+  const val = (cle: CleDpa) => (infos[cle] ? champRelie(cle, echapper(infos[cle])) : manque(cle));
   const nomCommune = echapper(commune.nom);
   const formeJuridique = infos.entreprise_forme_juridique ? echapper(infos.entreprise_forme_juridique) : 'entrepreneur individuel (EI)';
   const emailEntreprise = echapper(infos.entreprise_email) || 'contact@plateforme-agora.fr';
   // Le contrat cite le SIREN (9 chiffres) : ce sont les 9 premiers chiffres du SIRET des Réglages.
   const siretChiffres = (infos.entreprise_siret ?? '').replace(/\s/g, '');
-  const siren = /^\d{14}$/.test(siretChiffres) ? siretChiffres.slice(0, 9).replace(/(\d{3})(?=\d)/g, '$1 ') : val('entreprise_siret');
+  const siren = /^\d{14}$/.test(siretChiffres) ? champRelie('entreprise_siret', siretChiffres.slice(0, 9).replace(/(\d{3})(?=\d)/g, '$1 ')) : val('entreprise_siret');
 
   const signataire = infos.signataire_nom
-    ? `${infos.maire_civilite ? echapper(infos.maire_civilite) + ' ' : ''}${echapper(infos.signataire_nom)}`
+    ? champRelie('signataire_nom', `${infos.maire_civilite ? echapper(infos.maire_civilite) + ' ' : ''}${echapper(infos.signataire_nom)}`)
     : manque('signataire_nom');
   const qualite = val('signataire_qualite');
   const plafond = infos.dpa_plafond_responsabilite
-    ? Number(infos.dpa_plafond_responsabilite).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')
+    ? champRelie('dpa_plafond_responsabilite', Number(infos.dpa_plafond_responsabilite).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' '))
     : manque('dpa_plafond_responsabilite');
-  const clauseAssurance = infos.dpa_assurance === 'titulaire'
+  const clauseAssurance = champRelie('dpa_assurance', infos.dpa_assurance === 'titulaire'
     ? `déclare être titulaire d'une police d'assurance responsabilité civile professionnelle couvrant les
       conséquences pécuniaires de sa responsabilité au titre de l'Accord, y compris les risques liés aux atteintes
       aux données, dont il justifie sur demande.`
@@ -74,10 +77,16 @@ export function genererContratDpaHtml(commune: Commune, infos: InfosDpa, textes?
       ? `s'engage à souscrire une police d'assurance responsabilité civile professionnelle couvrant les
       conséquences pécuniaires de sa responsabilité au titre de l'Accord, y compris les risques liés aux atteintes
       aux données, dont il justifiera sur demande.`
-      : `${manque('dpa_assurance')} (déclare être titulaire d'une police d'assurance responsabilité
+      : `[● ${echapper(CHAMPS_DPA.find((ch) => ch.cle === 'dpa_assurance')!.libelle)}] (déclare être titulaire d'une police d'assurance responsabilité
       civile professionnelle couvrant les conséquences pécuniaires de sa responsabilité au titre de l'Accord, y
       compris les risques liés aux atteintes aux données / s'engage à souscrire une telle police), dont il justifie
-      sur demande.`;
+      sur demande.`, !['titulaire', 'engagement'].includes(infos.dpa_assurance ?? ''));
+  // Valeur actuelle de chaque champ relié, pour remettre à jour un texte réécrit à la main.
+  const valeurs: Record<string, string> = {
+    ...Object.fromEntries(CHAMPS_DPA.map((ch) => [ch.cle, val(ch.cle)])),
+    signataire_nom: signataire, entreprise_siret: siren, dpa_plafond_responsabilite: plafond, dpa_assurance: clauseAssurance,
+  };
+  const texteRelie = (html: string) => rafraichirChamps(nettoyerTexteDpa(html), valeurs);
 
   const dateDuJour = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -119,7 +128,7 @@ export function genererContratDpaHtml(commune: Commune, infos: InfosDpa, textes?
     </style>
 
     <div class="contrat">
-      <div data-corps-dpa="contrat">${textes?.contrat?.trim() ? nettoyerTexteDpa(textes.contrat) : `
+      <div data-corps-dpa="contrat">${textes?.contrat?.trim() ? texteRelie(textes.contrat) : `
       <div class="entete">
         <div class="marque">Plateforme-Agora</div>
         <div class="ref">Accord de sous-traitance RGPD — article 28<br>Commune de ${nomCommune}</div>
@@ -382,7 +391,7 @@ export function genererContratDpaHtml(commune: Commune, infos: InfosDpa, textes?
         <div><b>Pour le Sous-traitant</b>Léandre SALLE<div class="fait">Fait à …………………, le ……………</div>Signature</div>
       </div>
 
-      <div data-corps-dpa="annexes">${textes?.annexes?.trim() ? nettoyerTexteDpa(textes.annexes) : `
+      <div data-corps-dpa="annexes">${textes?.annexes?.trim() ? texteRelie(textes.annexes) : `
       <h2>Annexe 1 — Description détaillée des traitements</h2>
       <p>Les bases légales indiquées sont des propositions : leur détermination relève de la Commune. Les durées de
       conservation sont celles appliquées par défaut par la Plateforme ; la Commune peut demander à les adapter.</p>

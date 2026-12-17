@@ -5,6 +5,43 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-17 — Texte réécrit (convention, DPA) : le lien de la secrétaire ne remplissait plus rien
+
+**Gravité :** moyenne (perte de temps : chaque information transmise par la mairie était à recopier à la main).
+**Fichiers :** `worker/src/backoffice/convention-document.ts`, `worker/src/backoffice/contrat-dpa.ts`,
+`frontend/backoffice/js/document.js`, `frontend/backoffice/document.html`, tests `conventions` et `contrat-dpa`.
+
+### Symptôme
+Une fois la convention (ou le DPA) réécrite avec « ✏️ Modifier le texte », ce que la secrétaire remplissait
+par le lien du formulaire (signataire, délibération, SIRET, facturation, Chorus…) ou ce que Léandre saisissait
+dans le panneau du DPA n'apparaissait plus dans le document.
+
+### Cause
+Le texte réécrit était enregistré tel quel : les valeurs y étaient du texte figé, sans repère pour les retrouver.
+
+### Correction
+- Chaque information de la mairie est rendue dans une zone `<span data-champ="clé">` (« champ relié ») ; le
+  nettoyage garde `data-champ` (sur un `<span>`, clé connue seulement) et retire tout le reste.
+- À chaque génération, `rafraichirChamps` remplace ces zones par la valeur actuelle : le lien de la
+  secrétaire et le panneau du DPA remplissent de nouveau le texte réécrit, jusqu'à la signature (instantané).
+- Éditeur : zones surlignées en bleu et non modifiables à la main (on les garde ou on les supprime) ; au DPA,
+  un clic sur une zone ouvre sa saisie dans le panneau.
+- Un texte réécrit AVANT ce correctif n'a pas de zones : « Revenir au texte automatique » une fois, puis refaire
+  les retouches (avertissement affiché dans ce cas).
+- Piège évité : les constantes de l'éditeur sont déclarées avant le premier `return` de `document.js`
+  (sinon zone morte temporelle, erreur « Cannot access … before initialization » au clic).
+
+### Vérification
+Tests convention + DPA (texte réécrit, formulaire de la mairie, signature) ; suite complète du Worker
+(871 tests) ; vérificateur du backoffice (41 écrans) ; essai navigateur de l'éditeur avec une API simulée
+(aucune donnée réelle).
+
+### À retenir
+Toute nouvelle information de la mairie insérée dans la convention ou le DPA passe par `champRelie` et sa clé
+s'ajoute à `CHAMPS_CONVENTION` (convention) / `CHAMPS_DPA` (DPA), sinon elle redevient figée dans un texte réécrit.
+
+---
+
 ## 2026-12-17 — Convention signée : « Fait à …, le … » du Prestataire resté en pointillés
 
 **Gravité :** moyenne (document envoyable à la mairie, mais incomplet côté Prestataire).

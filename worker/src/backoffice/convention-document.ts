@@ -11,6 +11,21 @@ function echapper(s: unknown): string {
 }
 const A_COMPLETER = (libelle = '……………') => `<span class="a-completer">${libelle}</span>`;
 const ou = (v: unknown, libelle?: string) => (v === null || v === undefined || String(v).trim() === '' ? A_COMPLETER(libelle) : echapper(v));
+const vide = (v: unknown) => v === null || v === undefined || String(v).trim() === '';
+
+// — Champs reliés (2026-12-17) : chaque information venant de la mairie (formulaire par lien, ou
+// panneau du DPA) est posée dans le texte sous la forme <span data-champ="cle">valeur</span>. Un texte
+// réécrit à la main garde ces zones (nettoyerHtmlDocument les conserve, pour les clés connues
+// seulement) ; à chaque génération, rafraichirChamps les remplace par la valeur ACTUELLE. Le texte
+// personnalisé suit donc toujours ce que la mairie transmet, jusqu'à la signature qui fige tout.
+// Le contenu d'un champ ne contient jamais d'autre <span> (sinon la zone serait mal délimitée).
+export function champRelie(cle: string, html: string, manquant = false): string {
+  return `<span${manquant ? ' class="a-completer"' : ''} data-champ="${cle}">${html}</span>`;
+}
+const ZONE_CHAMP = /<span\b[^>]*?\bdata-champ="([a-z_]+)"[^>]*>[\s\S]*?<\/span>/g;
+export function rafraichirChamps(html: string, valeurs: Record<string, string>): string {
+  return html.replace(ZONE_CHAMP, (zone, cle: string) => (Object.prototype.hasOwnProperty.call(valeurs, cle) ? valeurs[cle] : zone));
+}
 // Texte libre saisi au backoffice : échappé, une ligne vide = nouveau paragraphe, un retour = <br>.
 const paragraphes = (texte: string) => texte.split(/\n\s*\n/)
   .map((p) => `<p>${echapper(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
@@ -57,7 +72,7 @@ const BALISES_CONVENTION = ['h1', 'h2', 'h3', 'p', 'strong', 'b', 'em', 'i', 'u'
   'table', 'thead', 'tbody', 'tr', 'th', 'td', 'br', 'div', 'span'];
 const CLASSES_CONVENTION = ['a-completer', 'chapeau', 'sous-titre'];
 
-function reconstruireBalise(balise: string, classes: string[]): string {
+function reconstruireBalise(balise: string, classes: string[], champs: readonly string[] = []): string {
   const m = balise.match(/^<(\/?)([a-z][a-z0-9]*)([^>]*)>$/i);
   if (!m) return '';
   const [, fermante, nomBrut, attrs] = m;
@@ -66,20 +81,65 @@ function reconstruireBalise(balise: string, classes: string[]): string {
   if (nom === 'br') return fermante ? '' : '<br>';
   if (fermante) return `</${nom}>`;
   const classe = attrs.match(/class\s*=\s*["']([^"']*)["']/i)?.[1]?.trim();
-  return classe && classes.includes(classe) ? `<${nom} class="${classe}">` : `<${nom}>`;
+  const attrClasse = classe && classes.includes(classe) ? ` class="${classe}"` : '';
+  // Champ relié (voir champRelie) : seulement sur un <span>, seulement une clé connue du document.
+  const champ = nom === 'span' ? attrs.match(/data-champ\s*=\s*["']([a-z_]+)["']/i)?.[1] : undefined;
+  const attrChamp = champ && champs.includes(champ) ? ` data-champ="${champ}"` : '';
+  return `<${nom}${attrClasse}${attrChamp}>`;
 }
 
 // Texte de document réécrit à la main (convention, contrat DPA) : seules les balises de
 // BALISES_CONVENTION et les classes de mise en page données survivent, sans aucun autre attribut.
-export function nettoyerHtmlDocument(html: string, classes: string[]): string {
+export function nettoyerHtmlDocument(html: string, classes: string[], champs: readonly string[] = []): string {
   return html
     .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<[^>]*>|</g, (balise) => (balise === '<' ? '&lt;' : reconstruireBalise(balise, classes)));
+    .replace(/<[^>]*>|</g, (balise) => (balise === '<' ? '&lt;' : reconstruireBalise(balise, classes, champs)));
 }
 
+// Informations de la mairie reliées dans le texte de la convention (formulaire par lien, CHAMPS_COMMUNE
+// de conventions.ts) : contact_facturation regroupe facturation_nom et facturation_email ; duree_abonnement,
+// preavis et duree_tableau découlent de option_reconduction.
+export const CHAMPS_CONVENTION = ['signataire_nom', 'signataire_qualite', 'deliberation_reference', 'deliberation_date',
+  'siret_commune', 'contact_facturation', 'code_service_chorus', 'date_debut_souhaitee', 'citation_autorisee',
+  'duree_abonnement', 'preavis', 'duree_tableau'] as const;
+
 export function nettoyerTexteConvention(html: string): string {
-  return nettoyerHtmlDocument(html, CLASSES_CONVENTION);
+  return nettoyerHtmlDocument(html, CLASSES_CONVENTION, CHAMPS_CONVENTION);
+}
+
+// Valeur actuelle de chaque champ relié de la convention, déjà mise en forme et échappée.
+export function valeursChampsConvention(conv: DonneesConvention): Record<typeof CHAMPS_CONVENTION[number], string> {
+  const champOu = (cle: string, v: unknown, libelle = '……………') => (vide(v) ? champRelie(cle, libelle, true) : champRelie(cle, echapper(v)));
+  const tacite = conv.option_reconduction === 'tacite';
+  const annuelle = conv.option_reconduction === 'annuelle';
+  const case_ = (coche: boolean) => (coche ? '☒' : '☐');
+  return {
+    signataire_nom: champOu('signataire_nom', conv.signataire_nom, 'M. / Mme ……………'),
+    signataire_qualite: champRelie('signataire_qualite', echapper(conv.signataire_qualite?.trim() || 'maire')),
+    deliberation_reference: champOu('deliberation_reference', conv.deliberation_reference),
+    deliberation_date: champOu('deliberation_date', dateFr(conv.deliberation_date)),
+    siret_commune: champOu('siret_commune', conv.siret_commune),
+    contact_facturation: conv.facturation_nom || conv.facturation_email
+      ? champRelie('contact_facturation', `${echapper(conv.facturation_nom ?? '')}${conv.facturation_nom && conv.facturation_email ? ', ' : ''}${echapper(conv.facturation_email ?? '')}`)
+      : champRelie('contact_facturation', '……………', true),
+    code_service_chorus: champRelie('code_service_chorus', conv.code_service_chorus ? ` (code service : ${echapper(conv.code_service_chorus)})` : ''),
+    date_debut_souhaitee: champRelie('date_debut_souhaitee', conv.date_debut_souhaitee ? ` (date souhaitée par la Commune : ${echapper(dateFr(conv.date_debut_souhaitee))})` : ''),
+    citation_autorisee: conv.citation_autorisee === null || conv.citation_autorisee === undefined
+      ? champRelie('citation_autorisee', '☐ oui ☐ non [à cocher]', true)
+      : champRelie('citation_autorisee', `${case_(conv.citation_autorisee)} oui ${case_(!conv.citation_autorisee)} non`),
+    duree_abonnement: tacite
+      ? champRelie('duree_abonnement', "L'abonnement est conclu pour 1 an, reconductible tacitement 3 fois, soit 4 ans au maximum. Au terme de ces 4 ans, un nouveau contrat signé dans la continuité conserve la réduction.")
+      : annuelle
+        ? champRelie('duree_abonnement', "L'abonnement est conclu pour 1 an, renouvelable chaque année par décision expresse de la Commune (bon de commande ou délibération). Chaque renouvellement conserve la réduction.")
+        : champRelie('duree_abonnement', "L'abonnement est conclu pour 1 an, [reconductible tacitement 3 fois, soit 4 ans au maximum — OU — renouvelable chaque année par décision expresse de la Commune].", true),
+    preavis: annuelle
+      ? champRelie('preavis', "<strong>Échéance</strong> — sans nouvelle décision de la Commune, l'abonnement prend fin à sa date anniversaire, sans démarche particulière.")
+      : champRelie('preavis', "<strong>Préavis</strong> — la Commune peut refuser la reconduction par mail, au moins 2 mois avant la date anniversaire de l'abonnement."),
+    duree_tableau: tacite ? champRelie('duree_tableau', '1 an, reconductible tacitement 3 fois')
+      : annuelle ? champRelie('duree_tableau', '1 an, renouvelable chaque année sur décision de la Commune')
+        : champRelie('duree_tableau', "[selon l'option choisie]", true),
+  };
 }
 
 // Libellés des onglets pour la ligne « Onglets » du tableau de l'article 3, dans l'ordre de
@@ -129,18 +189,11 @@ export function genererConventionHtml(
   const siren = (entreprise.entreprise_siret || '').replace(/\s/g, '').slice(0, 9);
   const sirenFormate = siren.length === 9 ? `${siren.slice(0, 3)} ${siren.slice(3, 6)} ${siren.slice(6)}` : '';
   const qualite = conv.signataire_qualite?.trim() || 'maire';
-  const tacite = conv.option_reconduction === 'tacite';
-  const annuelle = conv.option_reconduction === 'annuelle';
-
-  const dureeAbonnement = tacite
-    ? "L'abonnement est conclu pour 1 an, reconductible tacitement 3 fois, soit 4 ans au maximum. Au terme de ces 4 ans, un nouveau contrat signé dans la continuité conserve la réduction."
-    : annuelle
-      ? "L'abonnement est conclu pour 1 an, renouvelable chaque année par décision expresse de la Commune (bon de commande ou délibération). Chaque renouvellement conserve la réduction."
-      : `L'abonnement est conclu pour 1 an, ${A_COMPLETER('[reconductible tacitement 3 fois, soit 4 ans au maximum — OU — renouvelable chaque année par décision expresse de la Commune]')}.`;
-  const preavis = annuelle
-    ? "<p><strong>Échéance</strong> — sans nouvelle décision de la Commune, l'abonnement prend fin à sa date anniversaire, sans démarche particulière.</p>"
-    : '<p><strong>Préavis</strong> — la Commune peut refuser la reconduction par mail, au moins 2 mois avant la date anniversaire de l\'abonnement.</p>';
-  const dureeTableau = tacite ? '1 an, reconductible tacitement 3 fois' : annuelle ? '1 an, renouvelable chaque année sur décision de la Commune' : A_COMPLETER('[selon l\'option choisie]');
+  // Informations de la mairie : champs reliés (voir valeursChampsConvention), aussi dans un texte personnalisé.
+  const champs = valeursChampsConvention(conv);
+  const dureeAbonnement = champs.duree_abonnement;
+  const preavis = `<p>${champs.preavis}</p>`;
+  const dureeTableau = champs.duree_tableau;
   // Formule de la convention (migration 120) : gratuit (version gratuite + onglets offerts reconduits
   // tacitement), autonomie (défaut, texte d'avant) ou accompagne (autonomie + services).
   const formule = conv.formule ?? 'autonomie';
@@ -169,16 +222,12 @@ export function genererConventionHtml(
   const souscrire = prixFondateur ? `au tarif fondateur de ${prixFondateur}` : 'l\x27offre de son choix avec <strong>35 % de réduction sur la grille publique</strong> de plateforme-agora.fr en vigueur';
   const prixTableau = prixFondateur ? `${euros(prixNombre as number)} par an (offre ${nomOffre}), tant que l'abonnement est continu` : 'Grille du site − 35 %, tant que l\'abonnement est continu';
   const conditions = (conv.conditions_particulieres ?? '').trim();
-  const dateSouhaitee = conv.date_debut_souhaitee ? ` (date souhaitée par la Commune : ${echapper(dateFr(conv.date_debut_souhaitee))})` : '';
-  const case_ = (coche: boolean) => (coche ? '☒' : '☐');
-  const citation = conv.citation_autorisee === null || conv.citation_autorisee === undefined
-    ? `☐ oui ☐ non ${A_COMPLETER('[à cocher]')}`
-    : `${case_(conv.citation_autorisee)} oui ${case_(!conv.citation_autorisee)} non`;
-  const contactFacturation = conv.facturation_nom || conv.facturation_email
-    ? `${echapper(conv.facturation_nom ?? '')}${conv.facturation_nom && conv.facturation_email ? ', ' : ''}${echapper(conv.facturation_email ?? '')}`
-    : A_COMPLETER();
-  const chorus = `déposée sur Chorus Pro${conv.code_service_chorus ? ` (code service : ${echapper(conv.code_service_chorus)})` : ''}, avec la mention « ${ou(entreprise.entreprise_mention_tva)} »`;
-  const corpsPersonnalise = conv.texte_personnalise?.trim() ? nettoyerTexteConvention(conv.texte_personnalise) : null;
+  const dateSouhaitee = champs.date_debut_souhaitee;
+  const citation = champs.citation_autorisee;
+  const contactFacturation = champs.contact_facturation;
+  const chorus = `déposée sur Chorus Pro${champs.code_service_chorus}, avec la mention « ${ou(entreprise.entreprise_mention_tva)} »`;
+  // Texte réécrit à la main : nettoyé, puis ses champs reliés reprennent la valeur actuelle.
+  const corpsPersonnalise = conv.texte_personnalise?.trim() ? rafraichirChamps(nettoyerTexteConvention(conv.texte_personnalise), champs) : null;
 
   // — Formule gratuite : chapeau, articles 2, 3 et 5 —
   const offertS = `offert${pluriel ? 's' : ''}`;
@@ -242,7 +291,7 @@ export function genererConventionHtml(
 
       <h2>Article 1 — Les parties</h2>
       <p><strong>Le prestataire</strong> — Léandre SALLE, ${echapper((entreprise.entreprise_forme_juridique || 'entrepreneur individuel').toLowerCase())} (« ${ou(entreprise.entreprise_raison_sociale)} »), éditeur de Plateforme-Agora. Siège : ${ou(entreprise.entreprise_adresse)}, ${ou(entreprise.entreprise_cp_ville)} — SIREN ${ou(sirenFormate)}, RCS Amiens. Contact : ${ou(entreprise.entreprise_email)}. Ci-après « le Prestataire ».</p>
-      <p><strong>La commune bénéficiaire</strong> — Commune de ${nomCommune}${lieuCommune}, SIRET ${ou(conv.siret_commune)}, représentée par ${ou(conv.signataire_nom, 'M. / Mme ……………')}, ${echapper(qualite)}, agissant en vertu de la délibération n° ${ou(conv.deliberation_reference)} du ${ou(dateFr(conv.deliberation_date))}. Ci-après « la Commune ».</p>
+      <p><strong>La commune bénéficiaire</strong> — Commune de ${nomCommune}${lieuCommune}, SIRET ${champs.siret_commune}, représentée par ${champs.signataire_nom}, ${champs.signataire_qualite}, agissant en vertu de la délibération n° ${champs.deliberation_reference} du ${champs.deliberation_date}. Ci-après « la Commune ».</p>
 
       <h2>Article 2 — Objet et statut de commune fondatrice</h2>
       <p>La convention met à disposition de la Commune un espace Plateforme-Agora${gratuit ? '' : ' complet'} et lui confère le statut de <strong>Commune fondatrice</strong>.</p>

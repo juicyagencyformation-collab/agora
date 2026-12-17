@@ -17,6 +17,15 @@
   const feuille = document.getElementById('feuille');
   if (!id) { feuille.textContent = 'Document introuvable (id manquant).'; return; }
 
+  // Déclarés avant le premier return (sinon jamais initialisés).
+  // Champs reliés pendant la modification : un bloc qu'on garde ou qu'on supprime, jamais retapé à la
+  // main (sinon il ne suivrait plus la valeur transmise). contentEditable=false n'est pas enregistré :
+  // le Worker ne garde que data-champ.
+  const AIDE_CHAMPS = 'Les zones surlignées en bleu sont les informations de la mairie : elles se mettent à jour toutes seules (lien de la secrétaire, panneau du DPA) jusqu’à la signature. Gardez-les telles quelles, ou supprimez-les.';
+  function proteger(zone) {
+    zone.querySelectorAll('[data-champ]').forEach((s) => { s.contentEditable = 'false'; s.title = 'Information de la mairie, mise à jour automatiquement'; });
+  }
+
   // Le contrat DPA est déjà entièrement rendu côté Worker (voir contrat-dpa.ts) — pas de table
   // montants/mentions à construire ici, juste l'afficher tel quel.
   // La convention « Commune fondatrice » est elle aussi rendue côté Worker (convention-document.ts).
@@ -48,10 +57,15 @@
     const info = document.createElement('div');
     info.className = 'info-edition';
     const majInfo = (texte, erreur) => { info.textContent = texte; info.classList.toggle('erreur', !!erreur); };
+    // Champs reliés (2026-12-17) : les informations de la mairie restent à jour dans un texte réécrit.
+    // Un texte réécrit avant n'en a pas : ses valeurs sont figées, d'où l'avertissement.
+    const relie = !!corps.querySelector('[data-champ]');
     if (doc.texte_personnalise_le) {
-      const apres = doc.formulaire_rempli_le && doc.formulaire_rempli_le > doc.texte_personnalise_le;
+      const apres = !relie && doc.formulaire_rempli_le && doc.formulaire_rempli_le > doc.texte_personnalise_le;
       majInfo('Texte personnalisé le ' + new Date(doc.texte_personnalise_le).toLocaleString('fr-FR')
-        + ' : les champs de la fiche ne le modifient plus.'
+        + (relie
+          ? ' : les informations de la mairie (lien de la secrétaire) s’y mettent toujours à jour ; prix, formule, onglets et conditions particulières de la fiche ne le modifient plus.'
+          : ' : les champs de la fiche ne le modifient plus (texte réécrit avant les champs reliés : « Revenir au texte automatique » puis refaire les retouches pour qu’il suive à nouveau le lien de la secrétaire).')
         + (apres ? ' ⚠️ La mairie a transmis des informations depuis : vérifiez qu’elles figurent dans le texte.' : ''), apres);
     }
     const enregistrer = async (texte) => {
@@ -65,9 +79,11 @@
     const modifier = bouton('✏️ Modifier le texte', true, () => {
       corps.contentEditable = 'true';
       corps.classList.add('en-edition');
+      proteger(corps);
       corps.focus();
       modifier.replaceWith(annuler, valider);
-      majInfo('Cliquez dans le texte pour le modifier (Ctrl+B : gras, Ctrl+I : italique). Les signatures restent générées automatiquement ; le DPA (annexe 1) se modifie depuis sa propre page : fiche commune → « 📄 Générer le contrat DPA ».');
+      majInfo('Cliquez dans le texte pour le modifier (Ctrl+B : gras, Ctrl+I : italique). ' + AIDE_CHAMPS
+        + ' Les signatures restent générées automatiquement ; le DPA (annexe 1) se modifie depuis sa propre page : fiche commune → « 📄 Générer le contrat DPA ».');
     });
     const annuler = bouton('Annuler', true, () => location.reload());
     const valider = bouton('Enregistrer le texte', false, () => enregistrer(corps.innerHTML));
@@ -370,13 +386,15 @@
     };
 
     const surligner = (cle) => {
-      feuille.querySelectorAll('.a-completer.actif').forEach((s) => s.classList.remove('actif'));
-      const cibles = feuille.querySelectorAll(`.a-completer[data-champ="${cle}"]`);
+      feuille.querySelectorAll('[data-champ].actif').forEach((s) => s.classList.remove('actif'));
+      const cibles = feuille.querySelectorAll(`[data-champ="${cle}"]`);
       cibles.forEach((s) => s.classList.add('actif'));
       if (cibles[0]) cibles[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
     };
     feuille.addEventListener('click', (e) => {
-      const trou = e.target.closest('.a-completer');
+      // Toute information reliée (remplie ou non) mène à son champ du panneau, sauf pendant la modification du texte.
+      const trou = e.target.closest('[data-champ]');
+      if (trou?.closest('.en-edition')) return;
       const champ = trou && panneau.querySelector(`[name="${trou.dataset.champ}"]`);
       if (!champ) return;
       champ.focus();
@@ -451,8 +469,11 @@
         return;
       }
       if (d.texte_personnalise_le) {
+        const relie = !!feuille.querySelector('[data-corps-dpa] [data-champ]');
         majInfo('Texte personnalisé le ' + new Date(d.texte_personnalise_le).toLocaleString('fr-FR')
-          + ' : le panneau ne modifie plus les parties réécrites (remplissez-le avant de réécrire le texte).');
+          + (relie
+            ? ' : le panneau et les informations transmises par la mairie s’y mettent toujours à jour.'
+            : ' : le panneau ne modifie plus les parties réécrites (texte réécrit avant les champs reliés : « Revenir au texte automatique » puis refaire les retouches).'));
       }
       const groupe = document.createElement('span');
       groupe.className = 'edition-dpa';
@@ -472,10 +493,10 @@
       const zones = [...feuille.querySelectorAll('[data-corps-dpa]')];
       const initial = {};
       const modifier = bouton('✏️ Modifier le texte', true, () => {
-        zones.forEach((z) => { initial[z.dataset.corpsDpa] = z.innerHTML; z.contentEditable = 'true'; z.classList.add('en-edition'); });
+        zones.forEach((z) => { proteger(z); initial[z.dataset.corpsDpa] = z.innerHTML; z.contentEditable = 'true'; z.classList.add('en-edition'); });
         if (zones[0]) zones[0].focus();
         modifier.replaceWith(annuler, valider);
-        majInfo('Cliquez dans le texte pour le modifier (Ctrl+B : gras, Ctrl+I : italique). Le bloc des signatures reste généré automatiquement.');
+        majInfo('Cliquez dans le texte pour le modifier (Ctrl+B : gras, Ctrl+I : italique). ' + AIDE_CHAMPS + ' Le bloc des signatures reste généré automatiquement.');
       });
       const annuler = bouton('Annuler', true, () => location.reload());
       const valider = bouton('Enregistrer le texte', false, () => {

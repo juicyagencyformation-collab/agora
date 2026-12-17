@@ -91,6 +91,9 @@
     .info-edition.erreur { color: #b42318; }
     [data-corps-convention].en-edition, [data-corps-dpa].en-edition { outline: 2px dashed var(--navy); outline-offset: 8px; border-radius: 4px; }
     [data-corps-convention].en-edition:focus, [data-corps-dpa].en-edition:focus { outline-style: solid; }
+    /* Champs reliés (informations de la mairie, mises à jour automatiquement) : visibles en modification */
+    .en-edition [data-champ] { background: #e3eef9; border-bottom: 1.5px dashed var(--navy); border-radius: 3px; padding: 0 2px; cursor: default; }
+    [data-champ].actif { outline: 2px solid var(--navy); outline-offset: 1px; border-radius: 3px; }
 
     footer { margin-top: 30px; padding-top: 12px; border-top: 1px solid var(--bord); font-size: 11px; color: var(--gris); text-align: center; }
 
@@ -135,7 +138,8 @@
       body { background: #fff; }
       body.avec-panneau { padding-right: 0; }
       .barre-actions, .panneau, .info-edition, .rappel-avoirs { display: none; }
-      [data-corps-convention].en-edition, [data-corps-dpa].en-edition { outline: none; }
+      [data-corps-convention].en-edition, [data-corps-dpa].en-edition, [data-champ].actif { outline: none; }
+      .en-edition [data-champ] { background: none; border: 0; padding: 0; }
       .feuille { box-shadow: none; margin: 0; width: auto; min-height: auto; padding: 12mm; }
       @page { size: A4; margin: 0; }
     }
@@ -150,6 +154,6 @@
   <div class="feuille" id="feuille">Chargement…</div>
 
   <script src="/backoffice/js/api.js?v=20261120-1"></script>
-  <script src="/backoffice/js/document.js?v=20261215-1"></script>
+  <script src="/backoffice/js/document.js?v=20261217-2"></script>
 </body>
 </html>

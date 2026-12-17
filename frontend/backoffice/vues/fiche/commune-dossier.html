@@ -273,7 +273,7 @@
                      x-text="convention.signature_prestataire_le || ['signee', 'annulee'].includes(convention.statut) ? '📄 Voir la convention + DPA' : '📄 Voir / modifier le texte de la convention'"></a>
                 </div>
                 <div class="bo-info" style="color:var(--bo-jaune)" x-show="convention.texte_personnalise_le && !convention.signature_prestataire_le">
-                  ✏️ Texte personnalisé le <span x-text="formatDateHeure(convention.texte_personnalise_le)"></span> : les champs ci-dessous (prix, signataire, conditions…) ne modifient plus le texte. Pour reprendre leurs valeurs, « Revenir au texte automatique » depuis la convention.</div>
+                  ✏️ Texte personnalisé le <span x-text="formatDateHeure(convention.texte_personnalise_le)"></span> : les informations de la mairie (signataire, délibération, SIRET, facturation, reconduction… transmises par le lien) s’y mettent toujours à jour ; prix, formule, onglets et conditions particulières ne le modifient plus. Pour les reprendre, « Revenir au texte automatique » depuis la convention.</div>
 
                 <!-- Signature électronique du Prestataire (conventions.ts, /:id/signer) : fige convention + DPA -->
                 <div class="bo-carte" style="padding:12px 14px; background:var(--bo-bg)" x-show="convention.statut !== 'annulee'">
