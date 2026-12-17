@@ -62,6 +62,8 @@ const PAGES_PUBLIQUES = [
   ['conditions-utilisation', '/conditions-utilisation', 'conditions-utilisation.html'], ['accessibilite', '/accessibilite', 'accessibilite.html'],
   ['charte-publication', '/charte-publication', 'charte-publication.html'], ['decouverte', '/decouverte', 'decouverte.html'],
   ['fiche-registre', '/fiche-registre', 'fiche-registre.html'], ['guide-communes', '/guide-communes', 'guide-communes.html'],
+  // Formulaire de la secrétaire (lien de la convention) : sans jeton, aucune donnée ; formulaire affiché ci-dessous.
+  ['convention', '/convention.html', 'convention.html'],
 ];
 
 // Fenêtres ouvertes sans argument. Celles que le rôle n'a pas le droit d'ouvrir (ou qui
@@ -222,7 +224,7 @@ async function vuePublique(navigateur, [nom, chemin, fichier], ecran) {
       resultats.push({ vue: `public:${nom}:theme-${i + 1}`, violations: await auditer(page, '#modules') });
     }
     // Étapes cachées au chargement (rejoindre, jouer) : affichées pour être contrôlées aussi.
-    if (nom === 'rejoindre' || nom === 'jouer') await page.evaluate(() => document.querySelectorAll('main [hidden]').forEach((e) => e.removeAttribute('hidden')));
+    if (['rejoindre', 'jouer', 'convention'].includes(nom)) await page.evaluate(() => document.querySelectorAll('main [hidden]').forEach((e) => e.removeAttribute('hidden')));
     await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
     resultats.push({ vue: `public:${nom}`, violations: await auditer(page, null) });
     return resultats;

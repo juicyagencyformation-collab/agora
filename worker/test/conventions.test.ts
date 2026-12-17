@@ -129,6 +129,35 @@ describe('formulaire de la mairie (par lien)', () => {
     expect((await envoyer({ statut: 'signee' })).status).toBe(400);
     expect(db.conventions[0].statut).toBe('envoyee');
   });
+  it('propose les informations du DPA déjà connues (saisie, sinon annuaire / fiche commune)', async () => {
+    db.communes[0].telephone_mairie = '03 44 00 00 00';
+    db.prospects.push({ commune_id: 'fay', adresse: '1 place de la Mairie, 60000 Fay' });
+    db.dpa_communes = [{ commune_id: 'fay', dpo: 'CDG 60 — rgpd@cdg60.fr' }];
+    const d = await (await routesFormulaire.request(`/${JETON}`, {}, ENV)).json() as any;
+    expect(d.champs).toMatchObject({ adresse_mairie: '1 place de la Mairie, 60000 Fay', telephone_alerte: '03 44 00 00 00', dpo: 'CDG 60 — rgpd@cdg60.fr' });
+  });
+  it('enregistre seulement les informations du DPA modifiées, dans le DPA (vidée = source automatique)', async () => {
+    db.communes[0].telephone_mairie = '03 44 00 00 00';
+    db.dpa_communes = [{ commune_id: 'fay', dpo: 'Ancien DPO' }];
+    const res = await envoyer({ telephone_alerte: '03 44 00 00 00', adresse_mairie: '2 rue Haute, 60000 Fay', dpo: '' });
+    expect(res.status).toBe(200);
+    const ligne = db.dpa_communes[0];
+    expect(ligne).toMatchObject({ adresse_mairie: '2 rue Haute, 60000 Fay', dpo: null });
+    expect('telephone_alerte' in ligne).toBe(false); // préremplie et inchangée : la fiche commune garde la main
+    expect('adresse_mairie' in db.conventions[0]).toBe(false);
+    await envoyer({ telephone_alerte: '06 12 34 56 78' });
+    expect(ligne.telephone_alerte).toBe('06 12 34 56 78');
+    // Et le DPA en annexe de la convention suit (champ relié).
+    const doc = await (await routesStaff.request('/c1/document', { headers: await sessionStaff() }, ENV)).json() as any;
+    expect(doc.html).toContain('2 rue Haute, 60000 Fay');
+    expect(doc.html).toContain('06 12 34 56 78');
+  });
+  it('rattache l\'erreur au champ en cause', async () => {
+    const res = await envoyer({ telephone_alerte: 'appelez-nous' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ champ: 'telephone_alerte' });
+    expect(db.dpa_communes ?? []).toHaveLength(0);
+  });
 });
 
 describe('document', () => {

@@ -6,7 +6,7 @@
 //   et le lien cesse de fonctionner une fois la convention signée ou annulée.
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { supabaseSelect, supabaseInsert, supabaseUpdate, journaliser } from '../db';
+import { supabaseSelect, supabaseInsert, supabaseUpdate, supabaseUpsert, journaliser } from '../db';
 import { backofficeMiddleware, exigerAdmin } from '../middleware/backoffice';
 import { departementDeLaCommune } from '../lib/regions';
 import { genererConventionHtml, LIBELLES_ONGLETS, assemblerConventionEtDpa, appliquerSignature, empreinteSha256, nettoyerTexteConvention, lieuDeSignature, remplirFaitPrestataire, FIN_MANDAT_MUNICIPAL } from './convention-document';
@@ -39,6 +39,16 @@ const champsCommuneSchema = z.object({
   date_debut_souhaitee: date.nullable().optional(),
   citation_autorisee: z.boolean().nullable().optional(),
 });
+// Informations propres au contrat DPA (annexe 1) que la secrétaire peut aussi transmettre par son lien
+// (2026-12-17) : enregistrées dans dpa_communes, comme la saisie du panneau du DPA (facturation.ts).
+const CHAMPS_DPA_FORMULAIRE = ['adresse_mairie', 'telephone_alerte', 'dpo'] as const;
+const formulaireSchema = champsCommuneSchema.extend({
+  adresse_mairie: z.string().trim().min(1).max(300, 'Adresse : 300 caractères au plus.').nullable().optional(),
+  telephone_alerte: z.string().trim().min(1).max(30, 'Téléphone : 30 caractères au plus.')
+    .regex(/^[0-9+().\s-]+$/, 'Téléphone d\'alerte : chiffres, espaces, +, points ou tirets seulement.').nullable().optional(),
+  dpo: z.string().trim().min(1).max(300, 'Délégué à la protection des données : 300 caractères au plus.').nullable().optional(),
+}).strict();
+
 const staffSchema = champsCommuneSchema.extend({
   numero_fondatrice: z.number().int().min(1).max(10).nullable().optional(),
   statut: z.enum(['brouillon', 'envoyee', 'signee', 'annulee']).optional(),
@@ -64,6 +74,8 @@ function corpsNormalise(body: any) {
   return Object.fromEntries(Object.entries(body).map(([k, v]) => [k, v === '' ? null : v]));
 }
 const premiereErreur = (e: z.ZodError) => e.issues[0]?.message ?? 'Données invalides';
+// Champ en cause, pour que le formulaire de la mairie rattache l'erreur au bon champ (lue par le lecteur d'écran).
+const champEnErreur = (e: z.ZodError) => (typeof e.issues[0]?.path[0] === 'string' ? e.issues[0].path[0] : null);
 const estDoublonNumero = (e: unknown) => /23505|duplicate|numero_fondatrice/.test(String(e));
 
 async function chargerEntreprise(env: any): Promise<Record<string, string>> {
@@ -321,14 +333,21 @@ async function conventionParJeton(env: any, jeton: string) {
 routesFormulaire.get('/:jeton', async (c) => {
   const conv = await conventionParJeton(c.env, c.req.param('jeton'));
   if (!conv) return c.json({ erreur: 'Ce lien n\'est plus valable. Contactez Plateforme-Agora.' }, 404);
-  const [commune] = await supabaseSelect(c.env, 'communes', { select: 'nom', id: `eq.${conv.commune_id}` });
+  const [[commune], dpa] = await Promise.all([
+    supabaseSelect(c.env, 'communes', { select: 'nom', id: `eq.${conv.commune_id}` }),
+    infosContratDpa(c.env, conv.commune_id),
+  ]);
   return c.json({
     commune_nom: commune?.nom ?? '',
     numero_fondatrice: conv.numero_fondatrice,
     premiere_annee_offerte: !!conv.premiere_annee_offerte,
     offre_fin_mandat: !!conv.offre_fin_mandat,
     formule: conv.formule ?? 'autonomie',
-    champs: Object.fromEntries(CHAMPS_COMMUNE.map((k) => [k, conv[k] ?? null])),
+    champs: {
+      ...Object.fromEntries(CHAMPS_COMMUNE.map((k) => [k, conv[k] ?? null])),
+      // Valeur actuelle du DPA (saisie, sinon source automatique : annuaire, fiche commune).
+      ...Object.fromEntries(CHAMPS_DPA_FORMULAIRE.map((k) => [k, dpa?.champs.find((ch) => ch.cle === k)?.valeur || null])),
+    },
   });
 });
 
@@ -338,10 +357,24 @@ routesFormulaire.post('/:jeton', async (c) => {
   if (conv.signature_prestataire_le) {
     return c.json({ erreur: 'La convention a déjà été signée par Plateforme-Agora : contactez-nous pour toute modification.' }, 409);
   }
-  const body = champsCommuneSchema.strict().safeParse(corpsNormalise(await c.req.json().catch(() => null)));
-  if (!body.success) return c.json({ erreur: premiereErreur(body.error) }, 400);
+  const body = formulaireSchema.safeParse(corpsNormalise(await c.req.json().catch(() => null)));
+  if (!body.success) return c.json({ erreur: premiereErreur(body.error), champ: champEnErreur(body.error) }, 400);
+  const { adresse_mairie, telephone_alerte, dpo, ...champsConvention } = body.data;
+  const envoyesDpa: Record<string, string | null | undefined> = { adresse_mairie, telephone_alerte, dpo };
   const maintenant = new Date().toISOString();
-  await supabaseUpdate(c.env, 'conventions', { ...body.data, formulaire_rempli_le: maintenant, updated_at: maintenant }, { id: `eq.${conv.id}` });
+  await supabaseUpdate(c.env, 'conventions', { ...champsConvention, formulaire_rempli_le: maintenant, updated_at: maintenant }, { id: `eq.${conv.id}` });
+  // DPA : seule une valeur CHANGÉE est enregistrée (une valeur préremplie renvoyée telle quelle laisse la
+  // source automatique garder la main) ; vidée = saisie effacée, la source automatique reprend.
+  if (CHAMPS_DPA_FORMULAIRE.some((k) => envoyesDpa[k] !== undefined)) {
+    const dpa = await infosContratDpa(c.env, conv.commune_id);
+    const modifies = CHAMPS_DPA_FORMULAIRE.filter((k) => envoyesDpa[k] !== undefined
+      && (envoyesDpa[k] ?? '') !== (dpa?.champs.find((ch) => ch.cle === k)?.valeur ?? ''));
+    if (modifies.length) {
+      await supabaseUpsert(c.env, 'dpa_communes', [{
+        commune_id: conv.commune_id, updated_at: maintenant, ...Object.fromEntries(modifies.map((k) => [k, envoyesDpa[k] ?? null])),
+      }], 'commune_id');
+    }
+  }
   const [commune] = await supabaseSelect(c.env, 'communes', { select: 'nom', id: `eq.${conv.commune_id}` });
   await journaliser(c.env, null, 'convention_formulaire_rempli', `${commune?.nom ?? conv.commune_id} — informations transmises par la mairie`);
   return c.json({ ok: true });

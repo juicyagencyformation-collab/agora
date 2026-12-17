@@ -328,7 +328,7 @@
                 <template x-if="!['signee', 'annulee'].includes(convention.statut)">
                   <div>
                     <div style="font-weight:600; margin-bottom:4px">Lien pour la secrétaire de mairie</div>
-                    <div class="bo-info" style="margin-bottom:6px">Elle y remplit elle-même ce qui manque, sans compte, et peut revenir autant de fois que nécessaire. Le lien cesse de fonctionner une fois la convention signée.</div>
+                    <div class="bo-info" style="margin-bottom:6px">Elle y remplit elle-même ce qui manque (convention, et adresse, téléphone d’alerte et DPO du contrat DPA), sans compte, et peut revenir autant de fois que nécessaire. Même un texte réécrit se met à jour. Le lien cesse de fonctionner une fois la convention signée.</div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap">
                       <input type="text" readonly :value="lienConvention()" style="flex:1; min-width:220px; font-size:12.5px" @focus="$event.target.select()" />
                       <button class="bo-btn bo-btn--sec bo-btn--compact" @click="copierLienConvention()">Copier le lien</button>

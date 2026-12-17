@@ -296,7 +296,7 @@ Entrée « 📣 Annonces » du menu : un bandeau en haut de l'accueil de l'app p
 ### 6.11 Convention « Commune fondatrice »
 
 1. Fiche commune, section « 📝 Convention Commune fondatrice » → « Préparer la convention » : le premier numéro de commune fondatrice libre (sur 10) et le nom du maire connu sont repris automatiquement.
-2. « Copier le lien » et l'envoyer à la secrétaire de mairie : elle remplit elle-même, sans compte, le signataire, la délibération, l'option de reconduction (tacite recommandée, ou annuelle), le SIRET, le code service Chorus Pro et le contact de facturation. Elle peut revenir autant de fois que nécessaire.
+2. « Copier le lien » et l'envoyer à la secrétaire de mairie : elle remplit elle-même, sans compte, le signataire, la délibération, l'option de reconduction (tacite recommandée, ou annuelle), le SIRET, le code service Chorus Pro et le contact de facturation, ainsi que (depuis le 2026-12-17) l’adresse de la mairie, le téléphone d’alerte et le DPO du contrat DPA (préremplis s’ils sont déjà connus ; ce qu’elle change remplace la saisie du panneau du DPA). Elle peut revenir autant de fois que nécessaire.
 3. La liste « Informations à réunir » se coche toute seule ; la date des réponses de la mairie s'affiche sous le lien et dans le journal d'activité.
 4. « 📄 Voir la convention » : le document est prérempli avec tout ce qui est connu ; ce qui manque apparaît en orange. Imprimer ou enregistrer en PDF depuis le navigateur.
 5. Mettre à jour le statut (Envoyée, puis Signée avec sa date) dans « Modifier les informations et le statut ». Une fois signée ou annulée, le lien de la secrétaire ne fonctionne plus.

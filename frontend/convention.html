@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- frontend/convention.html — page publique ouverte par la secrétaire de mairie depuis son lien
-     personnel (?j=<jeton>) pour transmettre les informations de la convention « Commune
-     fondatrice ». Aucun compte requis. API : /api/backoffice/convention-formulaire/:jeton
+     personnel (?j=<jeton>) pour transmettre les informations de la convention « Commune fondatrice »,
+     et celles du contrat DPA en annexe (adresse, téléphone d'alerte, DPO : enregistrés dans dpa_communes,
+     2026-12-17). Aucun compte requis. API : /api/backoffice/convention-formulaire/:jeton
      (worker/src/backoffice/conventions.ts). Toute valeur affichée passe par .value/.textContent. -->
 <html lang="fr">
 <head>
@@ -16,7 +17,7 @@
   <style>
     :root {
       --navy: #1B2A4A; --green: #2EAB7B; --green-light: #e8f7f1; --orange: #F4A529; --orange-light: #fef5e4;
-      --coral: #C2410C; --white: #FFFFFF; --cream: #F8F7F4; --muted: #6b7280; --border: #e5e2db;
+      --coral: #C2410C; --white: #FFFFFF; --cream: #F8F7F4; --muted: #5b6371; --border: #e5e2db; --bord-champ: #858a94;
     }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--cream); color: var(--navy); font-family: 'Inter', system-ui, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased;
@@ -31,23 +32,28 @@
     .aide { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
     label { display: block; font-size: 13.5px; font-weight: 600; margin: 10px 0 4px; }
     label .facultatif { font-weight: 400; color: var(--muted); }
-    input[type=text], input[type=email], input[type=date] {
-      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; font: inherit; color: var(--navy); background: #fff;
+    /* Bord des champs à 3,47:1 sur blanc (RGAA 3.3) ; focus : anneau marine (14:1). */
+    input[type=text], input[type=email], input[type=date], input[type=tel] {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--bord-champ); border-radius: 10px; font: inherit; color: var(--navy); background: #fff;
     }
-    input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--green-light); }
-    .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+    input:focus-visible { outline: 3px solid var(--navy); outline-offset: 1px; }
+    input[aria-invalid="true"] { border-color: var(--coral); border-width: 2px; }
+    input[type=radio] { width: 20px; height: 20px; flex: none; accent-color: var(--green); }
+    .deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; }
     @media (max-width: 520px) { .deux { grid-template-columns: 1fr; } }
     .option { display: flex; gap: 12px; align-items: flex-start; border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-top: 10px; cursor: pointer; font-weight: 400; }
     .option:has(input:checked) { border-color: var(--green); background: var(--green-light); }
-    .option input { margin-top: 4px; accent-color: var(--green); }
+    .option input { margin-top: 2px; }
     .option strong { display: block; font-size: 14.5px; }
     .option span { font-size: 13px; color: var(--muted); }
-    .badge { display: inline-block; font-size: 11px; font-weight: 700; color: var(--green); background: #fff; border: 1px solid var(--green); border-radius: 100px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px; }
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; color: #14593f; background: #fff; border: 1px solid var(--green); border-radius: 100px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px; }
     .choix-simple { display: flex; gap: 18px; margin-top: 6px; }
-    .choix-simple label { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
+    .choix-simple label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 0; min-height: 44px; }
+    .question { font-size: 13.5px; font-weight: 600; margin: 14px 0 4px; }
+    .aide-champ { margin: 4px 0 0; }
     button { width: 100%; margin-top: 8px; padding: 13px; border: none; border-radius: 12px; background: var(--navy); color: #fff; font: 600 15px 'Inter', sans-serif; cursor: pointer; }
-    button:disabled { opacity: .6; cursor: default; }
-    button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+    button:disabled { cursor: progress; }
+    button:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
     .message { margin-top: 12px; padding: 12px 14px; border-radius: 10px; font-size: 14px; }
     .message.ok { background: var(--green-light); color: #14593f; }
     .message.erreur { background: #fdecea; color: var(--coral); }
@@ -81,12 +87,14 @@
       <section class="carte" id="section-renouvellement">
         <h2 id="titre-renouvellement">Renouvellement de l'abonnement</h2>
         <p class="aide" id="aide-renouvellement">L'abonnement est conclu pour 1 an. Comment préférez-vous gérer son renouvellement ?</p>
+        <div role="radiogroup" aria-labelledby="titre-renouvellement" aria-describedby="aide-renouvellement">
         <label class="option"><input type="radio" name="option_reconduction" value="tacite">
           <div><strong>Reconduction automatique<span class="badge">Recommandé</span></strong>
           <span>Une seule décision : l'abonnement se renouvelle chaque année, jusqu'à 4 ans, sans repasser en conseil. Vous restez libres d'arrêter avec un simple mail, 2 mois avant la date anniversaire.</span></div></label>
         <label class="option"><input type="radio" name="option_reconduction" value="annuelle">
           <div><strong>Renouvellement chaque année</strong>
           <span>Une nouvelle décision (bon de commande ou délibération) chaque année. Plus de contrôle, mais plus de démarches.</span></div></label>
+        </div>
       </section>
 
       <section class="carte">
@@ -101,19 +109,32 @@
       </section>
 
       <section class="carte">
+        <h2>Protection des données (RGPD)</h2>
+        <p class="aide">Pour l'accord de sous-traitance des données, joint à la convention. Les informations déjà connues sont préremplies : corrigez-les si besoin.</p>
+        <label for="adresse_mairie">Adresse de la mairie</label>
+        <input type="text" id="adresse_mairie" maxlength="300" autocomplete="street-address" placeholder="n°, rue, code postal et ville">
+        <label for="telephone_alerte">Téléphone d'alerte</label>
+        <input type="tel" id="telephone_alerte" maxlength="30" autocomplete="tel" aria-describedby="aide-telephone">
+        <p class="aide aide-champ" id="aide-telephone">Nous appelons ce numéro en cas d'incident touchant les données des habitants (sous 48 heures).</p>
+        <label for="dpo">Délégué à la protection des données (DPO)</label>
+        <input type="text" id="dpo" maxlength="300" aria-describedby="aide-dpo">
+        <p class="aide aide-champ" id="aide-dpo">Nom et email de votre DPO, souvent mutualisé (centre de gestion, intercommunalité…).</p>
+      </section>
+
+      <section class="carte">
         <h2>Derniers détails</h2>
         <label for="date_debut_souhaitee">Date de mise en service souhaitée <span class="facultatif">(facultatif)</span></label>
         <input type="date" id="date_debut_souhaitee">
-        <label>Pouvons-nous citer votre commune comme utilisatrice de Plateforme-Agora ?</label>
-        <p class="aide" style="margin:0">Aucun chiffre d'usage ni témoignage ne sera publié sans votre accord écrit.</p>
-        <div class="choix-simple">
+        <p class="question" id="question-citation">Pouvons-nous citer votre commune comme utilisatrice de Plateforme-Agora&nbsp;?</p>
+        <p class="aide aide-champ" id="aide-citation">Aucun chiffre d'usage ni témoignage ne sera publié sans votre accord écrit.</p>
+        <div class="choix-simple" role="radiogroup" aria-labelledby="question-citation" aria-describedby="aide-citation">
           <label><input type="radio" name="citation_autorisee" value="oui"> Oui</label>
           <label><input type="radio" name="citation_autorisee" value="non"> Non</label>
         </div>
       </section>
 
       <button type="submit" id="bouton">Enregistrer ces informations</button>
-      <div id="message" class="message" hidden role="status"></div>
+      <div id="annonce" role="status"></div>
     </form>
 
     <p class="pied">Une question ? contact@plateforme-agora.fr</p>
@@ -124,10 +145,34 @@
       const jeton = new URLSearchParams(location.search).get('j') || '';
       const API = '/api/backoffice/convention-formulaire/' + encodeURIComponent(jeton);
       const CHAMPS_TEXTE = ['signataire_nom', 'signataire_qualite', 'deliberation_reference', 'deliberation_date',
-        'siret_commune', 'code_service_chorus', 'facturation_nom', 'facturation_email', 'date_debut_souhaitee'];
+        'siret_commune', 'code_service_chorus', 'facturation_nom', 'facturation_email', 'date_debut_souhaitee',
+        'adresse_mairie', 'telephone_alerte', 'dpo'];
       const form = document.getElementById('formulaire');
-      const message = document.getElementById('message');
-      const afficher = (texte, type) => { message.textContent = texte; message.className = 'message ' + type; message.hidden = false; };
+      const annonce = document.getElementById('annonce');
+      const afficher = (texte, type) => {
+        const m = document.createElement('div');
+        m.id = 'message'; m.className = 'message ' + type; m.textContent = texte;
+        annonce.replaceChildren(m);
+      };
+      // Erreur rattachée au champ en cause (renvoyé par le serveur) : bord rouge, message lu avec le
+      // champ (aria-describedby), focus dessus. Retirée au prochain envoi.
+      let champInvalide = null;
+      const effacerErreur = () => {
+        if (!champInvalide) return;
+        champInvalide.removeAttribute('aria-invalid');
+        if (champInvalide.dataset.decrit) champInvalide.setAttribute('aria-describedby', champInvalide.dataset.decrit);
+        else champInvalide.removeAttribute('aria-describedby');
+        champInvalide = null;
+      };
+      const signalerChamp = (cle) => {
+        const el = document.getElementById(cle) || form.querySelector('input[name="' + cle + '"]');
+        if (!el) return;
+        el.dataset.decrit = el.getAttribute('aria-describedby') || '';
+        el.setAttribute('aria-invalid', 'true');
+        el.setAttribute('aria-describedby', (el.dataset.decrit + ' message').trim());
+        champInvalide = el;
+        el.focus();
+      };
 
       fetch(API).then(async (res) => {
         const d = await res.json().catch(() => ({}));
@@ -167,16 +212,22 @@
         const citation = form.querySelector('input[name=citation_autorisee]:checked')?.value;
         corps.citation_autorisee = citation ? citation === 'oui' : null;
         const bouton = document.getElementById('bouton');
+        effacerErreur();
         bouton.disabled = true;
+        bouton.textContent = 'Enregistrement…';
         try {
           const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
           const d = await res.json().catch(() => ({}));
           if (res.ok) afficher('Merci, vos informations sont enregistrées. Vous pouvez revenir les compléter à tout moment avec ce même lien.', 'ok');
-          else afficher(typeof d.erreur === 'string' ? d.erreur : "L'enregistrement a échoué. Vérifiez les champs et réessayez.", 'erreur');
+          else {
+            afficher(typeof d.erreur === 'string' ? d.erreur : "L'enregistrement a échoué. Vérifiez les champs et réessayez.", 'erreur');
+            if (typeof d.champ === 'string') signalerChamp(d.champ);
+          }
         } catch {
           afficher('Connexion impossible pour le moment. Réessayez dans un instant.', 'erreur');
         } finally {
           bouton.disabled = false;
+          bouton.textContent = 'Enregistrer ces informations';
         }
       });
     })();
