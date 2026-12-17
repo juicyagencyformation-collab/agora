@@ -197,7 +197,7 @@ export function anomalieFinOffre(conv: any, fin: string, noms: string[], mainten
   if (jours > JOURS_RAPPEL_OFFRE) return null;
   return {
     gravite: 'moyenne',
-    message: `🎁 Onglets offerts (${liste}) jusqu'au ${date(fin)}${conv?.formule === 'gratuit' ? (conv.offre_non_reconduite ? ', offre non reconduite' : ', fin des 4 ans') : ''} : appeler la mairie pour proposer l'abonnement, sinon ils se ferment seuls le lendemain.`,
+    message: `🎁 Onglets offerts (${liste}) jusqu'au ${date(fin)}${conv?.offre_fin_mandat ? ', terme du mandat municipal' : conv?.formule === 'gratuit' ? (conv.offre_non_reconduite ? ', offre non reconduite' : ', fin des 4 ans') : ''} : appeler la mairie pour proposer l'abonnement, sinon ils se ferment seuls le lendemain.`,
   };
 }
 
@@ -212,7 +212,7 @@ async function anomaliesOngletsOfferts(env: any): Promise<Anomalie[]> {
   const [communes, conventions] = await Promise.all([
     supabaseSelect(env, 'communes', { select: 'id,nom,slug', id: `in.(${ids.join(',')})` }),
     supabaseSelect(env, 'conventions', {
-      select: 'commune_id,formule,statut,offre_non_reconduite,offre_reconductions', commune_id: `in.(${ids.join(',')})`, statut: 'neq.annulee',
+      select: 'commune_id,formule,statut,offre_non_reconduite,offre_reconductions,offre_fin_mandat', commune_id: `in.(${ids.join(',')})`, statut: 'neq.annulee',
     }),
   ]);
   return ids.flatMap((id) => {

@@ -138,11 +138,13 @@
         document.getElementById('titre').textContent = 'Convention « Commune fondatrice » — ' + d.commune_nom;
         document.title = 'Convention — ' + d.commune_nom;
         // « Première année offerte » : accord exceptionnel coché par Plateforme-Agora sur la fiche.
+        // Offre jusqu'au terme du mandat municipal (migration 141) au lieu de 12 mois.
+        const periode = d.offre_fin_mandat ? 'la période offerte (jusqu\u2019au terme du mandat municipal en cours)' : 'les 12 mois offerts';
         if (d.premiere_annee_offerte) {
           document.getElementById('aide-deliberation').textContent = "Même pour une première année offerte, le maire doit être habilité à signer : par une délibération du conseil municipal, ou par sa délégation générale (article L2122-22 du CGCT). Si la délibération n'est pas encore votée, laissez vide et revenez plus tard.";
           document.getElementById('titre-renouvellement').textContent = 'Après la période fondatrice';
-          document.getElementById('aide-renouvellement').textContent = "Après les 12 mois offerts, rien ne devient payant sans une décision de votre part. Si vous choisissez de continuer, comment préférez-vous gérer l'abonnement ?";
-          document.getElementById('aide-facturation').textContent = "Aucune facture pendant les 12 mois offerts. Ensuite, la facture annuelle sera déposée sur Chorus Pro, comme pour tout achat de la commune.";
+          document.getElementById('aide-renouvellement').textContent = "Après " + periode + ", rien ne devient payant sans une décision de votre part. Si vous choisissez de continuer, comment préférez-vous gérer l'abonnement ?";
+          document.getElementById('aide-facturation').textContent = "Aucune facture pendant " + periode + ". Ensuite, la facture annuelle sera déposée sur Chorus Pro, comme pour tout achat de la commune.";
         }
         // Formule gratuite (version gratuite + onglets offerts reconduits tacitement) : pas d'abonnement
         // à renouveler, aucune facture ; le SIRET reste utile pour identifier la commune.

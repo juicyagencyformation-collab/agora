@@ -264,6 +264,7 @@
                     <span class="bo-statut" x-text="libelleFormule(convention.formule || 'autonomie')"></span>
                     <span class="bo-statut bo-statut--gagne" x-show="convention.formule !== 'gratuit' && convention.premiere_annee_offerte">1re année offerte</span>
                     <span class="bo-statut bo-statut--gagne" x-show="convention.formule === 'gratuit' && convention.onglets_offerts?.length" x-text="'Offerts : ' + libellesOngletsOfferts()"></span>
+                    <span class="bo-statut bo-statut--gagne" x-show="convention.offre_fin_mandat && (convention.formule === 'gratuit' ? convention.onglets_offerts?.length : convention.premiere_annee_offerte)">Jusqu’au terme du mandat</span>
                     <span class="bo-statut" x-show="convention.prix_annuel_fondateur" x-text="Number(convention.prix_annuel_fondateur).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' € / an'"></span>
                     <span class="bo-info" style="margin-left:8px" x-text="'Commune fondatrice n° ' + (convention.numero_fondatrice || '?') + ' / 10' + (convention.signee_le ? ' · signée le ' + formatDate(convention.signee_le) : '') + (convention.envoyee_le && !convention.signee_le ? ' · envoyée le ' + formatDate(convention.envoyee_le) : '')"></span>
                     <span class="bo-statut bo-statut--relance" x-show="convention.texte_personnalise_le" title="Texte réécrit à la main : les champs ci-dessous ne le modifient plus">✏️ Texte personnalisé</span>
@@ -309,7 +310,7 @@
                     <label style="margin:0; font-size:13px">À partir du</label>
                     <input type="date" x-model="miseEnServiceDebut" style="width:auto" />
                     <button class="bo-btn bo-btn--sec bo-btn--compact" @click="mettreEnServiceOffre()" :disabled="conventionEnCours" x-text="ongletsOffertsEnCours().length ? 'Remettre en service' : 'Mettre en service'"></button>
-                    <button class="bo-btn bo-btn--sec bo-btn--compact" x-show="convention.formule === 'gratuit' && ongletsOffertsEnCours().length" @click="basculerReconduction()" :disabled="conventionEnCours"
+                    <button class="bo-btn bo-btn--sec bo-btn--compact" x-show="convention.formule === 'gratuit' && !convention.offre_fin_mandat && ongletsOffertsEnCours().length" @click="basculerReconduction()" :disabled="conventionEnCours"
                             x-text="convention.offre_non_reconduite ? '🔁 Reprendre la reconduction' : '⏹ Ne pas reconduire'"></button>
                   </div>
                 </div>
@@ -350,7 +351,7 @@
                       </select></div>
                     <label style="grid-column:1/-1; display:flex; align-items:center; gap:8px; font-size:13px; margin:4px 0" x-show="convention.formule !== 'gratuit'"><input type="checkbox" x-model="convention.premiere_annee_offerte" style="width:auto; margin:0" /> Première année offerte (accès complet 12 mois, puis abonnement)</label>
                     <div style="grid-column:1/-1; margin:0 0 6px 0" x-show="convention.formule === 'gratuit'">
-                      <div class="bo-info" style="margin-bottom:4px">Onglets payants offerts en plus de la version gratuite : 12 mois, reconduits tacitement 3 fois (4 ans au maximum).</div>
+                      <div class="bo-info" style="margin-bottom:4px" x-text="'Onglets payants offerts en plus de la version gratuite : ' + (convention.offre_fin_mandat ? 'jusqu’au terme du mandat municipal (31 mars 2032 inclus), sans reconduction.' : '12 mois, reconduits tacitement 3 fois (4 ans au maximum).')"></div>
                       <div style="display:flex; flex-wrap:wrap; gap:4px 16px">
                         <template x-for="cle in ongletsPayants()" :key="cle">
                           <label style="display:flex; align-items:center; gap:6px; font-weight:400; font-size:13px; margin:0">
@@ -360,6 +361,8 @@
                         </template>
                       </div>
                     </div>
+                    <!-- Durée de l'offre (migration 141) : terme du mandat municipal au lieu de 12 mois (délibération de Tourly, 2026-12-17) -->
+                    <label style="grid-column:1/-1; display:flex; align-items:center; gap:8px; font-size:13px; margin:4px 0" x-show="convention.formule === 'gratuit' || convention.premiere_annee_offerte"><input type="checkbox" x-model="convention.offre_fin_mandat" style="width:auto; margin:0" /> Offre jusqu’au terme du mandat municipal en cours (31 mars 2032 inclus) au lieu de 12 mois, sans reconduction</label>
                     <div class="bo-champ-inline" style="grid-column:1/-1"><label x-text="'Prix fondateur inscrit dans cette convention (€ par an, offre ' + (convention.formule === 'accompagne' ? 'Accompagné' : 'Autonomie') + (convention.formule === 'gratuit' ? ', si la commune s’abonne' : '') + ')'"></label>
                       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
                         <input type="number" min="0" step="0.01" x-model="convention.prix_annuel_fondateur" placeholder="vide = « grille du site − 35 % »" style="width:220px" />

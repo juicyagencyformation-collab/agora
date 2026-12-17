@@ -176,6 +176,8 @@ function espaceDossier() {
         ? null : Math.round(Number(c.prix_annuel_fondateur) * 100) / 100;
       corps.conditions_particulieres = (c.conditions_particulieres || '').trim() || null;
       corps.onglets_offerts = c.formule === 'gratuit' && c.onglets_offerts?.length ? c.onglets_offerts : null;
+      // Offre jusqu'au terme du mandat (migration 141) : seulement s'il y a quelque chose d'offert.
+      corps.offre_fin_mandat = !!c.offre_fin_mandat && (c.formule === 'gratuit' || corps.premiere_annee_offerte);
       if (['signee', 'annulee'].includes(c.statut) && !confirm(c.statut === 'signee'
         ? 'Marquer la convention comme signée ? Le lien de la secrétaire cessera de fonctionner.'
         : 'Annuler la convention ? Son numéro de commune fondatrice sera libéré et le lien de la secrétaire désactivé.')) {
@@ -210,15 +212,21 @@ function espaceDossier() {
     ongletsOffertsEnCours() {
       return this.ongletsCommune.filter((o) => o.offert_jusqu_au && o.actif);
     },
+    // Durée de l'offre telle qu'enregistrée : terme du mandat (migration 141) ou 12 mois.
+    dureeOffre() {
+      return this.convention?.offre_fin_mandat ? 'jusqu’au terme du mandat municipal (31 mars 2032 inclus)' : 'pour 12 mois';
+    },
     texteMiseEnService() {
       const c = this.convention || {};
-      if (c.formule !== 'gratuit') return 'Ouvre tous les onglets pour 12 mois (première année offerte). Rappel dans Anomalies 30 jours avant la fin ; sans abonnement, retour au gratuit le lendemain.';
+      if (c.formule !== 'gratuit') return `Ouvre tous les onglets ${this.dureeOffre()} (offerts). Rappel dans Anomalies 30 jours avant la fin ; sans abonnement, retour au gratuit le lendemain.`;
       if (!c.onglets_offerts?.length) return 'Ouvre la version gratuite seule (aucun onglet offert coché).';
+      if (c.offre_fin_mandat) return `Ouvre la version gratuite + ${this.libellesOngletsOfferts()} ${this.dureeOffre()}, sans reconduction (enregistre d'abord la convention si tu viens de changer les cases). Les autres onglets payants se ferment ; rappel dans Anomalies 30 jours avant la fin.`;
       return `Ouvre la version gratuite + ${this.libellesOngletsOfferts()} pour 12 mois, reconduits tacitement 3 fois (enregistre d'abord la convention si tu viens de changer les cases). Les autres onglets payants se ferment ; rappel dans Anomalies 90 jours avant chaque reconduction.`;
     },
     etatReconduction() {
       const c = this.convention || {};
       if (c.formule !== 'gratuit') return 'Sans abonnement, fermeture automatique le lendemain.';
+      if (c.offre_fin_mandat) return '⏹ Offre jusqu’au terme du mandat : pas de reconduction, les onglets offerts se fermeront le lendemain.';
       if (c.offre_non_reconduite) return '⏹ Reconduction refusée : les onglets offerts se fermeront le lendemain.';
       if ((c.offre_reconductions || 0) >= 3) return '⏹ 4 ans atteints : les onglets offerts se fermeront le lendemain.';
       return `🔁 Reconduction tacite de 12 mois le lendemain (${(c.offre_reconductions || 0) + 1}/3). Pour l'arrêter : prévenir la mairie par mail au moins 2 mois avant, puis « Ne pas reconduire ».`;
@@ -227,8 +235,8 @@ function espaceDossier() {
       const c = this.convention;
       const debut = this.miseEnServiceDebut || new Date().toISOString().slice(0, 10);
       const quoi = c.formule === 'gratuit'
-        ? `Version gratuite + ${this.libellesOngletsOfferts()} offerts 12 mois, reconduits tacitement (tel qu'enregistré sur la convention). Les autres onglets payants se ferment.`
-        : 'Tous les onglets offerts 12 mois. Sans abonnement, ils se fermeront seuls le lendemain de la fin.';
+        ? `Version gratuite + ${this.libellesOngletsOfferts()} offerts ${c.offre_fin_mandat ? this.dureeOffre() + ', sans reconduction' : '12 mois, reconduits tacitement'} (tel qu'enregistré sur la convention). Les autres onglets payants se ferment.`
+        : `Tous les onglets offerts ${this.dureeOffre()}. Sans abonnement, ils se fermeront seuls le lendemain de la fin.`;
       if (!confirm(`Mettre en service l'offre à partir du ${this.formatDate(debut)} ?\n\n${quoi}`)) return;
       this.conventionEnCours = true;
       this.conventionMsg = '';

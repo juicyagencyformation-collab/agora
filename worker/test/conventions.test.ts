@@ -210,6 +210,31 @@ describe('document', () => {
     expect(seul).toContain('la version gratuite ne donne lieu à aucun paiement');
     expect(seul).not.toContain('Onglets offerts');
   });
+  it('offre jusqu’au terme du mandat (délibération de Tourly) : 31 mars 2032, ni 12 mois ni reconduction', () => {
+    const gratuits = ['actualites', 'alertes', 'agenda', 'chasse_tresor', 'enigmes'];
+    const gratuite = genererConventionHtml({ ...base, formule: 'gratuit', onglets_offerts: ['coups_de_main', 'mur'], offre_fin_mandat: true },
+      { nom: 'Tourly', slug: 'tourly' }, '60', entreprise, undefined, gratuits);
+    expect(gratuite).toContain('<strong>Mur des voisins et Coups de main</strong> offerts jusqu\'au terme du mandat municipal en cours, et 35 %');
+    expect(gratuite).toContain('jusqu\'au terme du mandat municipal en cours, soit jusqu\'au 31 mars 2032 inclus (renouvellement général des conseils municipaux de mars 2032)');
+    expect(gratuite).toContain('<strong>Fin de l\'offre</strong> — à cette date, les onglets offerts se ferment sans démarche particulière');
+    expect(gratuite).toContain('<td>Après le mandat</td>');
+    expect(gratuite).not.toContain('12 mois');
+    expect(gratuite).not.toContain('reconduite tacitement');
+
+    const payante = genererConventionHtml({ ...base, formule: 'autonomie', premiere_annee_offerte: true, option_reconduction: 'annuelle', offre_fin_mandat: true },
+      { nom: 'Tourly', slug: 'tourly' }, '60', entreprise);
+    expect(payante).toContain('accès complet à tous les onglets offert jusqu\'au terme du mandat municipal en cours, puis 35 %');
+    expect(payante).toContain('<strong>Période fondatrice (jusqu\'au terme du mandat municipal en cours)</strong>');
+    expect(payante).toContain('à l\'issue de la période fondatrice, la Commune peut souscrire');
+    expect(payante).toContain('<th>Après la période fondatrice</th>');
+    expect(payante).toContain('la période fondatrice court de la mise en service au terme du mandat municipal en cours (31 mars 2032 inclus)');
+    expect(payante).not.toContain('12 mois');
+
+    // Rien d'offert (abonnement dès la mise en service) : l'option n'a aucun effet sur le texte.
+    const sansOffre = { ...base, formule: 'autonomie' as const, option_reconduction: 'tacite' as const };
+    expect(genererConventionHtml({ ...sansOffre, offre_fin_mandat: true }, { nom: 'Fay', slug: 'fay' }, '60', entreprise))
+      .toBe(genererConventionHtml(sansOffre, { nom: 'Fay', slug: 'fay' }, '60', entreprise));
+  });
   it('article 5 identique pour toutes les formules : résiliation, données sous 30 jours, réserve du DPA', () => {
     const versions = [
       genererConventionHtml({ ...base, formule: 'gratuit', onglets_offerts: ['mur'] }, { nom: 'Fay', slug: 'fay' }, '60', entreprise),
@@ -429,6 +454,30 @@ describe('offre de la convention : mise en service, reconduction et fermeture', 
     expect((await routesStaff.request('/c2/mettre-en-service', { method: 'POST', headers: await json(), body: '{}' }, ENV)).status).toBe(400);
   });
 
+  it('jusqu’au terme du mandat : onglets offerts datés du 31 mars 2032 (gratuite comme payante), refusée après cette date', async () => {
+    expect((await routesStaff.request('/c2', { method: 'PATCH', headers: await json(), body: JSON.stringify({ offre_fin_mandat: true }) }, ENV)).status).toBe(200);
+    expect(db.conventions[0].offre_fin_mandat).toBe(true);
+    const res = await routesStaff.request('/c2/mettre-en-service', { method: 'POST', headers: await json(), body: JSON.stringify({ debut: '2026-12-18' }) }, ENV);
+    expect((await res.json() as any).offert_jusqu_au).toBe('2032-03-31');
+    expect(db.onglets_config.filter((o) => o.offert_jusqu_au).map((o) => o.offert_jusqu_au)).toEqual(['2032-03-31', '2032-03-31']);
+    expect(db.journal_activite.some((j) => /au 2032-03-31 \(terme du mandat\)/.test(j.details ?? j.detail ?? ''))).toBe(true);
+
+    Object.assign(db.conventions[0], { formule: 'autonomie', premiere_annee_offerte: true });
+    await routesStaff.request('/c2/mettre-en-service', { method: 'POST', headers: await json(), body: JSON.stringify({ debut: '2026-12-18' }) }, ENV);
+    expect(new Set(db.onglets_config.filter((o) => o.offert_jusqu_au).map((o) => o.offert_jusqu_au))).toEqual(new Set(['2032-03-31']));
+
+    const apres = await routesStaff.request('/c2/mettre-en-service', { method: 'POST', headers: await json(), body: JSON.stringify({ debut: '2032-04-01' }) }, ENV);
+    expect(apres.status).toBe(400);
+  });
+
+  it('jusqu’au terme du mandat : option figée par la signature, transmise au formulaire de la mairie', async () => {
+    Object.assign(db.conventions[0], { jeton_formulaire: JETON, offre_fin_mandat: true, premiere_annee_offerte: true, formule: 'autonomie' });
+    const form = await (await routesFormulaire.request(`/${JETON}`, {}, ENV)).json() as any;
+    expect(form.offre_fin_mandat).toBe(true);
+    db.conventions[0].signature_prestataire_le = '2026-12-17T18:00:00Z';
+    expect((await routesStaff.request('/c2', { method: 'PATCH', headers: await json(), body: JSON.stringify({ offre_fin_mandat: false }) }, ENV)).status).toBe(409);
+  });
+
   it('refusée à un assistant', async () => {
     db.staff_backoffice = [{ id: 's1', role: 'assistant' }];
     expect((await routesStaff.request('/c2/mettre-en-service', { method: 'POST', headers: await json(), body: '{}' }, ENV)).status).toBe(403);
@@ -446,7 +495,8 @@ describe('offre de la convention : mise en service, reconduction et fermeture', 
   });
 
   for (const [cas, etat] of [['reconduction refusée', { offre_non_reconduite: true }], ['4 ans atteints', { offre_reconductions: 3 }],
-    ['convention payante', { formule: 'autonomie', premiere_annee_offerte: true }]] as const) {
+    ['convention payante', { formule: 'autonomie', premiere_annee_offerte: true }],
+    ['terme du mandat, jamais reconduit', { offre_fin_mandat: true }]] as const) {
     it(`cron : ferme les onglets offerts échus (${cas}) et repasse la commune en Gratuit, pas les offres en cours`, async () => {
       await routesStaff.request('/c2/mettre-en-service', { method: 'POST', headers: await json(), body: JSON.stringify({ debut: '2024-01-10' }) }, ENV);
       Object.assign(db.conventions[0], etat);
@@ -478,5 +528,9 @@ describe('offre de la convention : mise en service, reconduction et fermeture', 
     expect(fermeture?.message).toContain('offre non reconduite');
     expect(fermeture?.message).toContain('se ferment seuls le lendemain');
     expect(anomalieFinOffre({ ...gratuite, offre_reconductions: 3 }, '2027-11-22', ['Mur des voisins'], jour('2027-11-01'))?.message).toContain('fin des 4 ans');
+    // Terme du mandat : aucun rappel de reconduction, rappel de fermeture dans les 30 derniers jours.
+    const mandat = { ...gratuite, offre_fin_mandat: true };
+    expect(anomalieFinOffre(mandat, '2032-03-31', ['Mur des voisins'], jour('2032-01-15'))).toBeNull(); // J-76
+    expect(anomalieFinOffre(mandat, '2032-03-31', ['Mur des voisins'], jour('2032-03-10'))?.message).toContain('terme du mandat municipal');
   });
 });

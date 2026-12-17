@@ -40,6 +40,10 @@ export type DonneesConvention = {
   // Formule gratuite (migrations 119-120) : onglets payants offerts par périodes de 12 mois reconduites
   // tacitement, en plus de la version gratuite. Ignoré pour les formules payantes.
   onglets_offerts?: string[] | null;
+  // Offre (onglets offerts ou première année offerte) jusqu'au terme du mandat municipal en cours au
+  // lieu de 12 mois (2026-12-17, migration 141, délibération de Tourly) : pas de reconduction, fin au
+  // FIN_MANDAT_MUNICIPAL. Sans effet s'il n'y a rien d'offert.
+  offre_fin_mandat?: boolean | null;
   // Texte de la convention réécrit à la main pour CETTE commune (2026-11-20, migration 115) :
   // remplace tout le corps (titre → article 6) ; le bloc des signatures et le DPA restent générés.
   texte_personnalise?: string | null;
@@ -100,6 +104,13 @@ function ligneOnglets(ongletsActifs?: string[]): string {
 const ordonner = (cles: string[]) => Object.keys(LIBELLES_ONGLETS).filter((cle) => cles.includes(cle));
 // « A », « A et B », « A, B et C ».
 const listeFr = (mots: string[]) => (mots.length < 2 ? mots.join('') : `${mots.slice(0, -1).join(', ')} et ${mots[mots.length - 1]}`);
+// Dernier jour (inclus) du mandat municipal en cours : conseils élus en mars 2026 pour six ans,
+// renouvellement général au mois de mars (art. L227 du Code électoral). À ajuster ici seulement si le
+// renouvellement de 2032 était reporté : la mise en service, le cron et le texte en dépendent.
+export const FIN_MANDAT_MUNICIPAL = '2032-03-31';
+const TERME_MANDAT = 'jusqu\x27au terme du mandat municipal en cours';
+const TERME_MANDAT_DATE = `${TERME_MANDAT}, soit jusqu'au 31 mars 2032 inclus (renouvellement général des conseils municipaux de mars 2032)`;
+
 // Version gratuite telle qu'écrite avant 2026-11-23, quand le périmètre n'est pas fourni.
 const GRATUIT_PAR_DEFAUT = 'actualités, agenda, signalements, chasse au trésor, énigme photo';
 
@@ -146,6 +157,8 @@ export function genererConventionHtml(
   const pluriel = offerts.length > 1;
   const nomsOfferts = `<strong>${listeFr(offerts.map((cle) => LIBELLES_ONGLETS[cle]))}</strong>`;
   const autresPayants = ordonner(Object.keys(LIBELLES_ONGLETS).filter((cle) => !gratuits.includes(cle) && !offerts.includes(cle)));
+  // Offre jusqu'au terme du mandat (migration 141) : seulement s'il y a quelque chose d'offert.
+  const mandat = !!conv.offre_fin_mandat && (gratuit ? aOffre : offerte);
   // Prix fondateur exact, s'il est inscrit sur la convention : affiché en clair plutôt que « grille − 35 % ».
   const prixNombre = conv.prix_annuel_fondateur === null || conv.prix_annuel_fondateur === undefined || conv.prix_annuel_fondateur === ''
     ? null : Number(conv.prix_annuel_fondateur);
@@ -168,20 +181,25 @@ export function genererConventionHtml(
   const corpsPersonnalise = conv.texte_personnalise?.trim() ? nettoyerTexteConvention(conv.texte_personnalise) : null;
 
   // — Formule gratuite : chapeau, articles 2, 3 et 5 —
-  const chapeauGratuit = `version gratuite${aOffre ? `, plus ${pluriel ? 'les onglets' : 'l\'onglet'} ${nomsOfferts} offert${pluriel ? 's' : ''} par périodes de 12 mois reconductibles` : ''}, et 35 % de réduction garantis si elle s'abonne, tant que son abonnement se poursuit sans interruption`;
+  const offertS = `offert${pluriel ? 's' : ''}`;
+  const seFerment = pluriel ? 'les onglets offerts se ferment' : 'l\'onglet offert se ferme';
+  const chapeauGratuit = `version gratuite${aOffre ? `, plus ${pluriel ? 'les onglets' : 'l\'onglet'} ${nomsOfferts} ${offertS} ${mandat ? TERME_MANDAT : 'par périodes de 12 mois reconductibles'}` : ''}, et 35 % de réduction garantis si elle s'abonne, tant que son abonnement se poursuit sans interruption`;
   const contenuGratuit = `<li><strong>La version gratuite</strong> de Plateforme-Agora, sans limite de durée : ${texteGratuit}, ainsi que la météo, la vigilance météo et les notifications.</li>
-        ${aOffre ? `<li>${pluriel ? 'Les onglets' : 'L\'onglet'} ${nomsOfferts}, <strong>offert${pluriel ? 's' : ''} par périodes de 12 mois, reconductibles</strong> (article 3).</li>` : ''}`;
+        ${aOffre ? `<li>${pluriel ? 'Les onglets' : 'L\'onglet'} ${nomsOfferts}, <strong>${offertS} ${mandat ? TERME_MANDAT : 'par périodes de 12 mois, reconductibles'}</strong> (article 3).</li>` : ''}`;
   const article3Gratuit = `<p><strong>Gratuité</strong> — la version gratuite${aOffre ? ' et les onglets offerts ne donnent' : ' ne donne'} lieu à aucun paiement ni à aucune facture.</p>
-      ${aOffre ? `<p><strong>Onglets offerts</strong> — le Prestataire <strong>offre</strong> à la Commune l'accès ${pluriel ? 'aux onglets' : 'à l\'onglet'} ${nomsOfferts} pendant 12 mois, à compter de la mise en service de l'offre, confirmée par mail par le Prestataire${dateSouhaitee}. Cette offre remercie la Commune pour ses retours (article 4).</p>
-      <p><strong>Reconduction</strong> — l'offre est reconduite tacitement par périodes de 12 mois, 3 fois au plus, soit 4 ans au maximum. La Commune comme le Prestataire peuvent refuser la reconduction par mail, au moins 2 mois avant la fin de la période en cours. Sans reconduction, ${pluriel ? 'les onglets offerts se ferment' : 'l\'onglet offert se ferme'} et l'espace reste en version gratuite (${texteGratuit}) : rien n'est supprimé et les habitants gardent leur compte.</p>` : ''}
+      ${aOffre ? (mandat
+    ? `<p><strong>Onglets offerts</strong> — le Prestataire <strong>offre</strong> à la Commune l'accès ${pluriel ? 'aux onglets' : 'à l\'onglet'} ${nomsOfferts} à compter de la mise en service de l'offre, confirmée par mail par le Prestataire${dateSouhaitee}, ${TERME_MANDAT_DATE}. Cette offre remercie la Commune pour ses retours (article 4).</p>
+      <p><strong>Fin de l'offre</strong> — à cette date, ${seFerment} sans démarche particulière et l'espace reste en version gratuite (${texteGratuit}) : rien n'est supprimé et les habitants gardent leur compte. La Commune peut alors ouvrir tous les onglets par un abonnement au tarif fondateur.</p>`
+    : `<p><strong>Onglets offerts</strong> — le Prestataire <strong>offre</strong> à la Commune l'accès ${pluriel ? 'aux onglets' : 'à l\'onglet'} ${nomsOfferts} pendant 12 mois, à compter de la mise en service de l'offre, confirmée par mail par le Prestataire${dateSouhaitee}. Cette offre remercie la Commune pour ses retours (article 4).</p>
+      <p><strong>Reconduction</strong> — l'offre est reconduite tacitement par périodes de 12 mois, 3 fois au plus, soit 4 ans au maximum. La Commune comme le Prestataire peuvent refuser la reconduction par mail, au moins 2 mois avant la fin de la période en cours. Sans reconduction, ${seFerment} et l'espace reste en version gratuite (${texteGratuit}) : rien n'est supprimé et les habitants gardent leur compte.</p>`) : ''}
       <p><strong>Tarif fondateur</strong> — à tout moment, la Commune peut ouvrir tous les onglets en souscrivant ${souscrire}. La souscription nécessite une décision expresse de la Commune (bon de commande ou délibération) ; l'abonnement est conclu pour 1 an et facturé annuellement, en début de période. Ce tarif est garanti sans limite de durée tant que l'abonnement se poursuit sans interruption. La réduction de 35 % s'applique aussi aux packs de contenus.</p>
       <table>
         <thead><tr><th></th><th>Version gratuite</th>${aOffre ? '<th>Onglets offerts</th>' : ''}</tr></thead>
         <tbody>
           <tr><td>Onglets</td><td>${texteGratuit.charAt(0).toUpperCase() + texteGratuit.slice(1)}</td>${aOffre ? `<td>${nomsOfferts}</td>` : ''}</tr>
           <tr><td>Prix</td><td>Gratuit</td>${aOffre ? '<td>Offert</td>' : ''}</tr>
-          <tr><td>Durée</td><td>Sans limite de durée</td>${aOffre ? '<td>12 mois, reconduits tacitement 3 fois (4 ans au maximum)</td>' : ''}</tr>
-          ${aOffre ? `<tr><td>Sans reconduction</td><td>La version gratuite reste en place</td><td>${pluriel ? 'Onglets fermés' : 'Onglet fermé'}, données conservées</td></tr>` : ''}
+          <tr><td>Durée</td><td>Sans limite de durée</td>${aOffre ? `<td>${mandat ? 'Jusqu\x27au terme du mandat municipal en cours (31 mars 2032 inclus)' : '12 mois, reconduits tacitement 3 fois (4 ans au maximum)'}</td>` : ''}</tr>
+          ${aOffre ? `<tr><td>${mandat ? 'Après le mandat' : 'Sans reconduction'}</td><td>La version gratuite reste en place</td><td>${pluriel ? 'Onglets fermés' : 'Onglet fermé'}, données conservées</td></tr>` : ''}
         </tbody>
       </table>
       <p><strong>Facturation</strong> — aucune facture tant que la Commune n'a pas souscrit d'abonnement. En cas d'abonnement : une facture annuelle ${chorus}. Le montant permet un achat sans publicité ni mise en concurrence (art. R2122-8 du Code de la commande publique).</p>`;
@@ -220,7 +238,7 @@ export function genererConventionHtml(
       <div data-corps-convention>${corpsPersonnalise ?? `
       <h1>Convention « Commune fondatrice » — ${nomCommune}</h1>
       <div class="sous-titre">Plateforme-Agora</div>
-      <p class="chapeau">La commune de ${nomCommune} devient commune fondatrice de Plateforme-Agora : ${gratuit ? chapeauGratuit : `${offerte ? 'accès complet à tous les onglets offert pendant 12 mois, puis 35 % de réduction garantis' : '35 % de réduction sur la grille publique, garantis'} tant que son abonnement se poursuit sans interruption`}, en échange de ses retours d'expérience.</p>
+      <p class="chapeau">La commune de ${nomCommune} devient commune fondatrice de Plateforme-Agora : ${gratuit ? chapeauGratuit : `${offerte ? `accès complet à tous les onglets offert ${mandat ? TERME_MANDAT : 'pendant 12 mois'}, puis 35 % de réduction garantis` : '35 % de réduction sur la grille publique, garantis'} tant que son abonnement se poursuit sans interruption`}, en échange de ses retours d'expérience.</p>
 
       <h2>Article 1 — Les parties</h2>
       <p><strong>Le prestataire</strong> — Léandre SALLE, ${echapper((entreprise.entreprise_forme_juridique || 'entrepreneur individuel').toLowerCase())} (« ${ou(entreprise.entreprise_raison_sociale)} »), éditeur de Plateforme-Agora. Siège : ${ou(entreprise.entreprise_adresse)}, ${ou(entreprise.entreprise_cp_ville)} — SIREN ${ou(sirenFormate)}, RCS Amiens. Contact : ${ou(entreprise.entreprise_email)}. Ci-après « le Prestataire ».</p>
@@ -246,8 +264,11 @@ export function genererConventionHtml(
 
       <h2>Article 3 — Conditions financières</h2>
       ${gratuit ? article3Gratuit : `
-      ${offerte ? `<p><strong>Période fondatrice (12 mois)</strong> — le Prestataire <strong>offre</strong> à la Commune 12 mois d'accès complet, sans aucune contrepartie financière. Cette période démarre à la date de mise en service de l'espace, confirmée par mail par le Prestataire${dateSouhaitee}. Elle remercie la Commune pour ses retours (article 4).</p>
-      <p><strong>Tarif fondateur, ensuite</strong> — à l'issue des 12 mois, la Commune peut souscrire ${souscrire}. ${dureeAbonnement}</p>`
+      ${offerte ? `${mandat
+    ? `<p><strong>Période fondatrice (jusqu'au terme du mandat municipal en cours)</strong> — le Prestataire <strong>offre</strong> à la Commune l'accès complet, sans aucune contrepartie financière, à compter de la date de mise en service de l'espace, confirmée par mail par le Prestataire${dateSouhaitee}, ${TERME_MANDAT_DATE}. Elle remercie la Commune pour ses retours (article 4).</p>
+      <p><strong>Tarif fondateur, ensuite</strong> — à l'issue de la période fondatrice, la Commune peut souscrire ${souscrire}. ${dureeAbonnement}</p>`
+    : `<p><strong>Période fondatrice (12 mois)</strong> — le Prestataire <strong>offre</strong> à la Commune 12 mois d'accès complet, sans aucune contrepartie financière. Cette période démarre à la date de mise en service de l'espace, confirmée par mail par le Prestataire${dateSouhaitee}. Elle remercie la Commune pour ses retours (article 4).</p>
+      <p><strong>Tarif fondateur, ensuite</strong> — à l'issue des 12 mois, la Commune peut souscrire ${souscrire}. ${dureeAbonnement}</p>`}`
         : `<p><strong>Tarif fondateur</strong> — dès la mise en service de l'espace, confirmée par mail par le Prestataire${dateSouhaitee}, la Commune souscrit ${souscrire}. ${dureeAbonnement}</p>`}
       <p>Ce tarif est garanti sans limite de durée tant que l'abonnement se poursuit sans interruption. Une interruption de plus de 3 mois met fin au tarif fondateur. La réduction de 35 % s'applique aussi aux packs de contenus.</p>
       ${preavis}
@@ -256,12 +277,12 @@ export function genererConventionHtml(
         : `<p><strong>Fin de l'abonnement</strong> — si l'abonnement n'est pas reconduit, l'espace bascule sur la version gratuite (${texteGratuit}) : rien n'est supprimé et les habitants gardent leur compte. Passé un délai de 3 mois sans abonnement, la Commune perd le statut de Commune fondatrice et le tarif fondateur.</p>`}
       ${offerte ? `
       <table>
-        <thead><tr><th></th><th>Période fondatrice</th><th>Après 12 mois</th></tr></thead>
+        <thead><tr><th></th><th>Période fondatrice</th><th>${mandat ? 'Après la période fondatrice' : 'Après 12 mois'}</th></tr></thead>
         <tbody>
           <tr><td>Prix</td><td>Offert</td><td>${prixTableau}</td></tr>
-          <tr><td>Durée</td><td>12 mois à compter de la mise en service</td><td>${dureeTableau}</td></tr>
+          <tr><td>Durée</td><td>${mandat ? 'De la mise en service au terme du mandat municipal en cours (31 mars 2032 inclus)' : '12 mois à compter de la mise en service'}</td><td>${dureeTableau}</td></tr>
           <tr><td>Onglets</td><td>${ligneOnglets(ongletsActifs)}</td><td>Selon l'offre choisie</td></tr>
-          <tr><td>Si aucune décision</td><td>Rien à décider : l'accès complet court jusqu'au terme des 12 mois</td><td>Version gratuite, données conservées</td></tr>
+          <tr><td>Si aucune décision</td><td>Rien à décider : l'accès complet court jusqu'au terme ${mandat ? 'du mandat' : 'des 12 mois'}</td><td>Version gratuite, données conservées</td></tr>
         </tbody>
       </table>
       ` : `
@@ -295,7 +316,7 @@ export function genererConventionHtml(
 
       <h2>Article 5 — Durée, résiliation et données</h2>
       ${gratuit ? article5Gratuit : `
-      ${offerte ? `<p><strong>Durée</strong> — la période fondatrice court 12 mois à compter de la mise en service. Le statut de Commune fondatrice et la réduction de 35 % restent acquis au-delà, dans les conditions de l'article 3.</p>`
+      ${offerte ? `<p><strong>Durée</strong> — la période fondatrice court ${mandat ? 'de la mise en service au terme du mandat municipal en cours (31 mars 2032 inclus)' : '12 mois à compter de la mise en service'}. Le statut de Commune fondatrice et la réduction de 35 % restent acquis au-delà, dans les conditions de l'article 3.</p>`
         : '<p><strong>Durée</strong> — la convention court pour la durée de l\'abonnement. Le statut de Commune fondatrice et la réduction de 35 % restent acquis tant que l\'abonnement se poursuit sans interruption.</p>'}
       ${resiliation}`}
       <p><strong>Droit applicable</strong> — droit français. En cas de désaccord, les parties cherchent d'abord une solution amiable ; à défaut, le tribunal administratif d'Amiens est compétent.</p>

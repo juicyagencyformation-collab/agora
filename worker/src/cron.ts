@@ -200,6 +200,7 @@ export async function cloturerActionsCiviques(env: any) {
 // Onglets offerts par une convention fondatrice (migrations 119-120), le lendemain de leur date
 // « offert jusqu'au » (dernier jour inclus) :
 // - formule gratuite, reconduction possible (peutReconduireOffre) : prolongés de 12 mois (tacite) ;
+// - offre jusqu'au terme du mandat (migration 141) : jamais reconduite, fermée le lendemain ;
 // - sinon : fermés. Si l'offre était tout ce qui la distinguait du gratuit (Fondateur sans prix), la
 //   commune repasse au forfait Gratuit et suit alors les changements du palier gratuit.
 // Une commune abonnée entre-temps n'a plus de date (appliquerOngletsSurCommune les efface).
@@ -211,7 +212,7 @@ export async function fermerOngletsOfferts(env: any) {
   if (!expires.length) return;
   const communes = [...new Set(expires.map((o: any) => o.commune_id as string))];
   const conventions = await supabaseSelect(env, 'conventions', {
-    select: 'id,commune_id,formule,statut,offre_non_reconduite,offre_reconductions', commune_id: `in.(${communes.join(',')})`, statut: 'neq.annulee',
+    select: 'id,commune_id,formule,statut,offre_non_reconduite,offre_reconductions,offre_fin_mandat', commune_id: `in.(${communes.join(',')})`, statut: 'neq.annulee',
   });
   const conventionDe = (id: string) => conventions.find((cv: any) => cv.commune_id === id);
   const aReconduire = communes.filter((id) => peutReconduireOffre(conventionDe(id)));

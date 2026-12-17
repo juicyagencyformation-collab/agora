@@ -9,14 +9,14 @@ import { z } from 'zod';
 import { supabaseSelect, supabaseInsert, supabaseUpdate, journaliser } from '../db';
 import { backofficeMiddleware, exigerAdmin } from '../middleware/backoffice';
 import { departementDeLaCommune } from '../lib/regions';
-import { genererConventionHtml, LIBELLES_ONGLETS, assemblerConventionEtDpa, appliquerSignature, empreinteSha256, nettoyerTexteConvention, lieuDeSignature, remplirFaitPrestataire } from './convention-document';
+import { genererConventionHtml, LIBELLES_ONGLETS, assemblerConventionEtDpa, appliquerSignature, empreinteSha256, nettoyerTexteConvention, lieuDeSignature, remplirFaitPrestataire, FIN_MANDAT_MUNICIPAL } from './convention-document';
 import { genererContratDpaHtml } from './contrat-dpa';
 import { infosContratDpa, chargerImageSignature } from './facturation';
 import { TOUS_LES_ONGLETS, chargerOngletsGratuits, appliquerOngletsSurCommune } from './administration';
 
 const COLONNES = 'id,commune_id,statut,numero_fondatrice,signataire_nom,signataire_qualite,deliberation_reference,'
   + 'deliberation_date,option_reconduction,siret_commune,code_service_chorus,facturation_nom,facturation_email,'
-  + 'date_debut_souhaitee,citation_autorisee,premiere_annee_offerte,prix_annuel_fondateur,conditions_particulieres,onglets_offerts,formule,offre_reconductions,offre_non_reconduite,jeton_formulaire,formulaire_rempli_le,envoyee_le,signee_le,created_at,updated_at,'
+  + 'date_debut_souhaitee,citation_autorisee,premiere_annee_offerte,prix_annuel_fondateur,conditions_particulieres,onglets_offerts,formule,offre_reconductions,offre_non_reconduite,offre_fin_mandat,jeton_formulaire,formulaire_rempli_le,envoyee_le,signee_le,created_at,updated_at,'
   + 'signature_prestataire_le,signature_prestataire_empreinte,texte_personnalise,texte_personnalise_le';
 // Une fois signée par le Prestataire, la convention est figée : seuls ces champs restent modifiables
 // (suivi de la signature côté mairie, refus de reconduire l'offre). Tout le reste changerait le texte signé.
@@ -51,6 +51,8 @@ const staffSchema = champsCommuneSchema.extend({
   // (migration 119 ; vide = aucun, enregistré null). offre_non_reconduite : refus de reconduction notifié.
   formule: z.enum(['gratuit', 'autonomie', 'accompagne']).nullable().optional(),
   offre_non_reconduite: z.boolean().optional(),
+  // Offre jusqu'au terme du mandat municipal en cours au lieu de 12 mois (migration 141).
+  offre_fin_mandat: z.boolean().optional(),
   onglets_offerts: z.array(z.enum(TOUS_LES_ONGLETS)).max(TOUS_LES_ONGLETS.length)
     .transform((l) => (l.length ? [...new Set(l)] : null)).nullable().optional(),
   signee_le: date.nullable().optional(),
@@ -219,13 +221,20 @@ export function prolongerDouzeMois(fin: string): string {
 }
 // Offre reconduite tacitement à sa date de fin ? Formule gratuite, convention non annulée, aucun
 // refus notifié (« Ne pas reconduire ») et moins de 3 reconductions déjà faites (4 ans au maximum).
+// Jamais pour une offre jusqu'au terme du mandat (migration 141) : sa date de fin est définitive.
 export function peutReconduireOffre(conv: any): boolean {
   return !!conv && conv.formule === 'gratuit' && conv.statut !== 'annulee' && !conv.offre_non_reconduite
-    && (conv.offre_reconductions ?? 0) < RECONDUCTIONS_MAX;
+    && !conv.offre_fin_mandat && (conv.offre_reconductions ?? 0) < RECONDUCTIONS_MAX;
+}
+
+// Dernier jour INCLUS de l'offre mise en service le `debut` : terme du mandat ou 12 mois.
+export function finDeLOffre(conv: any, debut: string): string {
+  return conv?.offre_fin_mandat ? FIN_MANDAT_MUNICIPAL : finOffre12Mois(debut);
 }
 
 // POST /:id/mettre-en-service — applique l'offre de la convention sur la commune (2026-11-23) :
-// - formule gratuite : version gratuite + onglets offerts, datés (fin de la 1re période de 12 mois) ;
+// - formule gratuite : version gratuite + onglets offerts, datés (fin de la 1re période de 12 mois,
+//   ou terme du mandat municipal si offre_fin_mandat, migration 141) ;
 // - formule payante avec « première année offerte » : tous les onglets, datés de la même façon.
 // Le cron de 4 h reconduit (gratuite) ou ferme ces onglets le lendemain de la date (cron.ts,
 // fermerOngletsOfferts). Forfait « Fondateur » sans prix ni échéance, formule de la convention
@@ -236,7 +245,7 @@ routesStaff.post('/:id/mettre-en-service', exigerAdmin, async (c) => {
   const body = miseEnServiceSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!body.success) return c.json({ erreur: premiereErreur(body.error) }, 400);
   const [conv] = await supabaseSelect(c.env, 'conventions', {
-    select: 'id,commune_id,statut,formule,premiere_annee_offerte,onglets_offerts', id: `eq.${c.req.param('id')}`,
+    select: 'id,commune_id,statut,formule,premiere_annee_offerte,onglets_offerts,offre_fin_mandat', id: `eq.${c.req.param('id')}`,
   });
   if (!conv) return c.json({ erreur: 'Convention introuvable' }, 404);
   if (conv.statut === 'annulee') return c.json({ erreur: 'Convention annulée.' }, 400);
@@ -249,7 +258,8 @@ routesStaff.post('/:id/mettre-en-service', exigerAdmin, async (c) => {
   const payants = TOUS_LES_ONGLETS.filter((cle) => !gratuits.includes(cle));
   const offerts: string[] = gratuit ? (conv.onglets_offerts ?? []).filter((cle: string) => payants.includes(cle as any)) : payants;
   const debut = body.data.debut ?? new Date().toISOString().slice(0, 10);
-  const fin = finOffre12Mois(debut);
+  const fin = finDeLOffre(conv, debut);
+  if (fin < debut) return c.json({ erreur: 'Le mandat municipal en cours est terminé à cette date : décochez « jusqu\'au terme du mandat ».' }, 400);
 
   // Remet toutes les dates à zéro (appliquerOngletsSurCommune), puis date les seuls onglets offerts.
   await appliquerOngletsSurCommune(c.env, conv.commune_id, [...gratuits, ...offerts]);
@@ -261,7 +271,7 @@ routesStaff.post('/:id/mettre-en-service', exigerAdmin, async (c) => {
   }, { id: `eq.${conv.commune_id}` });
   await supabaseUpdate(c.env, 'conventions', { offre_reconductions: 0, offre_non_reconduite: false, updated_at: new Date().toISOString() }, { id: `eq.${conv.id}` });
   await journaliser(c.env, c.get('staff_id'), 'offre_fondatrice_mise_en_service',
-    `${conv.commune_id} — ${gratuit ? `gratuit${offerts.length ? ' + ' + offerts.join(', ') : ''}` : 'accès complet'} offert du ${debut} au ${fin}`);
+    `${conv.commune_id} — ${gratuit ? `gratuit${offerts.length ? ' + ' + offerts.join(', ') : ''}` : 'accès complet'} offert du ${debut} au ${fin}${conv.offre_fin_mandat ? ' (terme du mandat)' : ''}`);
   return c.json({ ok: true, onglets_offerts: offerts, offert_jusqu_au: offerts.length ? fin : null });
 });
 
@@ -316,6 +326,7 @@ routesFormulaire.get('/:jeton', async (c) => {
     commune_nom: commune?.nom ?? '',
     numero_fondatrice: conv.numero_fondatrice,
     premiere_annee_offerte: !!conv.premiere_annee_offerte,
+    offre_fin_mandat: !!conv.offre_fin_mandat,
     formule: conv.formule ?? 'autonomie',
     champs: Object.fromEntries(CHAMPS_COMMUNE.map((k) => [k, conv[k] ?? null])),
   });
