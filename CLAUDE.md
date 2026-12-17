@@ -161,6 +161,11 @@ commune (`partages_masques`, aucune écriture chez l'autre). Décisions tracées
 9. Jamais de framework JS (React, Vue, Next.js...) ni de service d'auth tiers (Firebase,
    Auth0, Clerk...) — ni côté client ni côté serveur
 10. Jamais Supabase Realtime côté client
+11. **Accessibilité irréprochable à chaque modification (exigé par Léandre le 2026-12-17)** : toute retouche
+    de l'application (app des habitants, pages publiques ; mêmes réflexes dans le backoffice) doit être
+    accessible dès sa livraison (RGAA / WCAG 2.2 AA), au même rang que la sécurité : jamais « on verra
+    après ». Appliquer la liste de contrôle de la section « Filet d'accessibilité » ci-dessous, et
+    corriger (ou signaler) tout défaut d'accessibilité vu en passant dans le code touché.
 
 ## Architecture worker/src/
 Instantané pris le 2026-08-05 — peut avoir bougé depuis. Avant de s'y fier pour une tâche
@@ -231,6 +236,25 @@ Un seul composant Alpine (`x-data="backoffice()"`), réparti en fichiers :
 - Couleurs de la mairie : `--eau` via `couleurLisible` (assombrie), `--aube` via `couleurClaire` (éclaircie) ;
   jamais une couleur de commune posée telle quelle.
 - La déclaration (`frontend/accessibilite.html`) reste « non conforme » tant que l'audit RGAA (lot 6) n'est pas fait.
+- **Liste de contrôle à chaque modification** (règle 11 ; chaque point vient d'un défaut réellement trouvé) :
+  1. Tout ce qui se clique est un vrai `<button type="button">` ou `<a href>` (jamais un `<div>`/`<li>` cliquable),
+     avec un nom clair qui commence par le texte visible ; une icône seule a un `aria-label`.
+  2. Tout ce qui s'ouvre et se ferme porte `aria-expanded` (volets : mécanique unique de `moderation.js`) ;
+     fermé, son contenu est hors du clavier (`hidden` ou `visibility: hidden`, jamais seulement `max-height: 0`).
+  3. Fenêtre : `ouvrirModaleFormulaire` ou `declarerDialogue`, avec un élément focalisable dedans (un bouton
+     « Fermer » visible) : sans lui, NVDA garde Échap pour lui et la fenêtre ne se ferme pas.
+  4. Aucune action silencieuse : succès, erreur, résultats de recherche et suppressions sont annoncés
+     (`afficherToastMessage`, `annoncer`, zone `role="status"`) ; suppression → `supprimerAvecMessage`.
+  5. Champs : étiquette liée, erreur rattachée au champ et lue (`texteErreur`, `signalerChampInvalide`).
+  6. Contrastes : 4,5:1 pour le texte, 3:1 pour les grands textes et les icônes utiles ; jamais d'`opacity`
+     réduite sur du texte ; couleurs de commune via `couleurLisible` / `couleurClaire` ; calculer, pas estimer.
+  7. Images : `alt` utile (photos décrites par les habitants) ou vide si décorative ; emoji d'en-tête dans un
+     `<span aria-hidden="true">`.
+  8. Rien ne déborde à 320 px ni au zoom 200 % (`minmax(0, 1fr)`, pas de largeur fixe) ; cibles de 44 px.
+  9. Animations courtes et coupées par le réglage « Réduire les animations ».
+  10. Avant de pousser : filet à 0 erreur (ajouter au filet toute nouvelle fenêtre ou tout onglet vide dans la
+      démo) ET parcours au clavier du changement. Le filet ne remplace pas un lecteur d'écran : pour un
+      composant nouveau, raisonner sur ce que NVDA / VoiceOver annonceront.
 
 ## Pièges déjà rencontrés — à ne PAS reproduire
 - **Le générateur de QR maison (`worker/src/lib/qrcode.ts`) est plafonné à 42 caractères**
