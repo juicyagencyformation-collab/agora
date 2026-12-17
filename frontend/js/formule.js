@@ -100,6 +100,7 @@ async function chargerPanneauFormule() {
   if (!zone) return;
   const infos = await chargerInfosFormule(true);
   if (!infos) { zone.innerHTML = '<p class="dechets-vide">Impossible de charger votre formule pour le moment.</p>'; return; }
+  if (typeof afficherEtatVolet === 'function') afficherEtatVolet('volet-formule', `Formule ${libelleFormule(infos)}`);
 
   const inclus = infos.onglets_inclus.map((cle) => LIBELLES_ONGLETS_INCLUS[cle] || DESCRIPTIONS_ONGLETS_FORMULE[cle]?.[1] || cle);
   const enPlus = infos.onglets_verrouilles.map((cle) => DESCRIPTIONS_ONGLETS_FORMULE[cle] || ['🔒', cle, '']);

@@ -69,9 +69,9 @@
         }
         editeur.innerHTML = `Cet espace est édité par la mairie ${/^[aeiouyhàâäéèêëîïôöûùü]/i.test(nom) ? 'd’' : 'de '}<strong>${nom}</strong>, dans le cadre de ses missions de service public et d'information des habitants. Directeur de la publication : le maire de la commune, ou son représentant désigné.`;
         const lien = document.getElementById('lien-contact-mentions');
-        if (data.commune.contact_email) {
-          lien.href = `mailto:${data.commune.contact_email}`;
-          lien.textContent = data.commune.contact_email;
+        if (data.commune.email_mairie) {
+          lien.href = `mailto:${data.commune.email_mairie}`;
+          lien.textContent = data.commune.email_mairie;
         }
       })
       .catch(() => {});

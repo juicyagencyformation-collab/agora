@@ -124,9 +124,9 @@
         }
         document.getElementById('responsable-commune').innerHTML = `Le responsable du traitement des données est la mairie ${/^[aeiouyhàâäéèêëîïôöûùü]/i.test(data.commune.nom) ? 'd’' : 'de '}<strong>${data.commune.nom.replace(/[<>&]/g, '')}</strong>, éditrice de cet espace. Léandre Sallé (entrepreneur individuel), éditeur de Plateforme-Agora, est son sous-traitant au sens de l'article 28 du RGPD.`;
         const lien = document.getElementById('lien-contact-rgpd');
-        if (data.commune.contact_email) {
-          lien.href = `mailto:${data.commune.contact_email}`;
-          lien.textContent = data.commune.contact_email;
+        if (data.commune.email_mairie) {
+          lien.href = `mailto:${data.commune.email_mairie}`;
+          lien.textContent = data.commune.email_mairie;
         }
         // Adresse de la mairie et délégué à la protection des données, tels que renseignés dans le
         // contrat DPA (worker/src/routes/commune.ts, GET /rgpd). Affichés seulement s'ils sont connus.

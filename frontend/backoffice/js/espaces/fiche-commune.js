@@ -403,6 +403,7 @@ function espaceFiche() {
         const r = await boFetch('/administration/communes/' + this.fiche.commune.id + '/coordonnees', { method: 'POST' });
         this.fiche.commune.lat = r.lat;
         this.fiche.commune.lng = r.lng;
+        if (r.departement) this.fiche.commune.departement = r.departement;
         this.coordsMsg = 'Coordonnées mises à jour.';
       } catch (e) {
         this.coordsMsg = e.message || 'Introuvables';

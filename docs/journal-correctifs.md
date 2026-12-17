@@ -5,6 +5,41 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-17 — « Ma commune » rangée en groupes ; vigilance météo et contact RGPD retirés
+
+**Gravité :** moyenne (le volet « Contact RGPD » écrasait sans le dire le contact privé de la commune
+côté backoffice, et le publiait sur les pages légales).
+**Fichiers :** `frontend/index.html`, `css/dashboard.css`, `js/moderation.js`, `js/navigation.js`, `js/formule.js`,
+`js/utils.js`, `confidentialite.html`, `conditions-utilisation.html`, `mentions-legales.html`, `accessibilite.html`,
+`guide-communes.html`, `worker/src/routes/commune.ts`, `worker/src/backoffice/administration.ts`, backoffice
+(`fiche-commune.js`, `vues/fiche/commune-coordonnees.html`), `docs/sop-virtual-assistants.md`.
+
+### Symptôme
+Capture de Léandre : neuf rubriques identiques à la suite, sans indication de leur contenu. Deux ne servaient
+plus : « Vigilance météo » (bandeau automatique ; correction du département et alerte manuelle en doublon
+de « Message de la mairie ») et « Contact RGPD ». Ce dernier écrivait `communes.contact_email`, qui est le
+contact client du backoffice (envois, fiche), et l'API publique de la commune le renvoyait aux pages légales.
+
+### Correction
+- Trois groupes (Au quotidien, L'image de la commune, Votre compte) + « Réglages techniques » (superadmin),
+  lignes fines, ligne d'état grise sous chaque titre (`afficherEtatVolet`), mode d'emploi en simple lien.
+- Une seule mécanique d'ouverture pour tous les volets de « Ma commune » et « Modération » (9 écouteurs en
+  double retirés) : `aria-expanded`, chevron dessiné qui tourne, contenu fermé hors du parcours clavier
+  (`visibility`) — avant, Tab entrait dans les formulaires repliés.
+- Volets Vigilance et Contact RGPD retirés (et leur code). Le Worker refuse désormais `contact_email` et
+  `departement` dans le PATCH de la mairie et ne publie plus `contact_email`. Pages légales et « version
+  texte » des PDF : email de la mairie (Infos mairie), sinon contact@plateforme-agora.fr.
+- Backoffice : le département (source officielle, bouton « Récupérer les coordonnées ») est affiché.
+- Les routes `/alertes-meteo` (POST/PATCH/DELETE manuels) restent dans le Worker, sans écran. Une alerte
+  manuelle sans date de fin posée avant ce changement resterait affichée : vérifier dans Supabase
+  (`alertes_meteo`, `origine = 'manuel'`, `fin` vide).
+
+### Vérification
+Test `worker/test/commune-reglages.test.ts` (champs réservés au backoffice) ; capture de la démo en vue
+mairie ; filet d'accessibilité ; vérificateur du backoffice ; `npm test` du Worker.
+
+---
+
 ## 2026-12-17 — Audit RGAA (lot 6), tests au lecteur d'écran : 4 défauts trouvés par Léandre
 
 **Gravité :** moyenne (gênant pour une personne aveugle, rien de visible pour les autres).

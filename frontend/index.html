@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/css/base.css?v=20261216-1">
   <link rel="stylesheet" href="/css/lightbox.css?v=20261217-1">
   <link rel="stylesheet" href="/css/thermometre.css?v=20261005-6">
-  <link rel="stylesheet" href="/css/dashboard.css?v=20261217-1">
+  <link rel="stylesheet" href="/css/dashboard.css?v=20261217-2">
 </head>
 <body>
 
@@ -467,14 +467,23 @@
     </section>
 
     <section id="onglet-commune" class="onglet-contenu" hidden>
-      <p style="font-size:12.5px;color:var(--roseau);margin:4px 0 10px;">👋 Configurez votre commune : logo, couleurs, horaires, calendrier des déchets…</p>
-      <!-- Mode d'emploi commun à toutes les communes : page statique du site (frontend/guide-communes.html). -->
-      <a href="/guide-communes" target="_blank" rel="noopener" class="btn-classement-exploration" style="display:block;text-align:center;text-decoration:none;margin:0 0 14px;">📖 Mode d'emploi de Plateforme-Agora pour les communes</a>
+      <!-- Rangé en groupes le 2026-12-17 (au quotidien / image de la commune / compte), avec sous chaque
+           titre une ligne d'état (« Aucun message affiché », « Logo à ajouter »…) remplie par moderation.js
+           (afficherEtatVolet). Vigilance météo et contact RGPD retirés : la vigilance est automatique, le
+           contact affiché aux habitants est l'email de la mairie (Infos mairie). -->
+      <div class="tete-ma-commune">
+        <p>👋 Configurez votre commune : messages, déchets, logo, couleurs, horaires…</p>
+        <!-- Mode d'emploi commun à toutes les communes : page statique du site (frontend/guide-communes.html). -->
+        <a href="/guide-communes" target="_blank" rel="noopener" class="lien-mode-emploi">📖 Mode d'emploi pour les communes <span aria-hidden="true">→</span></a>
+      </div>
 
-      <div class="volet-reglage">
+      <h2 class="titre-groupe-reglages">Au quotidien</h2>
+      <div class="groupe-reglages">
+
+      <div class="volet-reglage" id="volet-message-mairie">
         <button type="button" class="volet-entete-generique">
-          <span>📢 Message de la mairie</span>
-          <span class="chevron">▼</span>
+          <span><span class="ic-volet" aria-hidden="true">📢</span><span class="titre-volet">Message de la mairie</span></span>
+          <span class="chevron-volet" aria-hidden="true"></span>
         </button>
         <div class="volet-contenu">
           <p style="font-size:12.5px;color:var(--roseau);margin:0 0 10px;">Un message court affiché tout en haut de l'accueil de tous les habitants, jusqu'à la date choisie (60 jours maximum). Idéal pour une coupure d'eau, une fermeture de la mairie ou une nouveauté.</p>
@@ -493,10 +502,10 @@
         </div>
       </div>
 
-      <div class="volet-reglage">
+      <div class="volet-reglage" id="volet-dechets">
         <button type="button" id="entete-volet-dechets" class="volet-entete-generique">
-          <span>🗑️ Calendrier des déchets</span>
-          <span class="chevron">▼</span>
+          <span><span class="ic-volet" aria-hidden="true">🗑️</span><span class="titre-volet">Calendrier des déchets</span></span>
+          <span class="chevron-volet" aria-hidden="true"></span>
         </button>
         <div class="volet-contenu">
           <form id="form-dechets">
@@ -533,29 +542,15 @@
         </div>
       </div>
 
-      <div class="volet-reglage">
-        <button type="button" id="toggle-volet-couleurs" class="volet-entete">
-          <span>🎨 Couleurs de l'application</span>
-          <span class="chevron">▼</span>
-        </button>
-        <div id="volet-couleurs-contenu" class="volet-contenu">
-          <form id="form-couleurs">
-            <label for="couleur-theme-input" style="font-size:13px;color:var(--roseau);">Couleur principale</label>
-            <input type="color" id="couleur-theme-input" value="#2C5F6E" aria-describedby="avis-couleur-theme">
-            <p id="avis-couleur-theme" class="avis-couleur-theme" role="status" hidden></p>
-            <label for="couleur-accent-input" style="font-size:13px;color:var(--roseau);">Couleur d'accent</label>
-            <input type="color" id="couleur-accent-input" value="#E2C97E" aria-describedby="avis-couleur-accent">
-            <p id="avis-couleur-accent" class="avis-couleur-theme" role="status" hidden></p>
-            <button type="submit">Appliquer</button>
-          </form>
-        </div>
       </div>
 
+      <h2 class="titre-groupe-reglages">L'image de la commune</h2>
+      <div class="groupe-reglages">
       <div class="roles-gestionnaire-only">
-        <div class="volet-reglage">
+        <div class="volet-reglage" id="volet-infos-mairie">
           <button type="button" class="volet-entete-generique">
-            <span>🏛️ Infos mairie (horaires & contact)</span>
-            <span class="chevron">▼</span>
+            <span><span class="ic-volet" aria-hidden="true">🏛️</span><span class="titre-volet">Infos mairie (horaires &amp; contact)</span></span>
+            <span class="chevron-volet" aria-hidden="true"></span>
           </button>
           <div class="volet-contenu">
             <form id="form-infos-mairie">
@@ -573,10 +568,10 @@
           </div>
         </div>
 
-        <div class="volet-reglage">
+        <div class="volet-reglage" id="volet-logo">
           <button type="button" id="toggle-volet-logo" class="volet-entete">
-            <span>🖼️ Logo de la commune</span>
-            <span class="chevron">▼</span>
+            <span><span class="ic-volet" aria-hidden="true">🖼️</span><span class="titre-volet">Logo de la commune</span></span>
+            <span class="chevron-volet" aria-hidden="true"></span>
           </button>
           <div id="volet-logo-contenu" class="volet-contenu">
             <div id="apercu-logo-commune" class="apercu-logo-commune"></div>
@@ -586,72 +581,29 @@
         </div>
       </div>
 
-      <div class="volet-reglage">
-        <button type="button" id="toggle-volet-vigilance" class="volet-entete">
-          <span>🌦️ Vigilance météo</span>
-          <span class="chevron">▼</span>
+      <div class="volet-reglage" id="volet-couleurs">
+        <button type="button" id="toggle-volet-couleurs" class="volet-entete">
+          <span><span class="ic-volet" aria-hidden="true">🎨</span><span class="titre-volet">Couleurs de l'application</span></span>
+          <span class="chevron-volet" aria-hidden="true"></span>
         </button>
-        <div id="volet-vigilance-contenu" class="volet-contenu">
-          <p style="font-size:12.5px;color:var(--roseau);margin:0 0 12px;">
-            Bandeau affiché sur l'accueil en cas de risque météo. Peut être posé à la main
-            ci-dessous, ou automatiquement selon le bulletin officiel Météo-France pour le
-            département de la commune — les deux peuvent coexister.
-          </p>
-
-          <form id="form-departement-vigilance">
-            <label style="font-size:13px;color:var(--roseau);">Département (déduit automatiquement des coordonnées de la commune — à corriger seulement si besoin)</label>
-            <input type="text" id="departement-vigilance-input" placeholder="ex. 80" maxlength="3" style="max-width:120px;">
-            <button type="submit">Enregistrer</button>
-          </form>
-
-          <h4 style="margin:18px 0 8px;font-size:13.5px;">Alertes actives</h4>
-          <div id="liste-alertes-meteo-admin"></div>
-
-          <h4 style="margin:18px 0 8px;font-size:13.5px;">Ajouter une alerte manuelle</h4>
-          <form id="form-alerte-meteo">
-            <label style="font-size:13px;color:var(--roseau);">Type de risque</label>
-            <select id="type-alerte-meteo-input">
-              <option value="vent_violent">Vent violent</option>
-              <option value="pluie_inondation">Pluie-inondation</option>
-              <option value="orages">Orages</option>
-              <option value="crues">Crues</option>
-              <option value="neige_verglas">Neige-verglas</option>
-              <option value="canicule">Canicule</option>
-              <option value="grand_froid">Grand froid</option>
-              <option value="avalanches">Avalanches</option>
-            </select>
-            <label style="font-size:13px;color:var(--roseau);">Niveau</label>
-            <select id="niveau-alerte-meteo-input">
-              <option value="jaune">Jaune</option>
-              <option value="orange" selected>Orange</option>
-              <option value="rouge">Rouge</option>
-            </select>
-            <label style="font-size:13px;color:var(--roseau);">Fin (optionnel — sinon à fermer manuellement)</label>
-            <input type="datetime-local" id="fin-alerte-meteo-input">
-            <button type="submit">Publier l'alerte</button>
-          </form>
-        </div>
-      </div>
-
-      <div class="volet-reglage">
-        <button type="button" id="toggle-volet-rgpd" class="volet-entete">
-          <span>🔒 Réglage — Contact RGPD</span>
-          <span class="chevron">▼</span>
-        </button>
-        <div id="volet-rgpd-contenu" class="volet-contenu">
-          <form id="form-contact-rgpd">
-            <label style="font-size:13px;color:var(--roseau);">Email de contact pour l'exercice des droits RGPD des citoyens (affiché sur la politique de confidentialité)</label>
-            <input type="email" id="contact-rgpd-input" placeholder="mairie@macommune.fr">
-            <button type="submit">Enregistrer</button>
+        <div id="volet-couleurs-contenu" class="volet-contenu">
+          <form id="form-couleurs">
+            <label for="couleur-theme-input" style="font-size:13px;color:var(--roseau);">Couleur principale</label>
+            <input type="color" id="couleur-theme-input" value="#2C5F6E" aria-describedby="avis-couleur-theme">
+            <p id="avis-couleur-theme" class="avis-couleur-theme" role="status" hidden></p>
+            <label for="couleur-accent-input" style="font-size:13px;color:var(--roseau);">Couleur d'accent</label>
+            <input type="color" id="couleur-accent-input" value="#E2C97E" aria-describedby="avis-couleur-accent">
+            <p id="avis-couleur-accent" class="avis-couleur-theme" role="status" hidden></p>
+            <button type="submit">Appliquer</button>
           </form>
         </div>
       </div>
 
       <div class="roles-gestionnaire-only">
-        <div class="volet-reglage">
+        <div class="volet-reglage" id="volet-faire-connaitre">
           <button type="button" class="volet-entete-generique">
-            <span>📣 Faire connaître l'appli</span>
-            <span class="chevron">▼</span>
+            <span><span class="ic-volet" aria-hidden="true">📣</span><span class="titre-volet">Faire connaître l'appli</span><span class="etat-volet"><span class="visuellement-cache"> : </span>Affiches et dossier à imprimer</span></span>
+            <span class="chevron-volet" aria-hidden="true"></span>
           </button>
           <div class="volet-contenu">
             <p style="font-size:12.5px;margin-bottom:8px;">Documents prêts à imprimer, avec le QR code de la commune :</p>
@@ -662,13 +614,17 @@
         </div>
       </div>
 
+      </div>
+
+      <h2 class="titre-groupe-reglages">Votre compte</h2>
+      <div class="groupe-reglages">
       <!-- « Votre formule » (2026-11-18, frontend/js/formule.js) remplace « Onglets actifs » : ce qui est
            inclus, ce que les formules payantes ajoutent, leur prix et la demande en un bouton. Les
            interrupteurs des onglets restent, pour le superadmin seulement. -->
       <div class="volet-reglage" id="volet-formule">
         <button type="button" class="volet-entete-generique">
-          <span>⭐ Votre formule</span>
-          <span class="chevron">▼</span>
+          <span><span class="ic-volet" aria-hidden="true">⭐</span><span class="titre-volet">Votre formule</span></span>
+          <span class="chevron-volet" aria-hidden="true"></span>
         </button>
         <div class="volet-contenu">
           <div id="panneau-formule"><p class="dechets-vide">Chargement…</p></div>
@@ -679,12 +635,17 @@
         </div>
       </div>
 
+      </div>
+
       <!-- Réglages techniques des modules : superadmin uniquement (inchangé). -->
       <div class="superadmin-only">
+      <h2 class="titre-groupe-reglages">Réglages techniques (équipe Plateforme-Agora)</h2>
+      <div class="groupe-reglages">
+      <div>
       <div class="volet-reglage">
         <button type="button" id="toggle-volet-photo" class="volet-entete">
-          <span>⚙️ Réglage — Photo du jour</span>
-          <span class="chevron">▼</span>
+          <span><span class="ic-volet" aria-hidden="true">⚙️</span><span class="titre-volet">Réglage — Photo du jour</span></span>
+          <span class="chevron-volet" aria-hidden="true"></span>
         </button>
         <div id="volet-photo-contenu" class="volet-contenu">
           <form id="form-seuil-photo">
@@ -705,8 +666,8 @@
 
       <div class="volet-reglage">
         <button type="button" id="toggle-volet-enigme" class="volet-entete">
-          <span>🧭 Réglage — Énigme photo</span>
-          <span class="chevron">▼</span>
+          <span><span class="ic-volet" aria-hidden="true">🧭</span><span class="titre-volet">Réglage — Énigme photo</span></span>
+          <span class="chevron-volet" aria-hidden="true"></span>
         </button>
         <div id="volet-enigme-contenu" class="volet-contenu">
           <form id="form-rayon-enigme">
@@ -728,8 +689,8 @@
 
       <div class="volet-reglage superadmin-only">
         <button type="button" id="toggle-volet-mur" class="volet-entete">
-          <span>💬 Réglage — Mur des voisins</span>
-          <span class="chevron">▼</span>
+          <span><span class="ic-volet" aria-hidden="true">💬</span><span class="titre-volet">Réglage — Mur des voisins</span></span>
+          <span class="chevron-volet" aria-hidden="true"></span>
         </button>
         <div id="volet-mur-contenu" class="volet-contenu">
           <form id="form-duree-mur">
@@ -746,8 +707,8 @@
       <div class="superadmin-only">
         <div class="volet-reglage">
           <button type="button" id="toggle-volet-regional" class="volet-entete">
-            <span>🗺️ Réglage — Découverte régionale</span>
-            <span class="chevron">▼</span>
+            <span><span class="ic-volet" aria-hidden="true">🗺️</span><span class="titre-volet">Réglage — Découverte régionale</span></span>
+            <span class="chevron-volet" aria-hidden="true"></span>
           </button>
           <div id="volet-regional-contenu" class="volet-contenu">
             <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--roseau);margin-bottom:10px;">
@@ -759,13 +720,15 @@
           </div>
         </div>
       </div>
+      </div>
+      </div>
     </section>
 
     <section id="onglet-moderation" class="onglet-contenu" hidden>
       <div class="volet-reglage">
         <button type="button" class="volet-entete-generique">
           <span>🚨 Contenu signalé en attente</span>
-          <span class="chevron">▼</span>
+          <span class="chevron-volet" aria-hidden="true"></span>
         </button>
         <div class="volet-contenu">
           <h4>📸 Photos du jour</h4>
@@ -784,7 +747,7 @@
       <div class="volet-reglage" id="volet-geocachettes-mairie">
         <button type="button" class="volet-entete-generique">
           <span>📦 Géocachettes<span id="compte-geocachettes-mairie"></span></span>
-          <span class="chevron">▼</span>
+          <span class="chevron-volet" aria-hidden="true"></span>
         </button>
         <div class="volet-contenu">
           <div id="stats-geocachettes-mairie"></div>
@@ -796,7 +759,7 @@
       <div class="volet-reglage">
         <button type="button" class="volet-entete-generique">
           <span>📊 Fréquentation</span>
-          <span class="chevron">▼</span>
+          <span class="chevron-volet" aria-hidden="true"></span>
         </button>
         <div class="volet-contenu">
           <div id="stats-connexions"></div>
@@ -807,7 +770,7 @@
         <div class="volet-reglage">
           <button type="button" id="entete-volet-roles" class="volet-entete-generique">
             <span>👤 Gestion des rôles</span>
-            <span class="chevron">▼</span>
+            <span class="chevron-volet" aria-hidden="true"></span>
           </button>
           <div class="volet-contenu">
             <div id="liste-utilisateurs"></div>
@@ -819,7 +782,7 @@
         <div class="volet-reglage">
           <button type="button" id="toggle-volet-sync-lois" class="volet-entete">
             <span>⚖️ Synchro Lois (Assemblée nationale)</span>
-            <span class="chevron">▼</span>
+            <span class="chevron-volet" aria-hidden="true"></span>
           </button>
           <div id="volet-sync-lois-contenu" class="volet-contenu">
             <p style="font-size:11.5px;color:var(--roseau);">Récupère automatiquement les nouveaux projets/propositions de loi toutes les 6h. Teste manuellement ici pour vérifier que ça fonctionne.</p>
@@ -833,7 +796,7 @@
         <div class="volet-reglage">
           <button type="button" class="volet-entete-generique">
             <span>🏅 Badges citoyens (participation)</span>
-            <span class="chevron">▼</span>
+            <span class="chevron-volet" aria-hidden="true"></span>
           </button>
           <div class="volet-contenu">
             <p style="font-size:11.5px;color:var(--roseau);">Badges liés au score de participation citoyenne (présence vérifiée aux actions). Distinct des badges d'activité sur l'appli.</p>
@@ -889,7 +852,7 @@
 
   <script src="/js/vendor/jsQR.min.js?v=20261005-6"></script>
   <script src="/js/config.js?v=20261215-1"></script>
-  <script src="/js/utils.js?v=20261217-1"></script>
+  <script src="/js/utils.js?v=20261217-2"></script>
   <script src="/js/api.js?v=20261130-1"></script>
   <script src="/js/editeur-riche.js?v=20261215-5"></script>
   <script src="/js/dashboard.js?v=20261215-3"></script>
@@ -919,9 +882,9 @@
   <script src="/js/profil.js?v=20261215-12"></script>
   <script src="/js/notifications.js?v=20261215-12"></script>
   <script src="/js/lois.js?v=20261217-1"></script>
-  <script src="/js/formule.js?v=20261203-4"></script>
-  <script src="/js/moderation.js?v=20261217-1"></script>
+  <script src="/js/formule.js?v=20261217-2"></script>
+  <script src="/js/moderation.js?v=20261217-2"></script>
   <script src="/js/participation-citoyenne.js?v=20261122-1"></script>
-  <script src="/js/navigation.js?v=20261216-1"></script>
+  <script src="/js/navigation.js?v=20261217-2"></script>
 </body>
 </html>

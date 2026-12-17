@@ -1395,7 +1395,7 @@ let promesseEmailMairie = null;
 function emailDeLaMairie() {
   promesseEmailMairie ||= appelApi(`/${window.COMMUNE_SLUG}/commune`)
     .then((res) => (res.ok ? res.json() : {}))
-    .then((d) => d.commune?.email_mairie || d.commune?.contact_email || '')
+    .then((d) => d.commune?.email_mairie || '')
     .catch(() => '');
   return promesseEmailMairie;
 }

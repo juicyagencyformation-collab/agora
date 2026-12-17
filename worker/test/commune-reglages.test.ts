@@ -43,8 +43,19 @@ describe('réglages techniques des modules', () => {
   });
 
   it('les autres réglages restent ouverts aux gestionnaires', async () => {
-    expect((await modifier('maire', { couleur_theme: '#123456', contact_email: 'mairie@exemple.fr' })).status).toBe(200);
+    expect((await modifier('maire', { couleur_theme: '#123456', couleur_accent: '#E2C97E' })).status).toBe(200);
     expect(ecritures).toHaveLength(1);
     expect(CHAMPS_REGLAGES_SUPERADMIN).toHaveLength(7);
+  });
+});
+
+// 2026-12-17 : l'ancien volet « Contact RGPD » écrivait contact_email, le contact privé de la commune
+// côté backoffice. Une mairie ne peut plus l'écraser, ni changer le département (source officielle).
+describe('champs réservés au backoffice', () => {
+  it.each(['admin', 'elu', 'maire', 'superadmin'])('contact_email et departement ignorés pour le rôle %s', async (role) => {
+    expect((await modifier(role, { contact_email: 'perso@exemple.fr' })).status).toBe(400);
+    expect((await modifier(role, { departement: '62' })).status).toBe(400);
+    expect((await modifier(role, { couleur_theme: '#123456', contact_email: 'perso@exemple.fr', departement: '62' })).status).toBe(200);
+    expect(ecritures).toEqual([{ couleur_theme: '#123456' }]);
   });
 });

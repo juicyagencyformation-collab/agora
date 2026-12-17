@@ -100,15 +100,40 @@ function initVoletsGeneriquesModeration() {
 
   // Les réglages de la commune ont leur propre onglet « Ma commune » depuis le 2026-10-24 : même
   // mécanique de volets dépliables dans les deux onglets.
+  // Une seule mécanique pour tous les volets des deux onglets (2026-12-17) : chaque volet avait
+  // avant son propre écouteur. L'état ouvert/fermé est lu par le lecteur d'écran (aria-expanded) et
+  // fait tourner le chevron (CSS) ; fermé, le contenu est aussi retiré du parcours au clavier (CSS).
   ['onglet-moderation', 'onglet-commune'].forEach((idOnglet) => {
-    document.getElementById(idOnglet)?.addEventListener('click', (e) => {
-      const toggle = e.target.closest('.volet-entete-generique');
+    const onglet = document.getElementById(idOnglet);
+    if (!onglet) return;
+    onglet.querySelectorAll('.volet-entete, .volet-entete-generique').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    onglet.addEventListener('click', (e) => {
+      const toggle = e.target.closest('.volet-entete, .volet-entete-generique');
       if (!toggle) return;
-      const volet = toggle.nextElementSibling;
-      const ouvert = volet.classList.toggle('ouvert');
-      toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
+      const ouvert = toggle.nextElementSibling.classList.toggle('ouvert');
+      toggle.setAttribute('aria-expanded', String(ouvert));
     });
   });
+}
+
+// Ligne d'état grise sous le titre d'un volet de « Ma commune » (2026-12-17) : ce qu'il y a dedans
+// sans l'ouvrir (« Aucun message affiché », « Logo à ajouter »…). Elle fait partie du nom du bouton :
+// le lecteur d'écran la lit avec le titre, après une courte pause.
+function afficherEtatVolet(idVolet, texte, couleurs = []) {
+  const titre = document.querySelector(`#${idVolet} > button > span:first-child`);
+  if (!titre) return;
+  let etat = titre.querySelector('.etat-volet');
+  if (!etat) { etat = document.createElement('span'); etat.className = 'etat-volet'; titre.appendChild(etat); }
+  const pause = document.createElement('span');
+  pause.className = 'visuellement-cache';
+  pause.textContent = ' : ';
+  const pastilles = couleurs.map((couleur) => {
+    const p = document.createElement('span');
+    p.className = 'pastille-etat-volet';
+    p.style.background = couleur;
+    return p;
+  });
+  etat.replaceChildren(pause, ...pastilles, document.createTextNode(texte));
 }
 
 // Onglet « Ma commune » (index.html, #onglet-commune) : tous les réglages de la commune, séparés
@@ -121,8 +146,6 @@ async function chargerPanneauCommune() {
   chargerListeDechetsModeration();
   chargerApercuLogoCommune();
   chargerReglageCouleurs();
-  chargerReglageVigilanceMeteo();
-  chargerReglageContactRgpd();
   chargerReglageSeuilPhoto();
   chargerReglageRayonEnigme();
   chargerReglageDureeMur();
@@ -188,6 +211,7 @@ async function initFormulaireInfosMairie() {
     document.getElementById('telephone-mairie-input').value = commune.telephone_mairie || '';
     document.getElementById('email-mairie-input').value = commune.email_mairie || '';
   }
+  etatVoletInfosMairie();
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -200,9 +224,16 @@ async function initFormulaireInfosMairie() {
         email_mairie: document.getElementById('email-mairie-input').value,
       }),
     });
-    if (rep.ok) afficherToastMessage('Infos mairie enregistrées.', 'succes');
+    if (rep.ok) { afficherToastMessage('Infos mairie enregistrées.', 'succes'); etatVoletInfosMairie(); }
     else { const d = await rep.json().catch(() => ({})); afficherToastMessage(typeof d.erreur === 'string' ? d.erreur : 'Erreur lors de l\'enregistrement.', 'erreur'); }
   });
+}
+
+// Ce qui manque encore dans « Infos mairie » (lu dans le formulaire, juste rempli ou enregistré).
+function etatVoletInfosMairie() {
+  const manque = [['horaires-mairie-input', 'horaires'], ['telephone-mairie-input', 'téléphone'], ['email-mairie-input', 'email']]
+    .filter(([id]) => !document.getElementById(id)?.value.trim()).map(([, nom]) => nom);
+  afficherEtatVolet('volet-infos-mairie', manque.length ? `À compléter : ${manque.join(', ')}` : 'Horaires, téléphone et email renseignés');
 }
 
 async function chargerReglagePartageRegional() {
@@ -219,10 +250,6 @@ function initVoletSyncLois() {
   const volet = document.getElementById('volet-sync-lois-contenu');
   if (!toggle || !volet) return;
 
-  toggle.addEventListener('click', () => {
-    const ouvert = volet.classList.toggle('ouvert');
-    toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
-  });
 
   document.getElementById('btn-sync-lois-manuel').addEventListener('click', async () => {
     const zoneResultat = document.getElementById('resultat-sync-lois');
@@ -246,10 +273,6 @@ function initVoletRegional() {
   const volet = document.getElementById('volet-regional-contenu');
   if (!toggle || !volet) return;
 
-  toggle.addEventListener('click', () => {
-    const ouvert = volet.classList.toggle('ouvert');
-    toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
-  });
 
   document.getElementById('btn-enregistrer-regional').addEventListener('click', async () => {
     const partage_regional = document.getElementById('partage-regional-input').checked;
@@ -261,15 +284,6 @@ function initVoletRegional() {
     if (res.ok) alert('Réglage mis à jour.');
     else alert('Erreur lors de la mise à jour.');
   });
-}
-
-async function chargerReglageContactRgpd() {
-  const input = document.getElementById('contact-rgpd-input');
-  if (!input) return;
-  const res = await appelApi(`/${window.COMMUNE_SLUG}/commune`);
-  if (!res.ok) return;
-  const { commune } = await res.json();
-  input.value = commune.contact_email ?? '';
 }
 
 // ── Message de la mairie (bandeau de l'accueil, voir worker/src/routes/messages_mairie.ts) ──
@@ -320,6 +334,9 @@ async function chargerListeMessagesMairie() {
   const res = await appelApi(`/${window.COMMUNE_SLUG}/messages-mairie`);
   if (!res.ok) { zone.innerHTML = ''; return; }
   const { messages } = await res.json();
+  const fin = (m) => new Date(m.fin_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  afficherEtatVolet('volet-message-mairie', !messages.length ? 'Aucun message affiché'
+    : messages.length === 1 ? `1 message affiché jusqu'au ${fin(messages[0])}` : `${messages.length} messages affichés`);
   if (!messages.length) { zone.innerHTML = '<p class="dechets-vide">Aucun message affiché en ce moment.</p>'; return; }
   zone.innerHTML = "<p style=\"font-size:12.5px;font-weight:600;margin:0 0 6px;\">En ce moment sur l'accueil</p>" + messages.map((m) => `
     <div class="ligne-dechet" style="border-left-color:var(--eau);display:flex;gap:8px;align-items:flex-start;justify-content:space-between;">
@@ -332,29 +349,6 @@ async function chargerListeMessagesMairie() {
     if (r.ok) { afficherToastMessage('Message retiré.', 'succes'); chargerListeMessagesMairie(); chargerMessagesMairieAccueil(); }
     else afficherToastMessage('Impossible de retirer le message.', 'erreur');
   }));
-}
-
-function initVoletRgpd() {
-  const toggle = document.getElementById('toggle-volet-rgpd');
-  const volet = document.getElementById('volet-rgpd-contenu');
-  if (!toggle || !volet) return;
-
-  toggle.addEventListener('click', () => {
-    const ouvert = volet.classList.toggle('ouvert');
-    toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
-  });
-
-  document.getElementById('form-contact-rgpd').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const contact_email = document.getElementById('contact-rgpd-input').value.trim();
-    const res = await appelApi(`/${window.COMMUNE_SLUG}/commune`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contact_email }),
-    });
-    if (res.ok) alert('Réglage mis à jour.');
-    else alert('Erreur lors de la mise à jour.');
-  });
 }
 
 async function chargerReglageDureeMur() {
@@ -371,10 +365,6 @@ function initVoletMur() {
   const volet = document.getElementById('volet-mur-contenu');
   if (!toggle || !volet) return;
 
-  toggle.addEventListener('click', () => {
-    const ouvert = volet.classList.toggle('ouvert');
-    toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
-  });
 
   document.getElementById('form-duree-mur').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -404,10 +394,6 @@ function initVoletEnigme() {
   const volet = document.getElementById('volet-enigme-contenu');
   if (!toggle || !volet) return;
 
-  toggle.addEventListener('click', () => {
-    const ouvert = volet.classList.toggle('ouvert');
-    toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
-  });
 
   document.getElementById('form-rayon-enigme').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -430,6 +416,7 @@ async function chargerApercuLogoCommune() {
   const res = await appelApi(`/${window.COMMUNE_SLUG}/commune`);
   if (!res.ok) return;
   const { commune } = await res.json();
+  afficherEtatVolet('volet-logo', commune.logo_url ? 'Logo ajouté' : 'Pas encore de logo');
   zone.innerHTML = commune.logo_url
     ? `<img src="${commune.logo_url}" alt="Logo actuel de la commune">`
     : `<p class="dechets-vide">Aucun logo pour l'instant — une icône par défaut est utilisée sur l'accueil.</p>`;
@@ -440,10 +427,6 @@ function initVoletLogo() {
   const volet = document.getElementById('volet-logo-contenu');
   if (!toggle || !volet) return;
 
-  toggle.addEventListener('click', () => {
-    const ouvert = volet.classList.toggle('ouvert');
-    toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
-  });
 
   document.getElementById('logo-commune-input').addEventListener('change', async (e) => {
     const fichier = e.target.files[0];
@@ -504,6 +487,12 @@ async function chargerReglageCouleurs() {
   document.getElementById('couleur-accent-input').value = commune.couleur_accent || '#E2C97E';
   majAvisCouleurTheme();
   majAvisCouleurAccent();
+  etatVoletCouleurs(inputTheme.value, document.getElementById('couleur-accent-input').value);
+}
+
+function etatVoletCouleurs(theme, accent) {
+  const parDefaut = theme.toLowerCase() === '#2c5f6e' && accent.toLowerCase() === '#e2c97e';
+  afficherEtatVolet('volet-couleurs', parDefaut ? 'Couleurs par défaut' : 'Couleurs de la commune', [theme, accent]);
 }
 
 // Couleur principale trop claire pour du texte (2026-12-15, accessibilité) : la mairie garde son
@@ -542,10 +531,6 @@ function initVoletCouleurs() {
   const volet = document.getElementById('volet-couleurs-contenu');
   if (!toggle || !volet) return;
 
-  toggle.addEventListener('click', () => {
-    const ouvert = volet.classList.toggle('ouvert');
-    toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
-  });
   document.getElementById('couleur-theme-input')?.addEventListener('input', majAvisCouleurTheme);
   document.getElementById('couleur-accent-input')?.addEventListener('input', majAvisCouleurAccent);
 
@@ -561,98 +546,10 @@ function initVoletCouleurs() {
     });
     if (res.ok) {
       appliquerTheme({ couleur_theme, couleur_accent });
-      alert('Couleurs mises à jour pour tout le monde.');
+      etatVoletCouleurs(couleur_theme, couleur_accent);
+      afficherToastMessage('Couleurs mises à jour pour tout le monde.', 'succes');
     } else {
-      alert('Erreur lors de la mise à jour.');
-    }
-  });
-}
-
-// ── Vigilance météo : département (synchro auto) + alertes manuelles ──
-
-async function chargerReglageVigilanceMeteo() {
-  const input = document.getElementById('departement-vigilance-input');
-  if (!input) return;
-  const res = await appelApi(`/${window.COMMUNE_SLUG}/commune`);
-  if (res.ok) {
-    const { commune } = await res.json();
-    input.value = commune.departement || '';
-  }
-  chargerListeAlertesMeteoAdmin();
-}
-
-async function chargerListeAlertesMeteoAdmin() {
-  const zone = document.getElementById('liste-alertes-meteo-admin');
-  if (!zone) return;
-  const res = await appelApi(`/${window.COMMUNE_SLUG}/alertes-meteo`);
-  if (!res.ok) return;
-  const { alertes } = await res.json();
-
-  if (!alertes.length) {
-    zone.innerHTML = `<p class="dechets-vide">Aucune alerte active.</p>`;
-    return;
-  }
-
-  zone.innerHTML = alertes.map((a) => `
-    <div class="ligne-toggle-onglet" data-id="${a.id}">
-      <span>
-        <span class="badge-niveau-vigilance badge-niveau-${a.niveau}">${a.niveau}</span>
-        ${LABELS_TYPE_VIGILANCE[a.type] ?? a.type}
-        <span style="font-size:11px;color:var(--roseau);">${a.origine === 'auto' ? '· Météo-France' : '· ajoutée par la mairie'}</span>
-      </span>
-      ${a.origine === 'manuel' ? `<button type="button" class="btn-fermer-alerte-meteo" data-id="${a.id}" style="background:transparent;border:1.5px solid var(--eauL);color:var(--roseau);font-size:11px;padding:4px 10px;">Fermer</button>` : ''}
-    </div>
-  `).join('');
-
-  zone.querySelectorAll('.btn-fermer-alerte-meteo').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const rep = await appelApi(`/${window.COMMUNE_SLUG}/alertes-meteo/${btn.dataset.id}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fin: new Date().toISOString() }),
-      });
-      if (rep.ok) chargerListeAlertesMeteoAdmin();
-      else afficherToastMessage('Erreur lors de la fermeture.', 'erreur');
-    });
-  });
-}
-
-function initVoletVigilanceMeteo() {
-  const toggle = document.getElementById('toggle-volet-vigilance');
-  const volet = document.getElementById('volet-vigilance-contenu');
-  if (!toggle || !volet) return;
-
-  toggle.addEventListener('click', () => {
-    const ouvert = volet.classList.toggle('ouvert');
-    toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
-  });
-
-  document.getElementById('form-departement-vigilance').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const departement = document.getElementById('departement-vigilance-input').value.trim();
-    const res = await appelApi(`/${window.COMMUNE_SLUG}/commune`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ departement }),
-    });
-    if (res.ok) afficherToastMessage('Département enregistré.', 'succes');
-    else { const d = await res.json().catch(() => ({})); afficherToastMessage(typeof d.erreur === 'string' ? d.erreur : 'Code département invalide (ex. 80).', 'erreur'); }
-  });
-
-  document.getElementById('form-alerte-meteo').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const type = document.getElementById('type-alerte-meteo-input').value;
-    const niveau = document.getElementById('niveau-alerte-meteo-input').value;
-    const finValeur = document.getElementById('fin-alerte-meteo-input').value;
-
-    const res = await appelApi(`/${window.COMMUNE_SLUG}/alertes-meteo`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, niveau, fin: finValeur ? new Date(finValeur).toISOString() : null }),
-    });
-    if (res.ok) {
-      afficherToastMessage('Alerte publiée.', 'succes');
-      document.getElementById('fin-alerte-meteo-input').value = '';
-      chargerListeAlertesMeteoAdmin();
-    } else {
-      afficherToastMessage('Erreur lors de la publication.', 'erreur');
+      afficherToastMessage('Erreur lors de la mise à jour des couleurs.', 'erreur');
     }
   });
 }
@@ -856,10 +753,6 @@ function initVoletSeuilPhoto() {
   const volet = document.getElementById('volet-photo-contenu');
   if (!toggle || !volet) return;
 
-  toggle.addEventListener('click', () => {
-    const ouvert = volet.classList.toggle('ouvert');
-    toggle.querySelector('.chevron').textContent = ouvert ? '▲' : '▼';
-  });
 
   document.getElementById('form-seuil-photo').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -978,6 +871,9 @@ async function chargerListeDechetsModeration() {
   if (!res.ok) return;
   const { collectes, exceptions } = await res.json();
   dernieresCollectesModeration = collectes;
+  afficherEtatVolet('volet-dechets', collectes.length
+    ? `${collectes.length} collecte${collectes.length > 1 ? 's' : ''} programmée${collectes.length > 1 ? 's' : ''}`
+    : 'Aucune collecte enregistrée', collectes.map((c) => c.couleur));
 
   zone.innerHTML = collectes.map((c) => `
     <div class="ligne-toggle-onglet">

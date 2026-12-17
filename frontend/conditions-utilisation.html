@@ -288,9 +288,9 @@
         document.getElementById('nom-commune-cgu').textContent = `Commune de ${data.commune.nom}`;
         document.getElementById('nom-commune-texte-cgu').textContent = data.commune.nom;
         const lien = document.getElementById('lien-contact-cgu');
-        if (data.commune.contact_email) {
-          lien.href = `mailto:${data.commune.contact_email}`;
-          lien.textContent = data.commune.contact_email;
+        if (data.commune.email_mairie) {
+          lien.href = `mailto:${data.commune.email_mairie}`;
+          lien.textContent = data.commune.email_mairie;
         }
       })
       .catch(() => {});

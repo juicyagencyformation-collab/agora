@@ -192,7 +192,7 @@ Depuis "Communes clientes" ou Ctrl/Cmd+K.
 
 ### 6.1 bis Configurer la commune à sa place
 
-Section **« ⚙️ Configurer la commune »** de la fiche : logo, couleurs, horaires, permanences, téléphone et email de la mairie — les mêmes réglages que l'onglet « Ma commune » de l'application, sans se connecter à son compte. Chaque modification est inscrite au journal d'activité. Pour les déchets, la vigilance météo ou le contact RGPD : « Se connecter en tant que ».
+Section **« ⚙️ Configurer la commune »** de la fiche : logo, couleurs, horaires, permanences, téléphone et email de la mairie — les mêmes réglages que l'onglet « Ma commune » de l'application, sans se connecter à son compte. Chaque modification est inscrite au journal d'activité. Pour les déchets : « Se connecter en tant que ». Vigilance météo : automatique, d'après le département affiché dans la carte « Coordonnées GPS et département » (onglet Configuration) ; s'il manque ou semble faux, bouton « Récupérer les coordonnées » (source officielle geo.api.gouv.fr). Il n'y a plus de « contact RGPD » à régler (retiré le 2026-12-17) : les pages légales affichent l'email de la mairie (« Infos mairie »), et l'adresse « Contact » de la fiche reste privée.
 
 ### 6.2 Forfait et modules
 

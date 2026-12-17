@@ -152,7 +152,7 @@
       $('contact-intro').textContent = 'Écrivez à la mairie, qui vous répondra et vous transmettra l’information sous une autre forme :';
       const zone = $('contact-coordonnees');
       zone.innerHTML = '';
-      const email = c.email_mairie || c.contact_email;
+      const email = c.email_mairie;
       if (email) {
         const lien = document.createElement('a');
         lien.href = `mailto:${email}`;

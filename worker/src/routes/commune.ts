@@ -16,10 +16,13 @@ const app = new Hono();
 app.get('/', async (c) => {
   const commune_id = c.get('commune_id_resolue') ?? c.get('commune_id');
   const [commune] = await supabaseSelect(c.env, 'communes', {
-    select: 'id,slug,nom,population,departement,couleur_theme,couleur_accent,logo_url,lat,lng,photo_jour_seuil_validations,photo_jour_max_par_jour,photo_jour_duree,rayon_validation_enigme,enigme_duree,mur_duree,contact_email,partage_regional,prochain_conseil_date,horaires_ouverture,permanences,telephone_mairie,email_mairie,acces_libre,espace_officiel,forfait,statut_client',
+    select: 'id,slug,nom,population,departement,couleur_theme,couleur_accent,logo_url,lat,lng,photo_jour_seuil_validations,photo_jour_max_par_jour,photo_jour_duree,rayon_validation_enigme,enigme_duree,mur_duree,partage_regional,prochain_conseil_date,horaires_ouverture,permanences,telephone_mairie,email_mairie,acces_libre,espace_officiel,forfait,statut_client',
     id: `eq.${commune_id}`,
   });
   if (!commune) return c.json({ erreur: 'Commune introuvable' }, 404);
+  // contact_email n'est plus lu ici (2026-12-17) : c'est le contact privé de la commune côté
+  // backoffice (envois, fiche client), pas une adresse à publier. Les pages légales affichent
+  // l'email de la mairie (email_mairie, volet « Infos mairie »).
   // Le forfait et le statut client restent côté serveur : seul le résultat (marque ou non) sort.
   const { forfait, statut_client, ...publique } = commune;
   return c.json({ commune: { ...publique, marque: marqueCommune(commune) } });
@@ -65,9 +68,10 @@ app.patch('/', jwtMiddleware, async (c) => {
     lat: z.number().min(-90).max(90).optional(),
     lng: z.number().min(-180).max(180).optional(),
     nom: z.string().min(1).max(120).optional(),
-    // Code département (ex. "80", "2A") — sert uniquement à cibler le bon bulletin de
-    // vigilance météo lors de la synchro automatique (lib/vigilance-meteofrance.ts).
-    departement: z.string().trim().regex(/^[0-9][0-9AB]$|^97[1-6]$/i).optional(),
+    // Plus de « departement » ni de « contact_email » (2026-12-17) : le département vient de la
+    // source officielle (déduit des coordonnées ci-dessous, ou bouton « Récupérer les coordonnées »
+    // du backoffice) ; contact_email est le contact privé du backoffice, qu'une mairie ne doit pas
+    // écraser sans le savoir (l'ancien volet « Contact RGPD » le faisait).
     couleur_theme: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
     couleur_accent: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
     photo_jour_seuil_validations: z.number().int().min(1).max(30).optional(),
@@ -76,7 +80,6 @@ app.patch('/', jwtMiddleware, async (c) => {
     rayon_validation_enigme: z.number().int().min(5).max(500).optional(),
     enigme_duree: z.enum(['48h', 'semaine', 'mois', '6mois', 'an']).optional(),
     mur_duree: z.enum(['24h', '48h']).optional(),
-    contact_email: z.string().email().optional(),
     partage_regional: z.boolean().optional(),
     prochain_conseil_date: z.string().datetime().optional().nullable(),
   });
@@ -92,11 +95,9 @@ app.patch('/', jwtMiddleware, async (c) => {
 
   const patch: Record<string, unknown> = { ...body.data };
 
-  // Département déduit automatiquement des coordonnées (pour la synchro vigilance météo) —
-  // seulement si les coordonnées changent ET que l'appelant n'a pas lui-même fourni de
-  // département (un envoi explicite reste une correction manuelle prioritaire, ex. commune
-  // à cheval sur deux départements que l'API situerait mal).
-  if ((body.data.lat !== undefined || body.data.lng !== undefined) && body.data.departement === undefined) {
+  // Département déduit automatiquement des coordonnées (pour la synchro vigilance météo),
+  // seulement si les coordonnées changent.
+  if (body.data.lat !== undefined || body.data.lng !== undefined) {
     const [actuelle] = await supabaseSelect(c.env, 'communes', { select: 'lat,lng', id: `eq.${commune_id}` });
     const lat = body.data.lat ?? actuelle?.lat;
     const lng = body.data.lng ?? actuelle?.lng;

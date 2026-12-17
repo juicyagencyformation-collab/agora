@@ -428,8 +428,8 @@ document.getElementById('fond-feuille-plus')?.addEventListener('click', fermerFe
     initFormulairePv, initFormulaireMembreConseil, initFormulaireProchainConseil, initFormulaireAnnuaire,
     initFormulaireBulletin, initFormulaireRubrique, initFormulairePhotoDuJour, initFormulaireMemoire,
     initFormulaireEnigme, initSousOngletsChasse, initGeocachettes, initVoletSeuilPhoto, initVoletLogo, initVoletCouleurs,
-    initVoletEnigme, initVoletMur, initVoletRgpd, initFormulaireMessageMairie, initVoletRegional,
-    initVoletSyncLois, initVoletVigilanceMeteo, initVoletsGeneriquesModeration, initFormulaireInfosMairie,
+    initVoletEnigme, initVoletMur, initFormulaireMessageMairie, initVoletRegional,
+    initVoletSyncLois, initVoletsGeneriquesModeration, initFormulaireInfosMairie,
     initFormulaireBadgeCitoyen, initBoutonDeconnexionProfil, initTogglesCategoriesProfil, initBadgeEntete,
     // Pas d'onboarding pour un Explorateur : de passage, il joue dans le navigateur et ne reçoit aucune notification.
     () => { if (!window.EST_EXPLORATEUR) initOnboardingPwa(); },

@@ -2,8 +2,12 @@
           <div x-show="ongletFiche === 'configuration'">
           <div class="bo-carte" style="padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px">
             <div>
-              <div style="font-weight:600">Coordonnées GPS</div>
+              <div style="font-weight:600">Coordonnées GPS et département</div>
               <div class="bo-info" x-text="(fiche?.commune.lat && fiche.commune.lng) ? (fiche.commune.lat.toFixed(4) + ', ' + fiche.commune.lng.toFixed(4)) : 'Non renseignées — la météo affichée est erronée sans elles.'"></div>
+              <!-- Le département choisit le bulletin de vigilance Météo-France (bandeau automatique de
+                   l'accueil). Plus réglable par la mairie depuis le 2026-12-17 : il vient de la source
+                   officielle (geo.api.gouv.fr) avec le bouton ci-contre. -->
+              <div class="bo-info" x-text="fiche?.commune.departement ? ('Département ' + fiche.commune.departement + ' : bulletin de vigilance météo utilisé') : 'Département inconnu : pas de vigilance météo automatique. Récupérez les coordonnées.'"></div>
             </div>
             <div style="display:flex; align-items:center; gap:10px">
               <span class="bo-info" x-text="coordsMsg"></span>
