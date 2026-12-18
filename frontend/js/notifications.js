@@ -21,6 +21,36 @@ function estIOS() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
 }
 
+// Safari sur iPhone : depuis iOS 26 (2025), le bouton Partager n'est plus en bas de l'écran mais dans
+// le menu « … » à côté de l'adresse, et « Ouvrir comme app Web » apparaît à l'ajout (2026-12-18).
+// Safari indique sa version (« Version/26.0 ») : true = iOS 26 ou plus, false = plus ancien,
+// null = inconnu (Chrome, Firefox ou Facebook sur iPhone) → les deux façons de faire, et Safari demandé.
+function safariIOSRecent() {
+  const ua = navigator.userAgent;
+  if (/CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram/.test(ua)) return null;
+  const m = ua.match(/Version\/(\d+)/);
+  return m ? Number(m[1]) >= 26 : null;
+}
+
+// Étapes d'installation sur iPhone, adaptées à la version de Safari (émojis décoratifs masqués aux
+// lecteurs d'écran : le texte suffit).
+function etapesInstallationIOS() {
+  const recent = safariIOSRecent();
+  const ajouter = recent === false
+    ? 'Appuie sur <strong>« Ajouter »</strong> en haut à droite. C’est fait !'
+    : 'Laisse <strong>« Ouvrir comme app Web »</strong> activé s’il apparaît, puis appuie sur <strong>« Ajouter »</strong>. C’est fait !';
+  const partager = recent === true
+    ? 'Appuie sur les <strong>trois points « … »</strong> à côté de l’adresse, puis sur <strong>Partager</strong>'
+    : recent === false
+      ? 'En bas de l’écran, appuie sur le bouton <strong>Partager</strong> <span aria-hidden="true" style="font-size:20px;">⬆️</span>'
+      : 'Ouvre cette page dans <strong>Safari</strong>, puis appuie sur <strong>Partager</strong> : dans le menu <strong>« … »</strong> à côté de l’adresse sur un iPhone récent, sinon en bas de l’écran <span aria-hidden="true" style="font-size:20px;">⬆️</span>';
+  return [
+    partager,
+    'Fais défiler la liste et appuie sur <strong>« Sur l’écran d’accueil »</strong> <span aria-hidden="true" style="font-size:20px;">➕</span>',
+    ajouter,
+  ];
+}
+
 // Appli ouverte depuis son icône. Pas seulement « standalone » : certains Android (Oppo, Realme,
 // Xiaomi…) ouvrent l'appli installée en « fullscreen » ou « minimal-ui » (vécu le 2026-12-01 :
 // la mission « Installer l'application » ne se cochait pas). Toute fenêtre qui n'est pas un onglet
@@ -148,20 +178,11 @@ function initSectionInstallationProfil() {
   }
 
   const instructions = estIOS()
-    ? `
+    ? etapesInstallationIOS().map((texte, i) => `
       <div class="etape-installation-profil">
-        <span class="numero-etape">1</span>
-        <p>En bas de l'écran, appuie sur le bouton <strong>Partager</strong> <span style="font-size:20px;">⬆️</span></p>
-      </div>
-      <div class="etape-installation-profil">
-        <span class="numero-etape">2</span>
-        <p>Fais défiler la liste et appuie sur <strong>"Sur l'écran d'accueil"</strong> <span style="font-size:20px;">➕</span></p>
-      </div>
-      <div class="etape-installation-profil">
-        <span class="numero-etape">3</span>
-        <p>Appuie sur <strong>"Ajouter"</strong> en haut à droite. C'est fait !</p>
-      </div>
-    `
+        <span class="numero-etape">${i + 1}</span>
+        <p>${texte}</p>
+      </div>`).join('')
     : `
       <div class="etape-installation-profil">
         <span class="numero-etape">1</span>
@@ -265,7 +286,11 @@ function afficherBanniereOnboarding() {
       ? `
         <div class="etape-onboarding">
           <strong>1. Installe l'app sur ton écran d'accueil</strong>
-          <p>Appuie sur <strong>Partager</strong> <span style="font-size:16px;">⬆️</span> en bas de Safari, puis <strong>"Sur l'écran d'accueil"</strong>.</p>
+          <p>${safariIOSRecent() === true
+            ? 'Dans Safari, appuie sur les <strong>trois points « … »</strong> à côté de l’adresse, puis <strong>Partager</strong> et <strong>« Sur l’écran d’accueil »</strong>.'
+            : safariIOSRecent() === false
+              ? 'Appuie sur <strong>Partager</strong> <span aria-hidden="true" style="font-size:16px;">⬆️</span> en bas de Safari, puis <strong>« Sur l’écran d’accueil »</strong>.'
+              : 'Dans Safari, appuie sur <strong>Partager</strong> (menu <strong>« … »</strong> à côté de l’adresse sur un iPhone récent), puis <strong>« Sur l’écran d’accueil »</strong>.'}</p>
         </div>`
       : `
         <div class="etape-onboarding">

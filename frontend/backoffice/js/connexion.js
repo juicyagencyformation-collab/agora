@@ -1,11 +1,13 @@
 // frontend/backoffice/js/connexion.js — logique Alpine de la page de connexion staff.
 // Double authentification « une fois par jour » (worker/src/backoffice/auth.ts) : le mot de passe
 // donne un jeton de connexion en attente, le code reçu par email ouvre la session jusqu'au
-// lendemain 5 h. Arrivée avec ?code=1 (api.js, session encore valide mais code du jour expiré) :
-// le code est envoyé tout de suite, sans redemander le mot de passe.
+// lendemain 5 h. À l'ouverture (2026-12-18), la page vérifie d'abord la session : déjà connecté →
+// backoffice directement (raccourci qui pointe sur cette page : ni code, ni email) ; session valide
+// mais code du jour expiré → code envoyé tout de suite, sans redemander le mot de passe ; sinon,
+// email et mot de passe.
 function connexionBackoffice() {
   return {
-    etape: 'identifiants',
+    etape: 'verification',
     email: '',
     password: '',
     code: '',
@@ -14,18 +16,19 @@ function connexionBackoffice() {
     chargement: false,
     erreur: '',
     async init() {
-      if (!new URLSearchParams(location.search).has('code')) return;
-      this.chargement = true;
       try {
-        this.passerAuCode(await boFetch('/auth/demander-code', { method: 'POST' }));
+        const etat = await etatSession();
+        if (etat === 'ok') { location.replace('/backoffice/'); return; }
+        if (etat === 'code') { this.passerAuCode(await boFetch('/auth/demander-code', { method: 'POST' })); return; }
       } catch (e) {
         // Session réellement expirée (ou plus de cookie) : connexion complète.
         this.erreur = e.status === 401 ? '' : (e.message || '');
-      } finally {
-        this.chargement = false;
       }
+      this.etape = 'identifiants';
     },
     passerAuCode(reponse) {
+      // Code du jour encore valable (le serveur n'a rien envoyé) : directement au backoffice.
+      if (reponse.session_valide) { location.replace('/backoffice/'); return; }
       this.jeton = reponse.jeton;
       this.emailMasque = reponse.email_masque;
       this.etape = 'code';

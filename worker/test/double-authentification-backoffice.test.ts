@@ -163,6 +163,14 @@ describe('Connexion au backoffice', () => {
     expect((await nav.post('/refresh')).data.code_requis).toBe(true);
   });
 
+  it('code du jour encore valable : demander un code n\'envoie aucun email (raccourci sur la page de connexion)', async () => {
+    const nav = await connexionComplete();
+    const demande = await nav.post('/demander-code');
+    expect(demande.res.status).toBe(200);
+    expect(demande.data).toEqual({ session_valide: true });
+    expect(emails).toHaveLength(1); // seulement celui de la connexion
+  });
+
   it('demander un code sans session : refusé, aucun email', async () => {
     const { res } = await navigateur().post('/demander-code');
     expect(res.status).toBe(401);

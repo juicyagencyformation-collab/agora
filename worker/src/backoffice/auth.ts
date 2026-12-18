@@ -93,9 +93,12 @@ async function sessionDuCookie(c: any) {
 
 // POST /demander-code — code du jour quand la session est encore valide mais que le code d'hier a
 // expiré (/refresh a répondu code_requis) : pas besoin de retaper le mot de passe.
+// Code du jour encore valable (raccourci ouvrant la page de connexion, 2026-12-18) : aucun email,
+// la page renvoie directement au backoffice. Un code n'est envoyé que s'il manque vraiment.
 app.post('/demander-code', async (c) => {
   const session = await sessionDuCookie(c);
   if (!session) return c.json({ erreur: 'Session expirée, reconnexion requise' }, 401);
+  if (session.mfa_valide_jusqu && new Date(session.mfa_valide_jusqu) > new Date()) return c.json({ session_valide: true });
   const [staff] = await supabaseSelect(c.env, 'staff_backoffice', { select: 'id,nom,email,actif', id: `eq.${session.staff_id}` });
   if (!staff?.actif) return c.json({ erreur: 'Compte inactif' }, 401);
   const attente = await demarrerCodeStaff(c, staff);

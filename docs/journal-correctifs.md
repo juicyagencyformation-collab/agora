@@ -5,6 +5,38 @@ vérification, et ce qu'il faut retenir pour ne pas le reproduire.
 
 ---
 
+## 2026-12-18 — Backoffice : code de vérification (et email) à chaque ouverture du raccourci
+
+**Gravité :** moyenne (un email de code à chaque visite, plusieurs fois par jour ; quota Resend consommé).
+**Fichiers :** `worker/src/backoffice/auth.ts`, `frontend/backoffice/js/connexion.js`, `frontend/backoffice/js/api.js`,
+`frontend/backoffice/connexion.html`, `worker/test/double-authentification-backoffice.test.ts`.
+
+### Symptôme
+Chaque clic sur le raccourci du backoffice demandait un code de vérification envoyé par email, alors que le
+code du jour vaut jusqu'au lendemain 5 h.
+
+### Cause
+Le backoffice n'a pas de manifeste : un raccourci créé depuis le navigateur garde l'adresse de la page ouverte
+à ce moment-là, ici la page de connexion. Celle-ci ne vérifiait jamais si la session était déjà valide :
+formulaire complet sans paramètre, et envoi immédiat d'un code avec `?code=1`. Le serveur, lui, envoyait un
+code à chaque `/demander-code`, même quand celui du jour valait encore.
+
+### Correction
+- Page de connexion : vérifie d'abord la session (`etatSession`, api.js). Connecté → backoffice directement ;
+  session valide mais code du jour expiré → code envoyé, sans mot de passe ; sinon → email et mot de passe.
+- Serveur : `/demander-code` n'envoie rien si le code du jour vaut encore (`session_valide: true`).
+- Accessibilité : « renvoyer le code » est un vrai bouton, messages d'erreur annoncés (`role="status"`).
+
+### Vérification
+Test « code du jour encore valable : aucun email » ; essai navigateur des 4 cas (déjà connecté, code encore
+valable, code à saisir, session expirée) avec une API simulée ; suite du Worker ; vérificateur du backoffice.
+
+### À retenir
+Une page d'entrée (connexion) doit toujours vérifier la session avant d'agir : on y arrive aussi par un
+raccourci ou un favori, jamais seulement depuis l'app.
+
+---
+
 ## 2026-12-17 — Texte réécrit (convention, DPA) : le lien de la secrétaire ne remplissait plus rien
 
 **Gravité :** moyenne (perte de temps : chaque information transmise par la mairie était à recopier à la main).

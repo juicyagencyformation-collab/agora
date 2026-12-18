@@ -25,6 +25,14 @@ function lancerRafraichissement() {
   return rafraichissementEnCours;
 }
 
+// État de la session sans rien déclencher : 'ok' (connecté, code du jour valable), 'code' (session
+// valide, code du jour à saisir) ou 'non'. Utilisé par la page de connexion (2026-12-18) : un
+// raccourci qui l'ouvre directement ne doit ni redemander le mot de passe ni envoyer de code.
+async function etatSession() {
+  const moi = await fetch(BO_API + '/auth/me', { credentials: 'include' }).catch(() => null);
+  return moi?.ok ? 'ok' : lancerRafraichissement();
+}
+
 async function boFetch(chemin, options = {}, _reessai = false) {
   const res = await fetch(BO_API + chemin, {
     credentials: 'include',
